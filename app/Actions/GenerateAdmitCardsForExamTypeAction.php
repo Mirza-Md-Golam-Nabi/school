@@ -2,9 +2,11 @@
 
 namespace App\Actions;
 
+use App\Enums\AdmitCardDesign;
 use App\Models\AdmitCard;
 use App\Models\Exam;
 use App\Models\ExamType;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
 
 class GenerateAdmitCardsForExamTypeAction
@@ -19,45 +21,59 @@ class GenerateAdmitCardsForExamTypeAction
      * included, regardless of generated/pending status) for any other exam
      * type before generating the new batch.
      *
-     * @return array{created: int, skipped: int}
+     * With the routine design, a class whose exam has no Exam Schedule gets
+     * no cards; its name is listed in `classes_without_routine`.
+     *
+     * @return array{created: int, updated: int, skipped: int, classes_without_routine: list<string>}
      */
-    public function handle(ExamType $examType, ?int $generatedBy = null, string $pageSize = 'A4'): array
+    public function handle(ExamType $examType, ?int $generatedBy = null, string $pageSize = 'A4', AdmitCardDesign $design = AdmitCardDesign::Simple): array
     {
         $this->clearAdmitCardsForOtherExamTypes($examType);
 
         $created = 0;
+        $updated = 0;
         $skipped = 0;
+        $classesWithoutRoutine = [];
 
-        $exams = Exam::where('exam_type_id', $examType->id)->get();
+        $exams = Exam::where('exam_type_id', $examType->id)->with('class:id,name')->get();
 
         foreach ($exams as $exam) {
-            $result = app(GenerateAdmitCardsForExamAction::class)->handle($exam, $generatedBy, $pageSize);
+            $result = app(GenerateAdmitCardsForExamAction::class)->handle($exam, $generatedBy, $pageSize, $design);
 
             $created += $result['created'];
+            $updated += $result['updated'];
             $skipped += $result['skipped'];
+
+            if ($result['without_routine']) {
+                $classesWithoutRoutine[] = $exam->class?->name ?? "Class #{$exam->class_id}";
+            }
         }
 
-        return ['created' => $created, 'skipped' => $skipped];
+        return ['created' => $created, 'updated' => $updated, 'skipped' => $skipped, 'classes_without_routine' => $classesWithoutRoutine];
     }
 
     protected function clearAdmitCardsForOtherExamTypes(ExamType $examType): void
     {
-        $otherAdmitCards = AdmitCard::whereHas('exam', fn ($query) => $query->where('exam_type_id', '!=', $examType->id))
-            ->get();
+        $clearedCount = 0;
 
-        if ($otherAdmitCards->isEmpty()) {
+        AdmitCard::whereIn('exam_id', Exam::where('exam_type_id', '!=', $examType->id)->select('id'))
+            ->select(['id', 'file_path'])
+            ->chunkById(500, function (Collection $admitCards) use (&$clearedCount): void {
+                foreach ($admitCards as $admitCard) {
+                    if ($admitCard->file_path && Storage::disk('local')->exists($admitCard->file_path)) {
+                        Storage::disk('local')->delete($admitCard->file_path);
+                    }
+
+                    $admitCard->delete();
+                    $clearedCount++;
+                }
+            });
+
+        if ($clearedCount === 0) {
             return;
         }
 
-        foreach ($otherAdmitCards as $admitCard) {
-            if ($admitCard->file_path && Storage::disk('local')->exists($admitCard->file_path)) {
-                Storage::disk('local')->delete($admitCard->file_path);
-            }
-
-            $admitCard->delete();
-        }
-
-        $this->logClear($examType, $otherAdmitCards->count());
+        $this->logClear($examType, $clearedCount);
     }
 
     private function logClear(ExamType $examType, int $clearedCount): void

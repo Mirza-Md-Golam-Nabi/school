@@ -23,11 +23,9 @@ class StudentResult extends Model
         'practical_marks',
         'total_marks',
         'is_absent',
-        'contributed_marks',
-        'contribution_percent',
-        'contribution_source_exam_type_id',
-        'contribution_source_breakdown',
+        'result_breakdown',
         'final_marks',
+        'final_full_marks',
     ];
 
     protected $casts = [
@@ -36,10 +34,9 @@ class StudentResult extends Model
         'written_marks' => 'float',
         'practical_marks' => 'float',
         'total_marks' => 'float',
-        'contributed_marks' => 'float',
-        'contribution_percent' => 'integer',
-        'contribution_source_breakdown' => 'array',
+        'result_breakdown' => 'array',
         'final_marks' => 'float',
+        'final_full_marks' => 'float',
     ];
 
     protected static function booted(): void
@@ -81,14 +78,9 @@ class StudentResult extends Model
         return $this->belongsTo(StudentProfile::class, 'student_id');
     }
 
-    public function contributionSourceExamType(): BelongsTo
-    {
-        return $this->belongsTo(ExamType::class, 'contribution_source_exam_type_id');
-    }
-
     /**
-     * Marks to use for ranking/GPA/display: the contribution-blended value when a
-     * rule applied, otherwise this exam's own total.
+     * Marks to use for ranking/GPA/display: the result rule's weighted marks
+     * where one built this result, otherwise this exam's own total.
      */
     public function getEffectiveMarksAttribute(): float
     {
@@ -96,17 +88,31 @@ class StudentResult extends Model
     }
 
     /**
-     * The full-marks scale to compare `effective_marks` against. When a contribution
-     * rule applied, the subject's own configured total no longer represents 100% —
-     * it only represents (100 - contribution_percent)% of the grand total.
+     * Whether a result rule built this result from several exams
+     * (CalculateWeightedResults) — then `final_marks` / `final_full_marks`
+     * and `result_breakdown` hold it.
+     */
+    public function hasWeightedResult(): bool
+    {
+        return $this->final_marks !== null;
+    }
+
+    /**
+     * The full marks `effective_marks` is out of: the rule's full marks for a
+     * weighted result, otherwise the subject's own total in this exam.
      */
     public function resolveFullMarks(float $ownTotalMarks): float
     {
-        if (! $this->contribution_percent) {
-            return $ownTotalMarks;
-        }
+        return $this->hasWeightedResult() ? (float) $this->final_full_marks : $ownTotalMarks;
+    }
 
-        return $ownTotalMarks / (1 - ($this->contribution_percent / 100));
+    /**
+     * Whether the student missed the pass mark of a result-rule component
+     * that has to be passed on its own.
+     */
+    public function failsARequiredComponent(): bool
+    {
+        return collect($this->result_breakdown ?? [])->contains(fn (array $component): bool => ($component['passed'] ?? null) === false);
     }
 
     public function getActivitylogOptions(): LogOptions
@@ -122,20 +128,22 @@ class StudentResult extends Model
     protected function activityLogRelationLabels(): array
     {
         return [
-            'exam_id' => fn (int|string|null $id): ?string => $id === null ? null : Exam::withTrashed()->with(['examType', 'class'])->find($id)?->displayLabel(),
-            'class_id' => fn (int|string|null $id): ?string => $id === null ? null : Classes::find($id)?->name,
-            'subject_id' => fn (int|string|null $id): ?string => $id === null ? null : Subject::find($id)?->name,
+            'exam_id' => fn (int|string|null $id): ?string => Exam::activityLabelFor($id),
+            'class_id' => fn (int|string|null $id): ?string => $id === null ? null : self::activityNameLabel(Classes::class, $id),
+            'subject_id' => fn (int|string|null $id): ?string => $id === null ? null : self::activityNameLabel(Subject::class, $id),
             'student_id' => fn (int|string|null $id): ?string => $id === null ? null : self::studentLabel($id),
-            'contribution_source_exam_type_id' => fn (int|string|null $id): ?string => $id === null ? null : ExamType::find($id)?->name,
         ];
     }
 
     private function activityLogDescription(): string
     {
-        $exam = Exam::withTrashed()->with('examType')->find($this->exam_id);
+        $exam = self::cachedActivityLabel(
+            "student_result_exam|{$this->exam_id}",
+            fn (): ?Exam => Exam::withTrashed()->with('examType')->find($this->exam_id),
+        );
         $studentLabel = self::studentLabel($this->student_id) ?? "Student #{$this->student_id}";
-        $subjectLabel = Subject::find($this->subject_id)?->name ?? "Subject #{$this->subject_id}";
-        $classLabel = Classes::find($this->class_id)?->name ?? "Class #{$this->class_id}";
+        $subjectLabel = self::activityNameLabel(Subject::class, $this->subject_id) ?? "Subject #{$this->subject_id}";
+        $classLabel = self::activityNameLabel(Classes::class, $this->class_id) ?? "Class #{$this->class_id}";
         $examTypeLabel = $exam?->examType?->name ?? "Exam #{$this->exam_id}";
 
         $classWithYear = $exam?->session_year !== null ? "{$classLabel} ({$exam->session_year})" : $classLabel;
@@ -145,12 +153,14 @@ class StudentResult extends Model
 
     private static function studentLabel(int|string $studentId): ?string
     {
-        $student = StudentProfile::withTrashed()->with('user')->find($studentId);
+        return self::cachedActivityLabel("student_label|{$studentId}", function () use ($studentId): ?string {
+            $student = StudentProfile::withTrashed()->with('user:id,name')->find($studentId, ['id', 'user_id', 'roll_no']);
 
-        if (! $student) {
-            return null;
-        }
+            if (! $student) {
+                return null;
+            }
 
-        return trim("{$student->user?->name} (Roll: {$student->roll_no})");
+            return trim("{$student->user?->name} (Roll: {$student->roll_no})");
+        });
     }
 }

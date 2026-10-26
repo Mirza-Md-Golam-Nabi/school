@@ -15,8 +15,9 @@ use Illuminate\Support\Collection;
 class CalculateExamRankings
 {
     public function __construct(
-        private readonly ApplyExamSubjectContributions $applyExamSubjectContributions,
+        private readonly CalculateWeightedResults $calculateWeightedResults,
         private readonly ResolveIsExtraOptionalSubject $resolveIsExtraOptionalSubject,
+        private readonly ResolveSubjectOutcome $resolveSubjectOutcome,
     ) {}
 
     public function execute(Exam $exam): int
@@ -29,7 +30,7 @@ class CalculateExamRankings
             return 0;
         }
 
-        $this->applyExamSubjectContributions->execute($exam);
+        $this->calculateWeightedResults->execute($exam);
 
         $results = StudentResult::where('exam_id', $exam->id)
             ->get()
@@ -42,7 +43,7 @@ class CalculateExamRankings
         $studentIds = $results->keys()->map(fn ($id) => (int) $id);
 
         $profiles = StudentProfile::whereIn('id', $studentIds)
-            ->get()
+            ->get(['id', 'current_group_id', 'current_section_id'])
             ->keyBy('id');
 
         // subject_id → Collection of ClassGroupSubject records (grouped by subject)
@@ -71,21 +72,23 @@ class CalculateExamRankings
         $classRankMap = $this->calculateTieredRanks(collect($studentData));
         $sectionRankMap = $this->calculateSectionRanks($studentData);
 
+        $existingRankings = StudentMeritRanking::where('exam_id', $exam->id)
+            ->whereIn('student_id', $studentIds)
+            ->get()
+            ->keyBy('student_id');
+
         foreach ($studentData as $data) {
-            StudentMeritRanking::updateOrCreate(
-                [
-                    'exam_id' => $exam->id,
-                    'student_id' => $data['student_id'],
-                ],
-                [
-                    'class_id' => $data['class_id'],
-                    'section_id' => $data['section_id'],
-                    'total_marks' => $data['total_marks'],
-                    'gpa' => $data['gpa'],
-                    'class_rank' => $classRankMap[$data['student_id']] ?? null,
-                    'section_rank' => $sectionRankMap[$data['student_id']] ?? null,
-                ]
-            );
+            $ranking = $existingRankings->get($data['student_id'])
+                ?? new StudentMeritRanking(['exam_id' => $exam->id, 'student_id' => $data['student_id']]);
+
+            $ranking->fill([
+                'class_id' => $data['class_id'],
+                'section_id' => $data['section_id'],
+                'total_marks' => $data['total_marks'],
+                'gpa' => $data['gpa'],
+                'class_rank' => $classRankMap[$data['student_id']] ?? null,
+                'section_rank' => $sectionRankMap[$data['student_id']] ?? null,
+            ])->save();
         }
 
         $this->logCalculation($exam, count($studentData));
@@ -148,34 +151,18 @@ class CalculateExamRankings
                     $studentGroupId
                 );
 
-                if ($result->is_absent) {
-                    // Absent counts as F; extra_optional absence is excluded entirely
-                    if (! $isExtraOptional) {
-                        $isOverallFail = true;
-                    }
+                $outcome = $this->resolveSubjectOutcome->execute($result, $subjectConfigs->get($result->subject_id), $gradeScales);
 
-                    continue;
-                }
-
-                $config = $subjectConfigs->get($result->subject_id);
-                $fullMarks = $result->resolveFullMarks($config?->total_marks ?? 100);
-                $percentage = $fullMarks > 0
-                    ? ($result->effective_marks / $fullMarks) * 100
-                    : 0.0;
-
-                $grade = GradeScale::fromMarks($percentage, $gradeScales);
-                $isFailingGrade = $grade === null || $grade->grade_point <= 0.0;
-
-                if ($isFailingGrade) {
+                if ($outcome['is_fail']) {
                     if ($isExtraOptional) {
-                        // Extra optional fail → exclude subject from GPA, no penalty
+                        // Extra optional fail (or absence) → exclude subject from GPA, no penalty
                         continue;
                     }
-                    // Compulsory or main_optional fail → overall fail
+                    // Compulsory or main_optional fail (or absence) → overall fail
                     $isOverallFail = true;
                 }
 
-                $includedGpas[] = $grade->grade_point ?? 0.0;
+                $includedGpas[] = $outcome['is_fail'] ? 0.0 : (float) $outcome['grade']->grade_point;
             }
 
             if ($isOverallFail || empty($includedGpas)) {

@@ -46,7 +46,7 @@ class GradeScale extends Model
      */
     public static function cached(): Collection
     {
-        $rows = Cache::remember(
+        $rows = Cache::memo()->remember(
             self::CACHE_KEY,
             self::CACHE_TTL_SECONDS,
             fn (): array => static::query()
@@ -65,7 +65,7 @@ class GradeScale extends Model
      */
     public static function flushCache(): void
     {
-        Cache::forget(self::CACHE_KEY);
+        Cache::memo()->forget(self::CACHE_KEY);
     }
 
     /**
@@ -85,6 +85,19 @@ class GradeScale extends Model
         $scales ??= static::cached();
 
         return $scales->first(fn (self $scale): bool => $marks >= $scale->min_mark);
+    }
+
+    /**
+     * The lowest grade (F) — what a subject shows when the student missed a
+     * pass mark although the percentage alone would have given a pass grade.
+     *
+     * @param  Collection<int, self>|null  $scales
+     */
+    public static function failing(?Collection $scales = null): ?self
+    {
+        $scales ??= static::cached();
+
+        return $scales->sortBy('min_mark')->first();
     }
 
     /**
