@@ -34,6 +34,11 @@
                                         {{ \Carbon\Carbon::create()->month($invoice->month)->format('F') }} {{ $invoice->year }}
                                     </p>
                                     <p class="text-xs text-gray-500 dark:text-gray-400">{{ $invoice->invoice_no }}</p>
+                                    @foreach ($invoice->deductions as $deduction)
+                                        <p class="text-xs text-danger-600 dark:text-danger-400">
+                                            কর্তন: {{ $deduction->reason_type?->getLabel() ?? 'Deduction' }} ৳ {{ number_format((float) $deduction->amount, 2) }}@if ($deduction->reason) ({{ $deduction->reason }})@endif
+                                        </p>
+                                    @endforeach
                                 </td>
                                 <td class="px-3 py-2.5 text-center">
                                     <x-filament::badge :color="$invoice->status->getColor()" size="sm">
@@ -76,6 +81,11 @@
                                         {{ \Carbon\Carbon::create()->month($invoice->month)->format('F') }} {{ $invoice->year }}
                                     </p>
                                     <p class="text-xs text-gray-500 dark:text-gray-400">{{ $invoice->invoice_no }}</p>
+                                    @foreach ($invoice->deductions as $deduction)
+                                        <p class="text-xs text-danger-600 dark:text-danger-400">
+                                            কর্তন: {{ $deduction->reason_type?->getLabel() ?? 'Deduction' }} ৳ {{ number_format((float) $deduction->amount, 2) }}@if ($deduction->reason) ({{ $deduction->reason }})@endif
+                                        </p>
+                                    @endforeach
                                 </td>
                                 <td class="px-3 py-2.5 text-center">
                                     <x-filament::badge :color="$invoice->status->getColor()" size="sm">

@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Enums\SalaryComponentType;
+use App\Enums\SalaryDeductionReason;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -11,11 +13,14 @@ class SalaryInvoiceDeduction extends Model
         'salary_invoice_id',
         'salary_component_id',
         'amount',
+        'reason_type',
         'reason',
+        'created_by',
     ];
 
     protected $casts = [
         'amount' => 'decimal:2',
+        'reason_type' => SalaryDeductionReason::class,
     ];
 
     protected static function booted(): void
@@ -46,6 +51,16 @@ class SalaryInvoiceDeduction extends Model
         return $this->belongsTo(SalaryComponent::class, 'salary_component_id');
     }
 
+    public function createdBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by');
+    }
+
+    /**
+     * Total deduction = the structure's recurring Deduction components (copied
+     * onto the invoice) plus every one-off deduction — so adding a one-off cut
+     * never drops provident fund, tax and the like from the total.
+     */
     protected function recalculateInvoiceTotals(): void
     {
         $invoice = $this->invoice;
@@ -54,7 +69,8 @@ class SalaryInvoiceDeduction extends Model
             return;
         }
 
-        $deductionAmount = (float) $invoice->deductions()->sum('amount');
+        $deductionAmount = (float) $invoice->components()->where('type', SalaryComponentType::Deduction)->sum('amount')
+            + (float) $invoice->deductions()->sum('amount');
         $netAmount = max(0, (float) $invoice->gross_amount - $deductionAmount);
 
         $invoice->update([
