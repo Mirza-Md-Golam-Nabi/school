@@ -13,4 +13,8 @@ enum DocumentPermission: string
     case CREATE_MARKSHEETS = 'create_marksheets';
     case EDIT_MARKSHEETS = 'edit_marksheets';
     case DELETE_MARKSHEETS = 'delete_marksheets';
+
+    case VIEW_TRANSFER_CERTIFICATES = 'view_transfer_certificates';
+    case ISSUE_TRANSFER_CERTIFICATES = 'issue_transfer_certificates';
+    case CANCEL_TRANSFER_CERTIFICATES = 'cancel_transfer_certificates';
 }

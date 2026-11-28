@@ -25,11 +25,13 @@ use App\Http\Controllers\SubjectListPdfController;
 use App\Http\Controllers\TeacherAttendanceSheetPdfController;
 use App\Http\Controllers\TeacherIdCardsPdfController;
 use App\Http\Controllers\TeacherListPdfController;
+use App\Http\Controllers\TransferCertificatePdfController;
 use App\Http\Controllers\VerifyAdmitCardController;
 use App\Http\Controllers\VerifyDocumentController;
 use App\Http\Controllers\VerifyFeeReceiptController;
 use App\Http\Controllers\VerifyIdCardController;
 use App\Http\Controllers\VerifyMarksheetController;
+use App\Http\Controllers\VerifyTransferCertificateController;
 use App\Models\SchoolSetting;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Route;
@@ -77,6 +79,13 @@ Route::get('/verify/marksheet/{code}', VerifyMarksheetController::class)
     ->where('code', '[A-Za-z0-9-]{1,20}')
     ->middleware('throttle:30,1')
     ->name('marksheets.verify');
+
+// Opened by the QR code printed on transfer certificates — public (the
+// receiving school checks it without logging in) and throttled the same way.
+Route::get('/verify/tc/{code}', VerifyTransferCertificateController::class)
+    ->where('code', '[A-Za-z0-9-]{1,20}')
+    ->middleware('throttle:30,1')
+    ->name('transfer-certificates.verify');
 
 // Opened by the QR code printed on fee payment slips — public (a parent or the
 // office checks a receipt without logging in) and throttled the same way.
@@ -192,6 +201,10 @@ Route::get('/exams/{exam}/tabulation-sheet/download', ExamTabulationSheetPdfCont
 Route::get('/exams/{exam}/result-report/download', ExamResultReportPdfController::class)
     ->middleware(['auth', 'can:view_academic'])
     ->name('exams.result-report.download');
+
+Route::get('/transfer-certificates/{transferCertificate}/download', TransferCertificatePdfController::class)
+    ->middleware(['auth', 'can:view_transfer_certificates'])
+    ->name('transfer-certificates.download');
 
 Route::get('/fee-payments/{batchId}/slip', FeePaymentSlipPdfController::class)
     ->middleware(['auth', 'can:view_fee_payments'])

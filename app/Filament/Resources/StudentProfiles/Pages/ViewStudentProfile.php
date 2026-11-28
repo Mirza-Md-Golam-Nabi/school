@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\StudentProfiles\Pages;
 
 use App\Filament\Resources\StudentProfiles\Concerns\HasResetPasswordAction;
+use App\Filament\Resources\StudentProfiles\Concerns\HasTransferCertificateActions;
 use App\Filament\Resources\StudentProfiles\StudentProfileResource;
 use Filament\Actions\Action;
 use Filament\Actions\EditAction;
@@ -12,6 +13,7 @@ use Filament\Support\Icons\Heroicon;
 class ViewStudentProfile extends ViewRecord
 {
     use HasResetPasswordAction;
+    use HasTransferCertificateActions;
 
     protected static string $resource = StudentProfileResource::class;
 
@@ -27,6 +29,12 @@ class ViewStudentProfile extends ViewRecord
                     : StudentProfileResource::getUrl()),
 
             $this->resetPasswordAction('danger'),
+
+            $this->issueTransferCertificateAction(),
+
+            $this->downloadTransferCertificateAction(),
+
+            $this->cancelTransferCertificateAction(),
 
             EditAction::make(),
         ];

@@ -12,6 +12,7 @@
 - [৭.৬ Bundle (combined PDF)](#৭৬-bundle-combined-pdf)
 - [৭.৭ ID card](#৭৭-id-card)
 - [৭.৮ Seat plan ও attendance report](#৭৮-seat-plan-ও-attendance-report)
+- [৭.৮ক Transfer Certificate (TC)](#৭৮ক-transfer-certificate-tc)
 - [৭.৯ QR ও public verification](#৭৯-qr-ও-public-verification)
 - [৭.১০ PDF rendering (mPDF)](#৭১০-pdf-rendering-mpdf)
 - [৭.১১ School settings key](#৭১১-school-settings-key)
@@ -47,11 +48,12 @@
 | `marksheets` | `student_id`, `exam_id`, `verification_code` (১৬, unique — QR ও হাতে টাইপ), `file_path`, `is_generated`, `file_generated_at` |
 | `marksheet_bundles` | class + exam + `MarksheetBundleType` (all / passed / failed) + language |
 | profile tables | `id_card_token` (Student / Teacher / Staff) — reissue-এ নতুন |
+| `transfer_certificates` | `student_id`, `tc_no` (`TC-{year}-0001`), `verification_code` (১০ অক্ষর — marksheet / receipt-এর ৮ অক্ষরের সাথে মেলে না), `issue_date`, `leaving_date`, `reason` + `reason_note`, `conduct`, দেওয়ার সময়ের snapshot (`class_id`, `section_id`, `group_id`, `roll_no`, `session_year`, `last_exam`, `last_gpa`, `dues_amount`), `status` (issued / cancelled), `previous_student_status`, `issued_by`, `cancelled_*` |
 | `school_settings` | document settings ও ID card layout key |
 
 ## ৭.৩ Permission
 
-`DocumentPermission`: admit cards ও marksheets-এর view / create / edit / delete — দুই resource `HasEntityPermissions` ব্যবহার করে।
+`DocumentPermission`: admit cards ও marksheets-এর view / create / edit / delete — দুই resource `HasEntityPermissions` ব্যবহার করে। Transfer certificate: `view_transfer_certificates` (list + PDF route), `issue_transfer_certificates`, `cancel_transfer_certificates`।
 
 **ঠিক করা হয়েছে:** Document page-গুলো `App\Filament\Concerns\RequiresPermission` দিয়ে গেট করা — `SeatPlan` `view_admit_cards`, `StudentIdCards` `view_student_profiles`, `TeacherIdCards` `view_teacher_profiles`, `StaffIdCards` `view_staff_profiles`, `StudentAttendanceReport` `view_attendance` (একই permission যা তাদের PDF route চায়)।
 
@@ -92,6 +94,15 @@
 - Seat plan: class card, language toggle, `seat-plan.class.download?language=`
 - Attendance report: (ক) class(es) + month + year → `attendance-report.class.download`; (খ) teachers & staff নির্বাচিত + month + year → `attendance-report.employees.download` (`DownloadEmployeeAttendanceReportRequest`); (গ) সব শিক্ষক sheet → `attendance-report.teachers.download`
 
+## ৭.৮ক Transfer Certificate (TC)
+
+- দেওয়া হয় Student **View** পেজের **Issue TC** থেকে (`HasTransferCertificateActions`) — শুধু Active শিক্ষার্থী, বৈধ TC না থাকলে, `issue_transfer_certificates` থাকলে
+- `IssueTransferCertificateAction`: একজনের একটাই বৈধ TC; "অন্যান্য" কারণে `reason_note` বাধ্যতামূলক; class / roll / শেষ প্রকাশিত পরীক্ষার GPA (`StudentMeritRanking` + `exam.is_published`) / বকেয়া (`BuildStudentFeeSummaryAction`) snapshot; বকেয়া **আটকায় না** — শূন্য হলেই PDF-এ "সকল পাওনা পরিশোধিত" ছাপে; student `status = Transferred`, `user.is_active = false` (লগইন বন্ধ)
+- `CancelTransferCertificateAction`: কারণ বাধ্যতামূলক; `status = cancelled`; student এখনো Transferred থাকলে `previous_student_status`-এ ফেরে ও লগইন চালু হয়; এরপর নতুন TC দেওয়া যায়
+- PDF: `BuildTransferCertificatePdfAction` → `documents.transfer-certificate` (A4, বাংলা, QR, সিল ও প্রধান শিক্ষকের স্বাক্ষর `school_settings` থেকে; বাতিল হলে "বাতিলকৃত" ছাপ); route `transfer-certificates.download` (`can:view_transfer_certificates`)
+- Admin: Document Management → **Transfer Certificates** (`TransferCertificateResource`, শুধু list) — Download, Cancel; create / delete নেই
+- Activity log `transfer_certificate` (`TransferCertificateTest`)
+
 ## ৭.৯ QR ও public verification
 
 | Route | Lookup | দেখায় |
@@ -100,7 +111,8 @@
 | `/verify/marksheet/{code}` | `marksheets.verification_code` | student তথ্য + বর্তমান DB-র result (`BuildMarksheetVerificationAction`) |
 | `/verify/id-card/{token}` | profile `id_card_token` | role, নাম, ID; active হলে class/roll ইত্যাদি; inactive / trashed নোট |
 | `/verify/receipt/{code}`, `/r/{code}` | fee payment receipt | payment তথ্য |
-| `/verify?code=` | marksheet বা receipt code | ফর্ম; না পেলে notFound |
+| `/verify/tc/{code}` | `transfer_certificates.verification_code` | বৈধ / বাতিল, TC নং, নাম, পিতার নাম, ID, শেষ class, roll, session, তারিখ — বকেয়া বা যোগাযোগ নয় |
+| `/verify?code=` | marksheet, receipt বা TC code | ফর্ম; না পেলে notFound |
 
 সব `throttle:30,1`, token regex `[A-Za-z0-9]{1,32}`, code `[A-Za-z0-9-]{1,20}`। Bengali digit `BengaliNumber`।
 
@@ -117,10 +129,10 @@
 
 ## ৭.১২ টেস্ট
 
-`AdmitCardBundleTest`, `AdmitCardRoutineTest`, `GenerateAdmitCardPdfJobTest`, `GenerateAdmitCardsForExamActionTest`, `GenerateAdmitCardsForExamTypeActionTest`, `ManageClassAdmitCardsDownloadTest`, `VerifyAdmitCardTest`, `GenerateMarksheetBundlePdfJobTest`, `GenerateMarksheetPdfJobTest`, `GenerateMarksheetsForExamActionTest`, `GenerateMarksheetsForExamTypeActionTest`, `ManageClassMarksheetsDownloadTest`, `MarksheetFilamentPagesSmokeTest`, `MarksheetHeaderAndPhotoTest`, `VerifyMarksheetTest`, `DocumentSignatoryTest`, `BuildCombinedClassAdmitCardsPdfActionTest`, `BuildCombinedClassMarksheetPdfActionTest`, `BuildClassSeatPlanPdfActionTest`, `BuildClassStudentIdCardsPdfActionTest`, `IdCardQrTest`, `StaffIdCardTest`, `TeacherIdCardTest`, `PdfImageTest`, `ActivityLogAdmitCardGenerationTest`, `ActivityLogMarksheetGenerationTest`।
+`AdmitCardBundleTest`, `AdmitCardRoutineTest`, `GenerateAdmitCardPdfJobTest`, `GenerateAdmitCardsForExamActionTest`, `GenerateAdmitCardsForExamTypeActionTest`, `ManageClassAdmitCardsDownloadTest`, `VerifyAdmitCardTest`, `GenerateMarksheetBundlePdfJobTest`, `GenerateMarksheetPdfJobTest`, `GenerateMarksheetsForExamActionTest`, `GenerateMarksheetsForExamTypeActionTest`, `ManageClassMarksheetsDownloadTest`, `MarksheetFilamentPagesSmokeTest`, `MarksheetHeaderAndPhotoTest`, `VerifyMarksheetTest`, `DocumentSignatoryTest`, `BuildCombinedClassAdmitCardsPdfActionTest`, `BuildCombinedClassMarksheetPdfActionTest`, `BuildClassSeatPlanPdfActionTest`, `BuildClassStudentIdCardsPdfActionTest`, `IdCardQrTest`, `StaffIdCardTest`, `TeacherIdCardTest`, `PdfImageTest`, `ActivityLogAdmitCardGenerationTest`, `ActivityLogMarksheetGenerationTest`, `TransferCertificateTest`।
 
 ## ৭.১৩ জানা সমস্যা ও সতর্কতা
 
 1. ~~Document page ও PDF route-এ authorization নেই~~ — দুটোই ঠিক করা হয়েছে (৭.৩)।
-2. CLAUDE.md-তে `transfer_certificates` ও `document_settings` টেবিল তালিকাভুক্ত, কিন্তু Transfer Certificate (TC) feature বাস্তবায়িত নয় (কোনো model / resource নেই); document settings `school_settings`-এ রাখা হয়।
+2. ~~Transfer Certificate (TC) বাস্তবায়িত নয়~~ — তৈরি হয়েছে (৭.৮ক)। CLAUDE.md-র `document_settings` টেবিল নেই; document settings `school_settings`-এ রাখা হয়।
 3. বাকি QR পরিকল্পনা `docs/qr-code-plan.md`-এ।

@@ -30,12 +30,12 @@
     @if ($notFound)
         <div class="status status--bad">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 3.75h.008v.008H12v-.008Z"/></svg>
-            <span>এই কোডের কোনো মার্কশিট বা রসিদ পাওয়া যায়নি</span>
+            <span>এই কোডের কোনো মার্কশিট, রসিদ বা ছাড়পত্র পাওয়া যায়নি</span>
         </div>
     @endif
 
     <form class="body" method="GET" action="{{ route('verify') }}">
-        <p class="lead">মার্কশিট বা ফি পেমেন্ট স্লিপের QR কোডের নিচে লেখা যাচাই কোডটি দিন। স্কুলের রেকর্ডে থাকা আসল তথ্য দেখানো হবে।</p>
+        <p class="lead">মার্কশিট, ফি পেমেন্ট স্লিপ বা ছাড়পত্রের (TC) QR কোডের নিচে লেখা যাচাই কোডটি দিন। স্কুলের রেকর্ডে থাকা আসল তথ্য দেখানো হবে।</p>
 
         <label for="code">যাচাই কোড</label>
         <div class="row">

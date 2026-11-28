@@ -5,13 +5,14 @@ namespace App\Http\Controllers;
 use App\Models\FeePayment;
 use App\Models\Marksheet;
 use App\Models\SchoolSetting;
+use App\Models\TransferCertificate;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Storage;
 
 /**
- * The short link printed under a marksheet's or payment slip's QR code: whoever can't scan it
+ * The short link printed under a marksheet's, payment slip's or transfer certificate's QR code: whoever can't scan it
  * types the printed code here and lands on the same verification page.
  */
 class VerifyDocumentController extends Controller
@@ -22,6 +23,10 @@ class VerifyDocumentController extends Controller
 
         if ($code !== '' && $marksheet = Marksheet::findByVerificationCode($code)) {
             return redirect()->route('marksheets.verify', ['code' => $marksheet->verification_code]);
+        }
+
+        if ($code !== '' && $certificate = TransferCertificate::findByVerificationCode($code)) {
+            return redirect()->route('transfer-certificates.verify', ['code' => $certificate->verification_code]);
         }
 
         if ($code !== '' && $slipPayment = FeePayment::findSlipByVerificationCode($code)->first()) {
