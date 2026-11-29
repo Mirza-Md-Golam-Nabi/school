@@ -70,6 +70,11 @@ it('logs a student in with their student id and password', function () {
     $this->assertAuthenticatedAs($profile->user);
 });
 
+it('starts the login form with remember me ticked', function () {
+    Livewire::test(Login::class)
+        ->assertSchemaStateSet(['remember' => true]);
+});
+
 it('rejects an unknown student id or a wrong password', function (string $field) {
     $profile = makeStudentWithProfile();
 

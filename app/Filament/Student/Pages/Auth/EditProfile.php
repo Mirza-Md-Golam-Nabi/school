@@ -75,7 +75,6 @@ class EditProfile extends BaseEditProfile
             ->rules(['digits:4'])
             ->same('pinConfirmation')
             ->autocomplete('off')
-            ->required(fn (): bool => (bool) auth()->user()->must_change_password)
             ->dehydrated(fn (?string $state): bool => filled($state))
             ->helperText('Password ভুলে গেলে এই PIN দিয়ে recovery করা যাবে - কাউকে জানাবেন না');
     }
@@ -88,7 +87,6 @@ class EditProfile extends BaseEditProfile
             ->revealable()
             ->maxLength(4)
             ->autocomplete('off')
-            ->required(fn (): bool => (bool) auth()->user()->must_change_password)
             ->dehydrated(false);
     }
 }

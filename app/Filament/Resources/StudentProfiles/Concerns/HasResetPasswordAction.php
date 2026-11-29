@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\StudentProfiles\Concerns;
 
+use App\Actions\ResetStudentPasswordAction;
 use App\Models\StudentProfile;
 use Filament\Actions\Action;
 use Filament\Notifications\Notification;
@@ -16,20 +17,16 @@ trait HasResetPasswordAction
             ->color($color)
             ->requiresConfirmation()
             ->modalHeading('Password Reset করবেন?')
-            ->modalDescription('Password ডিফল্ট মানে ফিরিয়ে দেওয়া হবে এবং Recovery PIN মুছে যাবে। পরবর্তী লগইনে student-কে নতুন password ও PIN সেট করতে বাধ্য করা হবে।')
+            ->modalDescription('Password ডিফল্ট মানে ফিরিয়ে দেওয়া হবে এবং Recovery PIN মুছে যাবে। Student এরপর ডিফল্ট password দিয়ে login করতে পারবে।')
             ->action(function (): void {
                 /** @var StudentProfile $profile */
                 $profile = $this->getRecord();
 
-                $profile->user->update([
-                    'password' => 'password',
-                    'must_change_password' => true,
-                    'pin' => null,
-                ]);
+                app(ResetStudentPasswordAction::class)->handle($profile);
 
                 Notification::make()
                     ->title('Password reset হয়েছে')
-                    ->body('Default password: password')
+                    ->body('Default password: '.ResetStudentPasswordAction::DEFAULT_PASSWORD)
                     ->success()
                     ->send();
             });

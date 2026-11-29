@@ -16,20 +16,28 @@ use Livewire\Livewire;
 
 uses(RefreshDatabase::class);
 
-it('redirects a student who must change their password to the profile page', function () {
+it('lets a student with the default password use the panel without changing it', function () {
     $student = makeStudent();
 
-    $response = $this->actingAs($student)->get('/student');
-
-    $response->assertRedirect(Filament\Facades\Filament::getPanel('student')->getProfileUrl());
+    $this->actingAs($student)->get('/student')->assertOk();
 });
 
-it('does not redirect once the password no longer needs to be changed', function () {
-    $student = makeStudent(['must_change_password' => false]);
+it('lets a student save the profile without setting a pin', function () {
+    $student = makeStudent();
+    $this->actingAs($student);
 
-    $response = $this->actingAs($student)->get('/student');
+    Livewire::test(EditProfile::class)
+        ->fillForm([
+            'password' => 'new-secret-password',
+            'passwordConfirmation' => 'new-secret-password',
+        ])
+        ->call('save')
+        ->assertHasNoFormErrors();
 
-    $response->assertOk();
+    $student->refresh();
+
+    expect($student->pin)->toBeNull()
+        ->and(Hash::check('new-secret-password', $student->password))->toBeTrue();
 });
 
 it('clears must_change_password and stores a hashed pin when the student sets a new password', function () {
@@ -75,8 +83,7 @@ it('lets the admin reset a student password back to default and clears the pin',
 
     $student->refresh();
 
-    expect($student->must_change_password)->toBeTrue()
-        ->and($student->pin)->toBeNull()
+    expect($student->pin)->toBeNull()
         ->and(Hash::check('password', $student->password))->toBeTrue();
 });
 

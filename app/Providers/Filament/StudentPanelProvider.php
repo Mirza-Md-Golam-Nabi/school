@@ -7,7 +7,6 @@ use App\Filament\Student\Pages\Auth\EditProfile;
 use App\Filament\Student\Pages\Auth\Login;
 use App\Filament\Student\Pages\Auth\RequestPinPasswordReset;
 use App\Filament\Student\Pages\Dashboard;
-use App\Http\Middleware\EnsurePasswordIsChanged;
 use App\Http\Middleware\SetLocale;
 use App\Support\QuestionBankConnection;
 use Filament\Actions\Action;
@@ -91,7 +90,6 @@ class StudentPanelProvider extends PanelProvider
             ])
             ->authMiddleware([
                 Authenticate::class,
-                EnsurePasswordIsChanged::class,
             ]);
     }
 }

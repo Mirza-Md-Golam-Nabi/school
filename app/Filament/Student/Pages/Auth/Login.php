@@ -35,12 +35,14 @@ class Login extends BaseLogin
     {
         parent::mount();
 
-        if (app()->isLocal()) {
-            $this->form->fill([
+        // "Remember me" starts ticked so students on their own phone stay logged in.
+        $this->form->fill(app()->isLocal()
+            ? [
                 'student_id' => User::where('email', 'student@school.com')->first()?->studentProfile?->student_id_no,
                 'password' => 'password',
-            ]);
-        }
+                'remember' => true,
+            ]
+            : ['remember' => true]);
     }
 
     /**
