@@ -39,7 +39,7 @@ trait NotifiesExamResultPublished
         }
 
         StudentProfile::active()
-            ->where('current_class_id', $exam->class_id)
+            ->sittingExam($exam)
             ->with('user')
             ->get(['id', 'user_id'])
             ->each(fn (StudentProfile $student) => $student->user?->notify(new ExamResultPublishedNotification($exam)));

@@ -71,6 +71,7 @@ class ExamResultResource extends Resource
                 }
 
                 $query->where('class_id', $student->current_class_id)
+                    ->where('session_year', $student->session_year)
                     ->where('is_published', true)
                     ->whereHas('meritRankings');
             })

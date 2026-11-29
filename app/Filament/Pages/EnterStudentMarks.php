@@ -5,6 +5,7 @@ namespace App\Filament\Pages;
 use App\Actions\ResolveEligibleStudentsForSubject;
 use App\Enums\Permissions\AcademicPermission;
 use App\Filament\Resources\Exams\ExamResource;
+use App\Models\Exam;
 use App\Models\ExamSubjectConfig;
 use App\Models\StudentResult;
 use App\Models\Subject;
@@ -110,7 +111,14 @@ class EnterStudentMarks extends Page
 
     public function getStudents(): Collection
     {
-        return app(ResolveEligibleStudentsForSubject::class)->execute($this->classId, $this->subjectId);
+        $sessionYear = Exam::whereKey($this->examId)->value('session_year');
+
+        // A missing exam lists no one rather than every session's students.
+        if ($sessionYear === null) {
+            return collect();
+        }
+
+        return app(ResolveEligibleStudentsForSubject::class)->execute($this->classId, $this->subjectId, (int) $sessionYear);
     }
 
     public function getSubjectConfig(): ?ExamSubjectConfig

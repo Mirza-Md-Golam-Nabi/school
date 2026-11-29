@@ -42,7 +42,7 @@ class SaveQuestionBankMcqMarksAction
             throw new RuntimeException('The exam result is already published.');
         }
 
-        $eligibleIds = $this->eligibleStudents->execute($exam->class_id, $config->subject_id)->pluck('id')->flip();
+        $eligibleIds = $this->eligibleStudents->execute($exam->class_id, $config->subject_id, $exam->session_year)->pluck('id')->flip();
 
         $existing = StudentResult::query()
             ->where('exam_id', $exam->id)

@@ -22,11 +22,13 @@ class TeacherMarksPendingWidget extends Widget
 
     protected static bool $isLazy = false;
 
+    /**
+     * Any teaching assignment, not just this session's: a teacher of last
+     * session's class still owes marks for its exam that ran into this one.
+     */
     public static function canView(): bool
     {
-        return TeacherSubject::where('teacher_id', Auth::user()?->teacherProfile?->id)
-            ->inCurrentSession()
-            ->exists();
+        return TeacherSubject::where('teacher_id', Auth::user()?->teacherProfile?->id)->exists();
     }
 
     /**
@@ -34,12 +36,13 @@ class TeacherMarksPendingWidget extends Widget
      */
     public function getViewData(): array
     {
+        // Every session's assignments: each exam is matched against the
+        // assignments of its own session below.
         $assignments = TeacherSubject::where('teacher_id', Auth::user()->teacherProfile->id)
-            ->inCurrentSession()
-            ->get(['class_id', 'subject_id']);
+            ->get(['class_id', 'subject_id', 'session_year']);
 
         $exams = Exam::whereIn('class_id', $assignments->pluck('class_id')->unique())
-            ->inCurrentSession()
+            ->inCurrentSessionOrCarriedOver()
             ->with(['examType', 'class'])
             ->get();
 
@@ -64,7 +67,11 @@ class TeacherMarksPendingWidget extends Widget
         $pending = [];
 
         foreach ($exams as $exam) {
-            $subjectIds = $assignments->where('class_id', $exam->class_id)->pluck('subject_id')->unique();
+            $subjectIds = $assignments
+                ->where('class_id', $exam->class_id)
+                ->where('session_year', $exam->session_year)
+                ->pluck('subject_id')
+                ->unique();
 
             foreach ($subjectIds as $subjectId) {
                 $key = $exam->id.'-'.$subjectId;

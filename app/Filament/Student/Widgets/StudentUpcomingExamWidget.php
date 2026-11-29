@@ -34,7 +34,9 @@ class StudentUpcomingExamWidget extends Widget
 
         $exams = Exam::query()
             ->where('class_id', $profile->current_class_id)
-            ->where('session_year', AcademicSession::currentYearFor($profile->class))
+            // The student's own session, so an SSC test that runs into January
+            // stays on its own batch's list and is not shown to the next one.
+            ->where('session_year', $profile->session_year)
             ->where('start_date', '>=', today()->toDateString())
             ->with([
                 'examType',

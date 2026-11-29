@@ -209,6 +209,18 @@ class StudentProfile extends Model
         $query->where('status', StudentStatus::Active);
     }
 
+    /**
+     * The students who sit an exam: those in the exam's class for the exam's
+     * session. An exam that runs past its session's end (an SSC test running
+     * Dec-Mar) keeps its own batch, and the next batch promoted into the
+     * class in January stays out of its marks sheets and results.
+     */
+    public function scopeSittingExam(Builder $query, Exam $exam): void
+    {
+        $query->where('current_class_id', $exam->class_id)
+            ->where('session_year', $exam->session_year);
+    }
+
     public function scopeFormer(Builder $query): void
     {
         $query->whereIn('status', [

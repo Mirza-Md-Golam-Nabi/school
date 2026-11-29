@@ -2,13 +2,16 @@
 
 namespace App\Models;
 
+use App\Enums\ClassLevel;
 use App\Enums\ExamNotificationChannel;
 use App\Enums\ExamNotificationKind;
 use App\Enums\SubjectType;
 use App\Models\StudentMeritRanking;
+use App\Support\AcademicSession;
 use App\Support\BengaliNumber;
 use App\Traits\HasAcademicSession;
 use App\Traits\LogsRelationLabels;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -74,6 +77,34 @@ class Exam extends Model
         static::restoring(function (Exam $exam): void {
             $exam->subjectConfigs()->withTrashed()->restore();
         });
+    }
+
+    /**
+     * The current session's exams, plus an earlier session's exam that ran
+     * into the current session and is not published yet - an SSC test of
+     * session 2026 running Dec-Mar stays on the dashboards through January
+     * to March until its result is out.
+     */
+    public function scopeInCurrentSessionOrCarriedOver(Builder $query): void
+    {
+        $schoolSessionStart = AcademicSession::periodFor(AcademicSession::currentYearFor())['start']->toDateString();
+        $collegeSessionStart = AcademicSession::periodFor(AcademicSession::currentYearFor(ClassLevel::College), ClassLevel::College)['start']->toDateString();
+
+        $collegeClassIds = Classes::withTrashed()
+            ->select('id')
+            ->where('level', ClassLevel::College);
+
+        $query->where(fn (Builder $query) => $query
+            ->inCurrentSession()
+            ->orWhere(fn (Builder $query) => $query
+                ->where('is_published', false)
+                ->where(fn (Builder $query) => $query
+                    ->where(fn (Builder $query) => $query
+                        ->whereIn('class_id', $collegeClassIds)
+                        ->where('end_date', '>=', $collegeSessionStart))
+                    ->orWhere(fn (Builder $query) => $query
+                        ->whereNotIn('class_id', $collegeClassIds)
+                        ->where('end_date', '>=', $schoolSessionStart)))));
     }
 
     public function examType(): BelongsTo

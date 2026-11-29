@@ -18,9 +18,13 @@ use Illuminate\Support\Collection;
 class ResolveEligibleStudentsForSubject
 {
     /**
+     * Given the exam's session year, only that session's students are listed,
+     * so an exam that runs into the next year (an SSC test running Dec-Mar)
+     * does not list the next batch promoted into the class in January.
+     *
      * @return Collection<int, StudentProfile>
      */
-    public function execute(int $classId, int $subjectId): Collection
+    public function execute(int $classId, int $subjectId, ?int $sessionYear = null): Collection
     {
         // A paper (Biology 1st Paper) follows its main subject (Biology): the
         // syllabus row and the students' optional choices are the main subject's.
@@ -37,6 +41,7 @@ class ResolveEligibleStudentsForSubject
 
         return StudentProfile::with('user')
             ->where('current_class_id', $classId)
+            ->when($sessionYear !== null, fn ($query) => $query->where('session_year', $sessionYear))
             ->active()
             ->orderBy('roll_no')
             ->get()

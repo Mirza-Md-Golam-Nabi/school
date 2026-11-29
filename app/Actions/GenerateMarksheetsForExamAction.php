@@ -33,7 +33,7 @@ class GenerateMarksheetsForExamAction
         $skippedNoRanking = 0;
 
         $students = StudentProfile::active()
-            ->where('current_class_id', $exam->class_id)
+            ->sittingExam($exam)
             ->get(['id']);
 
         $rankedStudentIds = StudentMeritRanking::where('exam_id', $exam->id)

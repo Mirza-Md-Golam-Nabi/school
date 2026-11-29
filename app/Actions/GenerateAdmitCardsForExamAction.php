@@ -58,7 +58,7 @@ class GenerateAdmitCardsForExamAction
         $skipped = 0;
 
         $students = StudentProfile::active()
-            ->where('current_class_id', $exam->class_id)
+            ->sittingExam($exam)
             ->get(['id']);
 
         $this->clearAdmitCardsFromOtherExams($exam);

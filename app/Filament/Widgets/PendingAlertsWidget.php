@@ -31,7 +31,7 @@ class PendingAlertsWidget extends Widget
     public function getViewData(): array
     {
         $unpublishedExams = Exam::query()
-            ->inCurrentSession()
+            ->inCurrentSessionOrCarriedOver()
             ->where('is_published', false)
             ->where('end_date', '<', today()->addDay()->toDateString())
             ->count();

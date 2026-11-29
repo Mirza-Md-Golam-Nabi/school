@@ -165,7 +165,7 @@ class ComposeExamSubjectMarksMessagesAction
 
         return StudentProfile::query()
             ->active()
-            ->where('current_class_id', $exam->class_id)
+            ->sittingExam($exam)
             ->pluck('id')
             ->filter(fn (int $studentId): bool => ($resultsByStudent->get($studentId)?->count() ?? 0) < $configs->count())
             ->count();
