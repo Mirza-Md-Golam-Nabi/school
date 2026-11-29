@@ -67,6 +67,11 @@ if [ ! -f .env ]; then
     set_env DB_PASSWORD "$DB_PASSWORD"
 
     "$PHP" artisan key:generate --force
+
+    # Push notification keys - only made here, on the first deploy. Making
+    # new keys later would break every browser that already turned on
+    # notifications, and users would have to turn them on again.
+    "$PHP" artisan webpush:vapid --force
     trap - EXIT
     echo "✅ .env created"
 fi
