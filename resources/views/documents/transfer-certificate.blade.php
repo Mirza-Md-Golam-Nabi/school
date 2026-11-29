@@ -14,7 +14,7 @@
     $isEnglish = $lang === 'en';
     $t = fn (string $bengali, string $english): string => $isEnglish ? $english : $bengali;
     $num = fn (?string $value): string => $isEnglish ? (string) $value : BengaliNumber::convert((string) $value);
-    $date = fn ($value): string => $value ? ($isEnglish ? $value->format('d F Y') : $num($value->format('d/m/Y'))) : '—';
+    $date = fn ($value): string => $value ? ($isEnglish ? $value->format('d F Y') : $num($value->format('d/m/Y'))) : '-';
 
     $schoolName = SchoolSetting::schoolName();
     $schoolEiinLine = SchoolSetting::eiinLine();
@@ -44,7 +44,7 @@
         [$t('রোল নং', 'Roll No.'), $certificate->roll_no ? $num((string) $certificate->roll_no) : null],
         [$t('সেশন', 'Session'), $certificate->session_year ? $num((string) $certificate->session_year) : null],
         [$t('সর্বশেষ পরীক্ষা ও ফল', 'Last Examination & Result'), $certificate->last_exam
-            ? $certificate->last_exam.($certificate->last_gpa !== null ? ' — '.$t('জিপিএ', 'GPA').' '.$num(number_format((float) $certificate->last_gpa, 2)) : '')
+            ? $certificate->last_exam.($certificate->last_gpa !== null ? ' - '.$t('জিপিএ', 'GPA').' '.$num(number_format((float) $certificate->last_gpa, 2)) : '')
             : null],
         [$t('প্রতিষ্ঠান ত্যাগের তারিখ', 'Date of Leaving'), $date($certificate->leaving_date)],
         [$t('প্রতিষ্ঠান ত্যাগের কারণ', 'Reason for Leaving'), $reasonText],
@@ -57,9 +57,21 @@
 <head>
     <meta charset="utf-8">
     <style>
-        @page { margin: 28px; }
+        /* The QR, seal and signature live in the page footer, pinned to the
+           bottom of the page; margin-bottom leaves room for it inside the
+           page border (same layout as the marksheet). */
+        @page {
+            margin-top: 14mm;
+            margin-left: 15mm;
+            margin-right: 15mm;
+            margin-bottom: 48mm;
+            margin-footer: 11mm;
+            footer: html_tcFooter;
+        }
         body { font-family: 'SolaimanLipi', sans-serif; font-size: 13px; color: #1a1a1a; }
-        .frame { border: 3px double #1a1a1a; padding: 22px 26px; }
+        /* Absolute blocks are placed against the whole A4 page (210 x 297mm),
+           so the border always frames the full page. */
+        .page-border { position: absolute; top: 7mm; left: 7mm; width: 196mm; height: 283mm; border: 3px double #1a1a1a; }
         .header { text-align: center; border-bottom: 1px solid #1a1a1a; padding-bottom: 8px; }
         .logo { height: 64px; }
         .school-name { font-size: 22px; font-weight: bold; }
@@ -72,16 +84,46 @@
         .details td.label { width: 34%; background: #f3f3f3; font-weight: bold; }
         .statement { margin: 14px 0; line-height: 1.7; text-align: justify; }
         .cancelled { color: #b91c1c; font-size: 20px; font-weight: bold; text-align: center; border: 2px solid #b91c1c; padding: 6px; margin-bottom: 10px; }
-        .footer { width: 100%; margin-top: 34px; }
-        .footer td { vertical-align: bottom; }
+        .footer { width: 100%; table-layout: fixed; border-collapse: collapse; }
+        .footer td { width: 33%; vertical-align: bottom; font-size: 11px; }
         .qr-caption, .qr-link, .qr-code { font-size: 9px; color: #444; }
-        .signature img { height: 42px; }
-        .signature-line { border-top: 1px solid #1a1a1a; padding-top: 3px; text-align: center; }
+        .footer img { width: 40px; }
     </style>
 </head>
 
 <body>
-    <div class="frame">
+    <div class="page-border"></div>
+
+    <htmlpagefooter name="tcFooter">
+        <table class="footer">
+            <tr>
+                <td>
+                    <barcode code="{{ $certificate->verificationUrl() }}" type="QR" error="M" size="0.6" disableborder="1" /><br>
+                    <span class="qr-caption">{{ $t('স্ক্যান করে যাচাই করুন', 'Scan to verify') }}</span><br>
+                    <span class="qr-link">{{ $shortVerifyLink }}</span><br>
+                    <span class="qr-code">{{ $t('কোড', 'Code') }}: {{ $certificate->formattedVerificationCode() }}</span>
+                </td>
+                <td style="text-align: center;">
+                    @if ($sealSrc)
+                        <img src="{{ $sealSrc }}" alt="Seal" width="50px"><br><br>
+                    @else
+                        <br><br>
+                    @endif
+                    {{ $t('স্কুলের সিল', 'School Seal') }}
+                </td>
+                <td style="text-align: center;">
+                    @if ($signatureSrc)
+                        <img src="{{ $signatureSrc }}" alt="Signature" width="80px"><br><br>
+                    @else
+                        <br><br>
+                    @endif
+                    {{ $t('প্রধান শিক্ষকের স্বাক্ষর', 'Signature of the '.SchoolSetting::headSignatoryTitle()) }}
+                </td>
+            </tr>
+        </table>
+    </htmlpagefooter>
+
+    <div class="sheet">
         <div class="header">
             @if ($logoSrc)
                 <img class="logo" src="{{ $logoSrc }}"><br>
@@ -105,7 +147,7 @@
         </table>
 
         @unless ($certificate->isIssued())
-            <div class="cancelled">{{ $t('বাতিলকৃত — এই ছাড়পত্র বৈধ নয়', 'CANCELLED — this certificate is not valid') }}</div>
+            <div class="cancelled">{{ $t('বাতিলকৃত - এই ছাড়পত্র বৈধ নয়', 'CANCELLED - this certificate is not valid') }}</div>
         @endunless
 
         <table class="details">
@@ -136,29 +178,6 @@
             @endif
         </div>
 
-        <table class="footer">
-            <tr>
-                <td style="width: 30%;">
-                    <barcode code="{{ $certificate->verificationUrl() }}" type="QR" error="M" size="0.7" disableborder="1" /><br>
-                    <span class="qr-caption">{{ $t('স্ক্যান করে যাচাই করুন', 'Scan to verify') }}</span><br>
-                    <span class="qr-link">{{ $shortVerifyLink }}</span><br>
-                    <span class="qr-code">{{ $t('কোড', 'Code') }}: {{ $certificate->formattedVerificationCode() }}</span>
-                </td>
-                <td style="width: 35%; text-align: center;">
-                    @if ($sealSrc)
-                        <img src="{{ $sealSrc }}" style="height: 70px;">
-                    @endif
-                </td>
-                <td style="width: 35%;" class="signature">
-                    <div style="text-align: center;">
-                        @if ($signatureSrc)
-                            <img src="{{ $signatureSrc }}">
-                        @endif
-                    </div>
-                    <div class="signature-line">{{ $t('প্রধান শিক্ষকের স্বাক্ষর', 'Signature of the '.SchoolSetting::headSignatoryTitle()) }}</div>
-                </td>
-            </tr>
-        </table>
     </div>
 </body>
 
