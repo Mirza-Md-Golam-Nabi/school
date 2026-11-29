@@ -69,3 +69,12 @@
 - শিক্ষকদের জন্য: `00-getting-started.md` + `panels/teacher-panel.md`
 - শিক্ষার্থীদের জন্য: `00-getting-started.md` + `panels/student-panel.md`
 - অ্যাডমিনদের জন্য: সম্পূর্ণ ফোল্ডার
+
+তিনটি PDF একসাথে বানাতে প্রজেক্টের মূল ফোল্ডার থেকে চালান:
+
+```bash
+pip install markdown pypdf reportlab
+python docs/documentation/build-user-guide-pdf.py
+```
+
+PDF তৈরি হবে `docs/documentation/pdf/` ফোল্ডারে (`admin-guide.pdf`, `teacher-guide.pdf`, `student-guide.pdf`)। Microsoft Edge বা Google Chrome ইনস্টল থাকতে হবে।
