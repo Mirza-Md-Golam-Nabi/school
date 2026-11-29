@@ -1,7 +1,7 @@
 @php
     $student = $getRecord();
     $user = $student->user;
-    // The official photo the school uploaded — never the avatar the student
+    // The official photo the school uploaded - never the avatar the student
     // set on their own account, which stays private to the student.
     $avatarUrl = $student->photoUrl();
     $initial = $user?->name ? mb_strtoupper(mb_substr($user->name, 0, 1)) : '?';

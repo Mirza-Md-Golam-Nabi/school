@@ -5,7 +5,7 @@
 
     RewriteEngine On
 
-    # Force HTTPS — browsers refuse to install the PWA (and register the
+    # Force HTTPS - browsers refuse to install the PWA (and register the
     # service worker) on plain HTTP. Skipped on localhost for local dev.
     # The path comes from THE_REQUEST, not REQUEST_URI: when the root
     # .htaccess (created by deploy.sh) rewrites into public/, REQUEST_URI

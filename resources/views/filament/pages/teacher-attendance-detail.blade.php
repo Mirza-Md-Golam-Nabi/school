@@ -10,7 +10,7 @@
                     </div>
                     <div class="min-w-0 flex-1">
                         <p class="truncate text-base font-semibold text-gray-900 dark:text-white">
-                            {{ $teacher->user?->name ?? '—' }}
+                            {{ $teacher->user?->name ?? '-' }}
                         </p>
                         <div class="mt-1 flex flex-wrap gap-1.5">
                             @if ($teacher->designation)

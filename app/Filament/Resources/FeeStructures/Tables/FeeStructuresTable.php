@@ -44,7 +44,7 @@ class FeeStructuresTable
                     ->weight('semibold'),
                 TextColumn::make('due_day')
                     ->label('Due Day')
-                    ->formatStateUsing(fn (?int $state): string => $state === null ? '—' : "{$state}th")
+                    ->formatStateUsing(fn (?int $state): string => $state === null ? '-' : "{$state}th")
                     ->alignCenter(),
                 TextColumn::make('session_year')
                     ->label('Session')
@@ -134,7 +134,7 @@ class FeeStructuresTable
 
     /**
      * ডিফল্টে চলতি সেশন(গুলো) দেখায়, আর আগামী সেশনের structure তৈরি হয়ে থাকলে সেটাও
-     * সাথে দেখায় — যাতে নতুন সেশনে কপি করার পর ফলাফল সাথে সাথে চোখে পড়ে। চলতি কোনো
+     * সাথে দেখায় - যাতে নতুন সেশনে কপি করার পর ফলাফল সাথে সাথে চোখে পড়ে। চলতি কোনো
      * সেশনেরই structure না থাকলে গত সেশনেরটা দেখায়, টেবিল যাতে খালি না আসে।
      *
      * @return array<int, int>

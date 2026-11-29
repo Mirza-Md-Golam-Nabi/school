@@ -130,14 +130,14 @@ it('renders the teacher dashboard with the quick-actions and class-attendance wi
 
     $response->assertOk()
         ->assertSee('Quick Actions')
-        ->assertSee("Today's Attendance — My Classes");
+        ->assertSee("Today's Attendance - My Classes");
 
     $this->actingAs($teacher->user)
         ->withSession(['locale' => 'bn'])
         ->get(route('filament.teacher.pages.dashboard'))
         ->assertOk()
         ->assertSee('দ্রুত কাজ')
-        ->assertSee('আজকের উপস্থিতি — আমার ক্লাস');
+        ->assertSee('আজকের উপস্থিতি - আমার ক্লাস');
 });
 
 it('sums outstanding fee dues for the class teacher\'s students', function () {

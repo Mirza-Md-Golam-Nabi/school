@@ -63,7 +63,7 @@ class Subject extends Model
     /**
      * Subjects a class's exams, merges and teachers can use: every subject in
      * the class syllabus, plus the papers of those subjects (the syllabus
-     * lists only the main subject — Biology — not its papers).
+     * lists only the main subject - Biology - not its papers).
      */
     public function scopeTaughtInClass(Builder $query, int $classId): Builder
     {
@@ -111,7 +111,7 @@ class Subject extends Model
     }
 
     /**
-     * The school-wide subject order (marksheets, results) — the single place
+     * The school-wide subject order (marksheets, results) - the single place
      * that defines it. Models that hold a subject_id sort by it through the
      * OrdersBySubject trait, which reads the same columns.
      */
@@ -121,7 +121,7 @@ class Subject extends Model
     }
 
     /**
-     * Locale-aware subject name — বাংলা locale-এ name_bn (fallback: name), অন্যথায় name।
+     * Locale-aware subject name - বাংলা locale-এ name_bn (fallback: name), অন্যথায় name।
      */
     public function getDisplayNameAttribute(): string
     {

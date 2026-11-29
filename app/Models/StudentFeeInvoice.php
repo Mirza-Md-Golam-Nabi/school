@@ -77,7 +77,7 @@ class StudentFeeInvoice extends Model
     /**
      * Uses an eager-loaded sum / relation when the query provided one
      * (withSum('payments', 'amount_paid') or with('payments')), and only
-     * falls back to its own query otherwise — so lists never run one
+     * falls back to its own query otherwise - so lists never run one
      * query per invoice.
      */
     public function getTotalPaidAttribute(): float
@@ -99,7 +99,7 @@ class StudentFeeInvoice extends Model
     }
 
     /**
-     * এখনো আদায় হয়নি এমন অংশ — net_amount থেকে মোট পরিশোধ বাদে (ঋণাত্মক নয়)।
+     * এখনো আদায় হয়নি এমন অংশ - net_amount থেকে মোট পরিশোধ বাদে (ঋণাত্মক নয়)।
      */
     public function getOutstandingAmountAttribute(): float
     {

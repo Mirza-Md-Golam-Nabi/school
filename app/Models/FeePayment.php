@@ -98,7 +98,7 @@ class FeePayment extends Model
     }
 
     /**
-     * A new code no slip and no marksheet uses yet — both are typed into the
+     * A new code no slip and no marksheet uses yet - both are typed into the
      * same /verify page, so they share one code space and one alphabet.
      */
     public static function newVerificationCode(): string
@@ -116,7 +116,7 @@ class FeePayment extends Model
     }
 
     /**
-     * Every payment printed on the slip with this code, in slip order — empty
+     * Every payment printed on the slip with this code, in slip order - empty
      * when the code is unknown or all of its payments were deleted.
      *
      * @return Collection<int, FeePayment>

@@ -18,10 +18,10 @@
                     @foreach ($topStudents as $student)
                         <div class="flex flex-col items-center gap-y-1.5 rounded-lg bg-white p-3 text-center shadow-sm ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10">
                             <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-warning-100 text-xs font-bold text-warning-700 dark:bg-warning-900 dark:text-warning-300">
-                                {{ $student['roll_no'] ?? '—' }}
+                                {{ $student['roll_no'] ?? '-' }}
                             </span>
                             <p class="w-full truncate text-sm font-medium text-gray-900 dark:text-white">{{ $student['name'] }}</p>
-                            <p class="text-xs text-gray-400 dark:text-gray-500">{{ $student['class_name'] ?? '—' }}</p>
+                            <p class="text-xs text-gray-400 dark:text-gray-500">{{ $student['class_name'] ?? '-' }}</p>
                             <p class="text-lg font-bold text-success-600 dark:text-success-400">{{ $student['present_count'] }}</p>
                             <p class="text-xs text-gray-500 dark:text-gray-400">days present</p>
                         </div>
@@ -63,7 +63,7 @@
                                     @foreach ($entry['top'] as $student)
                                         <div class="flex items-center justify-between gap-x-2 text-xs sm:text-sm">
                                             <div class="flex min-w-0 items-center gap-x-1.5">
-                                                <span class="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-warning-100 text-[10px] font-bold text-warning-700 dark:bg-warning-900 dark:text-warning-300">{{ $student['roll_no'] ?? '—' }}</span>
+                                                <span class="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-warning-100 text-[10px] font-bold text-warning-700 dark:bg-warning-900 dark:text-warning-300">{{ $student['roll_no'] ?? '-' }}</span>
                                                 <span class="truncate text-gray-700 dark:text-gray-300">{{ $student['name'] }}</span>
                                             </div>
                                             <span class="shrink-0 font-semibold text-success-600 dark:text-success-400">{{ $student['present_count'] }}</span>

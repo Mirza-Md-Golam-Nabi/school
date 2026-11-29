@@ -46,7 +46,7 @@ class AcademicSession
     }
 
     /**
-     * The session a date falls in — e.g. 2027-03-15 is session 2026 for a
+     * The session a date falls in - e.g. 2027-03-15 is session 2026 for a
      * college class but session 2027 for a school class.
      */
     public static function yearForDate(CarbonInterface $date, Classes|ClassLevel|null $class = null): int

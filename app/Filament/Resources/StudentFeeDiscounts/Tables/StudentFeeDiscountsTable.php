@@ -44,7 +44,7 @@ class StudentFeeDiscountsTable
                     ->sortable(),
                 TextColumn::make('approvedBy.name')
                     ->label('Approved By')
-                    ->placeholder('—'),
+                    ->placeholder('-'),
                 TextColumn::make('created_at')
                     ->dateTime()
                     ->sortable()

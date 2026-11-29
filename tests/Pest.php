@@ -91,7 +91,7 @@ function makeStudent(array $attributes = []): User
 
 /**
  * A result rule for the class: its target exam type and the components, each
- * [exam type, share %, must pass?] — e.g. [[$classTest, 20], [$halfYearly, 80]].
+ * [exam type, share %, must pass?] - e.g. [[$classTest, 20], [$halfYearly, 80]].
  *
  * @param  list<array{0: ExamType, 1: float|int, 2?: bool}>  $components
  * @param  array<string, mixed>  $attributes
@@ -114,7 +114,7 @@ function makeResultRule(Classes $class, ExamType $target, array $components, arr
 }
 
 /**
- * An active student, optionally in a class — shared by the notice tests.
+ * An active student, optionally in a class - shared by the notice tests.
  */
 function createNoticeTestStudent(?Classes $class = null): StudentProfile
 {
@@ -131,7 +131,7 @@ function createNoticeTestStudent(?Classes $class = null): StudentProfile
 }
 
 /**
- * An active teacher without any role — shared by the notice tests.
+ * An active teacher without any role - shared by the notice tests.
  */
 function createNoticeTestTeacher(): TeacherProfile
 {
@@ -146,7 +146,7 @@ function createNoticeTestTeacher(): TeacherProfile
 
 /**
  * An active teacher holding the student fee invoice permissions (plus any
- * extra ones) — shared by the fee invoice tests.
+ * extra ones) - shared by the fee invoice tests.
  *
  * @param  array<int, string>  $extraPermissions
  */
@@ -173,7 +173,7 @@ function createInvoiceTestTeacher(string $name, array $extraPermissions = []): T
 }
 
 /**
- * An active class, optionally with a class teacher — shared by the fee invoice tests.
+ * An active class, optionally with a class teacher - shared by the fee invoice tests.
  */
 function createInvoiceTestClass(?TeacherProfile $classTeacher = null): Classes
 {
@@ -186,7 +186,7 @@ function createInvoiceTestClass(?TeacherProfile $classTeacher = null): Classes
 }
 
 /**
- * An active student on the given roll in the class — shared by the fee invoice tests.
+ * An active student on the given roll in the class - shared by the fee invoice tests.
  */
 function createInvoiceTestStudent(Classes $class, int $rollNo): StudentProfile
 {

@@ -23,7 +23,7 @@ This application is a Laravel application and its main Laravel ecosystems packag
 
 ## Skills Activation
 
-This project has domain-specific skills available in `**/skills/**`. You MUST activate the relevant skill whenever you work in that domain—don't wait until you're stuck.
+This project has domain-specific skills available in `**/skills/**`. You MUST activate the relevant skill whenever you work in that domain-don't wait until you're stuck.
 
 ## Conventions
 
@@ -393,7 +393,7 @@ livewire(ListUsers::class)
 </laravel-boost-guidelines>
 
 <school-management-guidelines>
-# School Management System — Claude Guidelines
+# School Management System - Claude Guidelines
 
 ## Project Overview
 
@@ -429,12 +429,12 @@ The system manages Students, Teachers, Staff, and Admins with role-based access 
 
 ### Models & Relationships
 - সব Model-এ `HasRoles` trait ব্যবহার করো (Spatie)
-- Polymorphic relations ব্যবহার করা হয়েছে — `attendable`, `addressable`, `cardable` ইত্যাদি
+- Polymorphic relations ব্যবহার করা হয়েছে - `attendable`, `addressable`, `cardable` ইত্যাদি
 - `user_type` enum থেকে user টাইপ বোঝো, Spatie role দিয়ে permission check করো
 
 ### Super Admin
 ```php
-// AppServiceProvider-এ এটা আছে — কখনো remove করবে না
+// AppServiceProvider-এ এটা আছে - কখনো remove করবে না
 Gate::before(function ($user, $ability) {
     if ($user->hasRole('super-admin')) {
         return true;
@@ -507,11 +507,11 @@ php artisan permission:cache-reset
 
 ## Important Rules
 
-- **DB Facade এড়াও** — সবসময় Eloquent ব্যবহার করো
-- **Slim Controllers** — business logic `Actions/` এ রাখো
-- **Form Requests** — সব validation Form Request-এ করো
-- **Tests লেখো** — প্রতিটা feature-এ Pest দিয়ে test লেখো
-- **make command ব্যবহার করো** — `php artisan make:model`, `make:migration` ইত্যাদি
-- **Filament Resource** — admin panel-এর জন্য সবসময় Filament Resource তৈরি করো
+- **DB Facade এড়াও** - সবসময় Eloquent ব্যবহার করো
+- **Slim Controllers** - business logic `Actions/` এ রাখো
+- **Form Requests** - সব validation Form Request-এ করো
+- **Tests লেখো** - প্রতিটা feature-এ Pest দিয়ে test লেখো
+- **make command ব্যবহার করো** - `php artisan make:model`, `make:migration` ইত্যাদি
+- **Filament Resource** - admin panel-এর জন্য সবসময় Filament Resource তৈরি করো
 
 </school-management-guidelines>

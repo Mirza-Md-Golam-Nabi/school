@@ -34,7 +34,7 @@
             @if ($date !== now()->toDateString())
                 <div class="border-t border-gray-100 px-3 py-1.5 dark:border-gray-800">
                     <x-filament::badge color="warning" icon="heroicon-o-exclamation-triangle">
-                        {{ $date < now()->toDateString() ? 'Past Date' : 'Future Date' }} — Admin will be notified
+                        {{ $date < now()->toDateString() ? 'Past Date' : 'Future Date' }} - Admin will be notified
                     </x-filament::badge>
                 </div>
             @endif
@@ -78,7 +78,7 @@
                                     class="h-4 w-4 shrink-0 rounded border-gray-300 text-primary-600 focus:ring-primary-500 dark:border-gray-600"
                                 >
                                 <p class="min-w-0 flex-1 break-words text-xs sm:text-sm font-medium text-gray-900 dark:text-white" title="{{ $student->user?->name }}">
-                                    {{ $student->user?->name ?? '—' }}
+                                    {{ $student->user?->name ?? '-' }}
                                 </p>
                             </div>
 

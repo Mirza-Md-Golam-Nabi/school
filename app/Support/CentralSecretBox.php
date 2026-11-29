@@ -8,7 +8,7 @@ use Illuminate\Encryption\Encrypter;
 /**
  * Opens secrets (e.g. an SMS provider's API key) that the central app sealed
  * for this school only. The key is derived from this school's central secret,
- * so a captured request, a proxy log or another school can't read them —
+ * so a captured request, a proxy log or another school can't read them -
  * on top of HTTPS and the body signature.
  */
 class CentralSecretBox

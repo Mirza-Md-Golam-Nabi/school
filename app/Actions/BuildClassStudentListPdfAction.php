@@ -15,7 +15,7 @@ class BuildClassStudentListPdfAction
     use BuildsMpdfDocuments;
 
     /**
-     * Build a PDF listing every student in this class for the given session —
+     * Build a PDF listing every student in this class for the given session -
      * roll and name always (in the chosen language), plus whichever optional columns were selected.
      *
      * @param  array<int, string>  $columns

@@ -22,7 +22,7 @@
     // Fixed-width columns (roll/name/total/gpa/grade/rank, + section/sec-rank
     // when the class has sections) are reserved first; whatever percentage is
     // left is split evenly across however many subjects that group's own
-    // block actually has — each group can offer a different subject count.
+    // block actually has - each group can offer a different subject count.
     $reservedColumnsPercent = 4 + ($hasSections ? 6 + 6 : 0) + 6 + 5 + 5 + 5 + 12;
     $subjectColumnWidth = fn (int $subjectCount): float => max((100 - $reservedColumnsPercent) / max($subjectCount, 1), 4);
 @endphp

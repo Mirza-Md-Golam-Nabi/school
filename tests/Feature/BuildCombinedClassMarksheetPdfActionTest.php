@@ -86,7 +86,7 @@ it('combines only already-generated marksheets for the given class and exam, one
     seedCombinedMarksheetTestResult($exam, $class, $subject, $generatedTwo, 70, classRank: 2);
     Marksheet::create(['student_id' => $generatedTwo->id, 'exam_id' => $exam->id, 'is_generated' => true]);
 
-    // Has a ranking but the marksheet was never generated — must be excluded.
+    // Has a ranking but the marksheet was never generated - must be excluded.
     $notGenerated = makeCombinedMarksheetTestStudent($class->id, rollNo: 3);
     seedCombinedMarksheetTestResult($exam, $class, $subject, $notGenerated, 60, classRank: 3);
     Marksheet::create(['student_id' => $notGenerated->id, 'exam_id' => $exam->id, 'is_generated' => false]);
@@ -165,7 +165,7 @@ it('keeps only passed or only failed students when a result filter is given', fu
         Marksheet::create(['student_id' => $student->id, 'exam_id' => $exam->id, 'is_generated' => true]);
     }
 
-    // Absent in every subject — did not sit the exam, so neither passed nor failed.
+    // Absent in every subject - did not sit the exam, so neither passed nor failed.
     $fullyAbsent = makeCombinedMarksheetTestStudent($class->id, rollNo: 4);
     StudentResult::create([
         'exam_id' => $exam->id,

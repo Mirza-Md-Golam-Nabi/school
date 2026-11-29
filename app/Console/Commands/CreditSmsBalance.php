@@ -30,7 +30,7 @@ class CreditSmsBalance extends Command
         );
 
         if ($result['already_credited']) {
-            $this->warn('This reference was already credited — nothing added.');
+            $this->warn('This reference was already credited - nothing added.');
 
             return self::SUCCESS;
         }

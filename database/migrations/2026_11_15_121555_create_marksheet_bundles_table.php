@@ -20,12 +20,12 @@ return new class extends Migration
             $table->foreignId('exam_id')->constrained('exams')->cascadeOnDelete();
             // all = পাস ও ফেল সবার marksheet, passed = শুধু পাশ করা, failed = শুধু ফেল করা
             $table->enum('type', ['all', 'passed', 'failed']);
-            // en = English, bn = বাংলা — যে ভাষায় PDF তৈরি হয়েছে
+            // en = English, bn = বাংলা - যে ভাষায় PDF তৈরি হয়েছে
             $table->string('subject_language', 5)->default('en');
             $table->string('file_path')->nullable();
             $table->unsignedInteger('student_count')->default(0);
             $table->boolean('is_generated')->default(false);
-            // প্রতিবার নতুন generate-এ নতুন token — পুরনো job যেন নতুন ফাইল overwrite না করে
+            // প্রতিবার নতুন generate-এ নতুন token - পুরনো job যেন নতুন ফাইল overwrite না করে
             $table->uuid('generation_token')->nullable();
             $table->timestamp('file_generated_at')->nullable();
             $table->timestamps();

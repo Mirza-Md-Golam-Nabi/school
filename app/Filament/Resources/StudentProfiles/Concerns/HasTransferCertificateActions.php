@@ -53,7 +53,7 @@ trait HasTransferCertificateActions
                         $due = app(BuildStudentFeeSummaryAction::class)->handle($this->getRecord())['totalDue'];
 
                         return $due > 0
-                            ? 'বকেয়া ফি '.number_format($due, 2).' টাকা — TC দেওয়া যাবে, তবে "সকল পাওনা পরিশোধিত" লাইন ছাপা হবে না।'
+                            ? 'বকেয়া ফি '.number_format($due, 2).' টাকা - TC দেওয়া যাবে, তবে "সকল পাওনা পরিশোধিত" লাইন ছাপা হবে না।'
                             : null;
                     })
                     ->color('danger')

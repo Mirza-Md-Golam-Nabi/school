@@ -292,7 +292,7 @@ test('bulk promote refuses to save when main and extra optional subject are the 
 
     $student->refresh();
 
-    // Nothing changed — the student was not actually promoted.
+    // Nothing changed - the student was not actually promoted.
     expect($student->current_class_id)->toBe($fromClass->id);
     expect(StudentOptionalSubject::where('student_id', $student->id)->where('class_id', $toClass->id)->count())->toBe(0);
 });

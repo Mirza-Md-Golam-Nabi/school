@@ -15,7 +15,7 @@ class HasProfileableFields
      * point at the polymorphic TeacherProfile/StaffProfile pair. Only active
      * profiles are offered. Callers that need extra side effects on change
      * (resetting dependent fields, prefilling a default account, etc.) can
-     * re-chain ->afterStateUpdated() on the returned fields — the base
+     * re-chain ->afterStateUpdated() on the returned fields - the base
      * behaviour here (clearing profileable_id when the type changes) is only
      * a sensible default, not a contract callers need to preserve.
      *

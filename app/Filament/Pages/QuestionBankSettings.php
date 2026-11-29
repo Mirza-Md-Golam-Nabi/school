@@ -81,7 +81,7 @@ class QuestionBankSettings extends Page
                             ->revealable()
                             ->helperText(fn (): string => QuestionBankConnection::secret() !== null
                                 ? __('A secret is saved. Leave this empty to keep it.')
-                                : __('The secret is shown only on the Question Bank page — keep it to the school.'))
+                                : __('The secret is shown only on the Question Bank page - keep it to the school.'))
                             ->required(fn (): bool => QuestionBankConnection::secret() === null),
                     ]),
             ])

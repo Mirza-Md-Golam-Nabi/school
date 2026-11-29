@@ -40,7 +40,7 @@ class StudentAttendanceRankingWidget extends Widget
             ->keyBy('id');
 
         $topStudents = $counts->map(fn (int $presentCount, int $studentId) => [
-            'name' => $students->get($studentId)?->user?->name ?? '—',
+            'name' => $students->get($studentId)?->user?->name ?? '-',
             'roll_no' => $students->get($studentId)?->roll_no,
             'present_count' => $presentCount,
         ])->values();

@@ -12,7 +12,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('sms_settings', function (Blueprint $table) {
-            $table->string('language', 5)->default('bn')->after('templates'); // SMS-এর ভাষা — bn: বাংলা, en: ইংরেজি (ডিফল্ট টেমপ্লেট এই ভাষায়)
+            $table->string('language', 5)->default('bn')->after('templates'); // SMS-এর ভাষা - bn: বাংলা, en: ইংরেজি (ডিফল্ট টেমপ্লেট এই ভাষায়)
         });
     }
 

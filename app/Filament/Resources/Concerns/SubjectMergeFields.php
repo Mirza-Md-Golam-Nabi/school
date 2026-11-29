@@ -51,7 +51,7 @@ class SubjectMergeFields
         );
 
         $defaults = SubjectMerge::defaultRules();
-        $rulePlaceholder = fn (string $rule): ?string => $rulesRequired ? null : 'School default — '.$defaults[$rule]->getLabel();
+        $rulePlaceholder = fn (string $rule): ?string => $rulesRequired ? null : 'School default - '.$defaults[$rule]->getLabel();
 
         return [
             Grid::make(['default' => 1, 'md' => 2])
@@ -132,7 +132,7 @@ class SubjectMergeFields
      * A note when some group of the class takes only one of the two papers
      * (Arabic 1st for every group, Arabic 2nd only for Humanities): the merge
      * does not apply to that group's students, who have the paper they take
-     * counted on its own. Only informs — the merge can still be saved.
+     * counted on its own. Only informs - the merge can still be saved.
      */
     private static function groupMismatchWarning(int $classId, mixed $firstSubjectId, mixed $secondSubjectId): ?string
     {
@@ -157,7 +157,7 @@ class SubjectMergeFields
             return null;
         }
 
-        return '⚠ '.$groupNames->implode(', ').' group-এর student-রা এই দুটো পত্রের একটাই পড়ে — তাদের জন্য এই মার্জ খাটবে না, পত্রটা আলাদা বিষয় হিসেবে গোনা হবে।';
+        return '⚠ '.$groupNames->implode(', ').' group-এর student-রা এই দুটো পত্রের একটাই পড়ে - তাদের জন্য এই মার্জ খাটবে না, পত্রটা আলাদা বিষয় হিসেবে গোনা হবে।';
     }
 
     /**
@@ -185,7 +185,7 @@ class SubjectMergeFields
         $ruleColumn = fn (string $rule, string $label): TextColumn => TextColumn::make($rule)
             ->label($label)
             ->badge()
-            ->formatStateUsing(fn (mixed $state): string => str($state?->getLabel() ?? '')->before(' —')->toString())
+            ->formatStateUsing(fn (mixed $state): string => str($state?->getLabel() ?? '')->before(' -')->toString())
             ->placeholder('School default')
             ->extraAttributes(['class' => ResponsiveText::CLASSES]);
 
@@ -197,7 +197,7 @@ class SubjectMergeFields
                 ->extraAttributes(['class' => ResponsiveText::CLASSES]),
             TextColumn::make('papers')
                 ->label('Papers')
-                ->state(fn (SubjectMerge|ExamSubjectMerge $record): string => ($record->firstSubject?->display_name ?? '—').' + '.($record->secondSubject?->display_name ?? '—'))
+                ->state(fn (SubjectMerge|ExamSubjectMerge $record): string => ($record->firstSubject?->display_name ?? '-').' + '.($record->secondSubject?->display_name ?? '-'))
                 ->wrap()
                 ->extraAttributes(['class' => ResponsiveText::CLASSES]),
             $ruleColumn('pass_rule', 'Pass'),

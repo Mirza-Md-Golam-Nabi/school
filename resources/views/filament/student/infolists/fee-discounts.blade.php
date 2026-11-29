@@ -15,8 +15,8 @@
             <tbody>
                 @foreach ($discounts as $studentDiscount)
                     <tr class="border-b border-gray-100 last:border-0 dark:border-white/10">
-                        <td class="py-2 pr-2 text-gray-800 dark:text-gray-200 sm:pr-4">{{ $studentDiscount['fee_type_name'] ?? '—' }}</td>
-                        <td class="py-2 pr-2 text-gray-800 dark:text-gray-200 sm:pr-4">{{ $studentDiscount['discount_name'] ?? '—' }}</td>
+                        <td class="py-2 pr-2 text-gray-800 dark:text-gray-200 sm:pr-4">{{ $studentDiscount['fee_type_name'] ?? '-' }}</td>
+                        <td class="py-2 pr-2 text-gray-800 dark:text-gray-200 sm:pr-4">{{ $studentDiscount['discount_name'] ?? '-' }}</td>
                         <td class="py-2 sm:pr-4">
                             <x-filament::badge color="success" size="xs" class="!px-1 !py-1">
                                 ৳{{ number_format((float) $studentDiscount['amount_in_taka'], 1) }}

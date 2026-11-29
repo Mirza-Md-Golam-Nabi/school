@@ -63,7 +63,7 @@ it('shows compulsory, group, and additional subjects in three separate sections 
     $response = $this->actingAs($admin)->get(StudentProfileResource::getUrl('view', ['record' => $student]));
 
     // Physics is compulsory but Science-group-specific, so it belongs under
-    // "Group Subject" alongside the chosen main-optional (Biology) — not
+    // "Group Subject" alongside the chosen main-optional (Biology) - not
     // under "Compulsory Subjects", which is only the all-groups list.
     $response->assertOk()
         ->assertSee('Subjects')

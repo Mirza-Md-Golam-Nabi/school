@@ -1,7 +1,7 @@
 @php
     /**
      * One admit card with the exam routine below it (Exam → Exam Schedule:
-     * date and subject, numbered, in two columns — three for a long routine).
+     * date and subject, numbered, in two columns - three for a long routine).
      * Shared by the single-card PDF and the class sheet.
      *
      * The student details (with the card's title) are in the card's
@@ -79,7 +79,7 @@
     {{-- Plain divs, not a table cell: mPDF rounds corners only outside tables. --}}
     <div class="arc-title">
         <div class="arc-pill">{{ $info['title'] }}</div>
-        {{-- SolaimanLipi has no dash glyphs, so no "—" here. --}}
+        {{-- SolaimanLipi has no dash glyphs, so no "-" here. --}}
         <div class="arc-exam-name">{{ $info['examName'] }}</div>
     </div>
 

@@ -105,7 +105,7 @@ class GenerateMonthlySalaryInvoicesAction
                     'no_structure_count' => $noStructure,
                 ],
             ])
-            ->log("Generated {$generated} monthly salary invoice(s) for {$periodLabel} — {$skipped} skipped (already invoiced), {$noStructure} skipped (no salary structure).");
+            ->log("Generated {$generated} monthly salary invoice(s) for {$periodLabel} - {$skipped} skipped (already invoiced), {$noStructure} skipped (no salary structure).");
     }
 
     protected function createInvoiceFromStructure(SalaryStructure $structure, string $profileClass, int $profileId, int $month, int $year, ?int $createdBy): SalaryInvoice

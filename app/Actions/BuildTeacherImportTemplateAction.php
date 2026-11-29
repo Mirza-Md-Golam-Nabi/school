@@ -17,7 +17,7 @@ use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 class BuildTeacherImportTemplateAction
 {
     /**
-     * লুকানো sheet — dropdown-এর তালিকাগুলো এখানে থাকে।
+     * লুকানো sheet - dropdown-এর তালিকাগুলো এখানে থাকে।
      */
     public const LISTS_SHEET = 'Lists';
 
@@ -33,7 +33,7 @@ class BuildTeacherImportTemplateAction
     ];
 
     /**
-     * যে কলামগুলো Excel নিজে থেকে বদলে ফেলে — phone-এর শুরুর 0 হারায়, আর তারিখ কম্পিউটারের
+     * যে কলামগুলো Excel নিজে থেকে বদলে ফেলে - phone-এর শুরুর 0 হারায়, আর তারিখ কম্পিউটারের
      * region অনুযায়ী দিন-মাস উল্টে যেতে পারে। Text ফরম্যাটে রাখলে যা লেখা হয় তা-ই থাকে।
      *
      * @var array<int, string>
@@ -43,7 +43,7 @@ class BuildTeacherImportTemplateAction
     /**
      * Teacher import-এর ডেমো Excel ফাইল তৈরি করে। প্রথম sheet-এ শুধু কলামের নাম থাকে
      * (ইউজার এখানেই teacher-দের তথ্য লিখবে), আর gender, blood_group, religion-এর ঘরে
-     * dropdown থাকে। দ্বিতীয় sheet-এ প্রতিটা কলামের ব্যাখ্যা ও একটা উদাহরণ — উদাহরণটা
+     * dropdown থাকে। দ্বিতীয় sheet-এ প্রতিটা কলামের ব্যাখ্যা ও একটা উদাহরণ - উদাহরণটা
      * আলাদা sheet-এ, যাতে ভুল করে সেটা import না হয়ে যায়।
      *
      * @return string xlsx ফাইলের binary content
@@ -70,9 +70,9 @@ class BuildTeacherImportTemplateAction
 
         $instructionRows[] = [];
         $instructionRows[] = ['"Teachers" sheet-এর প্রথম রো (কলামের নাম) বদলাবেন না। দ্বিতীয় রো থেকে প্রতি রো-তে একজন teacher-এর তথ্য লিখুন। * চিহ্নিত কলাম অবশ্যই পূরণ করতে হবে।'];
-        $instructionRows[] = ['gender, blood_group ও religion-এর ঘরে ক্লিক করলে dropdown আসবে — সেখান থেকে বেছে নিন।'];
-        $instructionRows[] = ['কোনো তথ্য না থাকলে ঘরটা খালি রাখুন — "NULL" লিখতে হবে না। NULL, N/A বা - লিখলেও খালি ধরা হবে।'];
-        $instructionRows[] = ['প্রত্যেক teacher-এর login password হবে "'.ImportTeachersFromSpreadsheetAction::DEFAULT_PASSWORD.'" — পরে প্রোফাইল থেকে বদলানো যাবে।'];
+        $instructionRows[] = ['gender, blood_group ও religion-এর ঘরে ক্লিক করলে dropdown আসবে - সেখান থেকে বেছে নিন।'];
+        $instructionRows[] = ['কোনো তথ্য না থাকলে ঘরটা খালি রাখুন - "NULL" লিখতে হবে না। NULL, N/A বা - লিখলেও খালি ধরা হবে।'];
+        $instructionRows[] = ['প্রত্যেক teacher-এর login password হবে "'.ImportTeachersFromSpreadsheetAction::DEFAULT_PASSWORD.'" - পরে প্রোফাইল থেকে বদলানো যাবে।'];
 
         $this->writeRows($instructions, $instructionRows);
         $instructions->getStyle('1:1')->getFont()->setBold(true);

@@ -26,7 +26,7 @@ class ImportStudentsFromSpreadsheetAction
     public const MAX_ROWS = 1000;
 
     /**
-     * অনেকে খালি ঘরে অভ্যাসবশত এগুলো লেখে — এগুলো খালি (null) ধরা হয়, ছোট-বড় হাতের পার্থক্য ছাড়া।
+     * অনেকে খালি ঘরে অভ্যাসবশত এগুলো লেখে - এগুলো খালি (null) ধরা হয়, ছোট-বড় হাতের পার্থক্য ছাড়া।
      *
      * @var array<int, string>
      */
@@ -47,7 +47,7 @@ class ImportStudentsFromSpreadsheetAction
     }
 
     /**
-     * Excel ফাইলের কলাম — ডেমো ফাইল (BuildStudentImportTemplateAction) আর import দুটোই
+     * Excel ফাইলের কলাম - ডেমো ফাইল (BuildStudentImportTemplateAction) আর import দুটোই
      * এই একটা তালিকা থেকে চলে, যাতে কলামের নাম কখনো আলাদা না হয়ে যায়।
      *
      * @var array<string, array{required: bool, note: string, example: string}>
@@ -78,8 +78,8 @@ class ImportStudentsFromSpreadsheetAction
         'guardian_phone' => ['required' => false, 'note' => 'সর্বোচ্চ ১৫ সংখ্যা। কলামটা Text ফরম্যাটে রাখুন, নইলে শুরুর 0 হারিয়ে যায়', 'example' => '01712345678'],
         'present_address' => ['required' => false, 'note' => '', 'example' => 'Mirpur, Dhaka'],
         'permanent_address' => ['required' => false, 'note' => 'খালি রাখলে শুধু present address সেভ হবে', 'example' => 'Cumilla'],
-        'main_optional_subject' => ['required' => false, 'note' => 'শুধু group থাকলে — ওই group-এর optional subject-এর নাম', 'example' => ''],
-        'extra_optional_subject' => ['required' => false, 'note' => 'শুধু group থাকলে — main optional থেকে আলাদা হতে হবে', 'example' => ''],
+        'main_optional_subject' => ['required' => false, 'note' => 'শুধু group থাকলে - ওই group-এর optional subject-এর নাম', 'example' => ''],
+        'extra_optional_subject' => ['required' => false, 'note' => 'শুধু group থাকলে - main optional থেকে আলাদা হতে হবে', 'example' => ''],
     ];
 
     /**
@@ -109,7 +109,7 @@ class ImportStudentsFromSpreadsheetAction
 
     /**
      * Excel ফাইলের প্রতিটা রো থেকে একজন করে student তৈরি করে। আগে পুরো ফাইল যাচাই হয়;
-     * একটা রো-তেও ভুল থাকলে কিছুই import হয় না — নইলে ফাইল ঠিক করে আবার আপলোড করলে
+     * একটা রো-তেও ভুল থাকলে কিছুই import হয় না - নইলে ফাইল ঠিক করে আবার আপলোড করলে
      * আগের সফল রো-গুলো দ্বিতীয়বার তৈরি হয়ে যেত।
      *
      * @return array{imported: int, errors: array<int, string>, warnings?: array<int, string>}
@@ -119,7 +119,7 @@ class ImportStudentsFromSpreadsheetAction
         try {
             $rows = $this->readRows($path);
         } catch (Throwable) {
-            return ['imported' => 0, 'errors' => ['ফাইলটা পড়া যায়নি — ডেমো ফাইলের মতো একটা .xlsx ফাইল আপলোড করুন।']];
+            return ['imported' => 0, 'errors' => ['ফাইলটা পড়া যায়নি - ডেমো ফাইলের মতো একটা .xlsx ফাইল আপলোড করুন।']];
         }
 
         if (isset($rows['error'])) {
@@ -147,7 +147,7 @@ class ImportStudentsFromSpreadsheetAction
                 $rollKey = implode('-', [$student['current_class_id'], $student['current_section_id'] ?? 0, $student['session_year'], $student['roll_no']]);
                 $rollHolder = $this->rollHolder($student);
 
-                // একই রোল আর একই নাম = একই student দুবার (একই ফাইল আবার আপলোড) — আটকানো হয়।
+                // একই রোল আর একই নাম = একই student দুবার (একই ফাইল আবার আপলোড) - আটকানো হয়।
                 // নাম আলাদা হলে একই রোল চলতে পারে (যেমন কলেজে repeat করা student), শুধু সতর্ক করা হয়।
                 if (isset($seenRolls[$rollKey])) {
                     if ($this->isSameStudentName($student, $seenRolls[$rollKey]['student'])) {
@@ -246,7 +246,7 @@ class ImportStudentsFromSpreadsheetAction
     }
 
     /**
-     * Excel সংখ্যার ঘরকে int/float আর তারিখের ঘরকে DateTime হিসেবে দেয় — সবকিছুকে
+     * Excel সংখ্যার ঘরকে int/float আর তারিখের ঘরকে DateTime হিসেবে দেয় - সবকিছুকে
      * trim করা string-এ (খালি বা NULL/N/A/- হলে null) আনা হয়, যাতে পরের যাচাই একরকম থাকে।
      */
     private function normalizeValue(mixed $value): ?string
@@ -414,7 +414,7 @@ class ImportStudentsFromSpreadsheetAction
     }
 
     /**
-     * Groups of a class, keyed by ID — loaded once per class.
+     * Groups of a class, keyed by ID - loaded once per class.
      */
     private function groupsOf(Classes $class): Collection
     {
@@ -443,7 +443,7 @@ class ImportStudentsFromSpreadsheetAction
     }
 
     /**
-     * Enum-এর value (male) বা label (Male) — যেকোনোটা দিয়ে মেলে, ছোট-বড় হাতের পার্থক্য ছাড়া।
+     * Enum-এর value (male) বা label (Male) - যেকোনোটা দিয়ে মেলে, ছোট-বড় হাতের পার্থক্য ছাড়া।
      *
      * @param  class-string<BackedEnum>  $enumClass
      * @param  array<int, string>  $errors
@@ -461,7 +461,7 @@ class ImportStudentsFromSpreadsheetAction
         }
 
         $allowed = implode(' / ', array_map(fn (BackedEnum $case): string => (string) $case->value, $enumClass::cases()));
-        $errors[] = "{$column} \"{$value}\" সঠিক নয় — {$allowed}-এর একটা দিন";
+        $errors[] = "{$column} \"{$value}\" সঠিক নয় - {$allowed}-এর একটা দিন";
 
         return null;
     }
@@ -481,7 +481,7 @@ class ImportStudentsFromSpreadsheetAction
             }
         }
 
-        $errors[] = "{$column} \"{$value}\" সঠিক তারিখ নয় — YYYY-MM-DD অথবা DD/MM/YYYY লিখুন";
+        $errors[] = "{$column} \"{$value}\" সঠিক তারিখ নয় - YYYY-MM-DD অথবা DD/MM/YYYY লিখুন";
 
         return null;
     }
@@ -511,7 +511,7 @@ class ImportStudentsFromSpreadsheetAction
     }
 
     /**
-     * Whether two rows name the same student — the English name, or the Bangla
+     * Whether two rows name the same student - the English name, or the Bangla
      * name when the English one is missing on either side.
      *
      * @param  array<string, mixed>  $student

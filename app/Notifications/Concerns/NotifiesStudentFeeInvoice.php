@@ -8,9 +8,9 @@ use App\Notifications\StudentFeeInvoiceGeneratedNotification;
 use App\Notifications\StudentFeeInvoiceUpdatedNotification;
 
 /**
- * Shared by every place a StudentFeeInvoice is created or updated — the two
+ * Shared by every place a StudentFeeInvoice is created or updated - the two
  * bulk-generation actions (monthly, one-time) and both panels' Filament
- * create/edit pages (admin, teacher) — so the notification logic exists in
+ * create/edit pages (admin, teacher) - so the notification logic exists in
  * exactly one place instead of being repeated at each of those six call sites.
  */
 trait NotifiesStudentFeeInvoice

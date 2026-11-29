@@ -63,8 +63,8 @@ Route::get('/verify/admit-card/{token}', VerifyAdmitCardController::class)
     ->name('admit-cards.verify');
 
 // Opened by the QR code printed on marksheets, and the page where the code
-// printed under it can be typed in by hand — public and throttled the same way.
-// Opened by the QR code printed on student, teacher and staff ID cards — public
+// printed under it can be typed in by hand - public and throttled the same way.
+// Opened by the QR code printed on student, teacher and staff ID cards - public
 // (a gatekeeper or parent scans it without logging in) and throttled the same way.
 Route::get('/verify/id-card/{token}', VerifyIdCardController::class)
     ->where('token', '[A-Za-z0-9]{1,32}')
@@ -80,14 +80,14 @@ Route::get('/verify/marksheet/{code}', VerifyMarksheetController::class)
     ->middleware('throttle:30,1')
     ->name('marksheets.verify');
 
-// Opened by the QR code printed on transfer certificates — public (the
+// Opened by the QR code printed on transfer certificates - public (the
 // receiving school checks it without logging in) and throttled the same way.
 Route::get('/verify/tc/{code}', VerifyTransferCertificateController::class)
     ->where('code', '[A-Za-z0-9-]{1,20}')
     ->middleware('throttle:30,1')
     ->name('transfer-certificates.verify');
 
-// Opened by the QR code printed on fee payment slips — public (a parent or the
+// Opened by the QR code printed on fee payment slips - public (a parent or the
 // office checks a receipt without logging in) and throttled the same way.
 Route::get('/verify/receipt/{code}', VerifyFeeReceiptController::class)
     ->where('code', '[A-Za-z0-9-]{1,20}')
@@ -210,13 +210,13 @@ Route::get('/fee-payments/{batchId}/slip', FeePaymentSlipPdfController::class)
     ->middleware(['auth', 'can:view_fee_payments'])
     ->name('fee-payments.slip.download');
 
-// No 'auth' middleware here — this app has no generic named 'login' route (Filament panels
+// No 'auth' middleware here - this app has no generic named 'login' route (Filament panels
 // each have their own), so the default guest-redirect would throw RouteNotFoundException.
 // The controller itself checks auth()->check() and aborts 401 instead.
 Route::get('/fund-transactions/{fundTransaction}/attachment', FundTransactionAttachmentController::class)
     ->name('fund-transactions.attachment');
 
-// No 'auth' middleware here either, for the same reason as above — the Form
+// No 'auth' middleware here either, for the same reason as above - the Form
 // Requests' authorize() checks auth()->check() and returns 403 instead.
 Route::post('/push-subscriptions', [PushSubscriptionController::class, 'store'])
     ->name('push-subscriptions.store');

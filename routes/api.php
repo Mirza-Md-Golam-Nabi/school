@@ -22,7 +22,7 @@ Route::middleware(['throttle:30,1', 'auth.central'])->prefix('central')->group(f
     Route::get('/student-report', CentralStudentReportController::class)->name('api.central.student-report');
 });
 
-// SMS ব্যালেন্স রিচার্জ, প্রতি SMS-এর চার্জ, প্রোভাইডারের response code ও vendor — সেন্ট্রাল অ্যাপ body-সহ সই করে পাঠায়
+// SMS ব্যালেন্স রিচার্জ, প্রতি SMS-এর চার্জ, প্রোভাইডারের response code ও vendor - সেন্ট্রাল অ্যাপ body-সহ সই করে পাঠায়
 // (CreditSmsBalanceRequest, UpdateSmsRateRequest, SyncSmsResponseCodesRequest, SyncSmsVendorsRequest দেখো)।
 Route::middleware(['throttle:30,1'])->prefix('central')->group(function (): void {
     Route::post('/sms-credit', CentralSmsCreditController::class)->name('api.central.sms-credit');
@@ -31,7 +31,7 @@ Route::middleware(['throttle:30,1'])->prefix('central')->group(function (): void
     Route::post('/sms-vendors', CentralSmsVendorsController::class)->name('api.central.sms-vendors');
 });
 
-// Question Bank-এর অনুরোধ — এই স্কুলের সংযোগের secret দিয়ে সই করা।
+// Question Bank-এর অনুরোধ - এই স্কুলের সংযোগের secret দিয়ে সই করা।
 Route::middleware(['throttle:60,1', 'auth.question-bank'])->prefix('question-bank')->group(function (): void {
     Route::get('/classes', QuestionBankClassesController::class)->name('api.question-bank.classes');
     Route::get('/classes/{class}/exams', [QuestionBankResultsController::class, 'exams'])->name('api.question-bank.exams');

@@ -11,7 +11,7 @@ class ResolveSubjectOutcome
 {
     /**
      * A student's percentage, grade and pass/fail in one subject of one exam
-     * — the single decision the merit ranking (GPA, overall fail) and the
+     * - the single decision the merit ranking (GPA, overall fail) and the
      * marks detail / marksheet both use, so they never disagree.
      *
      * A result built by a result rule fails when its percentage grades F or

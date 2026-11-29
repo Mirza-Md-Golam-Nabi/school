@@ -19,7 +19,7 @@ class GenerateAdmitCardBundlePdfJob implements ShouldQueue
     public int $timeout = 1800;
 
     /**
-     * $generationToken ties this job to one generation run — if a newer run
+     * $generationToken ties this job to one generation run - if a newer run
      * has started meanwhile, this job's (stale) result is dropped.
      */
     public function __construct(public int $admitCardBundleId, public string $generationToken) {}

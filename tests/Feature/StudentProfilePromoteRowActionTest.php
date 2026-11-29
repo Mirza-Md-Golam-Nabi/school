@@ -13,7 +13,7 @@ use Livewire\Livewire;
 
 uses(RefreshDatabase::class);
 
-it('no longer shows a promote action on the Student Profile class list — that moved to the Promote menu', function () {
+it('no longer shows a promote action on the Student Profile class list - that moved to the Promote menu', function () {
     $admin = grantSuperAdmin(User::factory()->create(['user_type' => UserType::Admin, 'is_active' => true]));
     $class = Classes::create(['name' => 'Row Promote Removed Class', 'order' => 1]);
 

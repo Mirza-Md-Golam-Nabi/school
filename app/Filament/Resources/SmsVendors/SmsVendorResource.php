@@ -17,7 +17,7 @@ use UnitEnum;
 
 /**
  * Read-only list of the SMS vendors. They are set in the central app
- * (NextFusion) and pushed here, so no one — not even the super-admin — adds,
+ * (NextFusion) and pushed here, so no one - not even the super-admin - adds,
  * edits or switches them from this panel.
  */
 class SmsVendorResource extends Resource

@@ -19,7 +19,7 @@ use Illuminate\Support\Collection;
     {--class-6-8 : Attach the compulsory subjects for Class 6-8 (no groups)}
     {--secondary : Attach the Class 9-10 group-subject mapping (Science/Commerce/Humanities)}'
 )]
-#[Description('Creates the Science/Commerce/Humanities groups, links them to the relevant classes, and attaches each subject to its class+group using firstOrCreate — existing attachments are never recreated.')]
+#[Description('Creates the Science/Commerce/Humanities groups, links them to the relevant classes, and attaches each subject to its class+group using firstOrCreate - existing attachments are never recreated.')]
 class AttachSubject extends Command
 {
     /**
@@ -73,7 +73,7 @@ class AttachSubject extends Command
         }
 
         $this->newLine();
-        $this->info("Done — {$attached} attached, {$skipped} already existed.");
+        $this->info("Done - {$attached} attached, {$skipped} already existed.");
 
         return self::SUCCESS;
     }

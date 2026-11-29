@@ -19,7 +19,7 @@ return new class extends Migration
     {
         if (! Schema::hasColumn('marksheets', 'verification_code')) {
             Schema::table('marksheets', function (Blueprint $table) {
-                $table->string('verification_code', 16)->nullable()->after('exam_id'); // মার্কশিটের যাচাই কোড — QR-এ ও হাতে টাইপ করে রেজাল্ট মিলিয়ে দেখার জন্য
+                $table->string('verification_code', 16)->nullable()->after('exam_id'); // মার্কশিটের যাচাই কোড - QR-এ ও হাতে টাইপ করে রেজাল্ট মিলিয়ে দেখার জন্য
             });
         }
 

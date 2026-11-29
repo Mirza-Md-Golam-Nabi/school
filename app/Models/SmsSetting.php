@@ -9,7 +9,7 @@ use Spatie\Activitylog\LogOptions;
 use Spatie\Activitylog\Traits\LogsActivity;
 
 /**
- * This school's SMS configuration — a single row. `balance` is the school's
+ * This school's SMS configuration - a single row. `balance` is the school's
  * own prepaid SMS balance (taka), never the provider account's real balance;
  * it only changes through SmsWallet so every change lands in the ledger.
  */

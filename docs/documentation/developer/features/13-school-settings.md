@@ -1,4 +1,4 @@
-# ১৩. School Settings — Developer Reference
+# ১৩. School Settings - Developer Reference
 
 ব্যবহারকারী নির্দেশিকা: [../../user-guide/features/13-school-settings.md](../../user-guide/features/13-school-settings.md)
 
@@ -26,7 +26,7 @@
 
 ## ১৩.২ Storage
 
-`school_settings` টেবিল — `key`, `value`, `description`। `SchoolSetting::get($key, $default)` → `SchoolSettingStore` (request-scoped, এক query-তে সব; save / delete-এ forget)। ফাইল (logo, seal, signature) `public` disk-এ path হিসেবে।
+`school_settings` টেবিল - `key`, `value`, `description`। `SchoolSetting::get($key, $default)` → `SchoolSettingStore` (request-scoped, এক query-তে সব; save / delete-এ forget)। ফাইল (logo, seal, signature) `public` disk-এ path হিসেবে।
 
 `config('app.school_name')` (`SCHOOL_NAME` env) home page ও কিছু জায়গায়; `school_name` setting document-এ।
 
@@ -50,18 +50,18 @@ Document setting বদলালে আগে generate করা PDF বদল�
 
 ## ১৩.৪ Grading scale
 
-[Academic Structure ১.৯](01-academic-structure.md#১৯-subject-outcome-passfailgrade) দেখুন — `min_mark` cascade lookup, `max_mark` display-only (ইচ্ছাকৃত)।
+[Academic Structure ১.৯](01-academic-structure.md#১৯-subject-outcome-passfailgrade) দেখুন - `min_mark` cascade lookup, `max_mark` display-only (ইচ্ছাকৃত)।
 
 ## ১৩.৫ Question Bank integration
 
 - Settings page: url, connection code, secret → "Save and connect" handshake; secret encrypted, আর দেখানো হয় না, খালি রাখলে পুরনোটা থাকে
 - Connected হলে admin ও teacher panel-এ `QuestionBankConnection::navigationItem()` (নতুন ট্যাব)
-- Student panel `SchoolQuestions` — স্কুলের প্রশ্ন (exam শেষ হলে, উত্তরসহ) iframe-এ, secret দিয়ে signed short-lived link (`QUESTIONS_LINK_SECONDS = 7200`)
+- Student panel `SchoolQuestions` - স্কুলের প্রশ্ন (exam শেষ হলে, উত্তরসহ) iframe-এ, secret দিয়ে signed short-lived link (`QUESTIONS_LINK_SECONDS = 7200`)
 - Question Bank → school API (`/api/question-bank/*`, `throttle:60,1`, `auth.question-bank` signature + replay window):
   - `GET /classes`
-  - `GET /classes/{class}/exams` — exam ও MCQ-ওয়ালা subject
-  - `GET /exams/{exam}/subjects/{subject}/students` — student list ও আগের নম্বর
-  - `POST /exams/{exam}/subjects/{subject}/results` — MCQ নম্বর `student_results`-এ (`SaveQuestionBankMarksRequest`)
+  - `GET /classes/{class}/exams` - exam ও MCQ-ওয়ালা subject
+  - `GET /exams/{exam}/subjects/{subject}/students` - student list ও আগের নম্বর
+  - `POST /exams/{exam}/subjects/{subject}/results` - MCQ নম্বর `student_results`-এ (`SaveQuestionBankMarksRequest`)
 
 ## ১৩.৬ টেস্ট
 
@@ -69,6 +69,6 @@ Document setting বদলালে আগে generate করা PDF বদল�
 
 ## ১৩.৭ জানা সমস্যা ও সতর্কতা
 
-1. ঠিক করা হয়েছে — তিনটা পেজই `App\Filament\Concerns\HasSchoolSettingsPermission` ব্যবহার করে: `view_school_settings` না থাকলে পেজ 403; `edit_school_settings` না থাকলে ফর্ম read-only, Save বাটন লুকানো, আর `save()` / `saveAndConnect()` সরাসরি ডাকলেও 403। Acting Super Admin seeder-এ edit permission পায় না, তাই শুধু দেখতে পারে।
+1. ঠিক করা হয়েছে - তিনটা পেজই `App\Filament\Concerns\HasSchoolSettingsPermission` ব্যবহার করে: `view_school_settings` না থাকলে পেজ 403; `edit_school_settings` না থাকলে ফর্ম read-only, Save বাটন লুকানো, আর `save()` / `saveAndConnect()` সরাসরি ডাকলেও 403। Acting Super Admin seeder-এ edit permission পায় না, তাই শুধু দেখতে পারে।
 2. Branding helper text-এ "transfer certificates" উল্লেখ আছে, কিন্তু TC feature নেই।
-3. `school_code` বদলালে বিদ্যমান Student ID বদলায় না — একই স্কুলে দুই prefix-এর ID থাকতে পারে।
+3. `school_code` বদলালে বিদ্যমান Student ID বদলায় না - একই স্কুলে দুই prefix-এর ID থাকতে পারে।

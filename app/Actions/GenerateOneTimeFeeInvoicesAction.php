@@ -132,6 +132,6 @@ class GenerateOneTimeFeeInvoicesAction
                     'skipped_count' => $skipped,
                 ],
             ])
-            ->log("Generated {$generated} one-time \"{$feeTypeLabel}\" invoice(s) for {$classLabel} ({$structure->session_year}) — {$skipped} skipped (already invoiced).");
+            ->log("Generated {$generated} one-time \"{$feeTypeLabel}\" invoice(s) for {$classLabel} ({$structure->session_year}) - {$skipped} skipped (already invoiced).");
     }
 }

@@ -24,7 +24,7 @@ class MyAttendanceRanking extends Page
     {
         $className = $this->getStudentProfile()?->class?->name;
 
-        return $className ? "{$className} — Attendance Ranking" : 'Attendance Ranking';
+        return $className ? "{$className} - Attendance Ranking" : 'Attendance Ranking';
     }
 
     /**
@@ -48,7 +48,7 @@ class MyAttendanceRanking extends Page
             ->get()
             ->map(fn (StudentProfile $student) => [
                 'id' => $student->id,
-                'name' => $student->user?->name ?? '—',
+                'name' => $student->user?->name ?? '-',
                 'roll_no' => $student->roll_no,
                 'present_count' => $counts->get($student->id, 0),
             ])

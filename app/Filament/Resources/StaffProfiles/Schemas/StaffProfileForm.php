@@ -67,8 +67,8 @@ class StaffProfileForm
                                 )
                                 ->helperText(fn (string $operation, Get $get): ?string => match (true) {
                                     $operation !== 'create' => null,
-                                    (bool) $get('has_profile') => '⚠️ এই ইমেইলে ইতিমধ্যে staff profile আছে — সেটি আপডেট হবে',
-                                    (bool) $get('user_found') => 'ℹ️ এই ইমেইলে account আছে — profile তৈরি হবে',
+                                    (bool) $get('has_profile') => '⚠️ এই ইমেইলে ইতিমধ্যে staff profile আছে - সেটি আপডেট হবে',
+                                    (bool) $get('user_found') => 'ℹ️ এই ইমেইলে account আছে - profile তৈরি হবে',
                                     default => null,
                                 }),
 
@@ -83,7 +83,7 @@ class StaffProfileForm
                                 ->required(fn (string $operation, Get $get): bool => $operation === 'create' && ! (bool) $get('user_found'))
                                 ->helperText(fn (string $operation, Get $get): ?string => match (true) {
                                     $operation === 'edit' => 'খালি রাখলে password পরিবর্তন হবে না',
-                                    (bool) $get('user_found') => 'ব্যবহারকারী পাওয়া গেছে — password পরিবর্তন হবে না',
+                                    (bool) $get('user_found') => 'ব্যবহারকারী পাওয়া গেছে - password পরিবর্তন হবে না',
                                     default => null,
                                 }),
                         ]),

@@ -50,7 +50,7 @@ class Marksheet extends Model
     }
 
     /**
-     * A new, unused code — short and unambiguous so it can be typed in from
+     * A new, unused code - short and unambiguous so it can be typed in from
      * the printed marksheet (31^8 ≈ 850 billion codes, behind a throttle).
      */
     public static function newVerificationCode(): string

@@ -67,7 +67,7 @@ class SmsVendor extends Model
 
     public function getActivitylogOptions(): LogOptions
     {
-        // The API key is a secret — it is never written to the activity log.
+        // The API key is a secret - it is never written to the activity log.
         return LogOptions::defaults()
             ->logOnly(['name', 'driver', 'sender_id', 'priority', 'is_active'])
             ->logOnlyDirty()

@@ -97,7 +97,7 @@ php artisan serve
 
 ## 🔑 Default Login Credentials
 
-When the seeder file is executed, default users are created in the `users` table for all three panels — **Admin**, **Teacher**, and **Student**.
+When the seeder file is executed, default users are created in the `users` table for all three panels - **Admin**, **Teacher**, and **Student**.
 
 | Panel   | Email                                             | Password   |
 | ------- | -------------------------------------------------- | ---------- |

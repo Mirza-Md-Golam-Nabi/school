@@ -50,7 +50,7 @@ class FundTransactionForm
                     ->state(function (Get $get): string {
                         $category = TransactionCategory::find($get('transaction_category_id'));
 
-                        return $category?->type->getLabel() ?? '—';
+                        return $category?->type->getLabel() ?? '-';
                     })
                     ->extraAttributes(['class' => ResponsiveText::CLASSES]),
                 Select::make('school_account_id')
@@ -86,7 +86,7 @@ class FundTransactionForm
                     ->disk('local')
                     ->directory('fund-transaction-attachments')
                     ->maxSize(5120)
-                    ->helperText('আপলোড করা ফাইল প্রাইভেট থাকবে — শুধু admin/staff দেখতে পারবে।')
+                    ->helperText('আপলোড করা ফাইল প্রাইভেট থাকবে - শুধু admin/staff দেখতে পারবে।')
                     ->nullable(),
                 Textarea::make('description')
                     ->nullable()

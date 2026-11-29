@@ -105,7 +105,7 @@ class ProcessAttendancePunchesAction
 
     /**
      * Every enrollment (across all devices) of the people being processed,
-     * keyed by "type|id" — one query instead of one per person-day.
+     * keyed by "type|id" - one query instead of one per person-day.
      *
      * @param  Collection<int, DeviceUser>  $deviceUsers
      * @return Collection<string, Collection<int, DeviceUser>>
@@ -155,7 +155,7 @@ class ProcessAttendancePunchesAction
      * whether the device's Check-In / Check-Out selection was actually used that day:
      *
      *  - The day has both check-in and check-out punches: the selection is being
-     *    switched, so it is trusted — the last check-out after the entry is the exit,
+     *    switched, so it is trusted - the last check-out after the entry is the exit,
      *    however soon it follows.
      *  - Every punch carries the same state (nobody switched it): the state says
      *    nothing, so the last punch is the exit only when it is far enough from the
@@ -216,14 +216,14 @@ class ProcessAttendancePunchesAction
         $existing = Attendance::where($keys)->first();
         $attendance = $existing ?? new Attendance($keys);
 
-        // The activity log describes the person — it is already loaded.
+        // The activity log describes the person - it is already loaded.
         $attendance->setRelation('attendable', $person);
 
         $isNewEntry = ! $existing || $existing->entry_time === null;
         $isNewExit = $exit !== null && ($existing?->exit_time === null);
 
         // A manual mark by someone else (an admin or class teacher, including a
-        // Leave entered by hand) is a deliberate decision — the device may only
+        // Leave entered by hand) is a deliberate decision - the device may only
         // add a missing exit time, never rewrite the status or entry time.
         // System-written rows (auto Absent, approved leave's Leave) and a
         // person's own self-mark yield to the punch: the machine is the proof
@@ -251,7 +251,7 @@ class ProcessAttendancePunchesAction
             $attendance->save();
         }
 
-        // Only today's punches notify — the first sync after the laptop was off
+        // Only today's punches notify - the first sync after the laptop was off
         // (or a bulk import) would otherwise flood students with old-day alerts.
         if ($person instanceof StudentProfile && $day->isToday()) {
             if ($isNewEntry) {

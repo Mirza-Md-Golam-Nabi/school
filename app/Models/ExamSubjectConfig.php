@@ -89,7 +89,7 @@ class ExamSubjectConfig extends Model
             return $examName;
         }
 
-        return ($subject ?? $this->subject)?->display_name ?? '—';
+        return ($subject ?? $this->subject)?->display_name ?? '-';
     }
 
     public function exam(): BelongsTo
@@ -105,7 +105,7 @@ class ExamSubjectConfig extends Model
     /**
      * Whether the student passed this subject by its pass marks: the overall
      * pass mark, and the MCQ / written / practical pass marks where those are
-     * checked on their own. Absent never passes — neither does absent in only
+     * checked on their own. Absent never passes - neither does absent in only
      * the theory (MCQ + written) or the practical exam.
      */
     public function isPassedBy(StudentResult $result): bool
@@ -155,7 +155,7 @@ class ExamSubjectConfig extends Model
     }
 
     /**
-     * The overall pass mark as a percentage of the subject's total — how a
+     * The overall pass mark as a percentage of the subject's total - how a
      * pass is judged where several exams' marks are combined into one.
      */
     public function passPercentage(): float

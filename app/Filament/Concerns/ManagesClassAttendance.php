@@ -71,7 +71,7 @@ trait ManagesClassAttendance
         Notification::make()
             ->success()
             ->title('Attendance saved')
-            ->body('Saved for '.$count.' students — '.$this->date)
+            ->body('Saved for '.$count.' students - '.$this->date)
             ->send();
     }
 

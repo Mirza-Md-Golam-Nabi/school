@@ -18,11 +18,11 @@ class GenerateMarksheetsForExamAction
      * Create a marksheet record for every active student in the exam's class who
      * already has a calculated ranking (skipping students without one, since a
      * marksheet needs rank/GPA to print). Students who already have a marksheet
-     * are regenerated — the PDF job deletes the old file and writes a fresh one —
+     * are regenerated - the PDF job deletes the old file and writes a fresh one -
      * rather than skipped, so re-running this always produces up-to-date PDFs.
      *
      * $subjectLanguage controls the generated marksheets' document language
-     * (subject names, labels, and numerals) — baked into the stored PDF.
+     * (subject names, labels, and numerals) - baked into the stored PDF.
      *
      * @return array{created: int, regenerated: int, skipped_no_ranking: int}
      */
@@ -123,6 +123,6 @@ class GenerateMarksheetsForExamAction
                     'skipped_no_ranking_count' => $skippedNoRanking,
                 ],
             ])
-            ->log("Generated {$created} marksheet(s) for \"{$examLabel}\" ({$regenerated} regenerated) — {$skippedNoRanking} skipped (no ranking yet).");
+            ->log("Generated {$created} marksheet(s) for \"{$examLabel}\" ({$regenerated} regenerated) - {$skippedNoRanking} skipped (no ranking yet).");
     }
 }

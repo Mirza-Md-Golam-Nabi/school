@@ -32,7 +32,7 @@ class CreateNotice extends CreateRecord
 
     /**
      * A notice published right now with SMS must be affordable in full before
-     * it is saved — otherwise the admin would publish it believing the SMS
+     * it is saved - otherwise the admin would publish it believing the SMS
      * went out. (A scheduled notice is checked again when it publishes.)
      */
     protected function beforeCreate(): void

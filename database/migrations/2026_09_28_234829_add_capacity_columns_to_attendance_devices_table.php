@@ -12,7 +12,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('attendance_devices', function (Blueprint $table) {
-            // ডিভাইসের Device Capacity মেনু থেকে অ্যাডমিন নিজে বসান — কোডে hardcode নেই
+            // ডিভাইসের Device Capacity মেনু থেকে অ্যাডমিন নিজে বসান - কোডে hardcode নেই
             $table->unsignedInteger('user_capacity')->nullable()->after('is_active');
             $table->unsignedInteger('fingerprint_capacity')->nullable()->after('user_capacity');
             $table->unsignedInteger('card_capacity')->nullable()->after('fingerprint_capacity');

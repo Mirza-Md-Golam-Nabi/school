@@ -9,12 +9,12 @@ use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 
 #[Signature('create:class
-    {--pre-primary : Create the pre-primary/kindergarten classes (Play, Nursery, K.G) — only for kindergarten schools}
+    {--pre-primary : Create the pre-primary/kindergarten classes (Play, Nursery, K.G) - only for kindergarten schools}
     {--primary : Create the primary level classes (Class 1-5)}
     {--secondary : Create the secondary level classes (Class 6-10 / SSC)}
     {--college : Create the college level classes (Class 11-12 / HSC)}'
 )]
-#[Description('Creates the default class list for each level (pre-primary/primary/secondary/college) using firstOrCreate — existing classes are never recreated.')]
+#[Description('Creates the default class list for each level (pre-primary/primary/secondary/college) using firstOrCreate - existing classes are never recreated.')]
 class CreateClass extends Command
 {
     /**
@@ -60,7 +60,7 @@ class CreateClass extends Command
         }
 
         $this->newLine();
-        $this->info("Done — {$created} created, {$skipped} already existed.");
+        $this->info("Done - {$created} created, {$skipped} already existed.");
 
         return self::SUCCESS;
     }

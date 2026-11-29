@@ -22,7 +22,7 @@ class SendSmsJob implements ShouldQueue
     use Queueable;
 
     /**
-     * Never retried by the queue — a retry after a vendor already accepted the
+     * Never retried by the queue - a retry after a vendor already accepted the
      * message would send it twice. Vendor failover happens inside handle().
      */
     public int $tries = 1;
@@ -96,7 +96,7 @@ class SendSmsJob implements ShouldQueue
                 SmsWallet::apply($setting, SmsBalanceTransactionType::Refund, (float) $log->cost, [
                     'sms_parts' => $log->parts,
                     'batch_id' => $log->batch_id,
-                    'description' => "Refund — SMS to {$log->phone} failed",
+                    'description' => "Refund - SMS to {$log->phone} failed",
                 ]);
             }
         });

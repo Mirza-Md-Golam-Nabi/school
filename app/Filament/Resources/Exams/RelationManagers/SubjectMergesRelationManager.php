@@ -17,7 +17,7 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
 
 /**
- * This exam's subject merges — the class's default until changed here, after
+ * This exam's subject merges - the class's default until changed here, after
  * which the exam keeps its own (until "Apply Class Default"). Locked once
  * the result is published.
  */
@@ -44,8 +44,8 @@ class SubjectMergesRelationManager extends RelationManager
 
         return $table
             ->description(fn (): string => ($this->getOwnerRecord()->has_custom_subject_merges
-                ? 'এই পরীক্ষার নিজস্ব মার্জ — ক্লাসের ডিফল্ট বদলালে এখানে বদলাবে না। আবার ক্লাসের সাথে মেলাতে "Apply Class Default" চাপুন।'
-                : 'ক্লাসের ডিফল্ট মার্জ — ক্লাসে বদলালে এখানেও বদলাবে। এখানে কিছু বদলালে এই পরীক্ষা নিজস্ব মার্জে চলবে।')
+                ? 'এই পরীক্ষার নিজস্ব মার্জ - ক্লাসের ডিফল্ট বদলালে এখানে বদলাবে না। আবার ক্লাসের সাথে মেলাতে "Apply Class Default" চাপুন।'
+                : 'ক্লাসের ডিফল্ট মার্জ - ক্লাসে বদলালে এখানেও বদলাবে। এখানে কিছু বদলালে এই পরীক্ষা নিজস্ব মার্জে চলবে।')
                 .' রেজাল্টে এই সাবজেক্টগুলো দুই পত্র মিলে একটা বিষয় হিসেবে গোনা হবে। বদলানোর পর Calculate Rankings আবার চালান। রেজাল্ট প্রকাশের পর বদলানো যায় না।')
             ->columns(SubjectMergeFields::columns())
             ->headerActions([

@@ -22,7 +22,7 @@ class ClassGroupSubject extends Pivot
      * The class_group_subject table has its own auto-incrementing `id`
      * primary key (not just the class_id/group_id/subject_id composite).
      * Pivot defaults this to false, which skips capturing the generated id
-     * after insert — breaking any later re-select by key (e.g. Activitylog's
+     * after insert - breaking any later re-select by key (e.g. Activitylog's
      * fresh() call after a "created" event) when this model is queried
      * directly (firstOrCreate/create) rather than through the belongsToMany
      * relationship that would otherwise set the pivot keys for us.
@@ -75,7 +75,7 @@ class ClassGroupSubject extends Pivot
     }
 
     /**
-     * Subjects taught in the class — the syllabus subjects plus their papers
+     * Subjects taught in the class - the syllabus subjects plus their papers
      * (a teacher can be given just Biology 1st Paper).
      *
      * @return Collection<int, string>
@@ -112,7 +112,7 @@ class ClassGroupSubject extends Pivot
      * subject_id → the class's records for that subject. A paper the syllabus
      * does not list itself (Biology 1st Paper) gets its main subject's records
      * (Biology), so it shares the main subject's group and compulsory /
-     * optional type — and their subject_id points at the main subject, the
+     * optional type - and their subject_id points at the main subject, the
      * one a student's optional choice is stored against.
      *
      * @return Collection<int, Collection<int, ClassGroupSubject>>
@@ -142,7 +142,7 @@ class ClassGroupSubject extends Pivot
     }
 
     /**
-     * A class+group's optional subject pool (subject_type = optional) — the
+     * A class+group's optional subject pool (subject_type = optional) - the
      * list a student picks their main_optional/extra_optional from. Shared by
      * the student profile form and the promotion pages so both resolve the
      * same pool the same way.

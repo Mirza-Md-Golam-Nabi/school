@@ -46,7 +46,7 @@ class StudentIdCards extends Page
     protected static ?string $title = 'Student ID Card';
 
     /**
-     * Active classes with their active student counts — read fresh on every
+     * Active classes with their active student counts - read fresh on every
      * render, since a Livewire round trip would drop the counted column.
      *
      * @return Collection<int, Classes>

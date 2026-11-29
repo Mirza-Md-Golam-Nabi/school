@@ -13,7 +13,7 @@ class ProcessPayrollBatchPaymentAction
 
     /**
      * Fully pay a set of selected invoices (across one or more teachers/staff) in
-     * one go — a payroll run. No partial payment here, each invoice is paid its
+     * one go - a payroll run. No partial payment here, each invoice is paid its
      * full due amount. Creates one SalaryPayment per invoice; if more than one
      * results, they're grouped under a SalaryBulkPayment wrapper.
      *
@@ -62,7 +62,7 @@ class ProcessPayrollBatchPaymentAction
     }
 
     /**
-     * Sum of due amounts for the given invoice ids — the running total shown on
+     * Sum of due amounts for the given invoice ids - the running total shown on
      * the batch payment form before submission.
      *
      * @param  array<int, int>  $invoiceIds

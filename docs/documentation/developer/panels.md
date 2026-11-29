@@ -1,4 +1,4 @@
-# ১৪. তিন প্যানেলের কাঠামো — Developer Reference
+# ১৪. তিন প্যানেলের কাঠামো - Developer Reference
 
 ব্যবহারকারী নির্দেশিকা: [Admin](../user-guide/panels/admin-panel.md) · [Teacher](../user-guide/panels/teacher-panel.md) · [Student](../user-guide/panels/student-panel.md)
 
@@ -17,7 +17,7 @@ Provider, auth ও middleware: [00-architecture.md](00-architecture.md#০৫-�
 
 ## ১৪.১ Admin panel
 
-Dashboard: `app/Filament/Admin/Pages/Dashboard.php` — columns `default 2, md 2, lg 4`; widgets `app/Filament/Widgets/` (sort অনুযায়ী):
+Dashboard: `app/Filament/Admin/Pages/Dashboard.php` - columns `default 2, md 2, lg 4`; widgets `app/Filament/Widgets/` (sort অনুযায়ী):
 
 | Sort | Widget | দেখায় |
 |---|---|---|
@@ -39,34 +39,34 @@ Navigation ম্যাপ: [00-architecture.md ০.৮](00-architecture.md#০�
 
 | Page | Group / Sort | Access |
 |---|---|---|
-| `Dashboard` | — | teacher |
-| `Notices` | — / 0 | — |
-| `MyIdCard` | — / 1 | ID card design submit থাকলে (`canAccess`) |
-| `MySubjects` | Academics / 1 | — |
+| `Dashboard` | - | teacher |
+| `Notices` | - / 0 | - |
+| `MyIdCard` | - / 1 | ID card design submit থাকলে (`canAccess`) |
+| `MySubjects` | Academics / 1 | - |
 | `StudentAttendance` | Attendance / 1 | `view_attendance` |
 | `MarkStudentAttendance` | লুকানো | `mark_attendance` (`ManagesClassAttendance` শেয়ার) |
 | `StudentAttendanceDetail`, `StudentAttendanceHistory` | লুকানো | `view_attendance` |
-| `MyAttendance` | Attendance / 2 | — |
+| `MyAttendance` | Attendance / 2 | - |
 | `ExamAttendanceTotals` | Attendance / 3 | attendance permission **এবং** কোনো class-এর class teacher; লেখা শুধু নিজের class (`canManageClass`) |
-| `MyLeave` | Leave / 4 | — |
-| `LeaveApplications` | Leave / 5 | — (Apply for Leave action) |
-| `MySalary` | Salary / 5 | — |
-| `MyProfile` | লুকানো (dashboard profile card থেকে) | — |
+| `MyLeave` | Leave / 4 | - |
+| `LeaveApplications` | Leave / 5 | - (Apply for Leave action) |
+| `MySalary` | Salary / 5 | - |
+| `MyProfile` | লুকানো (dashboard profile card থেকে) | - |
 | `EnterStudentMarks` | লুকানো | `isAssignedToTeach(class, subject, exam session)` নইলে 403 |
 
 ### Resources (`app/Filament/Teacher/Resources/`)
 
 | Resource | Nav | Scope | Permission |
 |---|---|---|---|
-| `Exams` (`ListExams`, `ManageClassExams`, `ViewExam`) | Academics | `ScopesToTaughtClasses` — যে class-এ কখনো কোনো subject পড়িয়েছে | — |
-| `StudentFeeInvoices` | Fee → Fee Invoices | `ScopesToClassTeacherStudents` — class teacher যে class-এর, সেই class-এর student | `HasEntityPermissions` (`*_student_fee_invoices`) |
+| `Exams` (`ListExams`, `ManageClassExams`, `ViewExam`) | Academics | `ScopesToTaughtClasses` - যে class-এ কখনো কোনো subject পড়িয়েছে | - |
+| `StudentFeeInvoices` | Fee → Fee Invoices | `ScopesToClassTeacherStudents` - class teacher যে class-এর, সেই class-এর student | `HasEntityPermissions` (`*_student_fee_invoices`) |
 | `FeePayments` | Fee → Collect Fee | একই | `HasEntityPermissions` (`*_fee_payments`) |
 
 Exam view-এ admin-এর `SubjectConfigsRelationManager` ব্যবহার হয়, কিন্তু `isAdminPanel()` false হওয়ায় create / delete / restore লুকানো, আর `Enter Marks` শুধু assigned subject-এ; `Send Marks` / `Send Result` দেখায় না (`canSend()` admin panel চায়)।
 
 ### Widgets (`app/Filament/Teacher/Widgets/`)
 
-`TeacherProfileOverview`, `TeacherQuickActionsWidget` (Take Attendance, Fee Collection, Exam & Marks — resource `canViewAny()` অনুযায়ী), `TeacherSubjectsOverview` (My Teaching Load), `ClassAttendanceTodayWidget` (class teacher), `TeacherMarksPendingWidget`, `TeacherUpcomingExamsWidget`, `TeacherAttendanceOverview`, `TeacherLeaveOverview`, `TeacherSalaryOverview`, `TeacherFeeDuesWidget` (`StudentFeeInvoiceResource::canViewAny()`), `TeacherNoticesOverview`।
+`TeacherProfileOverview`, `TeacherQuickActionsWidget` (Take Attendance, Fee Collection, Exam & Marks - resource `canViewAny()` অনুযায়ী), `TeacherSubjectsOverview` (My Teaching Load), `ClassAttendanceTodayWidget` (class teacher), `TeacherMarksPendingWidget`, `TeacherUpcomingExamsWidget`, `TeacherAttendanceOverview`, `TeacherLeaveOverview`, `TeacherSalaryOverview`, `TeacherFeeDuesWidget` (`StudentFeeInvoiceResource::canViewAny()`), `TeacherNoticesOverview`।
 
 ### Teacher role-এর permission
 
@@ -78,13 +78,13 @@ Exam view-এ admin-এর `SubjectConfigsRelationManager` ব্যবহার
 
 | Class | Nav | নোট |
 |---|---|---|
-| `Dashboard` | — | |
-| `Notices` | — / 0 | `InteractsWithNotices` (read tracking) |
-| `Resources/ExamResults` | Results → Exam Results | শুধু student-এর class-এর `is_published = true` exam; `ViewExamResult` — পুরো class-এর merit list (rank, section rank, roll, name, section, marks, GPA) + নিজের marks detail |
+| `Dashboard` | - | |
+| `Notices` | - / 0 | `InteractsWithNotices` (read tracking) |
+| `Resources/ExamResults` | Results → Exam Results | শুধু student-এর class-এর `is_published = true` exam; `ViewExamResult` - পুরো class-এর merit list (rank, section rank, roll, name, section, marks, GPA) + নিজের marks detail |
 | `Resources/FeeInvoices` | Fees → Fee Invoices | নিজের invoice; view modal (amount breakdown, payments); `AcademicHistoryFees` page |
-| `AcademicHistory` | History | `student_class_history` card; `AcademicHistoryClass` (লুকানো) — সেই বছরের attendance, fee paid, Main exam result |
+| `AcademicHistory` | History | `student_class_history` card; `AcademicHistoryClass` (লুকানো) - সেই বছরের attendance, fee paid, Main exam result |
 | `MyAttendanceRanking` | লুকানো | class-এর attendance ranking |
-| `SchoolQuestions` | — / 89 | Question Bank সংযুক্ত হলে; signed iframe |
+| `SchoolQuestions` | - / 89 | Question Bank সংযুক্ত হলে; signed iframe |
 | `MyProfile` | লুকানো (dashboard profile card থেকে) | Basic / Guardian / Fee Info tabs |
 | `Auth/EditProfile` | user menu | avatar, password, PIN; নাম ও Student ID read-only |
 
@@ -92,7 +92,7 @@ Exam view-এ admin-এর `SubjectConfigsRelationManager` ব্যবহার
 
 `StudentProfileOverview`, `StudentTodayAttendance`, `StudentAttendanceRankOverview` (Present Days, Your Rank, Top), `StudentLatestResultWidget` (Class Position), `StudentFeeDueOverview` (Total Due, discount), `StudentUpcomingExamWidget` (subject-wise schedule), `StudentNoticesOverview`।
 
-Middleware: `EnsurePasswordIsChanged` — `must_change_password` থাকলে profile page ছাড়া সব redirect।
+Middleware: `EnsurePasswordIsChanged` - `must_change_password` থাকলে profile page ছাড়া সব redirect।
 
 ## ১৪.৪ শেয়ার করা কোড
 
@@ -111,8 +111,8 @@ Middleware: `EnsurePasswordIsChanged` — `must_change_password` থাকলে
 
 ## ১৪.৬ জানা সমস্যা ও সতর্কতা
 
-1. ~~Teacher self-attendance-এ কোনো নিয়ন্ত্রণ নেই~~ — ঠিক করা হয়েছে, বিস্তারিত [Attendance ২.৪](features/02-attendance.md)।
-2. ~~Admin dashboard widget-এ `canView()` নেই~~ — ঠিক করা হয়েছে: `FinanceOverviewWidget` ও `IncomeExpenseChartWidget` শুধু `view_account_transactions` থাকলে দেখায়; `PendingAlertsWidget`-এর প্রতিটা alert শুধু তার লিংকের পেজ (`Exam`, `LeaveApplication`, `StudentFeeInvoice`) দেখার অনুমতি থাকলে দেখায় (`DashboardWidgetPermissionTest`)।
+1. ~~Teacher self-attendance-এ কোনো নিয়ন্ত্রণ নেই~~ - ঠিক করা হয়েছে, বিস্তারিত [Attendance ২.৪](features/02-attendance.md)।
+2. ~~Admin dashboard widget-এ `canView()` নেই~~ - ঠিক করা হয়েছে: `FinanceOverviewWidget` ও `IncomeExpenseChartWidget` শুধু `view_account_transactions` থাকলে দেখায়; `PendingAlertsWidget`-এর প্রতিটা alert শুধু তার লিংকের পেজ (`Exam`, `LeaveApplication`, `StudentFeeInvoice`) দেখার অনুমতি থাকলে দেখায় (`DashboardWidgetPermissionTest`)।
 3. Teacher `StudentAttendance` সব active class দেখায় (শুধু নিজের নয়); wrong-teacher notification দিয়ে নজরদারি।
 4. Teacher Exams resource-এ permission নেই, শুধু taught-class scope।
-5. Student exam result পেজে পুরো class-এর নাম ও নম্বর দেখায় — privacy নীতির বিষয়, ইচ্ছাকৃত হলে নথিভুক্ত রাখুন।
+5. Student exam result পেজে পুরো class-এর নাম ও নম্বর দেখায় - privacy নীতির বিষয়, ইচ্ছাকৃত হলে নথিভুক্ত রাখুন।

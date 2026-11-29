@@ -121,7 +121,7 @@ class FeeType extends Model
 
     /**
      * Reassigning a fee type to a fund (done from the School Account edit page,
-     * not this model's own form) only ever touches `school_account_id` — call
+     * not this model's own form) only ever touches `school_account_id` - call
      * that out explicitly, or it just reads as an unexplained "Updated fee
      * type" entry with no indication a fund link changed.
      */

@@ -19,7 +19,7 @@ class GenerateMarksheetBundlePdfJob implements ShouldQueue
     public int $timeout = 1800;
 
     /**
-     * $generationToken ties this job to one "Generate Marksheets" run — if a
+     * $generationToken ties this job to one "Generate Marksheets" run - if a
      * newer run has started meanwhile, this job's (stale) result is dropped.
      */
     public function __construct(public int $marksheetBundleId, public string $generationToken) {}

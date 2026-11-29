@@ -33,7 +33,7 @@ class ManageClassMarksheets extends ListRecords
 {
     /**
      * Download-modal pattern for failed students filtered by how many subjects
-     * they failed — always built on the fly, never stored.
+     * they failed - always built on the fly, never stored.
      */
     public const PATTERN_FAILED_BY_SUBJECT_COUNT = 'failed_by_subject_count';
 
@@ -45,7 +45,7 @@ class ManageClassMarksheets extends ListRecords
     public function getTitle(): string|Htmlable
     {
         if ($this->classId) {
-            return (Classes::query()->find($this->classId)?->name ?? 'Class').' — Marksheets';
+            return (Classes::query()->find($this->classId)?->name ?? 'Class').' - Marksheets';
         }
 
         return 'Marksheets';
@@ -76,7 +76,7 @@ class ManageClassMarksheets extends ListRecords
                     $this->examSelect(),
                     $this->documentLanguageSection(),
                 ])
-                ->modalHeading(fn (): string => 'Generate Marksheets — '.(Classes::query()->find($this->classId)?->name ?? 'Class'))
+                ->modalHeading(fn (): string => 'Generate Marksheets - '.(Classes::query()->find($this->classId)?->name ?? 'Class'))
                 ->modalDescription('Marksheets will be generated for every active student in this class who already has a calculated ranking for the selected exam. সাথে সব / পাশ / ফেল student-দের ৩টা combined PDF-ও তৈরি হবে, যাতে পরে সাথে সাথে download করা যায়।')
                 ->modalSubmitActionLabel('Generate')
                 ->action(function (array $data) {
@@ -133,8 +133,8 @@ class ManageClassMarksheets extends ListRecords
 
                     View::make('filament.shared.marksheet-download-loading'),
                 ])
-                ->modalHeading(fn (): string => 'Download Marksheets — '.(Classes::query()->find($this->classId)?->name ?? 'Class'))
-                ->modalDescription('সবুজ ✓ চিহ্ন মানে PDF আগে থেকেই তৈরি আছে — সাথে সাথে download হবে। বাকিগুলো এখনই তৈরি হয়ে download হবে, তাই একটু সময় লাগতে পারে।')
+                ->modalHeading(fn (): string => 'Download Marksheets - '.(Classes::query()->find($this->classId)?->name ?? 'Class'))
+                ->modalDescription('সবুজ ✓ চিহ্ন মানে PDF আগে থেকেই তৈরি আছে - সাথে সাথে download হবে। বাকিগুলো এখনই তৈরি হয়ে download হবে, তাই একটু সময় লাগতে পারে।')
                 ->modalSubmitActionLabel('Download')
                 ->action(fn (array $data): ?StreamedResponse => $this->downloadMarksheets($data)),
         ];
@@ -267,15 +267,15 @@ class ManageClassMarksheets extends ListRecords
             $bundle = $bundles->get($type->value);
 
             $descriptions[$type->value] = match (true) {
-                $bundle === null => 'এখনো তৈরি হয়নি — download-এর সময় তৈরি হবে।',
+                $bundle === null => 'এখনো তৈরি হয়নি - download-এর সময় তৈরি হবে।',
                 ! $bundle->is_generated => 'তৈরি হচ্ছে… এখন download করলে নতুন করে তৈরি হবে।',
-                $bundle->subject_language !== $subjectLanguage => ($bundle->subject_language === 'bn' ? 'বাংলা' : 'English').'-এ তৈরি আছে — এই ভাষায় download-এর সময় তৈরি হবে।',
-                ! $bundle->isReadyFor($subjectLanguage) => 'ফাইল পাওয়া যায়নি — download-এর সময় তৈরি হবে।',
-                default => "তৈরি আছে — {$bundle->student_count} জন student।",
+                $bundle->subject_language !== $subjectLanguage => ($bundle->subject_language === 'bn' ? 'বাংলা' : 'English').'-এ তৈরি আছে - এই ভাষায় download-এর সময় তৈরি হবে।',
+                ! $bundle->isReadyFor($subjectLanguage) => 'ফাইল পাওয়া যায়নি - download-এর সময় তৈরি হবে।',
+                default => "তৈরি আছে - {$bundle->student_count} জন student।",
             };
         }
 
-        $descriptions[self::PATTERN_FAILED_BY_SUBJECT_COUNT] = 'যেমন: শুধু ১ বিষয়ে, অথবা ১ থেকে ৩ বিষয়ে ফেল — download-এর সময় তৈরি হবে।';
+        $descriptions[self::PATTERN_FAILED_BY_SUBJECT_COUNT] = 'যেমন: শুধু ১ বিষয়ে, অথবা ১ থেকে ৩ বিষয়ে ফেল - download-এর সময় তৈরি হবে।';
 
         return $descriptions;
     }
@@ -304,7 +304,7 @@ class ManageClassMarksheets extends ListRecords
             ->where('class_id', $this->classId)
             ->orderByDesc('start_date')
             ->get()
-            ->mapWithKeys(fn (Exam $exam) => [$exam->id => "{$exam->examType?->name} — {$exam->session_label}"]);
+            ->mapWithKeys(fn (Exam $exam) => [$exam->id => "{$exam->examType?->name} - {$exam->session_label}"]);
     }
 
     private function examSelect(): Select

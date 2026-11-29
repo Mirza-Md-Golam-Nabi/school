@@ -79,7 +79,7 @@ class Attendance extends Model
 
     /**
      * Rows dated within the session that is running today for their own class
-     * — between January and June college classes are still on last July's.
+     * - between January and June college classes are still on last July's.
      */
     #[Scope]
     protected function inCurrentSession(Builder $query): void
@@ -120,7 +120,7 @@ class Attendance extends Model
     }
 
     /**
-     * Rows dated within one month of a year — index-friendly replacement for
+     * Rows dated within one month of a year - index-friendly replacement for
      * whereYear() + whereMonth().
      */
     #[Scope]
@@ -165,7 +165,7 @@ class Attendance extends Model
     /**
      * Who entered a manual record, for admins checking attendance: "নিজে
      * (ম্যানুয়াল)" when the person marked it themselves, otherwise "অ্যাডমিন
-     * (ম্যানুয়াল)". A device record returns null — it shows nothing.
+     * (ম্যানুয়াল)". A device record returns null - it shows nothing.
      */
     public function manualEntryLabel(?int $personUserId): ?string
     {

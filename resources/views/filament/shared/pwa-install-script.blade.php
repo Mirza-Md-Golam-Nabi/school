@@ -49,7 +49,7 @@
             /**
              * Chromium reports both install ('appinstalled') and uninstall (it
              * fires 'beforeinstallprompt' again), so the stored flag is reliable
-             * there. iOS reports neither — it never sets this flag.
+             * there. iOS reports neither - it never sets this flag.
              */
             function isInstalled() {
                 return isStandalone || store.get(installedKey) === '1';

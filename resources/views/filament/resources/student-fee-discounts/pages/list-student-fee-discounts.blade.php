@@ -67,7 +67,7 @@
 
                         @if ($hiddenCount > 0)
                             <p class="pt-0.5 text-center text-[10px] text-gray-400 dark:text-gray-500">
-                                +{{ $hiddenCount }} more — click to view all
+                                +{{ $hiddenCount }} more - click to view all
                             </p>
                         @endif
                     </div>

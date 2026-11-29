@@ -19,10 +19,10 @@ return new class extends Migration
             $table->id();
             $table->foreignId('exam_id')->unique()->constrained('exams')->cascadeOnDelete();
             $table->string('file_path')->nullable();
-            // ফাইল তৈরির সময় কয়টা admit card ছিল — পরে কম/বেশি হলে ফাইলটা পুরনো ধরা হবে
+            // ফাইল তৈরির সময় কয়টা admit card ছিল - পরে কম/বেশি হলে ফাইলটা পুরনো ধরা হবে
             $table->unsignedInteger('card_count')->default(0);
             $table->boolean('is_generated')->default(false);
-            // প্রতিবার নতুন generate-এ নতুন token — পুরনো job যেন নতুন ফাইল overwrite না করে
+            // প্রতিবার নতুন generate-এ নতুন token - পুরনো job যেন নতুন ফাইল overwrite না করে
             $table->uuid('generation_token')->nullable();
             $table->timestamp('file_generated_at')->nullable();
             $table->timestamps();

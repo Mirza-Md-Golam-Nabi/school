@@ -10,7 +10,7 @@ return new class extends Migration
      * WHERE / JOIN / ORDER BY-তে ব্যবহৃত কলামগুলোর index।
      *
      * SQLite foreign key-তে নিজে থেকে index বানায় না, তাই FK কলামগুলো এখানে
-     * আলাদা করে index করা হয়েছে। MySQL-এ FK index আগে থেকেই থাকে — সেজন্য
+     * আলাদা করে index করা হয়েছে। MySQL-এ FK index আগে থেকেই থাকে - সেজন্য
      * প্রতিটা index যোগ করার আগে একই কলামের index আছে কি না চেক করা হয়।
      *
      * @var array<string, list<list<string>>>

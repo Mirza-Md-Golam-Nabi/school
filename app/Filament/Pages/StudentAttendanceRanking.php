@@ -48,7 +48,7 @@ class StudentAttendanceRanking extends Page
             ->keyBy('id');
 
         return $counts->map(fn (int $presentCount, int $studentId) => [
-            'name' => $students->get($studentId)?->user?->name ?? '—',
+            'name' => $students->get($studentId)?->user?->name ?? '-',
             'roll_no' => $students->get($studentId)?->roll_no,
             'class_name' => $students->get($studentId)?->class?->name,
             'present_count' => $presentCount,
@@ -79,7 +79,7 @@ class StudentAttendanceRanking extends Page
             ->map(function (Classes $class) use ($counts, $students) {
                 $top = $counts->get($class->id)
                     ->map(fn (int $presentCount, int $studentId) => [
-                        'name' => $students->get($studentId)?->user?->name ?? '—',
+                        'name' => $students->get($studentId)?->user?->name ?? '-',
                         'roll_no' => $students->get($studentId)?->roll_no,
                         'present_count' => $presentCount,
                     ])

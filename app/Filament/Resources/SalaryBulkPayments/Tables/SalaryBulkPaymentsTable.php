@@ -64,7 +64,7 @@ class SalaryBulkPaymentsTable
                 ViewAction::make()
                     ->iconButton()
                     ->modalWidth('4xl')
-                    ->modalHeading(fn (SalaryBulkPayment $record) => 'Batch #'.$record->id.' — Details')
+                    ->modalHeading(fn (SalaryBulkPayment $record) => 'Batch #'.$record->id.' - Details')
                     ->schema([
                         Section::make('Batch Info')
                             ->schema([
@@ -73,7 +73,7 @@ class SalaryBulkPaymentsTable
                                 TextEntry::make('payment_method')->label('Method')->badge(),
                                 TextEntry::make('payment_date')->label('Date')->date()->extraAttributes(['class' => ResponsiveText::CLASSES]),
                                 TextEntry::make('paidBy.name')->label('Paid By')->extraAttributes(['class' => ResponsiveText::CLASSES]),
-                                TextEntry::make('remarks')->label('Remarks')->placeholder('—')->extraAttributes(['class' => ResponsiveText::CLASSES]),
+                                TextEntry::make('remarks')->label('Remarks')->placeholder('-')->extraAttributes(['class' => ResponsiveText::CLASSES]),
                             ])
                             ->columns(['default' => 2, 'sm' => 3]),
 

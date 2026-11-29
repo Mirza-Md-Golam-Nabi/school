@@ -57,7 +57,7 @@ class StudentIdCardLayout
     }
 
     /**
-     * The issue date printed on the card — today until the school has set one.
+     * The issue date printed on the card - today until the school has set one.
      */
     public static function issueDate(): CarbonInterface
     {
@@ -67,7 +67,7 @@ class StudentIdCardLayout
     }
 
     /**
-     * The card design the school picked — the original design until it picks one.
+     * The card design the school picked - the original design until it picks one.
      */
     public static function template(): StudentIdCardTemplate
     {
@@ -81,7 +81,7 @@ class StudentIdCardLayout
     }
 
     /**
-     * Whether the school has submitted a design yet — cards are made only after it has.
+     * Whether the school has submitted a design yet - cards are made only after it has.
      */
     public static function hasSubmittedDesign(): bool
     {
@@ -100,7 +100,7 @@ class StudentIdCardLayout
     }
 
     /**
-     * Save the finalised design and logo colour — cards are printed in them from now on.
+     * Save the finalised design and logo colour - cards are printed in them from now on.
      */
     public static function submitDesign(StudentIdCardTemplate $template, ?string $logoColour): void
     {
@@ -110,7 +110,7 @@ class StudentIdCardLayout
     }
 
     /**
-     * Whether the verification QR code is printed on the back of the card —
+     * Whether the verification QR code is printed on the back of the card -
      * on until the school turns it off.
      */
     public static function showsQrCode(): bool
@@ -142,7 +142,7 @@ class StudentIdCardLayout
 
     /**
      * The saved selection in the order the school arranged it, or null when the
-     * school has never saved one — an empty saved selection is respected as-is.
+     * school has never saved one - an empty saved selection is respected as-is.
      *
      * @return array<int, StudentIdCardField>|null
      */

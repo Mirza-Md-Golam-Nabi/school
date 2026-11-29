@@ -4,7 +4,7 @@
     </span>
     <div class="pwa-banner__body">
         <p class="pwa-banner__title">{{ __('Install the app') }}</p>
-        <p class="pwa-banner__text">{{ __('Get notices, results and attendance faster — open it with one tap from your home screen.') }}</p>
+        <p class="pwa-banner__text">{{ __('Get notices, results and attendance faster - open it with one tap from your home screen.') }}</p>
         <div class="pwa-banner__actions">
             <a href="{{ $guideUrl }}" class="pwa-banner__install" data-pwa-install>{{ __('Install') }}</a>
             <button type="button" class="pwa-banner__later" data-pwa-dismiss>{{ __('Later') }}</button>

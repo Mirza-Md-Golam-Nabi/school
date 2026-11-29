@@ -20,7 +20,7 @@ uses(RefreshDatabase::class);
  * Regression test: ClassInvoicesByStudentTable had no explicit recordAction(),
  * so a bare row click (anywhere except the "View" icon button) fell back to
  * the owning resource's *default* table (StudentFeeInvoicesTable) for a "view"
- * action — a different, StudentFeeInvoice-typed action — crashing with a
+ * action - a different, StudentFeeInvoice-typed action - crashing with a
  * TypeError because this table's rows are StudentProfile, not StudentFeeInvoice.
  */
 it('pins the class-invoices table to its own view action for bare row clicks', function () {

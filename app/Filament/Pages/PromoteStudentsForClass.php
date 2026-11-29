@@ -79,7 +79,7 @@ class PromoteStudentsForClass extends Page implements HasTable
 
     public function getTitle(): string|Htmlable
     {
-        return 'Promote — '.($this->resolveClass()?->name ?? 'Class');
+        return 'Promote - '.($this->resolveClass()?->name ?? 'Class');
     }
 
     public function getBreadcrumbs(): array
@@ -137,7 +137,7 @@ class PromoteStudentsForClass extends Page implements HasTable
 
                 TextColumn::make('section.name')
                     ->label('Section')
-                    ->placeholder('—'),
+                    ->placeholder('-'),
 
                 TextColumn::make('status')
                     ->label('Status')
@@ -155,7 +155,7 @@ class PromoteStudentsForClass extends Page implements HasTable
             ->icon('heroicon-o-arrow-trending-up')
             ->color('info')
             ->iconButton()
-            ->modalHeading(fn (StudentProfile $record): string => 'Promote — '.($record->user?->name ?? $record->roll_no))
+            ->modalHeading(fn (StudentProfile $record): string => 'Promote - '.($record->user?->name ?? $record->roll_no))
             ->modalDescription(fn (StudentProfile $record): ?string => FeeDefaultActions::defaultedDuesWarning($record))
             ->modalWidth('lg')
             ->modalSubmitActionLabel('Promote')
@@ -213,7 +213,7 @@ class PromoteStudentsForClass extends Page implements HasTable
 
                 Select::make('class_id')
                     ->label('Target Class')
-                    ->placeholder('—')
+                    ->placeholder('-')
                     ->options(fn () => Classes::active()->orderBy('order')->pluck('name', 'id'))
                     ->searchable()
                     ->live()
@@ -268,7 +268,7 @@ class PromoteStudentsForClass extends Page implements HasTable
 
                 Select::make('main_optional_subject_id')
                     ->label('Main Optional Subject')
-                    ->helperText('সাধারণত আগের ক্লাসের subject-ই বহাল থাকে — group বা subject বদলে গেলে নতুন করে বেছে নিন। শুধু নির্বাচিত group-এর নিজস্ব optional subject')
+                    ->helperText('সাধারণত আগের ক্লাসের subject-ই বহাল থাকে - group বা subject বদলে গেলে নতুন করে বেছে নিন। শুধু নির্বাচিত group-এর নিজস্ব optional subject')
                     ->options(fn (Get $get) => ClassGroupSubject::optionalSubjectOptions($get('class_id'), $get('group_id'), includeAllGroups: false))
                     ->visible(fn (Get $get): bool => ClassGroupSubject::optionalSubjectOptions($get('class_id'), $get('group_id'), includeAllGroups: false)->isNotEmpty())
                     ->searchable()
@@ -277,7 +277,7 @@ class PromoteStudentsForClass extends Page implements HasTable
 
                 Select::make('extra_optional_subject_id')
                     ->label('Extra Optional Subject')
-                    ->helperText('সাধারণত আগের ক্লাসের subject-ই বহাল থাকে — group বা subject বদলে গেলে নতুন করে বেছে নিন। নির্বাচিত group-এর optional subject + All Groups optional subject')
+                    ->helperText('সাধারণত আগের ক্লাসের subject-ই বহাল থাকে - group বা subject বদলে গেলে নতুন করে বেছে নিন। নির্বাচিত group-এর optional subject + All Groups optional subject')
                     ->options(fn (Get $get) => ClassGroupSubject::optionalSubjectOptions($get('class_id'), $get('group_id')))
                     ->visible(fn (Get $get): bool => ClassGroupSubject::optionalSubjectOptions($get('class_id'), $get('group_id'))->isNotEmpty())
                     ->searchable()
@@ -296,7 +296,7 @@ class PromoteStudentsForClass extends Page implements HasTable
 
                 TextEntry::make('final_merit_rank')
                     ->label('Final Merit Rank (Main Exam)')
-                    ->state(fn (StudentProfile $record): string => (string) ($this->resolveMeritRoll($record) ?? '—'))
+                    ->state(fn (StudentProfile $record): string => (string) ($this->resolveMeritRoll($record) ?? '-'))
                     ->visible(fn (Get $get, StudentProfile $record): bool => in_array($this->statusValue($get), self::LEAVING_STATUSES, true)
                         && $this->resolveMeritRoll($record) !== null),
 
@@ -381,13 +381,13 @@ class PromoteStudentsForClass extends Page implements HasTable
     }
 
     /**
-     * ঐচ্ছিক ফি কালেকশন — Target Class ও নতুন সেশনের fee structure থেকে admin যেগুলো
+     * ঐচ্ছিক ফি কালেকশন - Target Class ও নতুন সেশনের fee structure থেকে admin যেগুলো
      * বেছে নেয় সেগুলোর ইনভয়েস তৈরি হয়; টাকা কম দিলে (বা না দিলে) বাকিটা due থাকে।
      */
     private function feeCollectionSection(): SchemaSection
     {
         return SchemaSection::make('Fee Collection')
-            ->description('ঐচ্ছিক — কোনো ফি সিলেক্ট না করলে শুধু promote হবে।')
+            ->description('ঐচ্ছিক - কোনো ফি সিলেক্ট না করলে শুধু promote হবে।')
             ->compact()
             ->visible(fn (Get $get): bool => in_array($this->statusValue($get), self::ADVANCING_STATUSES, true) && filled($get('class_id')))
             ->schema([
@@ -395,7 +395,7 @@ class PromoteStudentsForClass extends Page implements HasTable
                     ->hiddenLabel()
                     ->color('warning')
                     ->state(fn (Get $get, StudentProfile $record): string => (Classes::find($get('class_id'))?->name ?? 'এই ক্লাস')
-                        .' — '.$this->feeSessionYear($record).' সেশনের কোনো active fee structure নেই। আগে Fee Structure তৈরি করুন, অথবা ফি ছাড়াই promote করুন।')
+                        .' - '.$this->feeSessionYear($record).' সেশনের কোনো active fee structure নেই। আগে Fee Structure তৈরি করুন, অথবা ফি ছাড়াই promote করুন।')
                     ->visible(fn (Get $get, StudentProfile $record): bool => $this->feeStructureOptions($get, $record) === []),
 
                 Select::make('fee_structure_ids')
@@ -460,7 +460,7 @@ class PromoteStudentsForClass extends Page implements HasTable
 
     /**
      * Target Class বদলালে (সরাসরি বা status বদলের কারণে) তার ওপর নির্ভরশীল সব field
-     * নতুন ক্লাস অনুযায়ী রিসেট হয় — ফি সিলেকশনও, কারণ fee structure ক্লাসভিত্তিক।
+     * নতুন ক্লাস অনুযায়ী রিসেট হয় - ফি সিলেকশনও, কারণ fee structure ক্লাসভিত্তিক।
      */
     private function resetTargetClassDependents(Set $set, StudentProfile $record, ?int $classId): void
     {
@@ -476,7 +476,7 @@ class PromoteStudentsForClass extends Page implements HasTable
     }
 
     /**
-     * Promoted বা Repeated — দুই ক্ষেত্রেই student নতুন সেশনে যায়, তাই ফি সবসময়
+     * Promoted বা Repeated - দুই ক্ষেত্রেই student নতুন সেশনে যায়, তাই ফি সবসময়
      * পরের সেশন বছরের fee structure থেকে আসে।
      */
     private function feeSessionYear(StudentProfile $record): int
@@ -494,7 +494,7 @@ class PromoteStudentsForClass extends Page implements HasTable
             ->mapWithKeys(fn (FeeStructure $structure): array => [
                 $structure->id => $structure->feeType->name
                     .' ('.($structure->feeType->is_monthly ? 'Monthly' : 'One-time').')'
-                    .' — ৳'.number_format((float) $structure->amount, 2),
+                    .' - ৳'.number_format((float) $structure->amount, 2),
             ])
             ->all();
     }
@@ -552,7 +552,7 @@ class PromoteStudentsForClass extends Page implements HasTable
 
     /**
      * The status Select casts its state to a PromotionStatus instance once touched, but holds
-     * the plain string value straight after fillForm() — normalize before comparing either way.
+     * the plain string value straight after fillForm() - normalize before comparing either way.
      */
     private function statusValue(Get $get): ?string
     {
@@ -562,7 +562,7 @@ class PromoteStudentsForClass extends Page implements HasTable
     }
 
     /**
-     * Null means there is no active class ahead of the student's current one — i.e. this
+     * Null means there is no active class ahead of the student's current one - i.e. this
      * is the school's terminal class (e.g. Class 10) and the student is graduating, not
      * moving to another class. Callers must not fall back to the student's own class here.
      */
@@ -582,7 +582,7 @@ class PromoteStudentsForClass extends Page implements HasTable
 
     /**
      * Groups are shared across classes (via the class_groups pivot), so a student's current
-     * group_id is the same row the target class would use — reuse it only if the target
+     * group_id is the same row the target class would use - reuse it only if the target
      * class actually offers that group; otherwise the admin picks fresh.
      */
     private function resolveDefaultGroupId(StudentProfile $record, ?int $targetClassId): ?int
@@ -635,7 +635,7 @@ class PromoteStudentsForClass extends Page implements HasTable
     }
 
     /**
-     * একই ক্লাস + section + session-এ একই রোল থাকলে promote আটকায় না —
+     * একই ক্লাস + section + session-এ একই রোল থাকলে promote আটকায় না -
      * শুধু সতর্ক করে, যাতে admin চাইলে রোল বদলাতে পারে।
      *
      * @param  array<int, int>  $studentIds
@@ -653,7 +653,7 @@ class PromoteStudentsForClass extends Page implements HasTable
             ->title('একই রোল একাধিক student-এর')
             ->body(new HtmlString(
                 $duplicates->map(fn (string $line): string => e($line))->implode('<br>')
-                .'<br><br>Promote হয়ে গেছে — চাইলে Student Profile থেকে রোল বদলাতে পারেন।'
+                .'<br><br>Promote হয়ে গেছে - চাইলে Student Profile থেকে রোল বদলাতে পারেন।'
             ))
             ->persistent()
             ->send();

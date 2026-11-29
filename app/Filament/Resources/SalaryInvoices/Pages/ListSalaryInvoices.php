@@ -43,7 +43,7 @@ class ListSalaryInvoices extends ListRecords
                         ->required()
                         ->extraAttributes(['class' => ResponsiveText::CLASSES]),
                 ])
-                ->modalHeading('Generate Monthly Invoices — সব active Teacher/Staff')
+                ->modalHeading('Generate Monthly Invoices - সব active Teacher/Staff')
                 ->modalDescription('এই মাসের salary invoice সব active teacher/staff-এর জন্য জেনারেট হবে (যাদের effective salary structure আছে)। যাদের এই মাসের invoice আগে থেকেই আছে তারা স্কিপ হবে।')
                 ->modalSubmitActionLabel('Generate')
                 ->action(function (array $data): void {

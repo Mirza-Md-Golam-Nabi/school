@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#060818">
-    <meta name="description" content="{{ $schoolName }} — {{ $appLabel }} অ্যাপ ইন্সটল গাইড">
+    <meta name="description" content="{{ $schoolName }} - {{ $appLabel }} অ্যাপ ইন্সটল গাইড">
     <title>{{ $appLabel }} অ্যাপ ইন্সটল · {{ $schoolName }}</title>
     <link rel="manifest" href="/manifest/{{ $panelId }}.json">
     <script>
@@ -129,11 +129,11 @@
         <section class="hero">
             <span class="hero__icon">{{ ['admin' => '🛠️', 'student' => '🎓'][$panelId] ?? '👩‍🏫' }}</span>
             <h1>{{ $appLabel }} অ্যাপ ইন্সটল করুন</h1>
-            <p>Play Store লাগবে না — কয়েক সেকেন্ডেই ফোন বা কম্পিউটারে অ্যাপটি যুক্ত হবে। এরপর হোম স্ক্রিনের আইকনে ট্যাপ করলেই সরাসরি {{ $appLabel }} প্যানেল খুলবে।</p>
+            <p>Play Store লাগবে না - কয়েক সেকেন্ডেই ফোন বা কম্পিউটারে অ্যাপটি যুক্ত হবে। এরপর হোম স্ক্রিনের আইকনে ট্যাপ করলেই সরাসরি {{ $appLabel }} প্যানেল খুলবে।</p>
 
             <div class="installed">
-                <span class="installed__app">✅ অ্যাপটি ইন্সটল করা আছে — আপনি অ্যাপ থেকেই দেখছেন।</span>
-                <span class="installed__browser">✅ এই ডিভাইসে অ্যাপটি ইন্সটল করা আছে — হোম স্ক্রিনের আইকন থেকে খুলুন।</span>
+                <span class="installed__app">✅ অ্যাপটি ইন্সটল করা আছে - আপনি অ্যাপ থেকেই দেখছেন।</span>
+                <span class="installed__browser">✅ এই ডিভাইসে অ্যাপটি ইন্সটল করা আছে - হোম স্ক্রিনের আইকন থেকে খুলুন।</span>
                 <button type="button" class="installed__browser" data-pwa-reset>অ্যাপ মুছে ফেলেছেন? আবার ইন্সটল করুন</button>
             </div>
 
@@ -173,7 +173,7 @@
                     <li>এই পেজটি <span class="key">Safari</span> ব্রাউজারে খুলুন।</li>
                     <li>নিচের <span class="key">Share ⬆️</span> বাটনে চাপুন (বর্গের ভেতরে উপরমুখী তীর)।</li>
                     <li>তালিকা থেকে <span class="key">Add to Home Screen</span> বেছে নিন।</li>
-                    <li>উপরে ডানে <span class="key">Add</span> চাপুন — হোম স্ক্রিনে অ্যাপের আইকন চলে আসবে।</li>
+                    <li>উপরে ডানে <span class="key">Add</span> চাপুন - হোম স্ক্রিনে অ্যাপের আইকন চলে আসবে।</li>
                 </ol>
                 <p class="tip">iPhone-এ শুধু Safari থেকেই ইন্সটল করা যায়।</p>
             </section>
@@ -183,7 +183,7 @@
                 <ol>
                     <li>এই পেজটি <span class="key">Chrome</span> বা <span class="key">Edge</span> ব্রাউজারে খুলুন।</li>
                     <li><span class="key">এখনই ইন্সটল করুন</span> বাটন অথবা অ্যাড্রেস বারের ডানের ইন্সটল আইকনে <span class="key">⊕</span> চাপুন।</li>
-                    <li><span class="key">Install</span> চাপুন — ডেস্কটপ ও স্টার্ট মেনুতে অ্যাপ যুক্ত হবে।</li>
+                    <li><span class="key">Install</span> চাপুন - ডেস্কটপ ও স্টার্ট মেনুতে অ্যাপ যুক্ত হবে।</li>
                 </ol>
                 <p class="tip">Firefox ব্রাউজারে অ্যাপ ইন্সটল সাপোর্ট করে না।</p>
             </section>
@@ -207,7 +207,7 @@
             </details>
             <details>
                 <summary>অ্যাপ কীভাবে মুছবেন?</summary>
-                <p>অন্য যেকোনো অ্যাপের মতোই — আইকনে চেপে ধরে <b>Uninstall / Remove</b> চাপুন।</p>
+                <p>অন্য যেকোনো অ্যাপের মতোই - আইকনে চেপে ধরে <b>Uninstall / Remove</b> চাপুন।</p>
             </details>
             <details>
                 <summary>লগইন আইডি বা পাসওয়ার্ড জানা নেই?</summary>

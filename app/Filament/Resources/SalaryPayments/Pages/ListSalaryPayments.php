@@ -51,7 +51,7 @@ class ListSalaryPayments extends ListRecords
 
                     Select::make('invoice_ids')
                         ->label('Teacher/Staff নির্বাচন করুন')
-                        ->helperText('প্রতিটা invoice পুরোপুরি (full amount) পেইড হবে — আংশিক পেমেন্টের সুযোগ নেই।')
+                        ->helperText('প্রতিটা invoice পুরোপুরি (full amount) পেইড হবে - আংশিক পেমেন্টের সুযোগ নেই।')
                         ->multiple()
                         ->options(function (Get $get) {
                             $year = $get('year');
@@ -66,8 +66,8 @@ class ListSalaryPayments extends ListRecords
                                 ->get()
                                 ->mapWithKeys(fn (SalaryInvoice $invoice) => [
                                     $invoice->id => ($invoice->profileable?->user?->name ?? '#'.$invoice->profileable_id).
-                                        ' — '.Carbon::create()->month($invoice->month)->format('M').' '.$invoice->year.
-                                        ' — Due ৳'.number_format($invoice->due_amount, 2),
+                                        ' - '.Carbon::create()->month($invoice->month)->format('M').' '.$invoice->year.
+                                        ' - Due ৳'.number_format($invoice->due_amount, 2),
                                 ]);
                         })
                         ->required()

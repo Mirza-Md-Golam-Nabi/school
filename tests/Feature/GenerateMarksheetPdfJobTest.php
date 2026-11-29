@@ -320,7 +320,7 @@ it('renders separate MCQ, Written, and Practical columns alongside Marks, Best, 
         ->and($html)->toMatch('/>\s*85\s*</')
         ->and($html)->toMatch('/>\s*95\s*</');
 
-    // English has no MCQ config at all — that cell falls back to the placeholder.
+    // English has no MCQ config at all - that cell falls back to the placeholder.
     expect(substr_count($html, '>-<'))->toBeGreaterThanOrEqual(1);
 });
 
@@ -430,7 +430,7 @@ it('bases 1st position on class_rank, not on roll_no 1', function () {
         'pass_mark' => 33,
     ]);
 
-    // Roll No 1 does not top the exam — class_rank 2 despite being roll 1.
+    // Roll No 1 does not top the exam - class_rank 2 despite being roll 1.
     $rollOneStudent = makeMarksheetJobTestStudent($class->id);
     $rollOneStudent->update(['roll_no' => 1]);
     StudentResult::create([

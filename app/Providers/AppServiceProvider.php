@@ -31,7 +31,7 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
-        // Acting admins are intentionally NOT bypassed here — they get panel
+        // Acting admins are intentionally NOT bypassed here - they get panel
         // access via the super_admin_acting role (see User::canAccessPanel())
         // and their actual permissions come from that role's synced
         // permissions (see ActingAdminRoleSeeder), so the boundary can be
@@ -54,7 +54,7 @@ class AppServiceProvider extends ServiceProvider
         StaffProfile::observe(DeviceEnrollmentObserver::class);
 
         // A renamed/removed record must not keep being logged under its old
-        // label for the rest of the request — see ActivityLogLabelCache.
+        // label for the rest of the request - see ActivityLogLabelCache.
         foreach (ActivityLogLabelCache::SOURCE_MODELS as $sourceModel) {
             Event::listen(
                 ["eloquent.updated: {$sourceModel}", "eloquent.deleted: {$sourceModel}", "eloquent.restored: {$sourceModel}"],
@@ -64,6 +64,6 @@ class AppServiceProvider extends ServiceProvider
 
         // Login/Logout/Failed-login activity logging is handled by
         // App\Listeners\Log*Login/Logout, auto-discovered from app/Listeners
-        // — do not also register them here, or events fire twice.
+        // - do not also register them here, or events fire twice.
     }
 }

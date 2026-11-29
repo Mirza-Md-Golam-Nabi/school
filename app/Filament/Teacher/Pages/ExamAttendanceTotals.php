@@ -37,7 +37,7 @@ class ExamAttendanceTotals extends Page
     }
 
     /**
-     * Only class teachers see this page — and only for their own classes.
+     * Only class teachers see this page - and only for their own classes.
      */
     public static function canAccess(): bool
     {

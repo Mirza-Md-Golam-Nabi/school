@@ -80,7 +80,7 @@ it('logs a single summary entry with a readable exam label when marksheets are g
     expect($activity->causer_id)->toBe($admin->id)
         ->and($activity->subject_id)->toBe($exam->id)
         ->and($activity->description)->toBe(
-            "Generated 1 marksheet(s) for \"{$examLabel}\" (0 regenerated) — 1 skipped (no ranking yet)."
+            "Generated 1 marksheet(s) for \"{$examLabel}\" (0 regenerated) - 1 skipped (no ranking yet)."
         );
 
     expect($activity->properties->get('attributes'))
@@ -114,6 +114,6 @@ it('reflects regenerated counts in the description when marksheets are re-run fo
     $secondActivity = $activities->last();
 
     expect($secondActivity->description)->toBe(
-        'Generated 0 marksheet(s) for "'.$exam->displayLabel().'" (1 regenerated) — 0 skipped (no ranking yet).'
+        'Generated 0 marksheet(s) for "'.$exam->displayLabel().'" (1 regenerated) - 0 skipped (no ranking yet).'
     );
 });

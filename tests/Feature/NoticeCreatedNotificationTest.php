@@ -75,7 +75,7 @@ it('notifies every active teacher when a notice targets all teachers', function 
     Notification::assertNotSentTo($student->user, NoticeCreatedNotification::class);
 });
 
-it('notifies students, teachers, and staff — but not admins — when a notice targets everyone', function () {
+it('notifies students, teachers, and staff - but not admins - when a notice targets everyone', function () {
     Notification::fake();
 
     $admin = grantSuperAdmin(User::factory()->create(['user_type' => UserType::Admin, 'is_active' => true]));

@@ -25,7 +25,7 @@ class ListFeeStructures extends Page
     protected string $view = 'filament.resources.fee-structures.pages.list-fee-structures';
 
     /**
-     * প্রতিটা ক্লাসের কার্ডে শুধু তার সর্বশেষ সেশনের active fee structure দেখায় —
+     * প্রতিটা ক্লাসের কার্ডে শুধু তার সর্বশেষ সেশনের active fee structure দেখায় -
      * নতুন সেশনে কপি করার পর পুরনো ও নতুন বছরের ফি যাতে পাশাপাশি না আসে।
      *
      * @return array{classes: Collection<int, Classes>}
@@ -92,11 +92,11 @@ class ListFeeStructures extends Page
                         ->native(false)
                         ->default(now()->year)
                         ->helperText(fn (Get $get): ?string => $get('invoice_type') === 'one_time'
-                            ? 'One-time ফি-তে এটা সেশন বছর — কলেজে (একাদশ-দ্বাদশ) 2026 মানে 2026-27 সেশন।'
-                            : 'মাসিক ফি-তে ক্যালেন্ডার বছর — কলেজের ক্লাসে মাসটা যে সেশনে পড়ে সেই সেশনের fee structure ধরা হয়।')
+                            ? 'One-time ফি-তে এটা সেশন বছর - কলেজে (একাদশ-দ্বাদশ) 2026 মানে 2026-27 সেশন।'
+                            : 'মাসিক ফি-তে ক্যালেন্ডার বছর - কলেজের ক্লাসে মাসটা যে সেশনে পড়ে সেই সেশনের fee structure ধরা হয়।')
                         ->required(),
                 ])
-                ->modalHeading('Generate Invoices — All Classes')
+                ->modalHeading('Generate Invoices - All Classes')
                 ->modalDescription('This will generate invoices for every active class. Students who already have an invoice for the selected period will be skipped.')
                 ->modalSubmitActionLabel('Generate')
                 ->action(function (array $data): void {
@@ -144,7 +144,7 @@ class ListFeeStructures extends Page
                         ->different('from_year')
                         ->required(),
                 ])
-                ->modalHeading('Copy to New Session — All Classes')
+                ->modalHeading('Copy to New Session - All Classes')
                 ->modalDescription('সব ক্লাসের নির্বাচিত সেশনের সব active fee structure নতুন সেশনে কপি হবে। পুরনো সেশনের structure যেমন আছে তেমনই থাকবে।')
                 ->modalSubmitActionLabel('Copy')
                 ->action(function (array $data): void {

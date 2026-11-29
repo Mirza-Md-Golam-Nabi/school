@@ -50,7 +50,7 @@ class SchoolSetting extends Model
 
     /**
      * The school head's title printed under their signature on documents
-     * (Principal, Head Teacher, Headmaster…) — Bengali when the locale is bn.
+     * (Principal, Head Teacher, Headmaster…) - Bengali when the locale is bn.
      */
     public static function headSignatoryTitle(): string
     {
@@ -66,7 +66,7 @@ class SchoolSetting extends Model
     }
 
     /**
-     * The school's name printed on documents — the বাংলা name when the locale
+     * The school's name printed on documents - the বাংলা name when the locale
      * is bn and one is set, else the English name.
      */
     public static function schoolName(): string
@@ -75,7 +75,7 @@ class SchoolSetting extends Model
     }
 
     /**
-     * The school's address printed on documents — the বাংলা address when the
+     * The school's address printed on documents - the বাংলা address when the
      * locale is bn and one is set, else the English address.
      */
     public static function schoolAddress(): string

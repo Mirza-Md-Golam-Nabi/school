@@ -10,7 +10,7 @@ use Illuminate\Http\Response;
 class TeacherListPdfController extends Controller
 {
     /**
-     * Stream a PDF listing every teacher as a download — only for admin-panel users,
+     * Stream a PDF listing every teacher as a download - only for admin-panel users,
      * since it can include teachers' phone numbers and addresses.
      */
     public function __invoke(BuildTeacherListPdfAction $action, Request $request): Response

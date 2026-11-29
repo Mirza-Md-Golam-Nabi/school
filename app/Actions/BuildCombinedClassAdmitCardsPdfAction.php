@@ -28,7 +28,7 @@ class BuildCombinedClassAdmitCardsPdfAction
 
     /**
      * Combine every already-generated admit card for this class + exam into one
-     * PDF sheet — simple cards two side by side per row, several rows per A4
+     * PDF sheet - simple cards two side by side per row, several rows per A4
      * page; cards with the routine two per page, after the simple ones.
      */
     public function handle(Classes $class, Exam $exam): string
@@ -42,8 +42,8 @@ class BuildCombinedClassAdmitCardsPdfAction
 
     /**
      * Build the ready-made bundle PDF of this exam's class. Unlike handle(), it
-     * includes every admit card record of the exam — not only those whose own
-     * PDF job has already finished — because the bundle job runs alongside them.
+     * includes every admit card record of the exam - not only those whose own
+     * PDF job has already finished - because the bundle job runs alongside them.
      *
      * @return array{pdf: ?string, card_count: int}
      */
@@ -59,7 +59,7 @@ class BuildCombinedClassAdmitCardsPdfAction
     }
 
     /**
-     * Every admit card record of this exam whose student is in the class —
+     * Every admit card record of this exam whose student is in the class -
      * the same set a stored bundle covers, so its count tells whether the
      * bundle is still up to date.
      *

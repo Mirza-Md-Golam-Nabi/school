@@ -27,11 +27,11 @@ class BuildCombinedClassMarksheetPdfAction
      * PDF, one student per page, reusing the same per-student layout and data
      * as the individual marksheet PDFs.
      *
-     * $subjectLanguage controls only this combined PDF's document language —
+     * $subjectLanguage controls only this combined PDF's document language -
      * independent of whatever language each marksheet was originally generated in.
      *
      * $resultFilter ('passed' | 'failed' | null) keeps only students who passed
-     * in every subject, or only students who failed — null keeps everyone.
+     * in every subject, or only students who failed - null keeps everyone.
      * $minFailedSubjects / $maxFailedSubjects further keep only failed students
      * whose failed-subject count falls in that (inclusive) range.
      */
@@ -58,8 +58,8 @@ class BuildCombinedClassMarksheetPdfAction
 
     /**
      * Build a ready-made bundle PDF for this exam. Unlike handle(), it includes
-     * every marksheet record of the exam — not only those whose own PDF job has
-     * already finished — because the bundle jobs run alongside those jobs.
+     * every marksheet record of the exam - not only those whose own PDF job has
+     * already finished - because the bundle jobs run alongside those jobs.
      *
      * @return array{pdf: ?string, student_count: int}
      */
@@ -142,7 +142,7 @@ class BuildCombinedClassMarksheetPdfAction
         $currentLocale = App::getLocale();
         App::setLocale(array_key_exists($subjectLanguage, config('app.available_locales')) ? $subjectLanguage : 'en');
 
-        // Loaded once for the whole class — the loop below used to query the
+        // Loaded once for the whole class - the loop below used to query the
         // ranking, the exam-wide results and the section check per student.
         $rankings = StudentMeritRanking::where('exam_id', $exam->id)
             ->whereIn('student_id', $marksheets->pluck('student_id'))

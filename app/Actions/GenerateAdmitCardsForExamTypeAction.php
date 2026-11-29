@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\Storage;
 class GenerateAdmitCardsForExamTypeAction
 {
     /**
-     * Generate admit cards for every exam of this type, across all classes —
+     * Generate admit cards for every exam of this type, across all classes -
      * i.e. picking just an exam name (e.g. "Half Yearly") generates cards for
      * every class's instance of that exam, not one class at a time.
      *

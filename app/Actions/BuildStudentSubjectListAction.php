@@ -17,7 +17,7 @@ class BuildStudentSubjectListAction
     public function handle(StudentProfile $student): array
     {
         // subjectsForGroup() returns both the "every student" rows (group_id null)
-        // and this student's own group's rows in one collection — group_id is what
+        // and this student's own group's rows in one collection - group_id is what
         // tells them apart, not subject_type (a group's own compulsory subjects,
         // e.g. Humanities' History/Civics/Geography, are still group-specific).
         $classGroupSubjects = $student->class?->subjectsForGroup($student->current_group_id) ?? collect();

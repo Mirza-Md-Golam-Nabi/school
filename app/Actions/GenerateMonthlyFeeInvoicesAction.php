@@ -25,7 +25,7 @@ class GenerateMonthlyFeeInvoicesAction
      * Existing invoices for the same student/fee type/month/year are skipped.
      *
      * The month/year is a calendar month; the fee structure and discounts are
-     * looked up by the session that month falls in for each class — e.g.
+     * looked up by the session that month falls in for each class - e.g.
      * March 2027 is session 2026 (2026-27) for a college class.
      *
      * @return array{generated: int, skipped: int}
@@ -142,6 +142,6 @@ class GenerateMonthlyFeeInvoicesAction
                     'skipped_count' => $skipped,
                 ],
             ])
-            ->log("Generated {$generated} monthly fee invoice(s) for {$scopeLabel} ({$periodLabel}) — {$skipped} skipped (already invoiced).");
+            ->log("Generated {$generated} monthly fee invoice(s) for {$scopeLabel} ({$periodLabel}) - {$skipped} skipped (already invoiced).");
     }
 }

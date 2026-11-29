@@ -6,7 +6,7 @@ use App\Models\SchoolSetting;
 use Illuminate\Support\Facades\Storage;
 
 /**
- * The school logo as printed on ID cards — either as uploaded, or recoloured
+ * The school logo as printed on ID cards - either as uploaded, or recoloured
  * to the single colour the school picked for its card design.
  *
  * Recolouring keeps the logo's shape: each pixel's ink (how dark and how

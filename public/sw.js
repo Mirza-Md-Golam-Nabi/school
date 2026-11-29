@@ -1,4 +1,4 @@
-// Take over immediately on deploy — without this, a currently-active
+// Take over immediately on deploy - without this, a currently-active
 // service worker keeps running until every tab for this origin is fully
 // closed and reopened, so updates to this file (e.g. the acknowledge logic
 // below) silently never take effect for already-subscribed devices.

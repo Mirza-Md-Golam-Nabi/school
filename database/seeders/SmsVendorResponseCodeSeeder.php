@@ -9,7 +9,7 @@ use Illuminate\Database\Seeder;
 class SmsVendorResponseCodeSeeder extends Seeder
 {
     /**
-     * Response codes published by each SMS provider. Safe to run again —
+     * Response codes published by each SMS provider. Safe to run again -
      * existing codes are updated in place.
      *
      * @var array<string, array<string, string>>

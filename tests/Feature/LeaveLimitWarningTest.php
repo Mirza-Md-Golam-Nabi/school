@@ -133,7 +133,7 @@ it('shows the yearly usage in the admin leave form once applicant, type and date
             'to_date' => '2026-11-23',
             'total_days' => 2,
         ])
-        ->assertSee('এ বছর নেওয়া: 9 দিন · সীমা: 10 দিন · এই আবেদনসহ: 11 দিন — সীমা 1 দিন পার হয়েছে');
+        ->assertSee('এ বছর নেওয়া: 9 দিন · সীমা: 10 দিন · এই আবেদনসহ: 11 দিন - সীমা 1 দিন পার হয়েছে');
 });
 
 it('shows the yearly usage in the teacher apply form', function () {

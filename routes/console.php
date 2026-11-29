@@ -30,17 +30,17 @@ Schedule::command(GenerateMonthlyFeeInvoices::class)->monthlyOn(1, '07:00');
 Schedule::command(GenerateMonthlySalaryInvoices::class)->lastDayOfMonth('23:00');
 
 // Close off each school day: mark enrolled people who never punched as absent.
-// Runs hourly and is safe to repeat — MarkAbsentForDateAction only acts once the
+// Runs hourly and is safe to repeat - MarkAbsentForDateAction only acts once the
 // school day is over, a device has reported since, and the day has punches, and it
 // never touches anyone who already has an attendance row.
 Schedule::command(MarkAbsentAttendance::class)->hourly()->withoutOverlapping();
 
 // Write Leave into attendance for approved leave days once each school day is
-// over. Hourly and safe to repeat — a day someone attended is never touched,
+// over. Hourly and safe to repeat - a day someone attended is never touched,
 // and a late-syncing punch still turns a Leave day into Present.
 Schedule::command(SyncLeaveAttendance::class)->hourly()->withoutOverlapping();
 
-// Check leave excess daily at 8:00 AM — creates excess logs for absent employees
+// Check leave excess daily at 8:00 AM - creates excess logs for absent employees
 Schedule::command(CheckLeaveExcess::class)->dailyAt('08:00');
 
 // Deactivate acting-admin records whose to_date has passed, daily at 12:10 AM
@@ -55,13 +55,13 @@ Schedule::command('activitylog:clean')->weeklyOn(0, '01:00');
 // never drift out of sync. withoutOverlapping() matters here specifically: a
 // bulk event (e.g. publishing a result to hundreds of students at once) can
 // take longer to resend than a short interval allows, and this command sends
-// each push synchronously — without this guard, the next tick would start
+// each push synchronously - without this guard, the next tick would start
 // stacking runs on top of one still in progress.
 Schedule::command(ResendUnacknowledgedPushNotifications::class)
     ->cron('*/'.config('push_notifications.retry_interval_minutes').' * * * *')
     ->withoutOverlapping();
 
-// Delete push notification delivery records older than a week, daily —
+// Delete push notification delivery records older than a week, daily -
 // the command's own cutoff (created_at < 1 week ago, see
 // PrunePushNotificationDeliveries) still decides what gets deleted; running
 // daily instead of weekly just sweeps stale rows out sooner after they cross

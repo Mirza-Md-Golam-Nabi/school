@@ -10,7 +10,7 @@ use Illuminate\Support\Carbon;
 use Throwable;
 
 #[Signature('attendance:mark-absent {--date= : Date to process (Y-m-d). Defaults to yesterday and today.}')]
-#[Description('Marks enrolled people who never punched as absent once the school day is over — skipping weekends, holidays, approved leave and days the devices did not report.')]
+#[Description('Marks enrolled people who never punched as absent once the school day is over - skipping weekends, holidays, approved leave and days the devices did not report.')]
 class MarkAbsentAttendance extends Command
 {
     /**

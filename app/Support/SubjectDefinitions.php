@@ -5,7 +5,7 @@ namespace App\Support;
 /**
  * Centralized default subject list per level (primary/secondary/college),
  * shared by the `create:subject` artisan command and any seeder that needs
- * the same data — so the two never drift out of sync.
+ * the same data - so the two never drift out of sync.
  */
 class SubjectDefinitions
 {
@@ -51,11 +51,11 @@ class SubjectDefinitions
     }
 
     /**
-     * The subjects for the secondary level (Class 6-10 / SSC) — this
+     * The subjects for the secondary level (Class 6-10 / SSC) - this
      * includes the subjects compulsory for every student, plus the optional
      * subjects for the Science/Humanities/Business Studies groups. Which
      * subject is compulsory or optional for a given class/group is assigned
-     * later from that class's Subjects tab — this only lists the Subject
+     * later from that class's Subjects tab - this only lists the Subject
      * records themselves.
      *
      * @return array<int, array<string, mixed>>
@@ -124,7 +124,7 @@ class SubjectDefinitions
                 'has_practical' => true,
             ],
 
-            // Science group (optional) — compulsory subjects.
+            // Science group (optional) - compulsory subjects.
             [
                 'name' => 'Physics',
                 'name_bn' => 'পদার্থবিজ্ঞান',
@@ -149,7 +149,7 @@ class SubjectDefinitions
                 'has_mcq' => true,
                 'has_practical' => false,
             ],
-            // Science group — one taken as Main, the other as 4th subject (or swapped for Agricultural Education/Home Science).
+            // Science group - one taken as Main, the other as 4th subject (or swapped for Agricultural Education/Home Science).
             [
                 'name' => 'Biology',
                 'name_bn' => 'জীববিজ্ঞান',
@@ -167,7 +167,7 @@ class SubjectDefinitions
                 'has_practical' => true,
             ],
 
-            // Business Studies group (optional) — compulsory subjects.
+            // Business Studies group (optional) - compulsory subjects.
             [
                 'name' => 'Accounting',
                 'name_bn' => 'হিসাববিজ্ঞান',
@@ -193,7 +193,7 @@ class SubjectDefinitions
                 'has_practical' => false,
             ],
 
-            // Humanities group (optional) — compulsory subjects.
+            // Humanities group (optional) - compulsory subjects.
             [
                 'name' => 'History of Bangladesh and World Civilization',
                 'name_bn' => 'বাংলাদেশের ইতিহাস ও বিশ্বসভ্যতা',
@@ -259,7 +259,7 @@ class SubjectDefinitions
     }
 
     /**
-     * The subjects for the college level (Class 11-12 / HSC) — this
+     * The subjects for the college level (Class 11-12 / HSC) - this
      * includes the compulsory subjects plus the optional subjects for the
      * Science/Humanities/Business Studies groups.
      *

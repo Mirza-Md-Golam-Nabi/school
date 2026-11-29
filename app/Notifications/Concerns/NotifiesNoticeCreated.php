@@ -16,9 +16,9 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Notification;
 
 /**
- * Shared by every place a Notice actually becomes visible to its audience —
+ * Shared by every place a Notice actually becomes visible to its audience -
  * CreateNotice::afterCreate() (published immediately) and
- * PublishNoticeJob::handle() (a scheduled notice's publish time arriving) —
+ * PublishNoticeJob::handle() (a scheduled notice's publish time arriving) -
  * so recipient resolution and dispatch exist in exactly one place.
  */
 trait NotifiesNoticeCreated

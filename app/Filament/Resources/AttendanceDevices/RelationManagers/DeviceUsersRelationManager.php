@@ -81,7 +81,7 @@ class DeviceUsersRelationManager extends RelationManager
 
                 TextColumn::make('card_number')
                     ->label('Card')
-                    ->placeholder('—')
+                    ->placeholder('-')
                     ->toggleable(),
 
                 TextColumn::make('fingerprint_count')
@@ -277,7 +277,7 @@ class DeviceUsersRelationManager extends RelationManager
                             ->first();
 
                         if ($existing?->isRemoved()) {
-                            $fail("This person was removed from this device (enroll ID {$existing->enroll_id}) — restore them from the list instead.");
+                            $fail("This person was removed from this device (enroll ID {$existing->enroll_id}) - restore them from the list instead.");
                         } elseif ($existing) {
                             $fail('This person already has an enroll ID on this device.');
                         }

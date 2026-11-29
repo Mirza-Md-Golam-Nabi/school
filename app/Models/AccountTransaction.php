@@ -45,7 +45,7 @@ class AccountTransaction extends Model
     }
 
     /**
-     * Who the money moved to/from — the student who paid a fee, the teacher/staff
+     * Who the money moved to/from - the student who paid a fee, the teacher/staff
      * who was paid a salary, or the vendor/donor named on a fund transaction.
      * Resolved from `source_id` against whichever table `source_type` points at,
      * since it isn't a real polymorphic relation (no `source()` FK constraint).

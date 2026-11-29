@@ -4,7 +4,7 @@ namespace App\Support;
 
 /**
  * Signs and verifies "{timestamp}.{payload}" with HMAC-SHA256 under a shared
- * secret — the one scheme every server-to-server connection of this app
+ * secret - the one scheme every server-to-server connection of this app
  * uses (the central app, the Question Bank). The secret never travels; a
  * request is trusted only if it is signed with it and is recent.
  */

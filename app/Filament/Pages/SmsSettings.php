@@ -99,7 +99,7 @@ class SmsSettings extends Page
                                 TextEntry::make('rate_per_sms_display')
                                     ->label('Charge per SMS (৳)')
                                     ->state(fn (): string => '৳'.rtrim(rtrim(number_format(SmsSetting::current()->ratePerSms(), 4), '0'), '.'))
-                                    ->helperText('NextFusion থেকে নির্ধারিত — এখান থেকে বদলানো যায় না।')
+                                    ->helperText('NextFusion থেকে নির্ধারিত - এখান থেকে বদলানো যায় না।')
                                     ->weight('bold'),
                             ]),
                         ]),
@@ -117,7 +117,7 @@ class SmsSettings extends Page
                                 ->native(false)
                                 ->live()
                                 ->afterStateUpdated(fn (Set $set, Get $get, mixed $old, mixed $state) => $this->switchDefaultTemplates($set, $get, $old, $state))
-                                ->helperText('ডিফল্ট টেমপ্লেট এই ভাষায় থাকবে। ভাষা বদলালে যে টেমপ্লেট আপনি নিজে বদলাননি সেগুলো নতুন ভাষায় বদলে যাবে; নিজে লেখা টেমপ্লেট যেমন আছে তেমনই থাকবে। ইংরেজিতে ১ SMS = ১৬০ অক্ষর, বাংলায় ৭০ — ইংরেজিতে খরচ কম।'),
+                                ->helperText('ডিফল্ট টেমপ্লেট এই ভাষায় থাকবে। ভাষা বদলালে যে টেমপ্লেট আপনি নিজে বদলাননি সেগুলো নতুন ভাষায় বদলে যাবে; নিজে লেখা টেমপ্লেট যেমন আছে তেমনই থাকবে। ইংরেজিতে ১ SMS = ১৬০ অক্ষর, বাংলায় ৭০ - ইংরেজিতে খরচ কম।'),
                         ]),
 
                     Section::make('Events & Templates')

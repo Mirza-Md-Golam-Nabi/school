@@ -39,7 +39,7 @@ class SeatPlan extends Page
     public string $language = 'en';
 
     /**
-     * Active classes with their active student counts — computed, so the
+     * Active classes with their active student counts - computed, so the
      * counts survive Livewire re-renders (e.g. switching the language).
      *
      * @return Collection<int, Classes>

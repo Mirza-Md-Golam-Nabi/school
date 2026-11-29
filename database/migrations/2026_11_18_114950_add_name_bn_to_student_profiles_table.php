@@ -9,7 +9,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('student_profiles', function (Blueprint $table) {
-            // বাংলা নাম — ফর্মে required, কিন্তু পুরনো student-দের নেই বলে DB-তে nullable
+            // বাংলা নাম - ফর্মে required, কিন্তু পুরনো student-দের নেই বলে DB-তে nullable
             $table->string('name_bn')->nullable()->after('user_id');
         });
     }

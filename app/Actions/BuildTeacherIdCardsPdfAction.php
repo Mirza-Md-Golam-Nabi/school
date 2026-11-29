@@ -20,7 +20,7 @@ class BuildTeacherIdCardsPdfAction
     /**
      * Build an ID card PDF for one teacher, or for every active teacher when
      * none is given. Unlike the student card, the portrait is the teacher's own
-     * profile photo, cropped where the teacher placed it — so a new profile
+     * profile photo, cropped where the teacher placed it - so a new profile
      * photo shows up the next time the card is printed.
      */
     public function handle(?TeacherProfile $teacher = null, ?StudentIdCardTemplate $template = null): string

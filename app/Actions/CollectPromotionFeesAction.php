@@ -19,7 +19,7 @@ class CollectPromotionFeesAction
 
     /**
      * Available structures per "class-session", remembered for the lifetime
-     * of this instance — the promotion form asks for them many times per render.
+     * of this instance - the promotion form asks for them many times per render.
      *
      * @var array<string, Collection<int, FeeStructure>>
      */
@@ -28,7 +28,7 @@ class CollectPromotionFeesAction
     public function __construct(private ProcessFeePaymentAction $processFeePayment) {}
 
     /**
-     * Target ক্লাস ও নতুন সেশনের সব active fee structure — promote মডালের
+     * Target ক্লাস ও নতুন সেশনের সব active fee structure - promote মডালের
      * ড্রপডাউন আর handle() দুটোই এখান থেকে নেয়, যাতে অন্য ক্লাস/সেশনের
      * structure id পাঠিয়ে ইনভয়েস তৈরি করা না যায়।
      *
@@ -50,7 +50,7 @@ class CollectPromotionFeesAction
     }
 
     /**
-     * নির্বাচিত ফি-গুলোর মোট বকেয়া — discount বাদ দিয়ে, আর আগে থেকে থাকা
+     * নির্বাচিত ফি-গুলোর মোট বকেয়া - discount বাদ দিয়ে, আর আগে থেকে থাকা
      * ইনভয়েসে যা পরিশোধ হয়েছে সেটাও বাদ দিয়ে।
      *
      * @param  array<int, int|string>  $feeStructureIds

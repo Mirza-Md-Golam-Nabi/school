@@ -44,8 +44,8 @@ class SchoolAccountForm
                         ->orderBy('name')
                         ->pluck('name', 'id'))
                     ->helperText(self::bilingualHelperText(
-                        en: 'Payments collected for the selected fee types will automatically post into this fund. Fee types already linked to another fund are not shown here — use the "+" action on the accounts list to move one.',
-                        bn: 'নির্বাচিত fee type-গুলোর জন্য সংগৃহীত payment স্বয়ংক্রিয়ভাবে এই fund-এ যোগ হয়ে যাবে। যেসব fee type ইতিমধ্যে অন্য কোনো fund-এর সাথে যুক্ত আছে, সেগুলো এখানে দেখানো হবে না — একটাকে সরাতে account list-এর "+" অ্যাকশন ব্যবহার করুন।',
+                        en: 'Payments collected for the selected fee types will automatically post into this fund. Fee types already linked to another fund are not shown here - use the "+" action on the accounts list to move one.',
+                        bn: 'নির্বাচিত fee type-গুলোর জন্য সংগৃহীত payment স্বয়ংক্রিয়ভাবে এই fund-এ যোগ হয়ে যাবে। যেসব fee type ইতিমধ্যে অন্য কোনো fund-এর সাথে যুক্ত আছে, সেগুলো এখানে দেখানো হবে না - একটাকে সরাতে account list-এর "+" অ্যাকশন ব্যবহার করুন।',
                     ))
                     ->extraAttributes(['class' => FeeTypeResyncPolicyFields::RESPONSIVE_TEXT]),
                 ...FeeTypeResyncPolicyFields::make('fee_type_ids'),

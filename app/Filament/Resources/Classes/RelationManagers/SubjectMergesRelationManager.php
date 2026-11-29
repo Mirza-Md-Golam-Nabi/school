@@ -33,7 +33,7 @@ class SubjectMergesRelationManager extends RelationManager
     public function table(Table $table): Table
     {
         return $table
-            ->description('এই ক্লাসের সব পরীক্ষায় এই মার্জগুলো নিজে থেকেই বসে, আর এখানে বদলালে পরীক্ষাগুলোতেও বদলায়। শুধু প্রকাশিত রেজাল্ট, আর যে পরীক্ষায় নিজে মার্জ বদলানো হয়েছে — সেগুলো বদলায় না।')
+            ->description('এই ক্লাসের সব পরীক্ষায় এই মার্জগুলো নিজে থেকেই বসে, আর এখানে বদলালে পরীক্ষাগুলোতেও বদলায়। শুধু প্রকাশিত রেজাল্ট, আর যে পরীক্ষায় নিজে মার্জ বদলানো হয়েছে - সেগুলো বদলায় না।')
             ->columns(SubjectMergeFields::columns())
             ->headerActions([
                 CreateAction::make()

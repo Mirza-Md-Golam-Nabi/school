@@ -10,7 +10,7 @@
                     <div class="mb-1 text-[11px] font-medium text-gray-500 dark:text-gray-400 sm:text-xs">
                         {{ $address->type === \App\Enums\AddressType::Present ? 'Present Address' : 'Permanent Address' }}
                     </div>
-                    <div class="text-xs text-gray-800 dark:text-gray-200 sm:text-sm">{{ $address->address ?: '—' }}</div>
+                    <div class="text-xs text-gray-800 dark:text-gray-200 sm:text-sm">{{ $address->address ?: '-' }}</div>
                 </div>
             @endforeach
         </div>

@@ -54,7 +54,7 @@ function totalsExam(Classes $class, string $typeName, string $startDate): Exam
 }
 
 /**
- * One present row per day from Jan 2 — inserted directly to avoid the date cast quirk under SQLite.
+ * One present row per day from Jan 2 - inserted directly to avoid the date cast quirk under SQLite.
  */
 function totalsDeviceDays(StudentProfile $student, Classes $class, int $days): void
 {

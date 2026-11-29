@@ -19,7 +19,7 @@
                     <span class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">Class</span>
                     <select wire:model.live="classId" class="{{ $selectClass }}">
                         @if ($classes->isEmpty())
-                            <option value="0">—</option>
+                            <option value="0">-</option>
                         @endif
                         @foreach ($classes as $class)
                             <option value="{{ $class->id }}">{{ $class->name }}</option>
@@ -31,7 +31,7 @@
                     <span class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">Exam</span>
                     <select wire:model.live="examId" class="{{ $selectClass }}">
                         @if ($exams->isEmpty())
-                            <option value="0">—</option>
+                            <option value="0">-</option>
                         @endif
                         @foreach ($exams as $examOption)
                             <option value="{{ $examOption->id }}">{{ $examOption->examType?->name }} ({{ $examOption->session_label }})</option>
@@ -107,7 +107,7 @@
                                 <tr class="border-b border-gray-100 last:border-0 hover:bg-gray-50 dark:border-gray-800 dark:hover:bg-gray-800/30" wire:key="student-{{ $student->id }}">
                                     <td class="px-2 py-2 text-xs text-gray-500 dark:text-gray-400 sm:px-4">{{ $student->roll_no }}</td>
                                     <td class="px-2 py-2 font-medium text-gray-900 dark:text-white sm:px-4">
-                                        {{ $student->user?->name ?? '—' }}
+                                        {{ $student->user?->name ?? '-' }}
                                         @if ($savedIds->has($student->id))
                                             <x-heroicon-s-check-circle class="inline h-3.5 w-3.5 text-success-500" title="সেভ করা" />
                                         @endif

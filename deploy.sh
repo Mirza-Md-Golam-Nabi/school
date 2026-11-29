@@ -15,7 +15,7 @@ if [ ! -f composer.phar ]; then
     echo "✅ Composer downloaded"
 fi
 
-# Run composer install before artisan down — if the new code doesn't
+# Run composer install before artisan down - if the new code doesn't
 # match the old vendor/ folder, artisan down itself will crash, and
 # the next deploy attempt will get stuck at this same spot (deadlock).
 "$PHP" composer.phar install --no-dev --optimize-autoloader
@@ -96,7 +96,7 @@ echo "✅ Maintenance mode ON"
 "$PHP" artisan migrate --force
 echo "✅ Migration done"
 
-# Add any new permissions (only creates missing ones — never removes a
+# Add any new permissions (only creates missing ones - never removes a
 # permission or changes which role has it). --force is required in
 # production, otherwise the confirmation prompt fails and stops the deploy
 # while the site is still in maintenance mode.

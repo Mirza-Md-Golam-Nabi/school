@@ -11,7 +11,7 @@ trait GroupsRowsByStudentClass
     /**
      * Limit a query on a student-owned model (one with a `student` relation
      * via `student_id`) to students currently in the given classes, and add a
-     * `class_id` column holding each row's student's current class — so the
+     * `class_id` column holding each row's student's current class - so the
      * caller can `groupBy('class_id', …)` and get every class in one query
      * instead of one query per class.
      *

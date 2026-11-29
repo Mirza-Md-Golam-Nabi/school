@@ -147,7 +147,7 @@ class StudentProfile extends Model
     }
 
     /**
-     * Default (অনাদায়ী) ঘোষিত মোট বকেয়া — ভর্তি/promotion/marksheet-এ সতর্কবার্তার জন্য।
+     * Default (অনাদায়ী) ঘোষিত মোট বকেয়া - ভর্তি/promotion/marksheet-এ সতর্কবার্তার জন্য।
      */
     public function defaultedDueAmount(): float
     {
@@ -170,7 +170,7 @@ class StudentProfile extends Model
     }
 
     /**
-     * Public URL of the official photo the school uploaded for this student —
+     * Public URL of the official photo the school uploaded for this student -
      * not the avatar the student may have set on their own account.
      */
     public function photoUrl(): ?string

@@ -102,7 +102,7 @@ class ListTeacherProfiles extends ListRecords
             ->label('Upload Excel File')
             ->icon(Heroicon::OutlinedArrowUpTray)
             ->modalHeading('Import Teachers from Excel')
-            ->modalDescription('ডেমো ফাইল ডাউনলোড করে পূরণ করুন, তারপর এখানে আপলোড করুন। ফাইলের কোনো রো-তে ভুল থাকলে কিছুই import হবে না — ভুলগুলো দেখানো হবে।')
+            ->modalDescription('ডেমো ফাইল ডাউনলোড করে পূরণ করুন, তারপর এখানে আপলোড করুন। ফাইলের কোনো রো-তে ভুল থাকলে কিছুই import হবে না - ভুলগুলো দেখানো হবে।')
             ->modalSubmitActionLabel('Import')
             ->schema([
                 FileUpload::make('file')
@@ -125,7 +125,7 @@ class ListTeacherProfiles extends ListRecords
 
                     Notification::make()
                         ->danger()
-                        ->title('Import হয়নি — ফাইলে '.count($result['errors']).'টা ভুল আছে')
+                        ->title('Import হয়নি - ফাইলে '.count($result['errors']).'টা ভুল আছে')
                         ->body(implode('<br>', array_map('e', $shown)).($remaining > 0 ? "<br>...আরও {$remaining}টা" : ''))
                         ->persistent()
                         ->send();

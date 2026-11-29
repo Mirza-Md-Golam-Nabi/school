@@ -37,18 +37,18 @@ class ActivityLogsTable
                 TextColumn::make('log_name')
                     ->label('Module')
                     ->badge()
-                    ->formatStateUsing(fn (?string $state): string => $state ? ucwords(str_replace('_', ' ', $state)) : '—')
+                    ->formatStateUsing(fn (?string $state): string => $state ? ucwords(str_replace('_', ' ', $state)) : '-')
                     ->sortable(),
 
                 TextColumn::make('event')
                     ->label('Event')
                     ->badge()
-                    ->formatStateUsing(fn (?string $state): string => ActivityLogEvent::tryFrom($state ?? '')?->getLabel() ?? ($state ?? '—'))
+                    ->formatStateUsing(fn (?string $state): string => ActivityLogEvent::tryFrom($state ?? '')?->getLabel() ?? ($state ?? '-'))
                     ->color(fn (?string $state): string => ActivityLogEvent::tryFrom($state ?? '')?->getColor() ?? 'gray'),
 
                 TextColumn::make('subject_type')
                     ->label('Subject')
-                    ->formatStateUsing(fn (?string $state): string => $state ? class_basename($state) : '—'),
+                    ->formatStateUsing(fn (?string $state): string => $state ? class_basename($state) : '-'),
 
                 TextColumn::make('description')
                     ->label('Description')

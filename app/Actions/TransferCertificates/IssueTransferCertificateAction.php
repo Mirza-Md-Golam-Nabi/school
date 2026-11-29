@@ -18,7 +18,7 @@ use Illuminate\Validation\ValidationException;
 /**
  * Issues a student's transfer certificate. The class, roll, last result and
  * fee dues are copied onto it as they are today, so a reprint shows what was
- * issued. Unpaid fees never block it — they only keep the "all dues cleared"
+ * issued. Unpaid fees never block it - they only keep the "all dues cleared"
  * line off the certificate. The student becomes Transferred and can no
  * longer log in.
  */

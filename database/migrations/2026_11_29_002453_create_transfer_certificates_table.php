@@ -25,7 +25,7 @@ return new class extends Migration
             // আচরণ: excellent (অত্যন্ত ভালো), good (ভালো), satisfactory (সন্তোষজনক)
             $table->string('conduct');
 
-            // দেওয়ার সময়ের তথ্য — পরে প্রোফাইল বদলালেও TC-তে যা ছাপা হয়েছিল তা-ই থাকে
+            // দেওয়ার সময়ের তথ্য - পরে প্রোফাইল বদলালেও TC-তে যা ছাপা হয়েছিল তা-ই থাকে
             $table->foreignId('class_id')->nullable()->constrained('classes')->nullOnDelete();
             $table->foreignId('section_id')->nullable()->constrained('sections')->nullOnDelete();
             $table->foreignId('group_id')->nullable()->constrained('groups')->nullOnDelete();

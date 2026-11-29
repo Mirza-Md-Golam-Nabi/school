@@ -41,7 +41,7 @@ class PushNotificationDelivery extends Model
     /**
      * Deliveries not yet acknowledged as received, whose last send attempt
      * was more than `push_notifications.retry_interval_minutes` ago and
-     * haven't yet hit `push_notifications.max_attempts` — due for a resend.
+     * haven't yet hit `push_notifications.max_attempts` - due for a resend.
      */
     public function scopeDueForRetry(Builder $query): void
     {

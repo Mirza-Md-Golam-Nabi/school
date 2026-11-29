@@ -120,7 +120,7 @@ class SalaryStructure extends Model
         $changedFillableKeys = array_values(array_intersect(array_keys($this->getChanges()), $this->getFillable()));
 
         if ($eventName === 'updated' && $changedFillableKeys === ['effective_to'] && $this->effective_to !== null) {
-            return "Closed out salary structure for \"{$personLabel}\" (effective to {$this->effective_to->format('Y-m-d')}) — a newer structure now applies.";
+            return "Closed out salary structure for \"{$personLabel}\" (effective to {$this->effective_to->format('Y-m-d')}) - a newer structure now applies.";
         }
 
         return ucfirst($eventName)." salary structure for \"{$personLabel}\".";

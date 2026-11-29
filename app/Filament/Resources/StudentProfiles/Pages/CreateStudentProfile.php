@@ -60,7 +60,7 @@ class CreateStudentProfile extends CreateRecord
 
         // "Create & create another" keeps the user on this page, so the session
         // flash used by the redirecting "Create" button is never consumed by the
-        // class list page — open the credentials modal here instead.
+        // class list page - open the credentials modal here instead.
         if ($this->generatedStudentCredentials) {
             $this->mountAction('studentCredentials', $this->generatedStudentCredentials);
         }

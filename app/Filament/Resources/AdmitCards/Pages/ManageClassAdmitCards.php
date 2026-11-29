@@ -33,7 +33,7 @@ class ManageClassAdmitCards extends ListRecords
     public function getTitle(): string|Htmlable
     {
         if ($this->classId) {
-            return (Classes::query()->find($this->classId)?->name ?? 'Class').' — Admit Cards';
+            return (Classes::query()->find($this->classId)?->name ?? 'Class').' - Admit Cards';
         }
 
         return 'Admit Cards';
@@ -68,7 +68,7 @@ class ManageClassAdmitCards extends ListRecords
                             ->where('class_id', $this->classId)
                             ->orderByDesc('start_date')
                             ->get()
-                            ->mapWithKeys(fn (Exam $exam) => [$exam->id => "{$exam->examType?->name} — {$exam->session_label}"]))
+                            ->mapWithKeys(fn (Exam $exam) => [$exam->id => "{$exam->examType?->name} - {$exam->session_label}"]))
                         ->searchable()
                         ->native(false)
                         ->required(),
@@ -82,7 +82,7 @@ class ManageClassAdmitCards extends ListRecords
                     ...AdmitCardDesignRadio::components(),
                 ])
                 ->modalWidth(Width::FiveExtraLarge)
-                ->modalHeading(fn (): string => 'Generate Admit Cards — '.(Classes::query()->find($this->classId)?->name ?? 'Class'))
+                ->modalHeading(fn (): string => 'Generate Admit Cards - '.(Classes::query()->find($this->classId)?->name ?? 'Class'))
                 ->modalSubmitActionLabel('Generate')
                 ->action(function (array $data) {
                     $exam = Exam::findOrFail($data['exam_id']);
@@ -126,15 +126,15 @@ class ManageClassAdmitCards extends ListRecords
                             ->where('class_id', $this->classId)
                             ->orderByDesc('start_date')
                             ->get()
-                            ->mapWithKeys(fn (Exam $exam) => [$exam->id => "{$exam->examType?->name} — {$exam->session_label}"]))
+                            ->mapWithKeys(fn (Exam $exam) => [$exam->id => "{$exam->examType?->name} - {$exam->session_label}"]))
                         ->searchable()
                         ->native(false)
                         ->live()
                         ->helperText(fn (Get $get): ?string => $this->bundleStatus($get('exam_id')))
                         ->required(),
                 ])
-                ->modalHeading(fn (): string => 'Download All Admit Cards — '.(Classes::query()->find($this->classId)?->name ?? 'Class'))
-                ->modalDescription('আগে থেকে generate করা সব admit card একটা A4 PDF-এ, প্রতি পেজে দুই কলামে অনেকগুলো, combine করে download হবে। PDF আগে থেকে তৈরি থাকলে সাথে সাথে download হবে, না থাকলে এখনই তৈরি হবে — একটু সময় লাগতে পারে।')
+                ->modalHeading(fn (): string => 'Download All Admit Cards - '.(Classes::query()->find($this->classId)?->name ?? 'Class'))
+                ->modalDescription('আগে থেকে generate করা সব admit card একটা A4 PDF-এ, প্রতি পেজে দুই কলামে অনেকগুলো, combine করে download হবে। PDF আগে থেকে তৈরি থাকলে সাথে সাথে download হবে, না থাকলে এখনই তৈরি হবে - একটু সময় লাগতে পারে।')
                 ->modalSubmitActionLabel('Download')
                 ->action(function (array $data) {
                     $examId = (int) $data['exam_id'];
@@ -178,10 +178,10 @@ class ManageClassAdmitCards extends ListRecords
         $currentCardCount = app(BuildCombinedClassAdmitCardsPdfAction::class)->admitCardsQuery($this->classId, $exam)->count();
 
         return match (true) {
-            $bundle === null => 'এখনো তৈরি হয়নি — download-এর সময় তৈরি হবে।',
+            $bundle === null => 'এখনো তৈরি হয়নি - download-এর সময় তৈরি হবে।',
             ! $bundle->is_generated => 'তৈরি হচ্ছে… এখন download করলে নতুন করে তৈরি হবে।',
-            $bundle->isReadyFor($currentCardCount) => "✓ তৈরি আছে — {$bundle->card_count}টি admit card, সাথে সাথে download হবে।",
-            default => 'আগের ফাইলটা পুরনো হয়ে গেছে — download-এর সময় নতুন করে তৈরি হবে।',
+            $bundle->isReadyFor($currentCardCount) => "✓ তৈরি আছে - {$bundle->card_count}টি admit card, সাথে সাথে download হবে।",
+            default => 'আগের ফাইলটা পুরনো হয়ে গেছে - download-এর সময় নতুন করে তৈরি হবে।',
         };
     }
 }

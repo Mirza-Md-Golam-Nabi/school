@@ -42,8 +42,8 @@ class StudentProfileForm
                                 ->dehydrated(false)
                                 ->hidden(fn (string $operation, Get $get): bool => $operation === 'create' && blank($get('student_id_no')))
                                 ->helperText(fn (string $operation, Get $get): string => ($operation === 'create' && filled($get('student_id_no')))
-                                    ? 'এই Birth Certificate No. আগে থেকেই নিবন্ধিত — নতুন account তৈরি না করে এই বিদ্যমান Student ID-তে তথ্য আপডেট হবে এবং password রিসেট হয়ে যাবে'
-                                    : 'এই Student ID সিস্টেম কর্তৃক স্বয়ংক্রিয়ভাবে তৈরি — এটা দিয়েই student লগইন করবে, পরিবর্তনযোগ্য নয়'),
+                                    ? 'এই Birth Certificate No. আগে থেকেই নিবন্ধিত - নতুন account তৈরি না করে এই বিদ্যমান Student ID-তে তথ্য আপডেট হবে এবং password রিসেট হয়ে যাবে'
+                                    : 'এই Student ID সিস্টেম কর্তৃক স্বয়ংক্রিয়ভাবে তৈরি - এটা দিয়েই student লগইন করবে, পরিবর্তনযোগ্য নয়'),
 
                             TextInput::make('name_bn')
                                 ->label('Name (Bangla)')
@@ -53,7 +53,7 @@ class StudentProfileForm
                             TextInput::make('name')
                                 ->label('Name (English)')
                                 ->maxLength(255)
-                                ->helperText('ঐচ্ছিক — খালি রাখলে বাংলা নামটাই সব জায়গায় দেখানো হবে।'),
+                                ->helperText('ঐচ্ছিক - খালি রাখলে বাংলা নামটাই সব জায়গায় দেখানো হবে।'),
 
                             FileUpload::make('photo')
                                 ->label('Student Photo (Official)')
@@ -65,7 +65,7 @@ class StudentProfileForm
                                 ->automaticallyResizeImagesMode('contain')
                                 ->automaticallyResizeImagesToWidth('600')
                                 ->automaticallyResizeImagesToHeight('600')
-                                ->helperText('অফিসিয়াল ছবি — ID card, admit card ইত্যাদিতে এই ছবিই ছাপা হয়।'),
+                                ->helperText('অফিসিয়াল ছবি - ID card, admit card ইত্যাদিতে এই ছবিই ছাপা হয়।'),
                         ]),
                     ]),
 
@@ -200,7 +200,7 @@ class StudentProfileForm
                                 })
                                 // On edit, a genuine duplicate against a DIFFERENT profile is still an
                                 // error. On create, a match is handled specially (see afterStateUpdated
-                                // above and CreateStudentProfileAction) rather than rejected — so no
+                                // above and CreateStudentProfileAction) rather than rejected - so no
                                 // uniqueness rule applies there.
                                 ->rules(fn (string $operation, $record): array => $operation === 'edit'
                                     ? [Rule::unique('student_profiles', 'birth_certificate_no')->ignore($record?->id)]
@@ -309,7 +309,7 @@ class StudentProfileForm
     /**
      * main_optional শুধু নির্বাচিত group-এর নিজস্ব optional subject থেকে বাছা
      * যায় (যেমন Science সিলেক্ট করলে শুধু Science-এর optional subject-ই এখানে
-     * আসবে) — "All Groups" optional subject এখানে দেখানো হয় না।
+     * আসবে) - "All Groups" optional subject এখানে দেখানো হয় না।
      *
      * @return Collection<int, string>
      */

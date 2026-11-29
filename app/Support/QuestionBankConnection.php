@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Crypt;
  * This school's connection to the Question Bank, as the school's admin set
  * it up on the "Question Bank" settings page: the Question Bank's address,
  * the connection code and secret its School account shows, and whether the
- * Question Bank has accepted them. Kept in school_settings — the secret
+ * Question Bank has accepted them. Kept in school_settings - the secret
  * encrypted, never shown again once saved.
  */
 class QuestionBankConnection
@@ -29,7 +29,7 @@ class QuestionBankConnection
 
     /**
      * How old a signed request from the Question Bank may be, in seconds,
-     * before it is refused — a technical limit against replays.
+     * before it is refused - a technical limit against replays.
      */
     public const SIGNATURE_TOLERANCE_SECONDS = 300;
 
@@ -111,7 +111,7 @@ class QuestionBankConnection
 
     /**
      * The "Question Bank" link in a panel's menu, opening that panel of the
-     * Question Bank in a new tab — shown only once the school is connected.
+     * Question Bank in a new tab - shown only once the school is connected.
      * Each person signs in there with their own Google account; the admin
      * panel's link is for the school's own account.
      */
@@ -126,14 +126,14 @@ class QuestionBankConnection
     }
 
     /**
-     * How long a "School questions" link stays open, in seconds — a new one
+     * How long a "School questions" link stays open, in seconds - a new one
      * is made each time the page opens.
      */
     public const QUESTIONS_LINK_SECONDS = 7200;
 
     /**
      * The Question Bank page with this school's own questions that its
-     * students may now read, in `$locale` — signed with the secret for a
+     * students may now read, in `$locale` - signed with the secret for a
      * short time, since the students have no Question Bank login for it.
      */
     public static function schoolQuestionsUrl(string $locale): ?string

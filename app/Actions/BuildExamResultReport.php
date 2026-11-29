@@ -158,7 +158,7 @@ class BuildExamResultReport
                 $ranking = $rankings->get($student['student_id']);
 
                 return [
-                    'name' => $ranking?->student?->user?->name ?? '—',
+                    'name' => $ranking?->student?->user?->name ?? '-',
                     'roll' => $ranking?->student?->roll_no !== null ? (string) $ranking->student->roll_no : null,
                     'breakdown' => $breakdownKey ? $columnLabels->get($student[$breakdownKey]) : null,
                     'breakdown_key' => $breakdownKey ? $student[$breakdownKey] : null,

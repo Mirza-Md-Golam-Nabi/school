@@ -23,7 +23,7 @@ class ResolveMergedSubjectOutcome
 
     /**
      * A student's marks, grade and pass/fail in a merged subject (e.g. Bangla
-     * 1st + 2nd paper) — the single decision the merit ranking and the marks
+     * 1st + 2nd paper) - the single decision the merit ranking and the marks
      * detail / marksheet / tabulation sheet all use.
      *
      * Marks = (1st + 2nd paper marks) ÷ (1st + 2nd full marks) × 100, rounded
@@ -35,11 +35,11 @@ class ResolveMergedSubjectOutcome
      * A paper absent in only its theory or practical exam follows the same
      * absent rule, for that part's marks.
      *
-     * Pass — "each paper": every paper passes on its own, exactly as an
+     * Pass - "each paper": every paper passes on its own, exactly as an
      * unmerged subject would. "Combined": the merged marks reach the papers'
      * combined pass percentage, a paper's result-rule component that must be
      * passed on its own is passed, and the MCQ / written / practical pass
-     * marks are met — added together across the papers that check them, or
+     * marks are met - added together across the papers that check them, or
      * per paper, by the component rule.
      *
      * @param  Collection<int, GradeScale>  $gradeScales

@@ -1,4 +1,4 @@
-# ৯. Salary Management — Developer Reference
+# ৯. Salary Management - Developer Reference
 
 ব্যবহারকারী নির্দেশিকা: [../../user-guide/features/09-salary-management.md](../../user-guide/features/09-salary-management.md)
 
@@ -23,7 +23,7 @@
 | অংশ | ফাইল |
 |---|---|
 | Resources | `app/Filament/Resources/{SalaryComponents, SalaryStructures, SalaryInvoices, SalaryPayments, SalaryBulkPayments}/` |
-| Shared field | `app/Filament/Resources/Concerns/HasProfileableFields.php` — Teacher / Staff type + person select |
+| Shared field | `app/Filament/Resources/Concerns/HasProfileableFields.php` - Teacher / Staff type + person select |
 | Actions | `GenerateMonthlySalaryInvoicesAction`, `CreateManualSalaryInvoiceAction`, `ProcessIndividualSalaryPaymentAction`, `ProcessPayrollBatchPaymentAction`, `SyncSalaryPaymentAccountTransactionAction` |
 | Command | `GenerateMonthlySalaryInvoices` (মাসের শেষ দিন ২৩:০০) |
 | Notifications | `SalaryInvoiceGeneratedNotification`, `SalaryPaymentReceivedNotification` |
@@ -40,13 +40,13 @@
 | `salary_structure_components` | `salary_structure_id`, `salary_component_id`, `amount` |
 | `salary_invoices` | `invoice_no`, polymorphic `profileable`, `month`, `year`, `gross_amount`, `deduction_amount`, `net_amount`, `status`, `is_manual` |
 | `salary_invoice_components` | invoice-এর component snapshot |
-| `salary_invoice_deductions` | ad-hoc deduction (`amount`, `reason_type`, `reason` = মন্তব্য, `created_by`) — invoice total পুনর্হিসাব |
+| `salary_invoice_deductions` | ad-hoc deduction (`amount`, `reason_type`, `reason` = মন্তব্য, `created_by`) - invoice total পুনর্হিসাব |
 | `salary_payments` | `salary_invoice_id`, `amount_paid`, `school_account_id`, `payment_method`, `transaction_id`, `payment_date`, `salary_bulk_payment_id` |
-| `salary_bulk_payments` | batch wrapper — `total_amount`, `school_account_id`, `payment_method`, `payment_date`, `paid_by`, `remarks` |
+| `salary_bulk_payments` | batch wrapper - `total_amount`, `school_account_id`, `payment_method`, `payment_date`, `paid_by`, `remarks` |
 
 ## ৯.৩ Permission
 
-`SalaryPermission` — components, structures, invoices, payments, bulk payments প্রতিটার view / create / edit / delete; পাঁচটা resource `HasEntityPermissions` ব্যবহার করে।
+`SalaryPermission` - components, structures, invoices, payments, bulk payments প্রতিটার view / create / edit / delete; পাঁচটা resource `HasEntityPermissions` ব্যবহার করে।
 
 ## ৯.৪ Salary structure
 
@@ -56,7 +56,7 @@
 
 ## ৯.৫ Invoice generation
 
-`GenerateMonthlySalaryInvoicesAction::handle(?$month, ?$year)` (ডিফল্ট = now — তাই মাসের শেষ দিন ২৩:০০-এ চললে সেই মাসেরই invoice):
+`GenerateMonthlySalaryInvoicesAction::handle(?$month, ?$year)` (ডিফল্ট = now - তাই মাসের শেষ দিন ২৩:০০-এ চললে সেই মাসেরই invoice):
 
 - active teacher / staff
 - ব্যক্তি প্রতি সর্বশেষ effective structure (এক query)
@@ -69,13 +69,13 @@ Invoice-এ payment থাকলে delete নিষেধ (`SalaryInvoiceStatus
 
 ## ৯.৬ Deduction
 
-`SalaryInvoiceDeduction` তৈরি / মোছায় invoice-এর `deduction_amount` ও `net_amount` পুনর্হিসাব — `deduction_amount` = structure-এর Deduction component (invoice-এ কপি করা) + সব ad-hoc deduction; payment থাকা invoice-এ deduction যোগ / মোছা নিষেধ (`SalaryInvoiceDeductionTest`)।
+`SalaryInvoiceDeduction` তৈরি / মোছায় invoice-এর `deduction_amount` ও `net_amount` পুনর্হিসাব - `deduction_amount` = structure-এর Deduction component (invoice-এ কপি করা) + সব ad-hoc deduction; payment থাকা invoice-এ deduction যোগ / মোছা নিষেধ (`SalaryInvoiceDeductionTest`)।
 
-Ad-hoc (এক মাসের) কর্তন — Salary Invoices তালিকার **Add Deduction** / **Remove Deduction** (`SalaryInvoicesTable::canManageDeductions()`: `manage_salary_deductions` permission আর invoice-এ payment নেই):
+Ad-hoc (এক মাসের) কর্তন - Salary Invoices তালিকার **Add Deduction** / **Remove Deduction** (`SalaryInvoicesTable::canManageDeductions()`: `manage_salary_deductions` permission আর invoice-এ payment নেই):
 
-- `AddSalaryDeductionAction` — কারণ `SalaryDeductionReason` (অগ্রিম বেতন ফেরত, বিনা বেতনে ছুটি, অননুমোদিত অনুপস্থিতি, জরিমানা, ক্ষতিপূরণ, অন্যান্য); পরিমাণ > 0 এবং বর্তমান `net_amount`-এর বেশি নয়; "অন্যান্য" হলে মন্তব্য বাধ্যতামূলক; activity log `salary_deduction`
-- `RemoveSalaryDeductionAction` — payment-এর আগে; activity log
-- `SummarizeSalaryMonthAbsenceAction` — modal-এ শুধু তথ্য: ওই মাসের Absent দিন, আর ওই মাসের approved ছুটির যে দিনগুলো বছরের সীমা পেরিয়েছে; নিজে থেকে কিছু কাটে না
+- `AddSalaryDeductionAction` - কারণ `SalaryDeductionReason` (অগ্রিম বেতন ফেরত, বিনা বেতনে ছুটি, অননুমোদিত অনুপস্থিতি, জরিমানা, ক্ষতিপূরণ, অন্যান্য); পরিমাণ > 0 এবং বর্তমান `net_amount`-এর বেশি নয়; "অন্যান্য" হলে মন্তব্য বাধ্যতামূলক; activity log `salary_deduction`
+- `RemoveSalaryDeductionAction` - payment-এর আগে; activity log
+- `SummarizeSalaryMonthAbsenceAction` - modal-এ শুধু তথ্য: ওই মাসের Absent দিন, আর ওই মাসের approved ছুটির যে দিনগুলো বছরের সীমা পেরিয়েছে; নিজে থেকে কিছু কাটে না
 - Teacher-এর **My Salary** প্রতিটা invoice-এর নিচে কর্তন, কারণ ও মন্তব্য দেখায় (`SalaryAdHocDeductionTest`)
 
 ## ৯.৭ Payment
@@ -91,7 +91,7 @@ Default account: teacher / staff profile-এর `default_school_account_id`।
 
 ## ৯.৮ Account ledger sync
 
-`SalaryPayment` model event → `SyncSalaryPaymentAccountTransactionAction::sync()` — account-এ expense এন্ট্রি; update-এ reverse + repost, delete-এ reverse। বিস্তারিত [Fund Management](10-fund-management.md)।
+`SalaryPayment` model event → `SyncSalaryPaymentAccountTransactionAction::sync()` - account-এ expense এন্ট্রি; update-এ reverse + repost, delete-এ reverse। বিস্তারিত [Fund Management](10-fund-management.md)।
 
 ## ৯.৯ Notification
 
@@ -103,6 +103,6 @@ invoice তৈরি → `SalaryInvoiceGeneratedNotification`; payment → `Sala
 
 ## ৯.১১ জানা সমস্যা ও সতর্কতা
 
-1. ~~Ad-hoc deduction-এর UI নেই~~ — ঠিক করা হয়েছে (৯.৬)। সাথে বাগ ঠিক হয়েছে: ad-hoc কর্তন যোগ / মোছায় structure-এর Deduction component মোট কর্তন থেকে বাদ পড়ত।
+1. ~~Ad-hoc deduction-এর UI নেই~~ - ঠিক করা হয়েছে (৯.৬)। সাথে বাগ ঠিক হয়েছে: ad-hoc কর্তন যোগ / মোছায় structure-এর Deduction component মোট কর্তন থেকে বাদ পড়ত।
 2. `SalaryInvoiceResource`-এ শুধু List page; invoice edit করার পেজ নেই (view modal আছে)।
-3. Salary SMS নেই — শুধু database / push notification।
+3. Salary SMS নেই - শুধু database / push notification।

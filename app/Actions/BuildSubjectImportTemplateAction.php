@@ -13,7 +13,7 @@ use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 class BuildSubjectImportTemplateAction
 {
     /**
-     * যে কলামগুলো Excel নিজে থেকে বদলে ফেলে — code 0101 লিখলে শুরুর 0 হারায়।
+     * যে কলামগুলো Excel নিজে থেকে বদলে ফেলে - code 0101 লিখলে শুরুর 0 হারায়।
      * Text ফরম্যাটে রাখলে যা লেখা হয় তা-ই থাকে।
      *
      * @var array<int, string>
@@ -23,7 +23,7 @@ class BuildSubjectImportTemplateAction
     /**
      * Subject import-এর ডেমো Excel ফাইল তৈরি করে। প্রথম sheet-এ শুধু কলামের নাম থাকে
      * (ইউজার এখানেই subject-গুলো লিখবে), আর হ্যাঁ/না কলামগুলোতে yes/no dropdown থাকে।
-     * দ্বিতীয় sheet-এ প্রতিটা কলামের ব্যাখ্যা ও উদাহরণ — উদাহরণটা আলাদা sheet-এ, যাতে
+     * দ্বিতীয় sheet-এ প্রতিটা কলামের ব্যাখ্যা ও উদাহরণ - উদাহরণটা আলাদা sheet-এ, যাতে
      * ভুল করে সেটা import না হয়ে যায়।
      *
      * @return string xlsx ফাইলের binary content
@@ -52,7 +52,7 @@ class BuildSubjectImportTemplateAction
         $instructionRows[] = ['"Subjects" sheet-এর প্রথম রো (কলামের নাম) বদলাবেন না। দ্বিতীয় রো থেকে প্রতি রো-তে একটা subject লিখুন। * চিহ্নিত কলাম অবশ্যই পূরণ করতে হবে।'];
         $instructionRows[] = ['has_written, has_mcq, has_practical ও is_active-এর ঘরে ক্লিক করলে yes/no dropdown আসবে।'];
         $instructionRows[] = ['ফাইলে যে ক্রমে subject লিখবেন, সেই ক্রমেই বিদ্যমান subject-গুলোর পরে যোগ হবে (marksheet-এর ক্রম)।'];
-        $instructionRows[] = ['কোনো তথ্য না থাকলে ঘরটা খালি রাখুন — "NULL" লিখতে হবে না।'];
+        $instructionRows[] = ['কোনো তথ্য না থাকলে ঘরটা খালি রাখুন - "NULL" লিখতে হবে না।'];
 
         $this->writeRows($instructions, $instructionRows);
         $instructions->getStyle('1:1')->getFont()->setBold(true);

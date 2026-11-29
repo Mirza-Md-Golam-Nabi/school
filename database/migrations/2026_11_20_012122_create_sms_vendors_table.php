@@ -11,7 +11,7 @@ return new class extends Migration
         Schema::create('sms_vendors', function (Blueprint $table) {
             $table->id();
             $table->string('name');
-            $table->string('driver'); // bulksmsbd — কোন vendor-এর API
+            $table->string('driver'); // bulksmsbd - কোন vendor-এর API
             $table->text('api_key')->nullable(); // encrypted
             $table->string('sender_id')->nullable(); // যেমন: 8809617613451
             $table->unsignedSmallInteger('priority')->default(1); // ছোট সংখ্যা আগে চেষ্টা হয়

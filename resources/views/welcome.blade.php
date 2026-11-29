@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#060818">
-    <meta name="description" content="{{ $schoolName }} — স্মার্ট স্কুল ম্যানেজমেন্ট সিস্টেম">
+    <meta name="description" content="{{ $schoolName }} - স্মার্ট স্কুল ম্যানেজমেন্ট সিস্টেম">
     <title>{{ $schoolName }} · স্মার্ট ক্যাম্পাস</title>
     <script>
         (() => {
@@ -370,21 +370,21 @@
             [
                 'badge' => 'ADMIN', 'icon' => '🛡️', 'color' => '#fbbf24', 'deep' => '#d97706',
                 'name' => 'অ্যাডমিন প্যানেল', 'alt' => 'Admin Panel',
-                'text' => 'স্কুলের সম্পূর্ণ ব্যবস্থাপনা ও নিয়ন্ত্রণ — এক ড্যাশবোর্ডে সবকিছু।',
+                'text' => 'স্কুলের সম্পূর্ণ ব্যবস্থাপনা ও নিয়ন্ত্রণ - এক ড্যাশবোর্ডে সবকিছু।',
                 'items' => ['শিক্ষার্থী, শিক্ষক ও স্টাফ', 'ফি, হিসাব ও বেতন', 'পরীক্ষা, রেজাল্ট ও ডকুমেন্ট'],
                 'url' => $panelUrl('admin'),
             ],
             [
                 'badge' => 'TEACHER', 'icon' => '👩‍🏫', 'color' => '#818cf8', 'deep' => '#4f46e5',
                 'name' => 'শিক্ষক প্যানেল', 'alt' => 'Teacher Panel',
-                'text' => 'নিজের ক্লাস, মার্কস এন্ট্রি ও উপস্থিতি — দ্রুত ও সহজে।',
+                'text' => 'নিজের ক্লাস, মার্কস এন্ট্রি ও উপস্থিতি - দ্রুত ও সহজে।',
                 'items' => ['ক্লাসভিত্তিক মার্কস এন্ট্রি', 'দৈনিক উপস্থিতি', 'ছুটির আবেদন ও নোটিশ'],
                 'url' => $panelUrl('teacher'),
             ],
             [
                 'badge' => 'STUDENT', 'icon' => '🎓', 'color' => '#f472b6', 'deep' => '#db2777',
                 'name' => 'শিক্ষার্থী প্যানেল', 'alt' => 'Student Panel',
-                'text' => 'রেজাল্ট, উপস্থিতি ও নোটিশ — যেকোনো সময়, যেকোনো জায়গা থেকে।',
+                'text' => 'রেজাল্ট, উপস্থিতি ও নোটিশ - যেকোনো সময়, যেকোনো জায়গা থেকে।',
                 'items' => ['মার্কশিট ও মেধাক্রম', 'উপস্থিতির রিপোর্ট', 'ফি ইনভয়েস ও নোটিশ'],
                 'url' => $panelUrl('student'),
             ],
@@ -392,13 +392,13 @@
 
         $features = [
             ['icon' => '🕒', 'color' => '#34d399', 'deep' => '#059669', 'name' => 'স্মার্ট উপস্থিতি', 'alt' => 'Attendance', 'text' => 'বায়োমেট্রিক ডিভাইস সংযোগ, লেট পেনাল্টি ও অভিভাবককে স্বয়ংক্রিয় নোটিফিকেশন।'],
-            ['icon' => '📊', 'color' => '#818cf8', 'deep' => '#4f46e5', 'name' => 'পরীক্ষা ও রেজাল্ট', 'alt' => 'Exams & Results', 'text' => 'GPA গ্রেডিং, সাবজেক্ট মার্জ, টেবুলেশন শিট ও মেধাক্রম — এক ক্লিকে।'],
+            ['icon' => '📊', 'color' => '#818cf8', 'deep' => '#4f46e5', 'name' => 'পরীক্ষা ও রেজাল্ট', 'alt' => 'Exams & Results', 'text' => 'GPA গ্রেডিং, সাবজেক্ট মার্জ, টেবুলেশন শিট ও মেধাক্রম - এক ক্লিকে।'],
             ['icon' => '💳', 'color' => '#fbbf24', 'deep' => '#d97706', 'name' => 'ফি ও হিসাব', 'alt' => 'Fees & Finance', 'text' => 'ইনভয়েস, ছাড়, লেট ফি, পেমেন্ট স্লিপ ও স্কুলের আয়-ব্যয়ের পূর্ণ হিসাব।'],
-            ['icon' => '📄', 'color' => '#f472b6', 'deep' => '#db2777', 'name' => 'ডকুমেন্ট জেনারেশন', 'alt' => 'Documents', 'text' => 'অ্যাডমিট কার্ড, মার্কশিট, আইডি কার্ড, সিট প্ল্যান ও টিসি — PDF-এ প্রস্তুত।'],
+            ['icon' => '📄', 'color' => '#f472b6', 'deep' => '#db2777', 'name' => 'ডকুমেন্ট জেনারেশন', 'alt' => 'Documents', 'text' => 'অ্যাডমিট কার্ড, মার্কশিট, আইডি কার্ড, সিট প্ল্যান ও টিসি - PDF-এ প্রস্তুত।'],
             ['icon' => '📢', 'color' => '#22d3ee', 'deep' => '#0891b2', 'name' => 'নোটিশ ও SMS', 'alt' => 'Communication', 'text' => 'নির্দিষ্ট ক্লাস বা গ্রুপে নোটিশ, পুশ নোটিফিকেশন ও SMS পাঠানো।'],
             ['icon' => '💼', 'color' => '#a78bfa', 'deep' => '#7c3aed', 'name' => 'বেতন ও HR', 'alt' => 'Salary & Leave', 'text' => 'বেতন কাঠামো, বাল্ক পেমেন্ট, কর্তন ও ছুটির আবেদন ব্যবস্থাপনা।'],
             ['icon' => '🚀', 'color' => '#fb923c', 'deep' => '#ea580c', 'name' => 'প্রমোশন', 'alt' => 'Promotion', 'text' => 'রেজাল্টের ভিত্তিতে পরবর্তী ক্লাসে বাল্ক প্রমোশন ও ক্লাস ইতিহাস।'],
-            ['icon' => '📅', 'color' => '#2dd4bf', 'deep' => '#0d9488', 'name' => 'ইভেন্ট ক্যালেন্ডার', 'alt' => 'Events', 'text' => 'ছুটি, পরীক্ষা ও অনুষ্ঠানের সময়সূচি — সবার জন্য এক ক্যালেন্ডারে।'],
+            ['icon' => '📅', 'color' => '#2dd4bf', 'deep' => '#0d9488', 'name' => 'ইভেন্ট ক্যালেন্ডার', 'alt' => 'Events', 'text' => 'ছুটি, পরীক্ষা ও অনুষ্ঠানের সময়সূচি - সবার জন্য এক ক্যালেন্ডারে।'],
         ];
     @endphp
 
@@ -451,7 +451,7 @@
             <div class="wrap">
                 <span class="pill"><span class="pill__dot">LIVE</span> ডিজিটাল ক্যাম্পাস · সারা বছর ২৪/৭</span>
                 <h1 class="hero__title">{{ $schoolName }}</h1>
-                <p class="hero__lead">শিক্ষার্থী, শিক্ষক ও অভিভাবকদের জন্য একটি আধুনিক প্ল্যাটফর্ম — উপস্থিতি, পরীক্ষা, রেজাল্ট, ফি আর নোটিশ, সবকিছু এক জায়গায়।</p>
+                <p class="hero__lead">শিক্ষার্থী, শিক্ষক ও অভিভাবকদের জন্য একটি আধুনিক প্ল্যাটফর্ম - উপস্থিতি, পরীক্ষা, রেজাল্ট, ফি আর নোটিশ, সবকিছু এক জায়গায়।</p>
                 @if ($schoolAddress || $eiinLine || $establishedYear)
                     <p class="hero__meta">
                         {{ collect([$schoolAddress, $eiinLine, $establishedYear ? 'Estd. '.$establishedYear : null])->filter()->implode(' · ') }}
@@ -590,7 +590,7 @@
                     <span class="install-strip__icon" aria-hidden="true">📲</span>
                     <div class="install-strip__body">
                         <h3 class="install-strip__title">মোবাইলে অ্যাপ হিসেবে ব্যবহার করুন</h3>
-                        <p class="install-strip__text">Play Store ছাড়াই ফোনের হোম স্ক্রিনে অ্যাপ রাখুন — এক ট্যাপে লগইন, নোটিশ ও রেজাল্টের নোটিফিকেশন।</p>
+                        <p class="install-strip__text">Play Store ছাড়াই ফোনের হোম স্ক্রিনে অ্যাপ রাখুন - এক ট্যাপে লগইন, নোটিশ ও রেজাল্টের নোটিফিকেশন।</p>
                     </div>
                     <div class="install-strip__actions">
                         <a href="{{ route('install-guide', ['panel' => 'student']) }}" class="btn btn--primary btn--sm">🎓 শিক্ষার্থী অ্যাপ</a>
@@ -606,7 +606,7 @@
                 <div class="section__head">
                     <div class="eyebrow">Everything In One Place</div>
                     <h2 class="section__title">একটি সিস্টেম, সব সমাধান</h2>
-                    <p class="section__note">কাগজের ঝামেলা ছাড়াই পুরো স্কুল পরিচালনা করুন — দ্রুত, নির্ভুল ও স্বচ্ছভাবে।</p>
+                    <p class="section__note">কাগজের ঝামেলা ছাড়াই পুরো স্কুল পরিচালনা করুন - দ্রুত, নির্ভুল ও স্বচ্ছভাবে।</p>
                 </div>
                 <div class="grid">
                     @foreach ($features as $feature)
@@ -628,7 +628,7 @@
                     <div class="eyebrow">Get Started</div>
                     <h2 class="section__title">শিক্ষাকে করুন আরও স্মার্ট</h2>
                     <p class="section__note">
-                        লগইন সংক্রান্ত সহায়তার জন্য স্কুল অফিসে যোগাযোগ করুন{{ $schoolAddress ? ' — '.$schoolAddress : '' }}।
+                        লগইন সংক্রান্ত সহায়তার জন্য স্কুল অফিসে যোগাযোগ করুন{{ $schoolAddress ? ' - '.$schoolAddress : '' }}।
                     </p>
                     <div class="hero__cta">
                         <a href="{{ $panelUrl('student') }}" class="btn btn--primary">🎓 শিক্ষার্থী লগইন</a>

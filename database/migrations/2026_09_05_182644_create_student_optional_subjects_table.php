@@ -10,7 +10,7 @@ return new class extends Migration
     /**
      * প্রতিটা student, group-এর optional subject pool (class_group_subject-এ
      * subject_type = optional) থেকে নিজের main_optional ও extra_optional
-     * subject বেছে নেয় — এই টেবিলে সেই choice-টা student + class ভিত্তিক
+     * subject বেছে নেয় - এই টেবিলে সেই choice-টা student + class ভিত্তিক
      * সংরক্ষণ করা হয়, যাতে ক্লাস পরিবর্তন (promotion) হলেও আগের বছরের
      * choice অক্ষত থাকে।
      */

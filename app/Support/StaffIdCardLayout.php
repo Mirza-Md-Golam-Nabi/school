@@ -10,7 +10,7 @@ use Illuminate\Support\Carbon;
 
 /**
  * Which details the school prints on each side of the staff ID card, the
- * issue date, the design and whether the QR is printed — chosen
+ * issue date, the design and whether the QR is printed - chosen
  * independently of the student and teacher cards.
  */
 class StaffIdCardLayout
@@ -49,7 +49,7 @@ class StaffIdCardLayout
     }
 
     /**
-     * The issue date printed on the card — today until the school has set one.
+     * The issue date printed on the card - today until the school has set one.
      */
     public static function issueDate(): CarbonInterface
     {
@@ -59,7 +59,7 @@ class StaffIdCardLayout
     }
 
     /**
-     * The design the school picked for staff cards — Emerald Prism until it
+     * The design the school picked for staff cards - Emerald Prism until it
      * picks one, so it differs from the student and teacher defaults.
      */
     public static function template(): StudentIdCardTemplate
@@ -74,7 +74,7 @@ class StaffIdCardLayout
     }
 
     /**
-     * Whether the school has submitted a design yet — cards are made only after it has.
+     * Whether the school has submitted a design yet - cards are made only after it has.
      */
     public static function hasSubmittedDesign(): bool
     {
@@ -93,7 +93,7 @@ class StaffIdCardLayout
     }
 
     /**
-     * Save the finalised design and logo colour — cards are printed in them from now on.
+     * Save the finalised design and logo colour - cards are printed in them from now on.
      */
     public static function submitDesign(StudentIdCardTemplate $template, ?string $logoColour): void
     {
@@ -103,7 +103,7 @@ class StaffIdCardLayout
     }
 
     /**
-     * Whether the verification QR code is printed on the back of the card —
+     * Whether the verification QR code is printed on the back of the card -
      * on until the school turns it off.
      */
     public static function showsQrCode(): bool
@@ -131,7 +131,7 @@ class StaffIdCardLayout
 
     /**
      * The saved selection in the order the school arranged it, or null when the
-     * school has never saved one — an empty saved selection is respected as-is.
+     * school has never saved one - an empty saved selection is respected as-is.
      *
      * @return array<int, StaffIdCardField>|null
      */

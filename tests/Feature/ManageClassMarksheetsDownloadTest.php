@@ -52,7 +52,7 @@ function makeManageClassMarksheetsTestExam(int $classId): Exam
 
 /**
  * Two compulsory subjects; one student passes both, one fails one subject,
- * one fails both — every one with a ranking and a generated marksheet.
+ * one fails both - every one with a ranking and a generated marksheet.
  */
 function seedManageClassMarksheetsTestResults(Classes $class, Exam $exam): void
 {

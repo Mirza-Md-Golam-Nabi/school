@@ -11,7 +11,7 @@ class SyncActingAdminRolesAction
 {
     /**
      * Recomputes both acting-admin roles from the user's full set of records,
-     * rather than diffing one record — a user can hold an active record at
+     * rather than diffing one record - a user can hold an active record at
      * each level (or none), and this stays correct regardless of which record
      * changed or which day it is.
      */

@@ -21,7 +21,7 @@
                     @foreach ($applications as $application)
                         <tr class="hover:bg-gray-50 dark:hover:bg-gray-900/30">
                             <td class="px-3 py-2.5 text-left font-medium text-gray-900 dark:text-white">
-                                {{ $application->leaveType?->name ?? '—' }}
+                                {{ $application->leaveType?->name ?? '-' }}
                             </td>
                             <td class="px-3 py-2.5 text-center text-gray-700 dark:text-gray-300">
                                 {{ $application->from_date->format('d M, Y') }}
@@ -54,7 +54,7 @@
                                         Cancel
                                     </x-filament::button>
                                 @else
-                                    <span class="text-gray-400">—</span>
+                                    <span class="text-gray-400">-</span>
                                 @endif
                             </td>
                         </tr>

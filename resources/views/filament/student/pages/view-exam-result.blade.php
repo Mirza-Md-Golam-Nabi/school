@@ -128,7 +128,7 @@
                                     @if ($hasSections)
                                         <td
                                             class="hidden px-2 py-2.5 text-center text-gray-600 dark:text-gray-400 sm:table-cell sm:px-3 sm:py-3">
-                                            {{ $ranking->section_rank ?? '—' }}
+                                            {{ $ranking->section_rank ?? '-' }}
                                         </td>
                                     @endif
 
@@ -149,7 +149,7 @@
                                     @if ($hasSections)
                                         <td
                                             class="hidden px-2 py-2.5 text-center text-gray-600 dark:text-gray-400 md:table-cell md:px-4 md:py-3">
-                                            {{ $ranking->section?->name ?? '—' }}
+                                            {{ $ranking->section?->name ?? '-' }}
                                         </td>
                                     @endif
 
@@ -171,7 +171,7 @@
                                     <td class="px-2 py-2.5 text-center sm:px-4 sm:py-3">
                                         <span
                                             class="inline-flex items-center rounded-full px-1.5 py-0.5 text-[10px] font-medium sm:text-xs sm:px-2 {{ $badgeClass }}">
-                                            {{ $grade?->letter_grade ?? '—' }}
+                                            {{ $grade?->letter_grade ?? '-' }}
                                         </span>
                                     </td>
 

@@ -19,7 +19,7 @@ class CopySubjectMergesToExamAction
 
     /**
      * Gives the exam its class's default subject merges (and its paper
-     * merges — see SyncExamPaperMergesAction), replacing whatever
+     * merges - see SyncExamPaperMergesAction), replacing whatever
      * merges the exam had, and makes the exam follow the class default again
      * (later class changes reach it until it is changed on the exam itself).
      * Each copy has every rule filled in (School Settings for the ones the

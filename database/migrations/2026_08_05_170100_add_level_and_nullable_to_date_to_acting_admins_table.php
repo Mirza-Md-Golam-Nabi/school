@@ -12,7 +12,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('acting_admins', function (Blueprint $table) {
-            // 'super_admin_acting' এর সাথে ব্যাকওয়ার্ড কম্প্যাটিবল ডিফল্ট — আগের সব রেকর্ড এই লেভেলেই ছিল
+            // 'super_admin_acting' এর সাথে ব্যাকওয়ার্ড কম্প্যাটিবল ডিফল্ট - আগের সব রেকর্ড এই লেভেলেই ছিল
             $table->string('level')->default('super_admin_acting')->after('to_date');
         });
 

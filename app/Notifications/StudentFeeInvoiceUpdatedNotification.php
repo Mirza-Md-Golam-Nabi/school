@@ -84,6 +84,6 @@ class StudentFeeInvoiceUpdatedNotification extends Notification implements Shoul
         $feeType = $this->invoice->feeType?->name ?? 'Fee';
         $amount = '৳'.number_format((float) $this->invoice->net_amount, 2);
 
-        return "Your {$feeType} invoice ({$period}) has been updated — Net payable: {$amount}.";
+        return "Your {$feeType} invoice ({$period}) has been updated - Net payable: {$amount}.";
     }
 }

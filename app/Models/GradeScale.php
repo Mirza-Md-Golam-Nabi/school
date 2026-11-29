@@ -72,7 +72,7 @@ class GradeScale extends Model
      * Resolve the grade for a percentage/marks value.
      *
      * Matches by min_mark alone (highest first) rather than checking marks
-     * against both min_mark and max_mark — this guarantees every mark from
+     * against both min_mark and max_mark - this guarantees every mark from
      * 0-100 resolves to a grade with no gap, regardless of how max_mark was
      * entered (e.g. 79.5 still resolves to the 70+ grade even if its row's
      * max_mark was entered as 79).
@@ -88,7 +88,7 @@ class GradeScale extends Model
     }
 
     /**
-     * The lowest grade (F) — what a subject shows when the student missed a
+     * The lowest grade (F) - what a subject shows when the student missed a
      * pass mark although the percentage alone would have given a pass grade.
      *
      * @param  Collection<int, self>|null  $scales

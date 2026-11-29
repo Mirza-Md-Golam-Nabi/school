@@ -21,12 +21,12 @@ class ImportTeachersFromSpreadsheetAction
     public const MAX_ROWS = 500;
 
     /**
-     * Import করা প্রত্যেক teacher-এর login password — teacher তৈরির ফর্মের ডিফল্টের মতোই।
+     * Import করা প্রত্যেক teacher-এর login password - teacher তৈরির ফর্মের ডিফল্টের মতোই।
      */
     public const DEFAULT_PASSWORD = 'password';
 
     /**
-     * অনেকে খালি ঘরে অভ্যাসবশত এগুলো লেখে — এগুলো খালি (null) ধরা হয়, ছোট-বড় হাতের পার্থক্য ছাড়া।
+     * অনেকে খালি ঘরে অভ্যাসবশত এগুলো লেখে - এগুলো খালি (null) ধরা হয়, ছোট-বড় হাতের পার্থক্য ছাড়া।
      *
      * @var array<int, string>
      */
@@ -43,14 +43,14 @@ class ImportTeachersFromSpreadsheetAction
     ];
 
     /**
-     * Excel ফাইলের কলাম — ডেমো ফাইল (BuildTeacherImportTemplateAction) আর import দুটোই
+     * Excel ফাইলের কলাম - ডেমো ফাইল (BuildTeacherImportTemplateAction) আর import দুটোই
      * এই একটা তালিকা থেকে চলে, যাতে কলামের নাম কখনো আলাদা না হয়ে যায়।
      *
      * @var array<string, array{required: bool, note: string, example: string}>
      */
     public const COLUMNS = [
         'name' => ['required' => true, 'note' => 'Teacher-এর পুরো নাম', 'example' => 'Abdul Karim'],
-        'email' => ['required' => true, 'note' => 'Login-এর ইমেইল — প্রত্যেকের আলাদা হতে হবে, আগে থেকে সিস্টেমে থাকা ইমেইল চলবে না', 'example' => 'karim@school.com'],
+        'email' => ['required' => true, 'note' => 'Login-এর ইমেইল - প্রত্যেকের আলাদা হতে হবে, আগে থেকে সিস্টেমে থাকা ইমেইল চলবে না', 'example' => 'karim@school.com'],
         'phone' => ['required' => false, 'note' => 'মোবাইল নম্বর, সর্বোচ্চ ১৫ সংখ্যা। কলামটা Text ফরম্যাটে রাখুন, নইলে শুরুর 0 হারিয়ে যায়', 'example' => '01712345678'],
         'gender' => ['required' => true, 'note' => 'male / female / other', 'example' => 'male'],
         'designation' => ['required' => false, 'note' => '', 'example' => 'Assistant Teacher'],
@@ -69,7 +69,7 @@ class ImportTeachersFromSpreadsheetAction
 
     /**
      * Excel ফাইলের প্রতিটা রো থেকে একজন করে teacher (login account সহ) তৈরি করে। আগে পুরো
-     * ফাইল যাচাই হয়; একটা রো-তেও ভুল থাকলে কিছুই import হয় না — নইলে ফাইল ঠিক করে আবার
+     * ফাইল যাচাই হয়; একটা রো-তেও ভুল থাকলে কিছুই import হয় না - নইলে ফাইল ঠিক করে আবার
      * আপলোড করলে আগের সফল রো-গুলো দ্বিতীয়বার তৈরি হয়ে যেত।
      *
      * @return array{imported: int, errors: array<int, string>}
@@ -79,7 +79,7 @@ class ImportTeachersFromSpreadsheetAction
         try {
             $rows = $this->readRows($path);
         } catch (Throwable) {
-            return ['imported' => 0, 'errors' => ['ফাইলটা পড়া যায়নি — ডেমো ফাইলের মতো একটা .xlsx ফাইল আপলোড করুন।']];
+            return ['imported' => 0, 'errors' => ['ফাইলটা পড়া যায়নি - ডেমো ফাইলের মতো একটা .xlsx ফাইল আপলোড করুন।']];
         }
 
         if (isset($rows['error'])) {
@@ -197,7 +197,7 @@ class ImportTeachersFromSpreadsheetAction
     }
 
     /**
-     * Excel সংখ্যার ঘরকে int/float আর তারিখের ঘরকে DateTime হিসেবে দেয় — সবকিছুকে
+     * Excel সংখ্যার ঘরকে int/float আর তারিখের ঘরকে DateTime হিসেবে দেয় - সবকিছুকে
      * trim করা string-এ (খালি বা NULL/N/A/- হলে null) আনা হয়, যাতে পরের যাচাই একরকম থাকে।
      */
     private function normalizeValue(mixed $value): ?string
@@ -277,7 +277,7 @@ class ImportTeachersFromSpreadsheetAction
     }
 
     /**
-     * Enum-এর value (male) বা label (Male) — যেকোনোটা দিয়ে মেলে, ছোট-বড় হাতের পার্থক্য ছাড়া।
+     * Enum-এর value (male) বা label (Male) - যেকোনোটা দিয়ে মেলে, ছোট-বড় হাতের পার্থক্য ছাড়া।
      *
      * @param  class-string<BackedEnum>  $enumClass
      * @param  array<int, string>  $errors
@@ -295,7 +295,7 @@ class ImportTeachersFromSpreadsheetAction
         }
 
         $allowed = implode(' / ', array_map(fn (BackedEnum $case): string => (string) $case->value, $enumClass::cases()));
-        $errors[] = "{$column} \"{$value}\" সঠিক নয় — {$allowed}-এর একটা দিন";
+        $errors[] = "{$column} \"{$value}\" সঠিক নয় - {$allowed}-এর একটা দিন";
 
         return null;
     }
@@ -315,7 +315,7 @@ class ImportTeachersFromSpreadsheetAction
             }
         }
 
-        $errors[] = "{$column} \"{$value}\" সঠিক তারিখ নয় — YYYY-MM-DD অথবা DD/MM/YYYY লিখুন";
+        $errors[] = "{$column} \"{$value}\" সঠিক তারিখ নয় - YYYY-MM-DD অথবা DD/MM/YYYY লিখুন";
 
         return null;
     }

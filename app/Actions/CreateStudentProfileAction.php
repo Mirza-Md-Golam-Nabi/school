@@ -28,7 +28,7 @@ class CreateStudentProfileAction
 
             // Students log in with their Student ID; the email is only an internal unique
             // value. It depends on the student_profiles primary key, which only exists after
-            // the profile row is inserted — so the user is created with a placeholder first.
+            // the profile row is inserted - so the user is created with a placeholder first.
             $user = User::create([
                 'name' => $this->displayName($data),
                 'email' => sprintf('pending-%s@placeholder.internal', Str::uuid()),
@@ -58,7 +58,7 @@ class CreateStudentProfileAction
 
     /**
      * A birth certificate number matching an existing profile means this is the
-     * same real student re-enrolling, not a new admission — update that profile
+     * same real student re-enrolling, not a new admission - update that profile
      * (and its user's name) in place instead of creating a duplicate account,
      * keeping the existing Student ID rather than generating a new one. The
      * password is reset to the default and must be changed again on next

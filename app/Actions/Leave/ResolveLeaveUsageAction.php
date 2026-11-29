@@ -8,7 +8,7 @@ use App\Models\LeaveApplication;
 use App\Models\LeaveType;
 
 /**
- * How much of a leave type someone has used in a calendar year — the yearly
+ * How much of a leave type someone has used in a calendar year - the yearly
  * limit is only a warning, never a block, so this just reports the numbers.
  *
  * Taken = approved working days of that type with from_date in the year,
@@ -73,7 +73,7 @@ class ResolveLeaveUsageAction
     }
 
     /**
-     * One-line Bengali summary, e.g. "এ বছর নেওয়া: 10 দিন · সীমা: 12 দিন · এই আবেদনসহ: 14 দিন — সীমা 2 দিন পার হয়েছে".
+     * One-line Bengali summary, e.g. "এ বছর নেওয়া: 10 দিন · সীমা: 12 দিন · এই আবেদনসহ: 14 দিন - সীমা 2 দিন পার হয়েছে".
      *
      * @param  array{allowed: int, taken: int, after: int, exceeds: bool, excess: int}  $usage
      */
@@ -86,7 +86,7 @@ class ResolveLeaveUsageAction
         }
 
         if ($usage['exceeds']) {
-            $text .= " — সীমা {$usage['excess']} দিন পার হয়েছে";
+            $text .= " - সীমা {$usage['excess']} দিন পার হয়েছে";
         }
 
         return $text;

@@ -11,7 +11,7 @@ class QueueAdmitCardBundleAction
 {
     /**
      * Mark the exam's combined admit card PDF not-ready with a fresh token and
-     * queue its rebuild — the token stops a job from an older run overwriting it.
+     * queue its rebuild - the token stops a job from an older run overwriting it.
      */
     public function handle(Exam $exam): void
     {

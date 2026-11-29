@@ -120,7 +120,7 @@ it('attaches group-specific compulsory and optional subjects to the correct grou
         ->and($forHumanities->subject_type)->toBe(SubjectType::Compulsory);
 });
 
-it('is idempotent — running the command twice creates no extra rows', function () {
+it('is idempotent - running the command twice creates no extra rows', function () {
     $this->artisan('create:class', ['--secondary' => true])->assertExitCode(0);
     $this->artisan('create:subject', ['--secondary' => true])->assertExitCode(0);
 

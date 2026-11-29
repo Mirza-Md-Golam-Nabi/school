@@ -49,7 +49,7 @@ class ActingAdmin extends Model
     }
 
     /**
-     * A null to_date means no end date — active permanently until manually removed.
+     * A null to_date means no end date - active permanently until manually removed.
      */
     public function isCurrentlyActive(): bool
     {

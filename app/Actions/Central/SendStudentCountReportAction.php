@@ -25,7 +25,7 @@ class SendStudentCountReportAction
     public function handle(): array
     {
         if (blank(config('central.url')) || ! CentralSignature::isConfigured()) {
-            throw new RuntimeException('Central reporting is not configured — set CENTRAL_URL, CENTRAL_SCHOOL_ID and CENTRAL_SECRET in .env.');
+            throw new RuntimeException('Central reporting is not configured - set CENTRAL_URL, CENTRAL_SCHOOL_ID and CENTRAL_SECRET in .env.');
         }
 
         $report = $this->buildReport->handle();
@@ -41,7 +41,7 @@ class SendStudentCountReportAction
             ->acceptJson()
             ->connectTimeout(10)
             ->timeout(30)
-            // A rejected report (4xx) will be rejected again — only retry when the
+            // A rejected report (4xx) will be rejected again - only retry when the
             // central app was unreachable or failed on its own side.
             ->retry([1000, 5000, 15000], when: fn (Throwable $exception): bool => $exception instanceof ConnectionException
                 || ($exception instanceof RequestException && $exception->response->serverError()))

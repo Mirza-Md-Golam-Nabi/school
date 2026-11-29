@@ -77,7 +77,7 @@ class EditProfile extends BaseEditProfile
             ->autocomplete('off')
             ->required(fn (): bool => (bool) auth()->user()->must_change_password)
             ->dehydrated(fn (?string $state): bool => filled($state))
-            ->helperText('Password ভুলে গেলে এই PIN দিয়ে recovery করা যাবে — কাউকে জানাবেন না');
+            ->helperText('Password ভুলে গেলে এই PIN দিয়ে recovery করা যাবে - কাউকে জানাবেন না');
     }
 
     protected function getPinConfirmationFormComponent(): Component

@@ -11,7 +11,7 @@
     $formatMark = fn (float $mark): string => BengaliNumber::convert(rtrim(rtrim(number_format($mark, 2, '.', ''), '0'), '.'));
     $markText = fn (array $line): string => match (true) {
         (bool) $line['is_absent'] => 'অনুপস্থিত',
-        $line['total_marks'] === null => '—',
+        $line['total_marks'] === null => '-',
         default => $formatMark((float) $line['total_marks']),
     };
 
@@ -63,7 +63,7 @@
         @if ($result)
             <div class="status status--ok">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/></svg>
-                <span>বৈধ মার্কশিট — স্কুল থেকে ইস্যু করা</span>
+                <span>বৈধ মার্কশিট - স্কুল থেকে ইস্যু করা</span>
             </div>
         @else
             <div class="status status--warn">
@@ -109,8 +109,8 @@
                                     @endforeach
                                 </td>
                                 <td class="num">{{ $markText($row) }}</td>
-                                <td class="num grade">{{ $row['grade_label'] ?? '—' }}</td>
-                                <td class="num">{{ $row['grade_point'] === null ? '—' : BengaliNumber::convert(number_format((float) $row['grade_point'], 2)) }}</td>
+                                <td class="num grade">{{ $row['grade_label'] ?? '-' }}</td>
+                                <td class="num">{{ $row['grade_point'] === null ? '-' : BengaliNumber::convert(number_format((float) $row['grade_point'], 2)) }}</td>
                             </tr>
                         @endforeach
                     </tbody>
@@ -125,7 +125,7 @@
                     @endforeach
                 </table>
 
-                <p class="hint">মার্কশিটের নম্বর ও গ্রেড এই পেজের সঙ্গে মিলিয়ে দেখুন। কোনো অমিল থাকলে মার্কশিটটি সংশোধিত বা জাল হতে পারে — স্কুল অফিসে যোগাযোগ করুন।</p>
+                <p class="hint">মার্কশিটের নম্বর ও গ্রেড এই পেজের সঙ্গে মিলিয়ে দেখুন। কোনো অমিল থাকলে মার্কশিটটি সংশোধিত বা জাল হতে পারে - স্কুল অফিসে যোগাযোগ করুন।</p>
             @else
                 <p class="hint">এই পরীক্ষার ফলাফল প্রকাশিত হলে এখানে বিষয়ভিত্তিক নম্বর দেখা যাবে।</p>
             @endif
@@ -143,7 +143,7 @@
             <span>মার্কশিট পাওয়া যায়নি</span>
         </div>
         <div class="body">
-            <p style="margin: 0;">এই কোডের কোনো মার্কশিট স্কুলের রেকর্ডে নেই। মার্কশিটটি জাল বা বাতিল হতে পারে — স্কুল অফিসে যোগাযোগ করুন।</p>
+            <p style="margin: 0;">এই কোডের কোনো মার্কশিট স্কুলের রেকর্ডে নেই। মার্কশিটটি জাল বা বাতিল হতে পারে - স্কুল অফিসে যোগাযোগ করুন।</p>
             <p class="meta"><a class="verify-link" href="{{ route('verify') }}">আবার কোড দিয়ে চেষ্টা করুন</a></p>
         </div>
     @endif

@@ -46,7 +46,7 @@ final readonly class SmsBatchResult
     {
         return match ($this->status) {
             self::INSUFFICIENT_BALANCE => sprintf(
-                'SMS ব্যালেন্স অপর্যাপ্ত: %d টি SMS (%d পার্ট)-এর জন্য ৳%s লাগবে, কিন্তু ব্যালেন্স আছে ৳%s। কোনো SMS পাঠানো হয়নি — রিচার্জ করুন।',
+                'SMS ব্যালেন্স অপর্যাপ্ত: %d টি SMS (%d পার্ট)-এর জন্য ৳%s লাগবে, কিন্তু ব্যালেন্স আছে ৳%s। কোনো SMS পাঠানো হয়নি - রিচার্জ করুন।',
                 $this->queued,
                 $this->parts,
                 number_format($this->cost, 2),

@@ -19,7 +19,7 @@ uses(RefreshDatabase::class);
 
 /**
  * class_group_subject only lists a group's optional subject *pool* now
- * (compulsory/optional) — which subject becomes a student's main_optional vs
+ * (compulsory/optional) - which subject becomes a student's main_optional vs
  * extra_optional is chosen per student on the student profile form, and
  * persisted to student_optional_subjects.
  */

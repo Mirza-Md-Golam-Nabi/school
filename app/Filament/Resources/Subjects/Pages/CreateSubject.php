@@ -11,7 +11,7 @@ class CreateSubject extends CreateRecord
     protected static string $resource = SubjectResource::class;
 
     /**
-     * Ctrl/Cmd+Enter চাপলে "Create & create another" বাটনে ক্লিক পড়বে — একটার পর একটা subject দ্রুত যোগ করতে।
+     * Ctrl/Cmd+Enter চাপলে "Create & create another" বাটনে ক্লিক পড়বে - একটার পর একটা subject দ্রুত যোগ করতে।
      */
     protected function getCreateAnotherFormAction(): Action
     {

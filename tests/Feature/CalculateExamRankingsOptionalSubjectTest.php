@@ -23,7 +23,7 @@ uses(RefreshDatabase::class);
 
 /**
  * These tests prove that main/extra optional is resolved per student (via
- * student_optional_subjects), not per class/group — the same "optional"
+ * student_optional_subjects), not per class/group - the same "optional"
  * subject in class_group_subject can be one student's main_optional (which
  * behaves like a compulsory subject for GPA/fail purposes) and another
  * student's extra_optional (bonus marks, excluded from GPA on failure).
@@ -127,7 +127,7 @@ it('excludes a failed extra_optional subject from GPA without failing the studen
 
     $ranking = StudentMeritRanking::where('exam_id', $exam->id)->where('student_id', $student->id)->first();
 
-    // Bangla (A+, 5.0) + Biology (A+, 5.0) averaged — Higher Math's fail is
+    // Bangla (A+, 5.0) + Biology (A+, 5.0) averaged - Higher Math's fail is
     // excluded, not penalized, and its marks add nothing to the total.
     expect($ranking->gpa)->toBe(5.0)
         ->and($ranking->total_marks)->toBe(160.0);
@@ -218,7 +218,7 @@ it('fails the student overall when the failed subject is their main_optional ins
     $student = makeOptionalSubjectTestStudent($class, $group);
 
     // This student chose Higher Math as main_optional and Biology as extra_optional
-    // — the opposite of the other test, proving the choice is per student.
+    // - the opposite of the other test, proving the choice is per student.
     StudentOptionalSubject::create([
         'student_id' => $student->id,
         'class_id' => $class->id,

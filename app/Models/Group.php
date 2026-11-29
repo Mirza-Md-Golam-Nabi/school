@@ -24,7 +24,7 @@ class Group extends Model
     ];
 
     /**
-     * Locale-aware group name — বাংলা locale-এ name_bn (fallback: name), অন্যথায় name।
+     * Locale-aware group name - বাংলা locale-এ name_bn (fallback: name), অন্যথায় name।
      */
     public function getDisplayNameAttribute(): string
     {

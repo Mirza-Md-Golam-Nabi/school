@@ -14,9 +14,9 @@
     foreach ($passedLists as $index => $passedList) {
         $tabs[] = [
             'key' => "passed-{$index}",
-            'label' => 'Passed' . ($passedList['label'] ? " — {$passedList['label']}" : '') . ' (' . count($passedList['students']) . ')',
+            'label' => 'Passed' . ($passedList['label'] ? " - {$passedList['label']}" : '') . ' (' . count($passedList['students']) . ')',
             'studentBlocks' => [[
-                'title' => 'Passed Students' . ($passedList['label'] ? " — {$breakdownLabel}: {$passedList['label']}" : ''),
+                'title' => 'Passed Students' . ($passedList['label'] ? " - {$breakdownLabel}: {$passedList['label']}" : ''),
                 'students' => $passedList['students'],
                 'isFailedList' => false,
             ]],
@@ -147,15 +147,15 @@
                                         @forelse ($studentBlock['students'] as $student)
                                             <tr>
                                                 <td class="{{ $cellClass }}">{{ $loop->iteration }}</td>
-                                                <td class="{{ $cellClass }}">{{ $student['roll'] ?? '—' }}</td>
+                                                <td class="{{ $cellClass }}">{{ $student['roll'] ?? '-' }}</td>
                                                 <td class="{{ $labelCellClass }} whitespace-nowrap">{{ $student['name'] }}</td>
                                                 @if ($studentBlock['isFailedList'] && $breakdownLabel)
-                                                    <td class="{{ $cellClass }}">{{ $student['breakdown'] ?? '—' }}</td>
+                                                    <td class="{{ $cellClass }}">{{ $student['breakdown'] ?? '-' }}</td>
                                                 @endif
                                                 <td class="{{ $cellClass }} font-medium">{{ number_format($student['gpa'], 2) }}</td>
-                                                <td class="{{ $cellClass }}">{{ $student['class_rank'] ?? '—' }}</td>
+                                                <td class="{{ $cellClass }}">{{ $student['class_rank'] ?? '-' }}</td>
                                                 @if ($showSectionRank)
-                                                    <td class="{{ $cellClass }}">{{ $student['section_rank'] ?? '—' }}</td>
+                                                    <td class="{{ $cellClass }}">{{ $student['section_rank'] ?? '-' }}</td>
                                                 @endif
                                                 @if ($studentBlock['isFailedList'])
                                                     <td class="{{ $labelCellClass }} text-danger-600 dark:text-danger-400">{{ $student['failed_subjects'] }}</td>

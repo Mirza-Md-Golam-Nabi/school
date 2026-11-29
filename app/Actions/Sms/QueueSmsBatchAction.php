@@ -95,7 +95,7 @@ class QueueSmsBatchAction
 
     /**
      * Normalized, de-duplicated messages (the same text to the same number is
-     * sent once — e.g. a guardian of two students receiving one notice).
+     * sent once - e.g. a guardian of two students receiving one notice).
      *
      * @param  iterable<OutgoingSms>  $messages
      * @return array{0: Collection<int, array{sms: OutgoingSms, phone: string, parts: int}>, 1: int}
@@ -182,7 +182,7 @@ class QueueSmsBatchAction
     {
         $events = $deliverable->map(fn (array $item): string => $item['sms']->event->getLabel())->unique()->implode(', ');
 
-        return "{$deliverable->count()} SMS — {$events}";
+        return "{$deliverable->count()} SMS - {$events}";
     }
 
     private function rejected(SmsBatchResult $result, bool $alertAdmins): SmsBatchResult

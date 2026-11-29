@@ -13,7 +13,7 @@ use Filament\Notifications\Notification;
 /**
  * The design picker shared by the student, teacher and staff ID card pages. Clicking
  * a design or changing the logo colour only updates the preview; nothing is
- * saved — and no cards are made — until the school submits the design.
+ * saved - and no cards are made - until the school submits the design.
  */
 trait PicksIdCardDesign
 {
@@ -43,7 +43,7 @@ trait PicksIdCardDesign
     }
 
     /**
-     * Preview the design the school clicked — it is saved only on submit.
+     * Preview the design the school clicked - it is saved only on submit.
      */
     public function selectTemplate(string $template): void
     {

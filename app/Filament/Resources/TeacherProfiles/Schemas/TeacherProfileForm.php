@@ -68,8 +68,8 @@ class TeacherProfileForm
                                 )
                                 ->helperText(fn (string $operation, Get $get): ?string => match (true) {
                                     $operation !== 'create' => null,
-                                    (bool) $get('has_profile') => '⚠️ এই ইমেইলে ইতিমধ্যে teacher profile আছে — সেটি আপডেট হবে',
-                                    (bool) $get('user_found') => 'ℹ️ এই ইমেইলে account আছে — profile তৈরি হবে',
+                                    (bool) $get('has_profile') => '⚠️ এই ইমেইলে ইতিমধ্যে teacher profile আছে - সেটি আপডেট হবে',
+                                    (bool) $get('user_found') => 'ℹ️ এই ইমেইলে account আছে - profile তৈরি হবে',
                                     default => null,
                                 }),
 
@@ -87,7 +87,7 @@ class TeacherProfileForm
                                 ->required(fn (string $operation, Get $get): bool => $operation === 'create' && ! (bool) $get('user_found'))
                                 ->helperText(fn (string $operation, Get $get): ?string => match (true) {
                                     $operation === 'edit' => 'খালি রাখলে password পরিবর্তন হবে না',
-                                    (bool) $get('user_found') => 'ব্যবহারকারী পাওয়া গেছে — password পরিবর্তন হবে না',
+                                    (bool) $get('user_found') => 'ব্যবহারকারী পাওয়া গেছে - password পরিবর্তন হবে না',
                                     default => null,
                                 }),
                         ]),
@@ -123,7 +123,7 @@ class TeacherProfileForm
                             ->visibility('public')
                             ->imageEditor()
                             ->maxSize(1024)
-                            ->helperText('সাদা ব্যাকগ্রাউন্ডে স্বাক্ষরের ছবি (PNG/JPG, সর্বোচ্চ 1MB) — মার্কশিট ইত্যাদি ডকুমেন্টে ব্যবহার হবে।'),
+                            ->helperText('সাদা ব্যাকগ্রাউন্ডে স্বাক্ষরের ছবি (PNG/JPG, সর্বোচ্চ 1MB) - মার্কশিট ইত্যাদি ডকুমেন্টে ব্যবহার হবে।'),
                     ]),
 
                 static::personalInformationSection(),

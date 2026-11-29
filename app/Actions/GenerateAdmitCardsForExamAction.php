@@ -18,7 +18,7 @@ class GenerateAdmitCardsForExamAction
     /**
      * Create an admit card record for every active student in the exam's class
      * and dispatch a PDF generation job for each. A student who already has a
-     * card for this exam (unique student_id/exam_id) is skipped — unless the
+     * card for this exam (unique student_id/exam_id) is skipped - unless the
      * card is of another design or language, in which case it is switched to
      * this one and generated again.
      *
@@ -112,8 +112,8 @@ class GenerateAdmitCardsForExamAction
 
     /**
      * A class keeps only one admit card per student: before generating this
-     * exam's cards, every card (and combined PDF) of any other exam — either
-     * held by the class or belonging to a student now in the class — is
+     * exam's cards, every card (and combined PDF) of any other exam - either
+     * held by the class or belonging to a student now in the class - is
      * deleted along with its stored file.
      */
     private function clearAdmitCardsFromOtherExams(Exam $exam): void
@@ -177,7 +177,7 @@ class GenerateAdmitCardsForExamAction
     }
 
     /**
-     * Whether the stored combined PDF still covers exactly this exam's cards —
+     * Whether the stored combined PDF still covers exactly this exam's cards -
      * if so, a run that changed nothing need not rebuild it.
      */
     private function hasReadyBundle(Exam $exam): bool
@@ -217,6 +217,6 @@ class GenerateAdmitCardsForExamAction
                     'skipped_count' => $skipped,
                 ],
             ])
-            ->log("Generated {$created} admit card(s) for \"{$examLabel}\" — ".($updated > 0 ? "{$updated} switched to the new design/language, " : '')."{$skipped} skipped (already exists).");
+            ->log("Generated {$created} admit card(s) for \"{$examLabel}\" - ".($updated > 0 ? "{$updated} switched to the new design/language, " : '')."{$skipped} skipped (already exists).");
     }
 }

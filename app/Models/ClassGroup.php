@@ -14,7 +14,7 @@ class ClassGroup extends Pivot
     use LogsRelationLabels;
 
     /**
-     * class_groups has its own auto-incrementing `id` — see ClassGroupSubject
+     * class_groups has its own auto-incrementing `id` - see ClassGroupSubject
      * for why Pivot's default (false) breaks a later re-select by key.
      */
     public $incrementing = true;

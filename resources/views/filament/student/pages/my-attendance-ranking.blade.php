@@ -34,7 +34,7 @@
                                         <span class="font-normal text-primary-600 dark:text-primary-400">(You)</span>
                                     @endif
                                 </td>
-                                <td class="px-2 py-2 text-center text-gray-500 sm:px-4 sm:py-2.5 dark:text-gray-400">{{ $student['roll_no'] ?? '—' }}</td>
+                                <td class="px-2 py-2 text-center text-gray-500 sm:px-4 sm:py-2.5 dark:text-gray-400">{{ $student['roll_no'] ?? '-' }}</td>
                                 <td class="px-2 py-2 text-right font-semibold text-success-600 sm:px-4 sm:py-2.5 dark:text-success-400">{{ $student['present_count'] }}</td>
                             </tr>
                         @endforeach

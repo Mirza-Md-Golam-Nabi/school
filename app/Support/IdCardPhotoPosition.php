@@ -6,7 +6,7 @@ namespace App\Support;
  * Where a portrait sits inside the round ID card frame. The photo is first
  * scaled so its shorter side fills the frame, then enlarged by the zoom; x and
  * y say how far across the leftover width and height the visible square is
- * taken from — 0 is the left/top edge, 100 the right/bottom edge — exactly
+ * taken from - 0 is the left/top edge, 100 the right/bottom edge - exactly
  * like CSS object-position, so the browser preview and the PDF agree.
  */
 final readonly class IdCardPhotoPosition

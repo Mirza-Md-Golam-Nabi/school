@@ -13,7 +13,7 @@ use Illuminate\Support\Collection;
 
 /**
  * Shared by SubjectMerge (a class's default) and ExamSubjectMerge (an exam's
- * own copy): two subjects — the 1st and 2nd paper — counted as one subject
+ * own copy): two subjects - the 1st and 2nd paper - counted as one subject
  * in the result, with the rules that decide its pass and rounding.
  */
 trait MergesTwoSubjects

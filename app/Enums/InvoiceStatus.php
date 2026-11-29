@@ -14,7 +14,7 @@ enum InvoiceStatus: string implements HasColor, HasIcon, HasLabel
     case Paid = 'paid';
     case Waived = 'waived';
 
-    /** অনাদায়ী (খেলাপি) — student আর দেবে না; শুধু student fee invoice-এ ব্যবহৃত হয় */
+    /** অনাদায়ী (খেলাপি) - student আর দেবে না; শুধু student fee invoice-এ ব্যবহৃত হয় */
     case Defaulted = 'defaulted';
 
     public function getLabel(): string
@@ -51,7 +51,7 @@ enum InvoiceStatus: string implements HasColor, HasIcon, HasLabel
     }
 
     /**
-     * হাতে (form/filter থেকে) বেছে নেওয়া যায় এমন status — Defaulted শুধু
+     * হাতে (form/filter থেকে) বেছে নেওয়া যায় এমন status - Defaulted শুধু
      * permission-যুক্ত action দিয়ে সেট হয়, আর salary invoice-এ প্রযোজ্যই নয়।
      * ইতিমধ্যে Defaulted record edit করার সময় সেটা option-এ রাখা হয় যাতে badge ঠিক দেখায়।
      *

@@ -130,7 +130,7 @@ class ComposeExamSubjectMarksMessagesAction
             ? [$config->subject_name_bn, $config->subject?->name_bn, $config->subject_name, $config->subject?->name]
             : [$config->subject_name, $config->subject?->name];
 
-        return (string) collect($candidates)->first(fn (?string $name): bool => filled($name), '—');
+        return (string) collect($candidates)->first(fn (?string $name): bool => filled($name), '-');
     }
 
     /**
@@ -152,7 +152,7 @@ class ComposeExamSubjectMarksMessagesAction
 
     /**
      * Active students of the exam's class still missing marks in at least
-     * one of the chosen subjects — shown to the admin as a warning.
+     * one of the chosen subjects - shown to the admin as a warning.
      *
      * @param  Collection<int, ExamSubjectConfig>  $configs
      * @param  Collection<int, Collection<int, StudentResult>>  $resultsByStudent

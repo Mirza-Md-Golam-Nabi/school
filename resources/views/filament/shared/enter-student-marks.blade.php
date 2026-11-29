@@ -105,7 +105,7 @@
                                         {{ $student->roll_no }}
                                     </td>
                                     <td class="px-4 py-2.5 font-medium text-gray-900 dark:text-white">
-                                        {{ $student->user?->name ?? '—' }}
+                                        {{ $student->user?->name ?? '-' }}
                                     </td>
 
                                     @if ($hasMcq)
@@ -164,7 +164,7 @@
                                             <span class="text-sm font-semibold text-danger-600 dark:text-danger-400">Absent</span>
                                         @else
                                             <span class="text-sm font-semibold text-gray-900 dark:text-white">
-                                                {{ $computedTotal > 0 ? $computedTotal + 0 : '—' }}
+                                                {{ $computedTotal > 0 ? $computedTotal + 0 : '-' }}
                                             </span>
                                             @if ($isTheoryAbsent)
                                                 <span class="block text-xs text-warning-600 dark:text-warning-400">লিখিত Absent</span>

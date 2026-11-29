@@ -8,7 +8,7 @@ use Illuminate\Support\Str;
  * For profile models that get a printed ID card (student, teacher, staff):
  * each profile holds one secret token, and the card's QR code opens the
  * public verification page for it. The token outlives reprints, so a card
- * printed years ago still scans — until the school reissues it after a card
+ * printed years ago still scans - until the school reissues it after a card
  * is lost, which voids every card printed before.
  *
  * @property string|null $id_card_token
@@ -23,7 +23,7 @@ trait HasIdCardToken
     }
 
     /**
-     * A short, unguessable token — short so the QR stays sparse enough to
+     * A short, unguessable token - short so the QR stays sparse enough to
      * scan from a small printed card.
      */
     public static function newIdCardToken(): string
@@ -53,7 +53,7 @@ trait HasIdCardToken
 
     /**
      * The profile whose card carries this token, including profiles that were
-     * deleted — so a removed person's card says "no longer here" rather than
+     * deleted - so a removed person's card says "no longer here" rather than
      * looking forged.
      */
     public static function findByIdCardToken(string $token): ?static

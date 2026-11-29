@@ -37,7 +37,7 @@ class MarksheetBundle extends Model
     }
 
     /**
-     * Built and ready to serve in the given language — either a stored file,
+     * Built and ready to serve in the given language - either a stored file,
      * or knowingly empty (no student matched, so there is nothing to download).
      */
     public function isReadyFor(string $subjectLanguage): bool

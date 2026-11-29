@@ -61,7 +61,7 @@ it('combines only already-generated admit cards for the given class and exam, te
         ]);
     }
 
-    // Has an admit card row but it was never generated — must be excluded.
+    // Has an admit card row but it was never generated - must be excluded.
     $notGenerated = makeCombinedAdmitCardTestStudent($class->id, 12);
     AdmitCard::create([
         'student_id' => $notGenerated->id,

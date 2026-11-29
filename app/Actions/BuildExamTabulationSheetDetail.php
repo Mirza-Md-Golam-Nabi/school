@@ -20,8 +20,8 @@ class BuildExamTabulationSheetDetail
     /**
      * Build the print-ready data for an exam's tabulation sheet from the
      * already-calculated StudentMeritRanking rows: one row per student, one
-     * column per subject's total mark. The column set — and whether the
-     * sheet is split into group sections — depends on the exam's class:
+     * column per subject's total mark. The column set - and whether the
+     * sheet is split into group sections - depends on the exam's class:
      * Primary and Class 6-8 get one flat table, Class 9-10 (grouped) gets
      * one table per group, since each group takes different subjects.
      *
@@ -128,7 +128,7 @@ class BuildExamTabulationSheetDetail
                 continue;
             }
 
-            // The exam's subjects this group takes — a paper (Biology 1st
+            // The exam's subjects this group takes - a paper (Biology 1st
             // Paper) by its main subject's syllabus record.
             $groupSubjects = $mergeContext['subjectConfigs']
                 ->pluck('subject')
@@ -184,7 +184,7 @@ class BuildExamTabulationSheetDetail
             ]];
         });
 
-        // Each merged subject's marks, keyed "merge:{id}" — only the merges
+        // Each merged subject's marks, keyed "merge:{id}" - only the merges
         // whose papers the student's group both takes.
         $groupId = $ranking->student?->current_group_id;
         $studentMerges = ExamSubjectMerge::applyingToGroup($mergeContext['merges'], $mergeContext['subjectTypeRecords'], $groupId !== null ? (int) $groupId : null);
@@ -215,7 +215,7 @@ class BuildExamTabulationSheetDetail
 
         return [
             'roll_no' => $ranking->student?->roll_no,
-            'name' => $ranking->student?->user?->name ?? '—',
+            'name' => $ranking->student?->user?->name ?? '-',
             'section_name' => $hasSections ? $ranking->section?->name : null,
             'marks' => $marks,
             'total_marks' => $ranking->total_marks,

@@ -85,16 +85,16 @@ class MyProfile extends Page
                 ->schema([
                     TextEntry::make('user.name')->label('Name'),
                     TextEntry::make('user.email')->label('Email'),
-                    TextEntry::make('user.phone')->label('Phone')->placeholder('—'),
+                    TextEntry::make('user.phone')->label('Phone')->placeholder('-'),
                 ])
                 ->columns(3),
 
             Section::make('Personal')
                 ->schema([
                     TextEntry::make('gender')->label('Gender')->badge(),
-                    TextEntry::make('date_of_birth')->label('Date of Birth')->date('d M Y')->placeholder('—'),
-                    TextEntry::make('blood_group')->label('Blood Group')->badge()->placeholder('—'),
-                    TextEntry::make('religion')->label('Religion')->badge()->placeholder('—'),
+                    TextEntry::make('date_of_birth')->label('Date of Birth')->date('d M Y')->placeholder('-'),
+                    TextEntry::make('blood_group')->label('Blood Group')->badge()->placeholder('-'),
+                    TextEntry::make('religion')->label('Religion')->badge()->placeholder('-'),
                     TextEntry::make('nationality')->label('Nationality'),
                 ])
                 ->columns(3),
@@ -117,10 +117,10 @@ class MyProfile extends Page
         return [
             Section::make('Professional')
                 ->schema([
-                    TextEntry::make('designation')->label('Designation')->placeholder('—'),
-                    TextEntry::make('department')->label('Department')->placeholder('—'),
-                    TextEntry::make('qualification')->label('Qualification')->placeholder('—'),
-                    TextEntry::make('joining_date')->label('Joining Date')->date('d M Y')->placeholder('—'),
+                    TextEntry::make('designation')->label('Designation')->placeholder('-'),
+                    TextEntry::make('department')->label('Department')->placeholder('-'),
+                    TextEntry::make('qualification')->label('Qualification')->placeholder('-'),
+                    TextEntry::make('joining_date')->label('Joining Date')->date('d M Y')->placeholder('-'),
                     TextEntry::make('status')->label('Status')->badge(),
                 ])
                 ->columns(3),

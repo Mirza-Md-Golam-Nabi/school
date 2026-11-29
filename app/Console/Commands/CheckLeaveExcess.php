@@ -67,7 +67,7 @@ class CheckLeaveExcess extends Command
             return 0;
         }
 
-        // The first day back at work ends the count — one query instead of
+        // The first day back at work ends the count - one query instead of
         // one per calendar day since the leave ended.
         $firstPresentDate = Attendance::where('attendable_type', $leave->applicant_type)
             ->where('attendable_id', $leave->applicant_id)

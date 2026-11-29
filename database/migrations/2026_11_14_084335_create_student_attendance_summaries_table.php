@@ -11,7 +11,7 @@ return new class extends Migration
      */
     public function up(): void
     {
-        // খাতা-কলমে নেওয়া উপস্থিতিসহ একটা পরীক্ষা পর্যন্ত ছাত্রের মোট উপস্থিতি — class teacher বা admin সরাসরি লেখেন।
+        // খাতা-কলমে নেওয়া উপস্থিতিসহ একটা পরীক্ষা পর্যন্ত ছাত্রের মোট উপস্থিতি - class teacher বা admin সরাসরি লেখেন।
         // থাকলে মার্কশিট ও attendance ranking ডিভাইসের হিসাবের বদলে এটাই দেখায়।
         Schema::create('student_attendance_summaries', function (Blueprint $table) {
             $table->id();

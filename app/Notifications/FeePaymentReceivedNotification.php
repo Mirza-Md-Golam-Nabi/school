@@ -26,7 +26,7 @@ class FeePaymentReceivedNotification extends Notification implements ShouldQueue
     }
 
     /**
-     * The raw webpush message template — PerDeviceWebPushChannel stamps a
+     * The raw webpush message template - PerDeviceWebPushChannel stamps a
      * fresh delivery_token/tag onto a copy of this per device it sends to.
      *
      * @return array{title: string, icon: string, body: string, data: array<string, mixed>}

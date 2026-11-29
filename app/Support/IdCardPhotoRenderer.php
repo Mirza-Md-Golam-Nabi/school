@@ -15,12 +15,12 @@ use Illuminate\Support\Facades\Storage;
 class IdCardPhotoRenderer
 {
     /**
-     * Output edge in pixels — ~330dpi at the 23mm the card prints it at.
+     * Output edge in pixels - ~330dpi at the 23mm the card prints it at.
      */
     public const SIZE = 300;
 
     /**
-     * Ring widths in pixels of SIZE — the browser previews draw the same rings
+     * Ring widths in pixels of SIZE - the browser previews draw the same rings
      * at the same proportions.
      */
     public const GOLD_RING_WIDTH = 7.0;
@@ -40,7 +40,7 @@ class IdCardPhotoRenderer
     private const PLACEHOLDER_FIGURE = [165, 180, 252];
 
     /**
-     * The framed silhouette per ring colour — every photoless student on a
+     * The framed silhouette per ring colour - every photoless student on a
      * sheet shares one.
      *
      * @var array<string, string>
@@ -51,8 +51,8 @@ class IdCardPhotoRenderer
      * Render the framed portrait for the avatar stored at this path, falling
      * back to a silhouette when there is no avatar or it cannot be decoded.
      *
-     * @param  array{0: int, 1: int, 2: int}  $ringColour  RGB of the outer ring — each card design has its own
-     * @param  IdCardPhotoPosition|null  $position  where the photo sits in the frame — the default position when null
+     * @param  array{0: int, 1: int, 2: int}  $ringColour  RGB of the outer ring - each card design has its own
+     * @param  IdCardPhotoPosition|null  $position  where the photo sits in the frame - the default position when null
      */
     public function render(?string $avatarPath, string $disk = 'public', array $ringColour = self::GOLD, ?IdCardPhotoPosition $position = null): string
     {
@@ -134,7 +134,7 @@ class IdCardPhotoRenderer
      * Shrink the square photo into the disc inside the rings, clip it to that
      * circle and wrap it in the white and coloured rings, returning the result
      * as a PNG data URI. Only the pixels outside the photo's safe inner disc
-     * are visited — the interior is left untouched.
+     * are visited - the interior is left untouched.
      *
      * @param  array{0: int, 1: int, 2: int}  $ringColour
      */

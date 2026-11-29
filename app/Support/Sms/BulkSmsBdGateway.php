@@ -10,7 +10,7 @@ use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Facades\Http;
 
 /**
- * bulksmsbd.net — GET {base}/smsapi?api_key=&type=text&number=&senderid=&message=
+ * bulksmsbd.net - GET {base}/smsapi?api_key=&type=text&number=&senderid=&message=
  * and GET {base}/getBalanceApi?api_key=. Whether a reply's response_code means
  * success, and what it means, comes from the sms_vendor_response_codes table.
  */
@@ -53,7 +53,7 @@ class BulkSmsBdGateway implements SmsGateway
             ?: $response->json('success_message')
             ?: "HTTP {$response->status()}: ".mb_substr($response->body(), 0, 200);
 
-        return SmsSendResult::failure(trim('['.($code ?? '—').'] '.$reason), $code);
+        return SmsSendResult::failure(trim('['.($code ?? '-').'] '.$reason), $code);
     }
 
     public function balance(): ?float

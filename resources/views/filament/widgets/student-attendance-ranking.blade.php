@@ -21,7 +21,7 @@
             @forelse ($topStudents as $student)
                 <div class="flex items-center justify-between gap-x-2 py-0.5 text-xs sm:text-sm">
                     <div class="flex min-w-0 items-center gap-x-1.5">
-                        <span class="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-warning-100 text-[10px] font-bold text-warning-700 dark:bg-warning-900 dark:text-warning-300">{{ $student['roll_no'] ?? '—' }}</span>
+                        <span class="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-warning-100 text-[10px] font-bold text-warning-700 dark:bg-warning-900 dark:text-warning-300">{{ $student['roll_no'] ?? '-' }}</span>
                         <span class="truncate text-gray-700 dark:text-gray-300">{{ $student['name'] }}</span>
                     </div>
                     <span class="shrink-0 font-semibold text-success-600 dark:text-success-400">{{ $student['present_count'] }}</span>

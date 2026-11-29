@@ -58,7 +58,7 @@ class NoticeForm
             number_format($estimate['balance'], 2),
         );
 
-        return $estimate['is_affordable'] ? $text : $text.' — ব্যালেন্স অপর্যাপ্ত, SMS যাবে না।';
+        return $estimate['is_affordable'] ? $text : $text.' - ব্যালেন্স অপর্যাপ্ত, SMS যাবে না।';
     }
 
     public static function configure(Schema $schema): Schema
@@ -100,7 +100,7 @@ class NoticeForm
                                 $set('class_filter_id', null),
                             ]),
 
-                        // Class filter — only for IndividualStudent to narrow down students
+                        // Class filter - only for IndividualStudent to narrow down students
                         Select::make('class_filter_id')
                             ->label('Filter by Class')
                             ->options(fn () => Classes::orderBy('order', 'asc')->pluck('name', 'id')->toArray())

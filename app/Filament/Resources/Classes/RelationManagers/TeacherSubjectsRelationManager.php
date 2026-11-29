@@ -90,7 +90,7 @@ class TeacherSubjectsRelationManager extends RelationManager
                 TextColumn::make('section.name')
                     ->label('Section')
                     ->alignCenter()
-                    ->placeholder('—'),
+                    ->placeholder('-'),
 
                 TextColumn::make('session_year')
                     ->label('Session')

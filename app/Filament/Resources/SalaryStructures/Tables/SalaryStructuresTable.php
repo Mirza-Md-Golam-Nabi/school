@@ -100,7 +100,7 @@ class SalaryStructuresTable
     /**
      * `profileable` is a MorphTo relation, which Filament's built-in relationship
      * sorting doesn't support (only BelongsTo/HasOne/MorphOne/*Through chains are
-     * allowed) — sorting by `profileable.user.name` directly would throw. Ordering
+     * allowed) - sorting by `profileable.user.name` directly would throw. Ordering
      * by a correlated subquery per possible profileable type sidesteps that.
      */
     private static function orderByProfileableName(Builder $query, string $direction): Builder

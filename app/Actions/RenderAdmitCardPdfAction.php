@@ -11,7 +11,7 @@ class RenderAdmitCardPdfAction
     use BuildsMpdfDocuments;
 
     /**
-     * One admit card as a PDF, in its design and page size — the only place
+     * One admit card as a PDF, in its design and page size - the only place
      * a single card is rendered, so a student's card and the sample the admin
      * looks at before choosing a design are always the same.
      */

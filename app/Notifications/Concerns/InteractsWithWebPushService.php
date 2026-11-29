@@ -11,7 +11,7 @@ use NotificationChannels\WebPush\PushSubscription;
 /**
  * Shared by anything that sends push notifications directly through
  * Minishlink\WebPush rather than the laravel-notification-channels/webpush
- * package's own channel — `WebPush::class` is only container-bound for that
+ * package's own channel - `WebPush::class` is only container-bound for that
  * package's WebPushChannel (see WebPushServiceProvider), so a fresh,
  * identically-configured instance is built here instead.
  */

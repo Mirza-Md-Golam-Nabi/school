@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Storage;
 /**
  * The public page a transfer certificate's QR code (or its typed-in code)
  * opens, so the receiving school can see the certificate is genuine and not
- * cancelled. Only the details printed on the certificate itself are shown —
+ * cancelled. Only the details printed on the certificate itself are shown -
  * no contact details, no fees.
  */
 class VerifyTransferCertificateController extends Controller

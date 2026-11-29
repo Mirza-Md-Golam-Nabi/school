@@ -11,7 +11,7 @@ uses(RefreshDatabase::class);
 
 /**
  * main_optional শুধু নির্বাচিত group-এর নিজস্ব optional subject থেকে বাছা যায়
- * — "All Groups" (group_id = null) optional subject main_optional-এ আসে না,
+ * - "All Groups" (group_id = null) optional subject main_optional-এ আসে না,
  * কিন্তু extra_optional-এ group-specific + All Groups দুটোই আসে।
  */
 it("scopes main_optional options to the selected group's own optional subjects only", function () {
@@ -26,7 +26,7 @@ it("scopes main_optional options to the selected group's own optional subjects o
 
     $biology->classes()->attach($class->id, ['group_id' => $science->id, 'subject_type' => SubjectType::Optional->value]);
     $accounting->classes()->attach($class->id, ['group_id' => $commerce->id, 'subject_type' => SubjectType::Optional->value]);
-    // "All Groups" optional subject — available to every group, but only as an extra_optional pick.
+    // "All Groups" optional subject - available to every group, but only as an extra_optional pick.
     $ict->classes()->attach($class->id, ['group_id' => null, 'subject_type' => SubjectType::Optional->value]);
 
     // Science: main_optional pool has only Biology, not the All-Groups ICT or Commerce's Accounting.

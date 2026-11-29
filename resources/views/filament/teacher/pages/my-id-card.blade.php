@@ -67,7 +67,7 @@
                 }
             },
 
-            // The photo scaled so its shorter side fills the frame, times the zoom —
+            // The photo scaled so its shorter side fills the frame, times the zoom -
             // the same maths the PDF uses to cut the portrait.
             size(frame) {
                 if (! this.naturalWidth) {
@@ -136,7 +136,7 @@
         <x-filament::section
             icon="heroicon-o-arrows-pointing-out"
             heading="ছবির পজিশন"
-            description="ছবি টেনে সরান, নিচের slider দিয়ে zoom করুন। পাশের কার্ডে সাথে সাথে দেখা যাবে — ঠিক হলে Save চাপুন।"
+            description="ছবি টেনে সরান, নিচের slider দিয়ে zoom করুন। পাশের কার্ডে সাথে সাথে দেখা যাবে - ঠিক হলে Save চাপুন।"
             class="lg:w-80 lg:shrink-0"
         >
             @if ($photoUrl)
@@ -206,7 +206,7 @@
                         <x-heroicon-o-user class="h-10 w-10 text-gray-400" />
                     </div>
                     <p class="text-xs text-gray-600 sm:text-sm dark:text-gray-300">
-                        আপনার এখনো কোনো profile photo নেই — কার্ডে একটা খালি ছবি ছাপা হবে।
+                        আপনার এখনো কোনো profile photo নেই - কার্ডে একটা খালি ছবি ছাপা হবে।
                     </p>
                     <x-filament::button tag="a" :href="filament()->getProfileUrl()" icon="heroicon-o-camera" size="sm">
                         Profile Photo যোগ করুন

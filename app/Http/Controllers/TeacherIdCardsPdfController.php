@@ -32,7 +32,7 @@ class TeacherIdCardsPdfController extends Controller
     }
 
     /**
-     * Stream one teacher's ID card inline — for the school, or for the teacher
+     * Stream one teacher's ID card inline - for the school, or for the teacher
      * checking their own card.
      */
     public function show(Request $request, TeacherProfile $teacher, BuildTeacherIdCardsPdfAction $action): Response

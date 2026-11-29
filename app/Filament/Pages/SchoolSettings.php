@@ -101,14 +101,14 @@ class SchoolSettings extends Page
                         TextInput::make(SchoolSetting::SCHOOL_NAME_BN_SETTING)
                             ->label('School Name (বাংলা)')
                             ->maxLength(255)
-                            ->helperText('বাংলা ভাষার ডকুমেন্টে (যেমন সিট প্ল্যান) ছাপা হবে — খালি রাখলে ইংরেজি নাম ছাপা হবে'),
+                            ->helperText('বাংলা ভাষার ডকুমেন্টে (যেমন সিট প্ল্যান) ছাপা হবে - খালি রাখলে ইংরেজি নাম ছাপা হবে'),
                         TextInput::make(SchoolSetting::SCHOOL_CODE_SETTING)
                             ->label('School Code')
                             ->integer()
                             ->minValue(1)
                             ->maxValue(999)
                             ->required()
-                            ->helperText('৮ ডিজিটের Student ID-র প্রথম ৩ ডিজিট (যেমন: 101 → 10100025)। শুধু নতুন student-এর ID-তে প্রযোজ্য — আগে তৈরি ID বদলাবে না।'),
+                            ->helperText('৮ ডিজিটের Student ID-র প্রথম ৩ ডিজিট (যেমন: 101 → 10100025)। শুধু নতুন student-এর ID-তে প্রযোজ্য - আগে তৈরি ID বদলাবে না।'),
                     ]),
 
                 Section::make('Working Days')
@@ -165,7 +165,7 @@ class SchoolSettings extends Page
                             ->label('Head Signatory Title (বাংলা)')
                             ->placeholder(SchoolSetting::DEFAULT_HEAD_TITLE_BN)
                             ->maxLength(60)
-                            ->helperText('বাংলা ভাষার ডকুমেন্টে ছাপা হবে — খালি রাখলে ইংরেজি পদবি ছাপা হবে'),
+                            ->helperText('বাংলা ভাষার ডকুমেন্টে ছাপা হবে - খালি রাখলে ইংরেজি পদবি ছাপা হবে'),
                         FileUpload::make('principal_signature')
                             ->label('Head Signatory\'s Signature')
                             ->image()
@@ -180,7 +180,7 @@ class SchoolSettings extends Page
                         Textarea::make(SchoolSetting::SCHOOL_ADDRESS_BN_SETTING)
                             ->label('School Address (বাংলা)')
                             ->rows(2)
-                            ->helperText('বাংলা ভাষার ডকুমেন্টে ছাপা হবে — খালি রাখলে ইংরেজি ঠিকানা ছাপা হবে')
+                            ->helperText('বাংলা ভাষার ডকুমেন্টে ছাপা হবে - খালি রাখলে ইংরেজি ঠিকানা ছাপা হবে')
                             ->columnSpanFull(),
                         TextInput::make(SchoolSetting::EIIN_SETTING)
                             ->label('EIIN Number')
@@ -207,7 +207,7 @@ class SchoolSettings extends Page
                     ]),
 
                 Section::make('Merged Subjects')
-                    ->description('দুইটা সাবজেক্ট মিলে একটা বিষয় (যেমন: বাংলা ১ম + ২য় পত্র = বাংলা) — সব মার্জের ডিফল্ট নিয়ম। কোনো মার্জে চাইলে ক্লাস বা পরীক্ষা থেকে আলাদা নিয়ম দেওয়া যায়।')
+                    ->description('দুইটা সাবজেক্ট মিলে একটা বিষয় (যেমন: বাংলা ১ম + ২য় পত্র = বাংলা) - সব মার্জের ডিফল্ট নিয়ম। কোনো মার্জে চাইলে ক্লাস বা পরীক্ষা থেকে আলাদা নিয়ম দেওয়া যায়।')
                     ->columns(['default' => 1, 'md' => 2])
                     ->schema([
                         Select::make(SubjectMerge::PASS_RULE_SETTING)
@@ -236,7 +236,7 @@ class SchoolSettings extends Page
                             ->label('Footer Text'),
                         Toggle::make(AdmitCard::SHOW_QR_SETTING)
                             ->label('Show Verification QR Code')
-                            ->helperText('স্ক্যান করলে কার্ডটি আসল কিনা দেখা যায় — ছবি, নাম, রোল ও পরীক্ষা। পরিবর্তন নতুন জেনারেট করা কার্ডে প্রযোজ্য।'),
+                            ->helperText('স্ক্যান করলে কার্ডটি আসল কিনা দেখা যায় - ছবি, নাম, রোল ও পরীক্ষা। পরিবর্তন নতুন জেনারেট করা কার্ডে প্রযোজ্য।'),
                     ]),
 
                 Section::make('Marksheet')
@@ -256,7 +256,7 @@ class SchoolSettings extends Page
                             ->columnSpanFull(),
                         Toggle::make(Marksheet::SHOW_QR_SETTING)
                             ->label('Show Verification QR Code')
-                            ->helperText('স্ক্যান করলে বা কোড দিয়ে স্কুলের রেকর্ডে থাকা আসল ফলাফল দেখা যায় — জাল মার্কশিট ধরা পড়ে। পরিবর্তন নতুন জেনারেট করা মার্কশিটে প্রযোজ্য।')
+                            ->helperText('স্ক্যান করলে বা কোড দিয়ে স্কুলের রেকর্ডে থাকা আসল ফলাফল দেখা যায় - জাল মার্কশিট ধরা পড়ে। পরিবর্তন নতুন জেনারেট করা মার্কশিটে প্রযোজ্য।')
                             ->columnSpanFull(),
                     ]),
 
@@ -264,7 +264,7 @@ class SchoolSettings extends Page
                     ->schema([
                         Toggle::make(FeePayment::SHOW_QR_SETTING)
                             ->label('Show Verification QR Code')
-                            ->helperText('স্ক্যান করলে বা কোড দিয়ে স্কুলের হিসাবে থাকা আসল পেমেন্ট দেখা যায় — জাল বা ঘষামাজা করা রসিদ ধরা পড়ে।'),
+                            ->helperText('স্ক্যান করলে বা কোড দিয়ে স্কুলের হিসাবে থাকা আসল পেমেন্ট দেখা যায় - জাল বা ঘষামাজা করা রসিদ ধরা পড়ে।'),
                     ]),
             ])
             ->statePath('data');
@@ -317,7 +317,7 @@ class SchoolSettings extends Page
             SchoolSetting::set($key, $data[$key] instanceof BackedEnum ? $data[$key]->value : $data[$key]);
         }
 
-        // Class merges that leave a rule empty follow these settings — so do their exams.
+        // Class merges that leave a rule empty follow these settings - so do their exams.
         if (SubjectMerge::defaultRules() !== $previousMergeRules) {
             app(SyncClassSubjectMergesAction::class)->handle();
         }

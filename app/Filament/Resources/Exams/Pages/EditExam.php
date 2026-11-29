@@ -85,7 +85,7 @@ class EditExam extends EditRecord
             app(CopySubjectMergesToExamAction::class)->handle($record);
         }
 
-        // Only a genuine false→true flip is worth notifying students about —
+        // Only a genuine false→true flip is worth notifying students about -
         // not a resave of an already-published exam.
         if (! $wasPublished && $willBePublished) {
             $this->notifyExamResultPublished($record);

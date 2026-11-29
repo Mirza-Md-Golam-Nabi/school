@@ -1,4 +1,4 @@
-# School Management System — Developer Reference
+# School Management System - Developer Reference
 
 This folder is the technical companion to [`../user-guide/`](../user-guide/README.md). The user guide is written for end users and is meant to be exported as PDF. This part is for developers: architecture, code locations, database tables, business rules and gotchas. It is **not** meant to be shared with schools.
 

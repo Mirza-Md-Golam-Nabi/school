@@ -13,7 +13,7 @@ class BuildSubjectListPdfAction
 
     /**
      * Build a PDF listing every (non-deleted) subject in the school-wide subject
-     * order — serial and name always, plus whichever optional columns were selected.
+     * order - serial and name always, plus whichever optional columns were selected.
      *
      * @param  array<int, string>  $columns
      */

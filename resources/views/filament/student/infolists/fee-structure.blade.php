@@ -15,7 +15,7 @@
             <tbody>
                 @foreach ($structures as $structure)
                     <tr class="border-b border-gray-100 last:border-0 dark:border-white/10">
-                        <td class="py-2 pr-2 text-gray-800 dark:text-gray-200 sm:pr-4">{{ $structure->feeType?->name ?? '—' }}</td>
+                        <td class="py-2 pr-2 text-gray-800 dark:text-gray-200 sm:pr-4">{{ $structure->feeType?->name ?? '-' }}</td>
                         <td class="py-2 pr-2 text-gray-600 dark:text-gray-400 sm:pr-4">{{ $structure->feeType?->is_monthly ? 'Monthly' : 'One-time' }}</td>
                         <td class="py-2 text-right font-semibold whitespace-nowrap text-gray-900 dark:text-white">৳{{ number_format((float) $structure->amount, 2) }}</td>
                     </tr>

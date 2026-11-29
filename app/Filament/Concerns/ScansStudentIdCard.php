@@ -71,7 +71,7 @@ trait ScansStudentIdCard
 
                 Notification::make()
                     ->title($student->user?->name.' (Roll: '.$student->roll_no.')')
-                    ->body('শিক্ষার্থী নির্বাচিত হয়েছে — বকেয়া ইনভয়েস বেছে নিন।')
+                    ->body('শিক্ষার্থী নির্বাচিত হয়েছে - বকেয়া ইনভয়েস বেছে নিন।')
                     ->success()
                     ->send();
             });

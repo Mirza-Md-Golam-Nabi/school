@@ -93,12 +93,12 @@ class MyProfile extends Page
             Section::make('Academic')
                 ->schema([
                     TextEntry::make('roll_no')->label('Roll No'),
-                    TextEntry::make('registration_no')->label('Registration No')->placeholder('—'),
+                    TextEntry::make('registration_no')->label('Registration No')->placeholder('-'),
                     TextEntry::make('session_year')->label('Session Year')->formatStateUsing(fn (Model $record): string => $record->session_label),
-                    TextEntry::make('class.name')->label('Class')->placeholder('—'),
-                    TextEntry::make('section.name')->label('Section')->placeholder('—'),
-                    TextEntry::make('group.name')->label('Group')->placeholder('—'),
-                    TextEntry::make('admission_date')->label('Admission Date')->date('d M Y')->placeholder('—'),
+                    TextEntry::make('class.name')->label('Class')->placeholder('-'),
+                    TextEntry::make('section.name')->label('Section')->placeholder('-'),
+                    TextEntry::make('group.name')->label('Group')->placeholder('-'),
+                    TextEntry::make('admission_date')->label('Admission Date')->date('d M Y')->placeholder('-'),
                     TextEntry::make('status')->label('Status')->badge(),
                 ])
                 ->columns(4),
@@ -106,9 +106,9 @@ class MyProfile extends Page
             Section::make('Personal')
                 ->schema([
                     TextEntry::make('gender')->label('Gender')->badge(),
-                    TextEntry::make('date_of_birth')->label('Date of Birth')->date('d M Y')->placeholder('—'),
-                    TextEntry::make('blood_group')->label('Blood Group')->badge()->placeholder('—'),
-                    TextEntry::make('religion')->label('Religion')->badge()->placeholder('—'),
+                    TextEntry::make('date_of_birth')->label('Date of Birth')->date('d M Y')->placeholder('-'),
+                    TextEntry::make('blood_group')->label('Blood Group')->badge()->placeholder('-'),
+                    TextEntry::make('religion')->label('Religion')->badge()->placeholder('-'),
                     TextEntry::make('nationality')->label('Nationality'),
                 ])
                 ->columns(3),
@@ -136,8 +136,8 @@ class MyProfile extends Page
                         ->disk('public')
                         ->circular()
                         ->imageSize(80),
-                    TextEntry::make('father_name')->label('Name')->placeholder('—'),
-                    TextEntry::make('father_occupation')->label('Occupation')->placeholder('—'),
+                    TextEntry::make('father_name')->label('Name')->placeholder('-'),
+                    TextEntry::make('father_occupation')->label('Occupation')->placeholder('-'),
                 ])
                 ->columns(3),
 
@@ -148,8 +148,8 @@ class MyProfile extends Page
                         ->disk('public')
                         ->circular()
                         ->imageSize(80),
-                    TextEntry::make('mother_name')->label('Name')->placeholder('—'),
-                    TextEntry::make('mother_occupation')->label('Occupation')->placeholder('—'),
+                    TextEntry::make('mother_name')->label('Name')->placeholder('-'),
+                    TextEntry::make('mother_occupation')->label('Occupation')->placeholder('-'),
                 ])
                 ->columns(3),
 
@@ -160,10 +160,10 @@ class MyProfile extends Page
                         ->disk('public')
                         ->circular()
                         ->imageSize(80),
-                    TextEntry::make('guardian_name')->label('Name')->placeholder('—'),
-                    TextEntry::make('guardian_relation')->label('Relation')->placeholder('—'),
-                    TextEntry::make('guardian_occupation')->label('Occupation')->placeholder('—'),
-                    TextEntry::make('guardian_phone')->label('Phone')->placeholder('—'),
+                    TextEntry::make('guardian_name')->label('Name')->placeholder('-'),
+                    TextEntry::make('guardian_relation')->label('Relation')->placeholder('-'),
+                    TextEntry::make('guardian_occupation')->label('Occupation')->placeholder('-'),
+                    TextEntry::make('guardian_phone')->label('Phone')->placeholder('-'),
                 ])
                 ->columns(5),
         ];
@@ -195,7 +195,7 @@ class MyProfile extends Page
 
         return [
             Section::make('Current Fee Structure')
-                ->description('Session '.$profile->session_label.' — '.($profile->class?->name ?? 'N/A'))
+                ->description('Session '.$profile->session_label.' - '.($profile->class?->name ?? 'N/A'))
                 ->schema([
                     ViewEntry::make('fee_structures')
                         ->hiddenLabel()

@@ -6,7 +6,7 @@ use App\Models\SchoolSetting;
 
 /**
  * The school's name, address line, logo, seal, signature and footer text as
- * the routine admit card prints them — read once per PDF and shared by the
+ * the routine admit card prints them - read once per PDF and shared by the
  * single-card page and the class sheet (images as local paths for mPDF).
  */
 class AdmitCardBranding

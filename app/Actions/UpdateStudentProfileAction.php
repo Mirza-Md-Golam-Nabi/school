@@ -10,7 +10,7 @@ class UpdateStudentProfileAction
 {
     public function handle(StudentProfile $profile, array $data): StudentProfile
     {
-        // Email is system-generated and read-only — never accept updates to it here.
+        // Email is system-generated and read-only - never accept updates to it here.
         $userData = [
             'name' => CreateStudentProfileAction::displayName($data),
         ];

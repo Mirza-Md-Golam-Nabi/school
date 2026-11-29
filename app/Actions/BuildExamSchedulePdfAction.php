@@ -14,7 +14,7 @@ class BuildExamSchedulePdfAction
      * Build a PDF listing this exam's subject-wise schedule, sorted by date.
      *
      * $subjectLanguage controls only the subject names printed on the PDF
-     * (via Subject::display_name) — independent of the admin's own UI locale.
+     * (via Subject::display_name) - independent of the admin's own UI locale.
      */
     public function handle(Exam $exam, string $pageSize = 'A4', string $subjectLanguage = 'en'): string
     {

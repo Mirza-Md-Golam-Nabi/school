@@ -57,7 +57,7 @@
             <p class="mt-1 text-base font-bold text-warning-600 dark:text-warning-400 sm:text-xl">৳ {{ number_format($totalDue) }}</p>
         </a>
 
-        {{-- Defaulted (অনাদায়ী) — receivable থেকে আলাদা, account-এ কোনো এন্ট্রি নেই --}}
+        {{-- Defaulted (অনাদায়ী) - receivable থেকে আলাদা, account-এ কোনো এন্ট্রি নেই --}}
         <a
             href="{{ $duesUrl }}"
             class="col-span-2 block rounded-xl bg-white p-3 shadow-sm ring-1 ring-gray-950/5 transition-shadow duration-150 hover:shadow-md dark:bg-gray-900 dark:ring-white/10 sm:p-4 lg:col-span-1"

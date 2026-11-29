@@ -48,7 +48,7 @@ class AdmitCard extends Model
     }
 
     /**
-     * A short, unguessable token — short so the QR stays sparse and scans
+     * A short, unguessable token - short so the QR stays sparse and scans
      * easily from a printed card.
      */
     public static function newVerificationToken(): string

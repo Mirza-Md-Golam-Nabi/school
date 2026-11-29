@@ -30,7 +30,7 @@
     @if ($admitCard)
         <div class="status status--ok">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/></svg>
-            <span>বৈধ প্রবেশপত্র — স্কুল থেকে ইস্যু করা</span>
+            <span>বৈধ প্রবেশপত্র - স্কুল থেকে ইস্যু করা</span>
         </div>
 
         @if ($studentInactive)
@@ -65,7 +65,7 @@
             <span>প্রবেশপত্র পাওয়া যায়নি</span>
         </div>
         <div class="body">
-            <p style="margin: 0;">এই QR কোডের কোনো প্রবেশপত্র স্কুলের রেকর্ডে নেই। কার্ডটি জাল, পুরোনো বা বাতিল হতে পারে — স্কুল অফিসে যোগাযোগ করুন।</p>
+            <p style="margin: 0;">এই QR কোডের কোনো প্রবেশপত্র স্কুলের রেকর্ডে নেই। কার্ডটি জাল, পুরোনো বা বাতিল হতে পারে - স্কুল অফিসে যোগাযোগ করুন।</p>
         </div>
     @endif
 @endsection

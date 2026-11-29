@@ -15,7 +15,7 @@
         $invoice = $payment->invoice;
 
         if (! $invoice) {
-            return '—';
+            return '-';
         }
 
         return BengaliNumber::convert(($invoice->month ? Carbon::create()->month($invoice->month)->locale('bn')->translatedFormat('F').' ' : '').$invoice->year);
@@ -56,7 +56,7 @@
     @if ($firstPayment)
         <div class="status status--ok">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/></svg>
-            <span>বৈধ রসিদ — স্কুলের হিসাবে জমা আছে</span>
+            <span>বৈধ রসিদ - স্কুলের হিসাবে জমা আছে</span>
         </div>
 
         @if ($lastRevisedAt)
@@ -85,7 +85,7 @@
                 <tbody>
                     @foreach ($payments as $payment)
                         <tr>
-                            <td>{{ $payment->invoice?->feeType?->name ?? '—' }}</td>
+                            <td>{{ $payment->invoice?->feeType?->name ?? '-' }}</td>
                             <td>{{ $period($payment) }}</td>
                             <td class="num">{{ $formatTaka((float) $payment->amount_paid) }}</td>
                         </tr>
@@ -97,7 +97,7 @@
                 </tbody>
             </table>
 
-            <p class="hint">রসিদের ফি ও টাকার পরিমাণ এই পেজের সঙ্গে মিলিয়ে দেখুন। কোনো অমিল থাকলে রসিদটি পুরনো, সংশোধিত বা জাল হতে পারে — স্কুল অফিসে যোগাযোগ করুন।</p>
+            <p class="hint">রসিদের ফি ও টাকার পরিমাণ এই পেজের সঙ্গে মিলিয়ে দেখুন। কোনো অমিল থাকলে রসিদটি পুরনো, সংশোধিত বা জাল হতে পারে - স্কুল অফিসে যোগাযোগ করুন।</p>
 
             <p class="meta">যাচাই কোড: <strong>{{ $firstPayment->formattedVerificationCode() }}</strong></p>
         </div>
@@ -107,7 +107,7 @@
             <span>রসিদ পাওয়া যায়নি</span>
         </div>
         <div class="body">
-            <p style="margin: 0;">এই কোডের কোনো পেমেন্ট স্কুলের রেকর্ডে নেই। রসিদটি জাল বা বাতিল হতে পারে — স্কুল অফিসে যোগাযোগ করুন।</p>
+            <p style="margin: 0;">এই কোডের কোনো পেমেন্ট স্কুলের রেকর্ডে নেই। রসিদটি জাল বা বাতিল হতে পারে - স্কুল অফিসে যোগাযোগ করুন।</p>
             <p class="meta"><a class="verify-link" href="{{ route('verify') }}">আবার কোড দিয়ে চেষ্টা করুন</a></p>
         </div>
     @endif

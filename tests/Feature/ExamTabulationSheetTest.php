@@ -134,7 +134,7 @@ it('lists rows by roll number ascending, not by merit rank', function () {
     $class = Classes::create(['name' => 'Class 2', 'level' => ClassLevel::Primary, 'order' => 2, 'has_group' => false]);
     $exam = makeTabulationExam($class);
 
-    // Roll 3 ranks 1st, roll 1 ranks 2nd, roll 2 ranks 3rd — roll order and
+    // Roll 3 ranks 1st, roll 1 ranks 2nd, roll 2 ranks 3rd - roll order and
     // rank order deliberately disagree so the sort key is unambiguous.
     $rollThreeStudent = makeTabulationStudent($class, 3);
     recordTabulationRanking($exam, $rollThreeStudent, 190, 1);
@@ -157,7 +157,7 @@ it('shows the on-screen relation manager table sorted by roll number ascending b
     $class = Classes::create(['name' => 'Class 2', 'level' => ClassLevel::Primary, 'order' => 2, 'has_group' => false]);
     $exam = makeTabulationExam($class);
 
-    // Roll 3 ranks 1st, roll 1 ranks 2nd, roll 2 ranks 3rd — same
+    // Roll 3 ranks 1st, roll 1 ranks 2nd, roll 2 ranks 3rd - same
     // roll/rank disagreement as the PDF-ordering test above.
     $rollThreeStudent = makeTabulationStudent($class, 3);
     $rankingThree = StudentMeritRanking::create([

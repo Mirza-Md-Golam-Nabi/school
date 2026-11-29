@@ -11,7 +11,7 @@ use Illuminate\Support\Collection;
 
 /**
  * One place that answers "how many days was a student present, out of how
- * many?" — from the daily attendance rows, unless the class teacher or an
+ * many?" - from the daily attendance rows, unless the class teacher or an
  * admin has written the total directly (StudentAttendanceSummary).
  *
  * For a whole session (attendance rankings, dashboards) a student's written

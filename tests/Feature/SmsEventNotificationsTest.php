@@ -249,7 +249,7 @@ it('texts the guardians of a class when a notice with SMS publishes', function (
 
     (new PublishNoticeJob($notice->id))->handle();
 
-    // Two siblings share a guardian number — that guardian gets the notice once.
+    // Two siblings share a guardian number - that guardian gets the notice once.
     expect(SmsLog::pluck('phone')->sort()->values()->all())->toBe(['8801711111111', '8801822222222'])
         ->and(SmsLog::first()->message)->toBe('Ideal School: নতুন নোটিশ - Exam routine published');
 });

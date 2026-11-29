@@ -1,4 +1,4 @@
-{{-- Styles of the admit card with the exam routine — light fills, clear colourful text. mPDF:
+{{-- Styles of the admit card with the exam routine - light fills, clear colourful text. mPDF:
      rounded corners only on divs, layout with tables. --}}
 <style>
     body {

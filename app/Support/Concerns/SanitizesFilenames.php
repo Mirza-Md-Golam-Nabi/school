@@ -6,7 +6,7 @@ trait SanitizesFilenames
 {
     /**
      * Strip filesystem-unsafe punctuation and turn whitespace into hyphens,
-     * without transliterating — class/subject/exam-type names may be in
+     * without transliterating - class/subject/exam-type names may be in
      * Bangla script, which Str::slug() would strip entirely since it only
      * preserves ASCII.
      */

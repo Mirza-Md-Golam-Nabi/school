@@ -17,7 +17,7 @@ class DownloadEmployeeAttendanceReportRequest extends FormRequest
 
     /**
      * Teacher and staff attendance is only for people who can use the admin panel,
-     * where the report page lives — not for any logged-in student or teacher.
+     * where the report page lives - not for any logged-in student or teacher.
      */
     public function authorize(): bool
     {

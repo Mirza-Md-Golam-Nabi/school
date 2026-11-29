@@ -17,12 +17,12 @@ use Illuminate\Support\Facades\Storage;
  * Thumbnails are keyed by the source's path, size and modification time, so
  * replacing a photo produces a fresh thumbnail. Ones not used for a while are
  * removed by the pdf-thumbs:prune command; deleting the whole cache is always
- * safe — thumbnails are rebuilt on demand.
+ * safe - thumbnails are rebuilt on demand.
  */
 class PdfImage
 {
     /**
-     * Longest edge, in pixels, an embedded image is scaled down to — sharp
+     * Longest edge, in pixels, an embedded image is scaled down to - sharp
      * enough for a passport-size photo or seal at print resolution.
      */
     public const DEFAULT_MAX_EDGE = 400;
@@ -37,8 +37,8 @@ class PdfImage
     private const JPEG_QUALITY = 85;
 
     /**
-     * Absolute local path of the image to embed — a cached thumbnail when the
-     * source is larger than $maxEdge, otherwise the source itself — or null
+     * Absolute local path of the image to embed - a cached thumbnail when the
+     * source is larger than $maxEdge, otherwise the source itself - or null
      * when there is no file.
      */
     public static function path(?string $path, string $disk = 'public', int $maxEdge = self::DEFAULT_MAX_EDGE): ?string

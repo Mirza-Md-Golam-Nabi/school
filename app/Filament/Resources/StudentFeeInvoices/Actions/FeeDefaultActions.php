@@ -20,7 +20,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 
 /**
- * Fee invoice "Default" (অনাদায়ী ঘোষণা) ও "Recover"-এর Filament action-গুলো —
+ * Fee invoice "Default" (অনাদায়ী ঘোষণা) ও "Recover"-এর Filament action-গুলো -
  * invoice table, class-wise student table ও student profile সব জায়গায় একই আচরণ।
  * Permission ছাড়া (super-admin বাদে) কেউ এগুলো দেখতেও পায় না।
  */
@@ -103,7 +103,7 @@ class FeeDefaultActions
     }
 
     /**
-     * একজন student-এর সব বকেয়া একসাথে default — StudentProfile record-এর উপর।
+     * একজন student-এর সব বকেয়া একসাথে default - StudentProfile record-এর উপর।
      */
     public static function markStudentDues(): Action
     {
@@ -114,7 +114,7 @@ class FeeDefaultActions
             ->visible(fn (): bool => self::canMarkDefault())
             ->authorize(fn (): bool => self::canMarkDefault())
             ->requiresConfirmation()
-            ->modalHeading(fn (StudentProfile $record): string => ($record->user?->name ?? 'Student').' — সব বকেয়া Default করবেন?')
+            ->modalHeading(fn (StudentProfile $record): string => ($record->user?->name ?? 'Student').' - সব বকেয়া Default করবেন?')
             ->modalDescription(fn (StudentProfile $record): string => 'মোট ৳'.number_format(self::studentOutstanding($record), 2)
                 .' বকেয়া অনাদায়ী (default) হিসেবে আলাদা হবে। Account-এ কোনো এন্ট্রি হবে না। পরে প্রয়োজনে Recover করা যাবে।')
             ->schema([self::reasonField()])
@@ -138,7 +138,7 @@ class FeeDefaultActions
             ->modalHeading('পুরনো Default বকেয়া')
             ->modalDescription(fn (StudentProfile $record): string => self::defaultedDuesWarning($record)
                 .(self::canRecoverDefault()
-                    ? ' "Recover" করলে বকেয়া আবার আদায়যোগ্য হবে; না চাইলে Close করুন — default হিসেবেই থাকবে।'
+                    ? ' "Recover" করলে বকেয়া আবার আদায়যোগ্য হবে; না চাইলে Close করুন - default হিসেবেই থাকবে।'
                     : ''))
             ->schema([
                 RepeatableEntry::make('defaultedInvoices')
@@ -173,7 +173,7 @@ class FeeDefaultActions
     }
 
     /**
-     * Promotion/ভর্তি/marksheet-এর confirmation-এ দেখানোর বার্তা — না আটকিয়ে শুধু জানায়।
+     * Promotion/ভর্তি/marksheet-এর confirmation-এ দেখানোর বার্তা - না আটকিয়ে শুধু জানায়।
      */
     public static function defaultedDuesWarning(StudentProfile $student): ?string
     {

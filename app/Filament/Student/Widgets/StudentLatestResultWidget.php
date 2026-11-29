@@ -47,7 +47,7 @@ class StudentLatestResultWidget extends Widget
             ->first();
 
         // No published result for the current class/session yet (e.g. right after a
-        // promotion) — show the widget with zeroed-out values instead of hiding it.
+        // promotion) - show the widget with zeroed-out values instead of hiding it.
         if (! $ranking) {
             return [
                 'examLabel' => __('Exam'),

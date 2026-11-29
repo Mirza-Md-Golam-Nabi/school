@@ -45,7 +45,7 @@ return new class extends Migration
             $table->string('name_bn')->nullable();
             $table->foreignId('first_subject_id')->constrained('subjects')->cascadeOnDelete();
             $table->foreignId('second_subject_id')->constrained('subjects')->cascadeOnDelete();
-            // কপির সময় ডিফল্ট বসিয়ে স্থির করা নিয়ম — পরে School Settings বদলালেও এই পরীক্ষা বদলায় না
+            // কপির সময় ডিফল্ট বসিয়ে স্থির করা নিয়ম - পরে School Settings বদলালেও এই পরীক্ষা বদলায় না
             $table->string('pass_rule');
             $table->string('component_pass_rule');
             $table->string('absent_rule');

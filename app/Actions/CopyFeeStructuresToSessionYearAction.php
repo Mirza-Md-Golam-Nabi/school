@@ -7,7 +7,7 @@ use App\Models\FeeStructure;
 class CopyFeeStructuresToSessionYearAction
 {
     /**
-     * একটা সেশনের সব active fee structure নতুন সেশন বছরে কপি করে — পুরনো
+     * একটা সেশনের সব active fee structure নতুন সেশন বছরে কপি করে - পুরনো
      * সেশনের রো অক্ষত থাকে, যাতে দুই সেশনের ইনভয়েস পাশাপাশি চালানো যায়।
      * $classId দিলে শুধু সেই ক্লাসের, null হলে সব ক্লাসের। নতুন বছরে একই
      * ক্লাস ও fee type-এর structure আগে থেকে থাকলে সেটা বাদ যায়

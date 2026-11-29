@@ -16,7 +16,7 @@ class BuildEmployeeAttendanceReportPdfAction
     ) {}
 
     /**
-     * Build one monthly attendance report PDF for the given teachers and staff —
+     * Build one monthly attendance report PDF for the given teachers and staff -
      * each person on their own page: profile, month totals, and a line per day.
      *
      * @param  Collection<int, TeacherProfile|StaffProfile>  $people

@@ -77,7 +77,7 @@ class PromoteStudentsAction
     }
 
     /**
-     * নতুন (target) ক্লাসের জন্য main/extra optional subject সেভ করে — আগের
+     * নতুন (target) ক্লাসের জন্য main/extra optional subject সেভ করে - আগের
      * ক্লাসের selection ইতিহাস হিসেবে অক্ষত থাকে, মোছা হয় না। Group ছাড়া
      * promotion হলে (যেমন non-group ক্লাসে) কিছু সেভ হয় না।
      */

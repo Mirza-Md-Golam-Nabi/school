@@ -27,7 +27,7 @@ return new class extends Migration
     {
         foreach ($this->profileModels as $table => $model) {
             Schema::table($table, function (Blueprint $blueprint) {
-                $blueprint->string('id_card_token', 32)->nullable()->unique()->after('user_id'); // আইডি কার্ডের QR-এর যাচাই লিংকের গোপন টোকেন — কার্ড হারালে নতুন টোকেন দিলে পুরনো কার্ড বাতিল
+                $blueprint->string('id_card_token', 32)->nullable()->unique()->after('user_id'); // আইডি কার্ডের QR-এর যাচাই লিংকের গোপন টোকেন - কার্ড হারালে নতুন টোকেন দিলে পুরনো কার্ড বাতিল
             });
 
             $model::query()

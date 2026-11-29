@@ -43,7 +43,7 @@ class AttendanceDevicesTable
 
                 TextColumn::make('serial_number')
                     ->label('Serial')
-                    ->placeholder('—')
+                    ->placeholder('-')
                     ->toggleable(),
 
                 TextColumn::make('driver')
@@ -139,7 +139,7 @@ class AttendanceDevicesTable
                         $token = $record->rotateToken();
 
                         Notification::make()
-                            ->title('New API token — copy it now')
+                            ->title('New API token - copy it now')
                             ->body($token)
                             ->actions([self::copyToClipboardAction('copyToken', $token)])
                             ->success()

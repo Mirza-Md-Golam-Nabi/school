@@ -5,7 +5,7 @@
         <x-filament::empty-state
             icon="heroicon-o-swatch"
             heading="আগে কার্ডের ডিজাইন সাবমিট করুন"
-            description="ওপর থেকে ডিজাইন বেছে প্রিভিউ দেখে Submit Design চাপুন — তারপর প্রতিটা ক্লাসের ID card তৈরি করা যাবে।"
+            description="ওপর থেকে ডিজাইন বেছে প্রিভিউ দেখে Submit Design চাপুন - তারপর প্রতিটা ক্লাসের ID card তৈরি করা যাবে।"
         />
     @elseif ($classes->isEmpty())
         <x-filament::empty-state

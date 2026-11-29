@@ -53,7 +53,7 @@ class AttendanceObserver
                 ? LeaveAttendanceStatus::Joined->value
                 : LeaveAttendanceStatus::OnLeave->value,
             'is_within_approved_range' => true,
-            'remarks' => $isPresent ? 'Joined early — attendance marked.' : null,
+            'remarks' => $isPresent ? 'Joined early - attendance marked.' : null,
         ])->save();
     }
 }

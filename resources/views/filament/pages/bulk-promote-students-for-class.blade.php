@@ -44,7 +44,7 @@
                 <div class="flex items-center gap-x-2 rounded-xl bg-warning-50 px-4 py-2.5 ring-1 ring-warning-600/20 dark:bg-warning-950 dark:ring-warning-400/20">
                     <x-heroicon-o-exclamation-triangle class="h-4 w-4 shrink-0 text-warning-600 dark:text-warning-400" />
                     <p class="text-xs text-warning-700 dark:text-warning-400">
-                        এই ক্লাসের Main Exam-এর merit ranking পাওয়া যায়নি, তাই "New Roll" ফাঁকা আছে — প্রতিটা student-এর জন্য ম্যানুয়ালি roll বসাতে হবে।
+                        এই ক্লাসের Main Exam-এর merit ranking পাওয়া যায়নি, তাই "New Roll" ফাঁকা আছে - প্রতিটা student-এর জন্য ম্যানুয়ালি roll বসাতে হবে।
                     </p>
                 </div>
             @endif
@@ -95,7 +95,7 @@
                                         {{ $student->roll_no }}
                                     </td>
                                     <td class="px-4 py-2.5 font-medium text-gray-900 dark:text-white">
-                                        {{ $student->user?->name ?? '—' }}
+                                        {{ $student->user?->name ?? '-' }}
                                     </td>
 
                                     <td class="px-3 py-1.5">
@@ -113,7 +113,7 @@
                                             wire:model.live="promotions.{{ $student->id }}.class_id"
                                             @disabled($isLeaving)
                                             class="w-36 rounded-lg border-gray-300 py-1.5 px-2 text-sm shadow-sm focus:border-primary-500 focus:ring-primary-500 disabled:cursor-not-allowed disabled:bg-gray-100 dark:border-gray-600 dark:bg-gray-800 dark:text-white dark:disabled:bg-gray-900">
-                                            <option value="">—</option>
+                                            <option value="">-</option>
                                             @foreach ($targetClassOptions as $id => $name)
                                                 <option value="{{ $id }}">{{ $name }}</option>
                                             @endforeach
@@ -126,7 +126,7 @@
                                                 wire:model="promotions.{{ $student->id }}.section_id"
                                                 @disabled($isLeaving || $sectionOptions->isEmpty())
                                                 class="w-32 rounded-lg border-gray-300 py-1.5 px-2 text-sm shadow-sm focus:border-primary-500 focus:ring-primary-500 disabled:cursor-not-allowed disabled:bg-gray-100 dark:border-gray-600 dark:bg-gray-800 dark:text-white dark:disabled:bg-gray-900">
-                                                <option value="">—</option>
+                                                <option value="">-</option>
                                                 @foreach ($sectionOptions as $id => $name)
                                                     <option value="{{ $id }}">{{ $name }}</option>
                                                 @endforeach
@@ -140,7 +140,7 @@
                                                 wire:model.live="promotions.{{ $student->id }}.group_id"
                                                 @disabled($isLeaving || $groupOptions->isEmpty())
                                                 class="w-32 rounded-lg border-gray-300 py-1.5 px-2 text-sm shadow-sm focus:border-primary-500 focus:ring-primary-500 disabled:cursor-not-allowed disabled:bg-gray-100 dark:border-gray-600 dark:bg-gray-800 dark:text-white dark:disabled:bg-gray-900">
-                                                <option value="">—</option>
+                                                <option value="">-</option>
                                                 @foreach ($groupOptions as $id => $name)
                                                     <option value="{{ $id }}">{{ $name }}</option>
                                                 @endforeach
@@ -151,9 +151,9 @@
                                             <select
                                                 wire:model="promotions.{{ $student->id }}.main_optional_subject_id"
                                                 @disabled($isLeaving || $mainOptionalSubjectOptions->isEmpty())
-                                                title="সাধারণত আগের ক্লাসের subject-ই বহাল থাকে — শুধু এই group-এর নিজস্ব optional subject দেখাচ্ছে"
+                                                title="সাধারণত আগের ক্লাসের subject-ই বহাল থাকে - শুধু এই group-এর নিজস্ব optional subject দেখাচ্ছে"
                                                 class="w-36 rounded-lg border-gray-300 py-1.5 px-2 text-sm shadow-sm focus:border-primary-500 focus:ring-primary-500 disabled:cursor-not-allowed disabled:bg-gray-100 dark:border-gray-600 dark:bg-gray-800 dark:text-white dark:disabled:bg-gray-900">
-                                                <option value="">—</option>
+                                                <option value="">-</option>
                                                 @foreach ($mainOptionalSubjectOptions as $id => $name)
                                                     <option value="{{ $id }}">{{ $name }}</option>
                                                 @endforeach
@@ -164,9 +164,9 @@
                                             <select
                                                 wire:model="promotions.{{ $student->id }}.extra_optional_subject_id"
                                                 @disabled($isLeaving || $extraOptionalSubjectOptions->isEmpty())
-                                                title="সাধারণত আগের ক্লাসের subject-ই বহাল থাকে — এই group-এর + All Groups optional subject দেখাচ্ছে"
+                                                title="সাধারণত আগের ক্লাসের subject-ই বহাল থাকে - এই group-এর + All Groups optional subject দেখাচ্ছে"
                                                 class="w-36 rounded-lg border-gray-300 py-1.5 px-2 text-sm shadow-sm focus:border-primary-500 focus:ring-primary-500 disabled:cursor-not-allowed disabled:bg-gray-100 dark:border-gray-600 dark:bg-gray-800 dark:text-white dark:disabled:bg-gray-900">
-                                                <option value="">—</option>
+                                                <option value="">-</option>
                                                 @foreach ($extraOptionalSubjectOptions as $id => $name)
                                                     <option value="{{ $id }}">{{ $name }}</option>
                                                 @endforeach
@@ -180,7 +180,7 @@
                                                 @if ($rank = $this->meritRanks->get($student->id))
                                                     Final Rank: {{ $rank }}
                                                 @else
-                                                    —
+                                                    -
                                                 @endif
                                             </span>
                                         @else

@@ -19,7 +19,7 @@ class ComposeExamResultMessagesAction
 
     /**
      * One message per active student with a merit ranking in the exam: GPA,
-     * grade, total marks and class position — the same numbers the
+     * grade, total marks and class position - the same numbers the
      * marksheet prints. Students only have a ranking once "Calculate
      * Rankings" has run.
      *
@@ -45,7 +45,7 @@ class ComposeExamResultMessagesAction
                     'gpa' => number_format((float) $ranking->gpa, 2),
                     'grade' => (string) (GradeScale::fromGpa((float) $ranking->gpa, $gradeScales)?->letter_grade ?? 'F'),
                     'total_marks' => rtrim(rtrim(number_format((float) $ranking->total_marks, 2, '.', ''), '0'), '.'),
-                    'position' => (string) ($ranking->class_rank ?? '—'),
+                    'position' => (string) ($ranking->class_rank ?? '-'),
                 ];
 
                 return new ExamNotificationMessage(

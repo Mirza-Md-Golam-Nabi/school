@@ -11,7 +11,7 @@ use Illuminate\Support\Collection;
 class ResolveDefaultPromotionOptionalSubjects
 {
     /**
-     * Optional subject IDs per class/group — the same for every student of a
+     * Optional subject IDs per class/group - the same for every student of a
      * bulk promotion, so they are looked up once per instance.
      *
      * @var array<string, Collection<int, int>>
@@ -20,7 +20,7 @@ class ResolveDefaultPromotionOptionalSubjects
 
     /**
      * সাধারণত class 9 থেকে class 10-এ promotion হলে student একই group এবং
-     * একই main/extra optional subject-ই রাখে — তাই promotion form খোলার সময়
+     * একই main/extra optional subject-ই রাখে - তাই promotion form খোলার সময়
      * আগের ক্লাসের choice ডিফল্ট হিসেবে বসিয়ে দেওয়া হয়, শুধু group বদলে গেলে বা
      * টার্গেট ক্লাসের optional pool-এ subject না থাকলে খালি রেখে admin-কে নতুন
      * করে বেছে নিতে বলা হয়।
@@ -45,7 +45,7 @@ class ResolveDefaultPromotionOptionalSubjects
         }
 
         // main_optional শুধু group-এর নিজস্ব pool থেকে বৈধ, extra_optional-এর
-        // জন্য group-এর + "All Groups" pool দুটোই বৈধ — main/extra optional
+        // জন্য group-এর + "All Groups" pool দুটোই বৈধ - main/extra optional
         // subject select field দুটো যেভাবে option দেখায়, সেভাবেই যাচাই হচ্ছে।
         $availableMainSubjectIds = $this->availableSubjectIds($targetClassId, $targetGroupId, includeAllGroups: false);
         $availableExtraSubjectIds = $this->availableSubjectIds($targetClassId, $targetGroupId, includeAllGroups: true);

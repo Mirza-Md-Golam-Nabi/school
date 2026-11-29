@@ -179,7 +179,7 @@
         // Then one page per passed-student list (per group / section), and one page with every failed student.
         foreach ($passedLists as $passedList) {
             $pages[] = ['blocks' => [], 'showPassRate' => false, 'studentBlocks' => [[
-                'title' => 'Passed Students' . ($passedList['label'] ? " — {$breakdownLabel}: {$passedList['label']}" : '') . ' (' . count($passedList['students']) . ')',
+                'title' => 'Passed Students' . ($passedList['label'] ? " - {$breakdownLabel}: {$passedList['label']}" : '') . ' (' . count($passedList['students']) . ')',
                 'students' => $passedList['students'],
                 'isFailedList' => false,
             ]]];
@@ -281,15 +281,15 @@
                     @forelse ($studentBlock['students'] as $student)
                         <tr>
                             <td>{{ $loop->iteration }}</td>
-                            <td>{{ $student['roll'] ?? '—' }}</td>
+                            <td>{{ $student['roll'] ?? '-' }}</td>
                             <td class="name-col">{{ $student['name'] }}</td>
                             @if ($studentBlock['isFailedList'] && $breakdownLabel)
-                                <td>{{ $student['breakdown'] ?? '—' }}</td>
+                                <td>{{ $student['breakdown'] ?? '-' }}</td>
                             @endif
                             <td>{{ number_format($student['gpa'], 2) }}</td>
-                            <td>{{ $student['class_rank'] ?? '—' }}</td>
+                            <td>{{ $student['class_rank'] ?? '-' }}</td>
                             @if ($showSectionRank)
-                                <td>{{ $student['section_rank'] ?? '—' }}</td>
+                                <td>{{ $student['section_rank'] ?? '-' }}</td>
                             @endif
                             @if ($studentBlock['isFailedList'])
                                 <td class="name-col">{{ $student['failed_subjects'] }}</td>

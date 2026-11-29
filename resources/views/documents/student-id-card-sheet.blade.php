@@ -20,7 +20,7 @@
         $height,
     );
 
-    // Blood group is the one value picked out in red, wherever it is printed —
+    // Blood group is the one value picked out in red, wherever it is printed -
     // each side has its own shade, since a design's two sides can differ in ground.
     $valueColour = fn (StudentIdCardField $field, string $shade): string => $field === StudentIdCardField::BloodGroup ? "color: {$shade};" : '';
 @endphp

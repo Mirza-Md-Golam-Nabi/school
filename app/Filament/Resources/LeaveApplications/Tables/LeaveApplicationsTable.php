@@ -35,7 +35,7 @@ class LeaveApplicationsTable
     private static ?WeakMap $usageCache = null;
 
     /**
-     * Leave usage for a row, worked out once per loaded record — the column's
+     * Leave usage for a row, worked out once per loaded record - the column's
      * text, note and colour all read it.
      *
      * @return array{allowed: int, taken: int, after: int, exceeds: bool, excess: int}
@@ -173,7 +173,7 @@ class LeaveApplicationsTable
                 ViewAction::make()
                     ->iconButton()
                     ->modalWidth(Width::TwoExtraLarge)
-                    ->modalHeading(fn (LeaveApplication $record): string => $record->applicant->user->name.' — Leave Application')
+                    ->modalHeading(fn (LeaveApplication $record): string => $record->applicant->user->name.' - Leave Application')
                     ->schema([
                         Section::make()
                             ->schema([

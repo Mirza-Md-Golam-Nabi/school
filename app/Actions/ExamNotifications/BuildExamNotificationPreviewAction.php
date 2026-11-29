@@ -83,14 +83,14 @@ class BuildExamNotificationPreviewAction
     private function smsBlockedReason(SmsSetting $setting, ExamNotificationKind $kind): ?string
     {
         return match (true) {
-            ! $setting->is_enabled || $setting->ratePerSms() <= 0 => 'SMS Settings-এ SMS বন্ধ আছে — SMS যাবে না।',
-            ! $setting->isEventEnabled($kind->smsEvent()) => "SMS Settings-এ \"{$kind->smsEvent()->getLabel()}\" event চালু নেই — SMS যাবে না।",
+            ! $setting->is_enabled || $setting->ratePerSms() <= 0 => 'SMS Settings-এ SMS বন্ধ আছে - SMS যাবে না।',
+            ! $setting->isEventEnabled($kind->smsEvent()) => "SMS Settings-এ \"{$kind->smsEvent()->getLabel()}\" event চালু নেই - SMS যাবে না।",
             default => null,
         };
     }
 
     /**
-     * When this kind was last sent — for subject marks, the latest send that
+     * When this kind was last sent - for subject marks, the latest send that
      * included any of the chosen subjects.
      *
      * @param  list<int>  $subjectIds

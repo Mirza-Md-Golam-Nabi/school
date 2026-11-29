@@ -34,7 +34,7 @@ class FeePaymentForm
                     ->schema([
                         self::studentIdCardScanInput(
                             rejectionReason: fn (StudentProfile $student): ?string => match (true) {
-                                $student->status !== StudentStatus::Active => 'শিক্ষার্থী বর্তমানে সক্রিয় নয় — অফিসে ফি জমা দিতে হবে।',
+                                $student->status !== StudentStatus::Active => 'শিক্ষার্থী বর্তমানে সক্রিয় নয় - অফিসে ফি জমা দিতে হবে।',
                                 ! in_array($student->current_class_id, self::currentTeacherClassIds()) => 'শিক্ষার্থী আপনার ক্লাসের নয়।',
                                 default => null,
                             },

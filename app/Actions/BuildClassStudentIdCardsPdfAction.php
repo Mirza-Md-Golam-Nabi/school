@@ -19,8 +19,8 @@ class BuildClassStudentIdCardsPdfAction
 
     /**
      * Build an ID card PDF for every active student in this class. Each
-     * student's front and back sit side by side — so the pair can be cut out
-     * as one piece and folded down the middle — four students per landscape A4 page.
+     * student's front and back sit side by side - so the pair can be cut out
+     * as one piece and folded down the middle - four students per landscape A4 page.
      * The cards use the design the school picked unless one is passed in.
      */
     public function handle(Classes $class, ?StudentIdCardTemplate $template = null): string

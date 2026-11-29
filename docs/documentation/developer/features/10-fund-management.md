@@ -1,4 +1,4 @@
-# ১০. Fund Management — Developer Reference
+# ১০. Fund Management - Developer Reference
 
 ব্যবহারকারী নির্দেশিকা: [../../user-guide/features/10-fund-management.md](../../user-guide/features/10-fund-management.md)
 
@@ -37,7 +37,7 @@
 
 ## ১০.৩ Permission
 
-`FeePermission` এর ভেতরে: `view/create/edit/delete_transaction_categories`, `*_fund_transactions`, `*_account_transactions`, `*_school_accounts` — সব resource `HasEntityPermissions`।
+`FeePermission` এর ভেতরে: `view/create/edit/delete_transaction_categories`, `*_fund_transactions`, `*_account_transactions`, `*_school_accounts` - সব resource `HasEntityPermissions`।
 
 ## ১০.৪ Ledger মডেল
 
@@ -51,7 +51,7 @@
 
 প্রতিটা sync: পুরনো transaction reverse (balance ফেরত) → নতুন post (balance আপডেট)। Delete → reverse। `SchoolAccount::current_balance` কখনো হাতে edit নয়। Fee default-এ কোনো ledger এন্ট্রি নেই।
 
-`AccountTransaction::party` / `partyRoleLabel()` — source অনুযায়ী student, teacher/staff বা vendor/donor (`AccountLedgerPartyLabelTest`)।
+`AccountTransaction::party` / `partyRoleLabel()` - source অনুযায়ী student, teacher/staff বা vendor/donor (`AccountLedgerPartyLabelTest`)।
 
 ## ১০.৫ Sync action
 
@@ -63,14 +63,14 @@
 
 ## ১০.৬ Attachment
 
-- `FileUpload` private disk — helper text: শুধু admin/staff দেখবে
+- `FileUpload` private disk - helper text: শুধু admin/staff দেখবে
 - Controller: `auth()->check()` নইলে 401; `isAdmin() || isSuperAdmin() || isStaff()` নইলে 403; file না থাকলে 404। Route-এ `auth` middleware নেই (named `login` route না থাকায়)
 - `FundTransactionAttachmentAccessTest`
 
 ## ১০.৭ Widget
 
-- `IncomeExpenseOverviewWidget` — URL state `type`, `from`, `until`; income / expense মোট; ক্লিক → filtered ledger
-- `TransactionTypeBreakdownWidget` — `source_type` অনুযায়ী যোগফল
+- `IncomeExpenseOverviewWidget` - URL state `type`, `from`, `until`; income / expense মোট; ক্লিক → filtered ledger
+- `TransactionTypeBreakdownWidget` - `source_type` অনুযায়ী যোগফল
 - `IncomeExpenseOverviewWidgetTest`
 
 ## ১০.৮ টেস্ট
@@ -79,6 +79,6 @@
 
 ## ১০.৯ জানা সমস্যা ও সতর্কতা
 
-1. Attachment controller `isStaff()` দেখে, fund transaction permission নয় — যেকোনো staff যেকোনো বিল দেখতে পারে।
-2. Account থেকে account-এ transfer-এর আলাদা ধরন নেই — দুটো fund transaction (expense + income) দিয়ে করতে হয়।
+1. Attachment controller `isStaff()` দেখে, fund transaction permission নয় - যেকোনো staff যেকোনো বিল দেখতে পারে।
+2. Account থেকে account-এ transfer-এর আলাদা ধরন নেই - দুটো fund transaction (expense + income) দিয়ে করতে হয়।
 3. Account balance negative হতে বাধা নেই।

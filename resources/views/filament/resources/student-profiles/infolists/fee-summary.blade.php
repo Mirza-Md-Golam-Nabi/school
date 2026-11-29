@@ -46,7 +46,7 @@
                         @foreach ($recentPayments as $payment)
                             <tr class="border-b border-gray-100 last:border-0 dark:border-white/10">
                                 <td class="py-2 pr-2 text-gray-800 dark:text-gray-200 sm:pr-4">{{ $payment->receipt_no }}</td>
-                                <td class="py-2 pr-2 text-gray-600 dark:text-gray-400 sm:pr-4">{{ $payment->invoice?->feeType?->name ?? '—' }}</td>
+                                <td class="py-2 pr-2 text-gray-600 dark:text-gray-400 sm:pr-4">{{ $payment->invoice?->feeType?->name ?? '-' }}</td>
                                 <td class="py-2 pr-2 text-right font-semibold whitespace-nowrap text-gray-900 dark:text-white sm:pr-4">৳{{ number_format((float) $payment->amount_paid, 2) }}</td>
                                 <td class="py-2 text-right whitespace-nowrap text-gray-600 dark:text-gray-400">{{ $payment->payment_date?->format('d M Y') }}</td>
                             </tr>

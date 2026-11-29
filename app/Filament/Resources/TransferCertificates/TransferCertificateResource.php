@@ -16,7 +16,7 @@ use UnitEnum;
 /**
  * Every transfer certificate issued, for reprinting and cancelling. A TC is
  * issued from the student's profile page, never created here, and never
- * deleted — a mistake is cancelled so the verification page can say so.
+ * deleted - a mistake is cancelled so the verification page can say so.
  */
 class TransferCertificateResource extends Resource
 {

@@ -13,7 +13,7 @@ class ClassAdmitCardsPdfController extends Controller
 {
     /**
      * Download one PDF combining every generated admit card for this class + exam,
-     * two per row, several rows per A4 page — the stored ready-made bundle when
+     * two per row, several rows per A4 page - the stored ready-made bundle when
      * it is up to date, otherwise built right now.
      */
     public function __invoke(Classes $class, Exam $exam, BuildCombinedClassAdmitCardsPdfAction $action): Response

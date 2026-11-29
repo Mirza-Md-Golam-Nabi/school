@@ -15,7 +15,7 @@ return new class extends Migration
             $table->decimal('balance_after', 14, 4);
             $table->unsignedInteger('sms_parts')->default(0);
             $table->string('description')->nullable();
-            $table->string('reference')->nullable()->unique(); // বাইরের রিচার্জের রেফারেন্স — একই রিচার্জ দুবার যোগ হওয়া ঠেকায়
+            $table->string('reference')->nullable()->unique(); // বাইরের রিচার্জের রেফারেন্স - একই রিচার্জ দুবার যোগ হওয়া ঠেকায়
             $table->uuid('batch_id')->nullable()->index();
             $table->foreignId('sms_recharge_request_id')->nullable();
             $table->timestamps();

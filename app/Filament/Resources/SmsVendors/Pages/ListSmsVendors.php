@@ -11,6 +11,6 @@ class ListSmsVendors extends ListRecords
 
     public function getSubheading(): ?string
     {
-        return 'Vendor, API key ও Sender ID NextFusion থেকে সেট করা হয় — এখান থেকে বদলানো যায় না। একাধিক চালু থাকলে priority অনুযায়ী চেষ্টা হবে।';
+        return 'Vendor, API key ও Sender ID NextFusion থেকে সেট করা হয় - এখান থেকে বদলানো যায় না। একাধিক চালু থাকলে priority অনুযায়ী চেষ্টা হবে।';
     }
 }

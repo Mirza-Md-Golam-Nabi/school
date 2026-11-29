@@ -31,7 +31,7 @@ class MarksheetsTable
         return $table
             ->modifyQueryUsing(fn ($query) => $query
                 ->with(['student.user', 'student.class', 'student.section', 'exam.examType'])
-                // Download-এর confirmation-এর জন্য — প্রতি row-এ আলাদা query এড়াতে একসাথে আনা
+                // Download-এর confirmation-এর জন্য - প্রতি row-এ আলাদা query এড়াতে একসাথে আনা
                 ->addSelect(['student_defaulted_due' => StudentFeeInvoice::query()
                     ->selectRaw('COALESCE(SUM(default_amount), 0)')
                     ->whereColumn('student_fee_invoices.student_id', 'marksheets.student_id')
@@ -65,7 +65,7 @@ class MarksheetsTable
                 SelectFilter::make('exam_id')
                     ->label('Exam')
                     ->relationship('exam', 'id', fn (Builder $query) => $query->with(['examType', 'class']))
-                    ->getOptionLabelFromRecordUsing(fn (Exam $record): string => "{$record->examType?->name} — {$record->session_label}")
+                    ->getOptionLabelFromRecordUsing(fn (Exam $record): string => "{$record->examType?->name} - {$record->session_label}")
                     ->searchable(),
                 TernaryFilter::make('is_generated'),
             ])

@@ -24,7 +24,7 @@
                                 </span>
                                 <div class="min-w-0">
                                     <p class="truncate text-xs font-semibold text-gray-900 dark:text-white sm:text-sm">{{ $exam['label'] }}</p>
-                                    <p class="text-xs text-gray-500 dark:text-gray-400">{{ $exam['startDate'] }} — {{ $exam['endDate'] }}</p>
+                                    <p class="text-xs text-gray-500 dark:text-gray-400">{{ $exam['startDate'] }} - {{ $exam['endDate'] }}</p>
                                 </div>
                             </button>
                         </x-slot>

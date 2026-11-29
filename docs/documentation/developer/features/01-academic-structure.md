@@ -1,4 +1,4 @@
-# ১. Academic Structure — Developer Reference
+# ১. Academic Structure - Developer Reference
 
 ব্যবহারকারী নির্দেশিকা: [../../user-guide/features/01-academic-structure.md](../../user-guide/features/01-academic-structure.md)
 
@@ -29,13 +29,13 @@
 
 | অংশ | ফাইল |
 |---|---|
-| Subjects | `app/Filament/Resources/Subjects/` — `SubjectResource`, `Schemas/SubjectForm`, `Tables/SubjectsTable`, `Pages/ListSubjects` (Excel import, PDF list) |
+| Subjects | `app/Filament/Resources/Subjects/` - `SubjectResource`, `Schemas/SubjectForm`, `Tables/SubjectsTable`, `Pages/ListSubjects` (Excel import, PDF list) |
 | Groups | `app/Filament/Resources/Groups/GroupResource.php` (form + table inline), `Pages/ManageGroups` (simple/modal resource) |
-| Classes | `app/Filament/Resources/Classes/` — `ClassesForm`, `ClassesTable`, RelationManagers: `Sections`, `Groups`, `Subjects`, `SubjectMerges`, `TeacherSubjects` |
-| Exam Types | `app/Filament/Resources/ExamTypes/` — create/update via `CreateExamTypeAction` / `UpdateExamTypeAction` (config `exam_type_configs`-এ) |
-| Exams | `app/Filament/Resources/Exams/` — `ListExams` (class card view `filament.resources.exams.pages.list-exams`), `ExamsByClass` (`?classId=`), `CreateExam`, `EditExam`, `Schemas/ExamForm`, `Tables/ExamsTable`, `Actions/ExamNotificationActions` |
+| Classes | `app/Filament/Resources/Classes/` - `ClassesForm`, `ClassesTable`, RelationManagers: `Sections`, `Groups`, `Subjects`, `SubjectMerges`, `TeacherSubjects` |
+| Exam Types | `app/Filament/Resources/ExamTypes/` - create/update via `CreateExamTypeAction` / `UpdateExamTypeAction` (config `exam_type_configs`-এ) |
+| Exams | `app/Filament/Resources/Exams/` - `ListExams` (class card view `filament.resources.exams.pages.list-exams`), `ExamsByClass` (`?classId=`), `CreateExam`, `EditExam`, `Schemas/ExamForm`, `Tables/ExamsTable`, `Actions/ExamNotificationActions` |
 | Exam RelationManagers | `SubjectConfigs`, `Schedule`, `SubjectMerges`, `MeritRankings`, `TabulationSheet`, `ExamReport` |
-| Result Rules | `app/Filament/Resources/ResultRules/` — `Schemas/ResultRuleForm` (Repeater `components`) |
+| Result Rules | `app/Filament/Resources/ResultRules/` - `Schemas/ResultRuleForm` (Repeater `components`) |
 | Marks entry | `app/Filament/Pages/EnterStudentMarks.php` (admin), `app/Filament/Teacher/Pages/EnterStudentMarks.php` (teacher), view `resources/views/filament/shared/enter-student-marks.blade.php` |
 | Grade scale | `app/Filament/Pages/GradeScaleSettings.php`, `app/Models/GradeScale.php` |
 | Shared form | `app/Filament/Resources/Concerns/SubjectMergeFields.php` |
@@ -54,7 +54,7 @@
 | `classes` | `name`, `name_bn`, `level` (`ClassLevel`), `order`, `class_teacher_id`, `has_section`, `has_group`, `promotion_roll_policy`, `is_active`, soft delete |
 | `sections` | `class_id`, `name`, soft delete |
 | `class_groups` | class ↔ group pivot |
-| `class_group_subject` | class syllabus — `class_id`, `subject_id`, `group_id` (null = all groups), `subject_type` (`compulsory` / `optional`) |
+| `class_group_subject` | class syllabus - `class_id`, `subject_id`, `group_id` (null = all groups), `subject_type` (`compulsory` / `optional`) |
 | `student_optional_subjects` | student-এর বাছাই করা optional subject ও role (`main_optional` / `extra_optional`), class অনুযায়ী |
 | `teacher_subjects` | `teacher_id`, `subject_id`, `class_id`, `section_id`, `session_year` |
 | `exam_types` + `exam_type_configs` | নাম; config-এ `type` (`main`/`general`), `count_method` (`all`/`best_n`), `best_n_count` |
@@ -62,7 +62,7 @@
 | `exam_subject_configs` | `exam_id`, `subject_id`, `subject_name`, `subject_name_bn`, `mcq_total`, `written_total`, `practical_total`, `check_*_pass`, `*_pass_mark`, `total_marks`, `pass_mark`, `contributes_to_target`, soft delete |
 | `exam_schedules` | `exam_id`, `subject_id` (exam-এ unique), `exam_date` |
 | `subject_merges` | class default merge (first/second subject, rule override nullable) |
-| `exam_subject_merges` | exam-এর merge — rule fully resolved; auto paper merge চিহ্নিত |
+| `exam_subject_merges` | exam-এর merge - rule fully resolved; auto paper merge চিহ্নিত |
 | `student_results` | `exam_id`, `subject_id`, `student_id`, `class_id`, `mcq_marks`, `written_marks`, `practical_marks`, `total_marks`, `is_absent`, `is_theory_absent`, `is_practical_absent`, `final_marks`, `final_full_marks`, `result_breakdown` |
 | `student_merit_rankings` | `exam_id`, `student_id`, `section_id`, `total_marks`, `gpa`, `grade`, `class_rank`, `section_rank` |
 | `result_rules`, `result_rule_components`, `result_rule_classes` | rule, component (`exam_type_id`, `weight_percent`, `must_pass`, `sort_order`), class pivot |
@@ -72,32 +72,32 @@
 
 ## ১.৩ Permission ও Authorization
 
-Enum: `AcademicPermission` — `view_academic`, `create_academic`, `edit_academic`, `delete_academic`, `force_delete_academic`, `restore_academic`, `send_exam_notifications`। Trait: `app/Traits/Permissions/HasAcademicPermissions.php`।
+Enum: `AcademicPermission` - `view_academic`, `create_academic`, `edit_academic`, `delete_academic`, `force_delete_academic`, `restore_academic`, `send_exam_notifications`। Trait: `app/Traits/Permissions/HasAcademicPermissions.php`।
 
 **অবস্থা (ঠিক করা হয়েছে):** Academic Structure-এর সব Resource ও admin মার্কস এন্ট্রি পেজ এখন এই permission চেক করে (`AcademicPermissionTest`)।
 
 | Class | গেট |
 |---|---|
-| `SubjectResource`, `GroupResource`, `ClassesResource`, `ExamTypeResource`, `ExamResource`, `ResultRuleResource` | `HasAcademicPermissions` — `HasEntityPermissions`-এর উপর বানানো, permission নাম `{action}_academic` (সব `get*AuthorizationResponse()` সহ) |
+| `SubjectResource`, `GroupResource`, `ClassesResource`, `ExamTypeResource`, `ExamResource`, `ResultRuleResource` | `HasAcademicPermissions` - `HasEntityPermissions`-এর উপর বানানো, permission নাম `{action}_academic` (সব `get*AuthorizationResponse()` সহ) |
 | `Pages\EnterStudentMarks` (admin) | `canAccess()` → `edit_academic`; Exam view-এর Enter Marks বাটনও admin panel-এ এই চেক মানে |
 | `Pages\GradeScaleSettings` | `HasSchoolSettingsPermission` (দেখতে `view_school_settings`, save করতে `edit_school_settings`) |
 
 ব্যতিক্রম: `ExamNotificationActions::canSend()` ঠিকভাবে `send_exam_notifications` এবং admin panel চেক করে।
 
-Teacher প্যানেলে marks entry ঠিকভাবে সীমিত — `Teacher\Pages\EnterStudentMarks::teacherCanEnterMarks()` → `TeacherProfile::isAssignedToTeach($classId, $subjectId, $exam->session_year)`, না হলে 403। Teacher প্যানেলের SubjectConfigs table-এ Create/Delete bulk action `isAdminPanel()` দিয়ে লুকানো।
+Teacher প্যানেলে marks entry ঠিকভাবে সীমিত - `Teacher\Pages\EnterStudentMarks::teacherCanEnterMarks()` → `TeacherProfile::isAssignedToTeach($classId, $subjectId, $exam->session_year)`, না হলে 403। Teacher প্যানেলের SubjectConfigs table-এ Create/Delete bulk action `isAdminPanel()` দিয়ে লুকানো।
 
 ## ১.৪ Subject ও Paper
 
 - `parent_subject_id` দিয়ে paper → main subject। Main subject-এর paper থাকলে তাকে অন্য subject-এর paper বানানো যায় না (form-এ disabled)।
 - Class syllabus-এ শুধু main subject থাকলেই paper-গুলো exam-এ ব্যবহারযোগ্য (`Subject::taughtInClass()`)।
 - Paper student-এর optional selection ও compulsory/optional type parent থেকে inherit করে।
-- একই exam-এ parent ও তার paper একসাথে নয় — `SubjectConfigsRelationManager::paperConflict()`।
-- Subject list reorderable (`sort_order`) — marksheet ও result-এর বিষয়ক্রম।
+- একই exam-এ parent ও তার paper একসাথে নয় - `SubjectConfigsRelationManager::paperConflict()`।
+- Subject list reorderable (`sort_order`) - marksheet ও result-এর বিষয়ক্রম।
 - Import: `ImportSubjectsFromSpreadsheetAction::COLUMNS`, `MAX_ROWS = 300`, all-or-nothing; ফাইল ৫ MB; নতুন subject বিদ্যমানগুলোর পরে `sort_order` পায়।
 
 ## ১.৫ Class syllabus ও eligible students
 
-`ResolveEligibleStudentsForSubject::execute($classId, $subjectId)` — marks sheet-এ কোন student আসবে:
+`ResolveEligibleStudentsForSubject::execute($classId, $subjectId)` - marks sheet-এ কোন student আসবে:
 
 - class-এর active student
 - subject নির্দিষ্ট group-এর হলে শুধু সেই group-এর student
@@ -107,7 +107,7 @@ Optional-এর role (`main_optional` / `extra_optional`) GPA হিসাবে
 
 ## ১.৬ Academic session
 
-`App\Support\AcademicSession` — একমাত্র উৎস:
+`App\Support\AcademicSession` - একমাত্র উৎস:
 
 - `session_year` = session যে বছরে **শুরু** হয়
 - School class: জানুয়ারি–ডিসেম্বর, label `2026`
@@ -115,17 +115,17 @@ Optional-এর role (`main_optional` / `extra_optional`) GPA হিসাবে
 - `currentYearFor($class)`, `yearForDate()`, `periodFor()`, `label()`, `optionsFor()`
 - `Classes::currentSessionYear()`, `sessionLabel()`
 
-`ExamForm::mixesDifferentCurrentSessions()` — জানুয়ারি–জুনে college ও school-এর current session আলাদা থাকায় একসাথে multi-class exam তৈরি আটকায়।
+`ExamForm::mixesDifferentCurrentSessions()` - জানুয়ারি–জুনে college ও school-এর current session আলাদা থাকায় একসাথে multi-class exam তৈরি আটকায়।
 
 ## ১.৭ Exam lifecycle
 
 1. **Create** (`CreateExam::handleRecordCreation`): একাধিক class বাছলে প্রতিটার জন্য `CreateExamAction` → `Exam::create` → `CopySubjectMergesToExamAction` (class default merge কপি) → published হলে `notifyExamResultPublished()`।
-2. **Subject configs** যোগ — দুটো paper এক exam-এ এলে auto paper merge।
-3. **Schedule** — `exam_date` exam-এর `start_date..end_date`-এর মধ্যে; `subject_id` exam-এ unique।
+2. **Subject configs** যোগ - দুটো paper এক exam-এ এলে auto paper merge।
+3. **Schedule** - `exam_date` exam-এর `start_date..end_date`-এর মধ্যে; `subject_id` exam-এ unique।
 4. **Marks entry**
 5. **Calculate Rankings** (`EditExam` header action → `CalculateExamRankings::execute`)
 6. **Publish** (`EditExam::handleRecordUpdate`): শুধু `false → true` হলে notify। class বদলালে ও unpublished থাকলে merge আবার কপি।
-7. **Send Marks / Send Result** — যেকোনো সময়, permission লাগে।
+7. **Send Marks / Send Result** - যেকোনো সময়, permission লাগে।
 
 `EditExam` header actions: `calculateRankings`, `ExamNotificationActions::sendResult()`, `attendanceTotals` (→ `ExamAttendanceTotals?examId=`), Delete/ForceDelete/Restore।
 
@@ -136,7 +136,7 @@ Notification settings (`exams` কলাম): `subject_marks_channels` (null = p
 `EnterStudentMarks`:
 
 - URL param: `examId`, `subjectId`, `classId` (তিনটাই লাগবে, না হলে 404)
-- `marksAbsencePerPart()` — subject-এ practical **এবং** (MCQ বা written) থাকলে absence অংশভিত্তিক (theory / practical)
+- `marksAbsencePerPart()` - subject-এ practical **এবং** (MCQ বা written) থাকলে absence অংশভিত্তিক (theory / practical)
 - Validation: প্রতি অংশ `nullable|numeric|min:0|max:{config total}`
 - Save: একটা query-তে existing row লোড, তারপর fill + save (updateOrCreate-এর N query এড়াতে)
 
@@ -149,17 +149,17 @@ Notification settings (`exams` কলাম): `subject_marks_channels` (null = p
 
 `StudentResult::markEntryAttributes()` form state → attributes রূপান্তর (view ও save দুই জায়গায় একই)।
 
-`effective_marks` — weighted result থাকলে `final_marks`, না হলে `total_marks`।
+`effective_marks` - weighted result থাকলে `final_marks`, না হলে `total_marks`।
 
 ## ১.৯ Subject outcome (pass/fail/grade)
 
-`ResolveSubjectOutcome::execute($result, $config, $gradeScales)` → `{percentage, grade, is_fail}` — ranking ও marksheet দুটোই এটা ব্যবহার করে, তাই কখনো অমিল হয় না।
+`ResolveSubjectOutcome::execute($result, $config, $gradeScales)` → `{percentage, grade, is_fail}` - ranking ও marksheet দুটোই এটা ব্যবহার করে, তাই কখনো অমিল হয় না।
 
 - Weighted result: percentage F হলে অথবা `must_pass` component-এ pass না হলে fail
 - নিজের exam-এর result: absent (যেকোনো অংশে), F grade, overall `pass_mark` না পেলে, অথবা `check_*_pass` চালু অংশে pass mark না পেলে fail
 - Fail হলে grade সবসময় F
 
-`GradeScale::fromMarks()` — **শুধু `min_mark` দেখে, বড় থেকে ছোট cascade** (`marks >= min_mark`, প্রথম match)। `max_mark` শুধু দেখানোর জন্য। এটা ইচ্ছাকৃত — 79.5-এর মতো ফাঁকে পড়া নম্বর যেন grade হারায় না। `max_mark`-কে lookup-এ আনা বা gap validation যোগ করার আগে product owner-এর সাথে কথা বলুন। `fromGpa()` একইভাবে `grade_point` desc-এ।
+`GradeScale::fromMarks()` - **শুধু `min_mark` দেখে, বড় থেকে ছোট cascade** (`marks >= min_mark`, প্রথম match)। `max_mark` শুধু দেখানোর জন্য। এটা ইচ্ছাকৃত - 79.5-এর মতো ফাঁকে পড়া নম্বর যেন grade হারায় না। `max_mark`-কে lookup-এ আনা বা gap validation যোগ করার আগে product owner-এর সাথে কথা বলুন। `fromGpa()` একইভাবে `grade_point` desc-এ।
 
 ডিফল্ট scale migration `2026_08_25_120000_create_grade_scales_table`-এ seed হয়: A+ ৮০/৫.০, A ৭০/৪.০, A- ৬০/৩.৫, B ৫০/৩.০, C ৪০/২.০, D ৩৩/১.০, F ০/০।
 
@@ -172,9 +172,9 @@ Notification settings (`exams` কলাম): `subject_marks_channels` (null = p
 - Exam-এ নিজে বদলালে `has_custom_subject_merges = true`; "Apply Class Default" action আবার কপি করে
 - সর্বোচ্চ ২টা subject এক merge-এ (`MergesTwoSubjects`)
 - Auto paper merge: একই parent-এর দুটো paper exam-এ এলে parent-এর নামে তৈরি; একটা paper সরালে মুছে যায়; admin মুছে দিলে আর ফেরে না (শুধু Apply Class Default-এ ফেরে)
-- Student-এর group যদি দুটো paper-ই না নেয় (syllabus অনুযায়ী, result অনুযায়ী নয়), merge খাটে না — paper আলাদা গোনা হয়
+- Student-এর group যদি দুটো paper-ই না নেয় (syllabus অনুযায়ী, result অনুযায়ী নয়), merge খাটে না - paper আলাদা গোনা হয়
 
-Math (`ResolveMergedSubjectOutcome` — একমাত্র জায়গা):
+Math (`ResolveMergedSubjectOutcome` - একমাত্র জায়গা):
 
 ```
 merged % = (p1 + p2) / (full1 + full2) × 100  → rounding rule
@@ -183,7 +183,7 @@ merit total-এ merged (converted) marks যায়, raw sum নয়
 GPA-তে merge একটা subject
 ```
 
-Rules: `MergedPassRule` (combined / each_paper), `MergedComponentPassRule` (combined / each_paper — শুধু combined pass-এ), `MergedAbsentRule` (fail / count_as_zero), `ResultRounding` (decimal / nearest / up / down)।
+Rules: `MergedPassRule` (combined / each_paper), `MergedComponentPassRule` (combined / each_paper - শুধু combined pass-এ), `MergedAbsentRule` (fail / count_as_zero), `ResultRounding` (decimal / nearest / up / down)।
 
 ## ১.১১ Weighted result (Result Rule)
 
@@ -193,17 +193,17 @@ Rules: `MergedPassRule` (combined / each_paper), `MergedComponentPassRule` (comb
 - প্রতি student × subject: প্রতিটা component exam type-এ student-এর percentage; একই type-এর একাধিক exam → `count_method` (all = গড়, best_n = সেরা N-এর গড়); absent = ০
 - যে component-এ subject-এর exam-ই হয়নি বা `contributes_to_target = false`, তার weight বাকিদের মধ্যে আনুপাতিক ভাগ: `effectiveWeight = weight / heldWeight × 100`
 - Weighted sum rule-এর full marks-এ, শুধু শেষে round → `student_results.final_marks`, প্রতিটা component `result_breakdown`-এ
-- প্রতিবার শুরু থেকে হিসাব — পুরনো weighted result থাকে না
+- প্রতিবার শুরু থেকে হিসাব - পুরনো weighted result থাকে না
 - Published হলে exam-এ রাখা rule snapshot দিয়ে হিসাব, পরে rule বদলালেও না বদলায়
 
-Validation (`ResultRule::componentsProblem()`): duplicate exam type নয়, মোট ঠিক ১০০%, target type অবশ্যই component। `classesTakenByOtherRules()` — এক class এক rule। `resolvedFullMarks()` → `full_marks` অথবা School Settings `result_full_marks` (ডিফল্ট ১০০)।
+Validation (`ResultRule::componentsProblem()`): duplicate exam type নয়, মোট ঠিক ১০০%, target type অবশ্যই component। `classesTakenByOtherRules()` - এক class এক rule। `resolvedFullMarks()` → `full_marks` অথবা School Settings `result_full_marks` (ডিফল্ট ১০০)।
 
 ## ১.১২ Ranking ও GPA
 
 `CalculateExamRankings::execute(Exam)`:
 
 1. Weighted result হিসাব
-2. `summarizeStudents()` — প্রতি student `total_marks`, `gpa`, `is_overall_fail`, `is_fully_absent`, `failed_subject_count`, `failed_subject_keys` (`subject:{id}` / `merge:{id}`)। Exam result report-ও এটা ব্যবহার করে।
+2. `summarizeStudents()` - প্রতি student `total_marks`, `gpa`, `is_overall_fail`, `is_fully_absent`, `failed_subject_count`, `failed_subject_keys` (`subject:{id}` / `merge:{id}`)। Exam result report-ও এটা ব্যবহার করে।
 3. Ranking save + activity log `merit_ranking`
 
 GPA:
@@ -220,7 +220,7 @@ Rank (`calculateTieredRanks`):
 
 - Tier 1: overall pass → GPA desc, তারপর total_marks desc
 - Tier 2: overall fail → একই, tier 1-এর পরে offset
-- RANK() style ties (১, ২, ২, ৪) — GPA ও total দুটোই সমান হলে
+- RANK() style ties (১, ২, ২, ৪) - GPA ও total দুটোই সমান হলে
 - সব subject-এ absent → rank নেই
 - Section rank একই নিয়মে section-এর ভেতরে
 
@@ -231,8 +231,8 @@ Rank (`calculateTieredRanks`):
 - `canSend()` = admin panel **এবং** `send_exam_notifications`
 - `sendSubjectMarks()` (row), `sendSeveralSubjectMarks()` (header, subject checklist → প্রতি student এক মেসেজ), `sendResult()` (EditExam header; ranking লাগবে)
 - Preview: recipients, push, SMS count / parts / cost বনাম balance, ফোন নম্বর নেই এমন, মার্কস নেই এমন, শেষ পাঠানোর সময়, নমুনা
-- SMS অভিভাবকের নম্বরে (`BuildsStudentSms::studentPhone` — নিজের নম্বরে fallback); `SmsSetting` event (`ExamSubjectMarks` / `ExamResult`) চালু থাকতে হবে; `QueueSmsBatchAction` দিয়ে all-or-nothing
-- প্রতিটা পাঠানো `exam_notification_batches`-এ — `marks_last_sent_at` কলাম এখান থেকে
+- SMS অভিভাবকের নম্বরে (`BuildsStudentSms::studentPhone` - নিজের নম্বরে fallback); `SmsSetting` event (`ExamSubjectMarks` / `ExamResult`) চালু থাকতে হবে; `QueueSmsBatchAction` দিয়ে all-or-nothing
+- প্রতিটা পাঠানো `exam_notification_batches`-এ - `marks_last_sent_at` কলাম এখান থেকে
 - Resend allowed (সতর্কবার্তা সহ)
 - Notification class: `ExamMarksNotification`, `ExamResultPublishedNotification`; trait `NotifiesExamResultPublished`
 - `{failed_subjects}` placeholder ইচ্ছাকৃতভাবে বাদ (optional subject rule-এর কারণে গণনা নির্ভরযোগ্য নয়)
@@ -246,7 +246,7 @@ Rank (`calculateTieredRanks`):
 | Tabulation sheet | `exams.tabulation-sheet.download` (orientation, pageSize, subjectLanguage) | `BuildExamTabulationSheetPdfAction` + `BuildExamTabulationSheetDetail` |
 | Result report | `exams.result-report.download` | `BuildExamResultReportPdfAction` + `BuildExamResultReport` |
 
-mPDF সীমাবদ্ধতা: table cell-এ border-radius নেই, rowspan height ছড়িয়ে দেয় — floated div ব্যবহার করুন, hardcoded height নয়।
+mPDF সীমাবদ্ধতা: table cell-এ border-radius নেই, rowspan height ছড়িয়ে দেয় - floated div ব্যবহার করুন, hardcoded height নয়।
 
 ## ১.১৫ Activity log
 
@@ -259,7 +259,7 @@ mPDF সীমাবদ্ধতা: table cell-এ border-radius নেই, row
 
 | Command | কাজ |
 |---|---|
-| `php artisan create:class` | প্রতিটা level-এর (pre-primary / primary / secondary / college) ডিফল্ট ক্লাস তালিকা `firstOrCreate` দিয়ে — বিদ্যমান ক্লাস আবার তৈরি হয় না |
+| `php artisan create:class` | প্রতিটা level-এর (pre-primary / primary / secondary / college) ডিফল্ট ক্লাস তালিকা `firstOrCreate` দিয়ে - বিদ্যমান ক্লাস আবার তৈরি হয় না |
 | `php artisan create:subject` | primary / secondary / college-এর ডিফল্ট বিষয় তালিকা |
 | `php artisan attach:subject` | Science / Commerce / Humanities group তৈরি, ক্লাসে link, এবং প্রতিটা বিষয় class + group-এ attach |
 
@@ -273,9 +273,9 @@ mPDF সীমাবদ্ধতা: table cell-এ border-radius নেই, row
 
 ## ১.১৮ জানা সমস্যা ও সতর্কতা
 
-1. ~~Authorization নেই~~ — ঠিক করা হয়েছে (১.৩): সব Academic resource `*_academic` permission চায়, admin marks entry `edit_academic` চায়।
+1. ~~Authorization নেই~~ - ঠিক করা হয়েছে (১.৩): সব Academic resource `*_academic` permission চায়, admin marks entry `edit_academic` চায়।
 2. `ClassesTable`-এ row-level Delete action নেই, কিন্তু bulk Delete/ForceDelete/Restore আছে।
-3. ~~`Classes → SubjectsRelationManager`-এর `DeleteBulkAction` subject নিজেই মুছে দিত~~ — ঠিক করা হয়েছে: এখন শুধু `DetachBulkAction` (Remove) আছে (`ClassSubjectsBulkRemoveTest`)।
-4. `ExamForm`-এর Class select `Classes::pluck()` — inactive class-ও দেখায়; `ListExams` card শুধু active class দেখায়।
-5. Exam publish হওয়ার পর marks entry বন্ধ হয় না — published exam-এ মার্কস বদলালে আবার Calculate Rankings না করা পর্যন্ত ranking পুরনো থাকে।
-6. `GradeScale` lookup ইচ্ছাকৃতভাবে `max_mark` উপেক্ষা করে (১.৯) — "ঠিক" করবেন না।
+3. ~~`Classes → SubjectsRelationManager`-এর `DeleteBulkAction` subject নিজেই মুছে দিত~~ - ঠিক করা হয়েছে: এখন শুধু `DetachBulkAction` (Remove) আছে (`ClassSubjectsBulkRemoveTest`)।
+4. `ExamForm`-এর Class select `Classes::pluck()` - inactive class-ও দেখায়; `ListExams` card শুধু active class দেখায়।
+5. Exam publish হওয়ার পর marks entry বন্ধ হয় না - published exam-এ মার্কস বদলালে আবার Calculate Rankings না করা পর্যন্ত ranking পুরনো থাকে।
+6. `GradeScale` lookup ইচ্ছাকৃতভাবে `max_mark` উপেক্ষা করে (১.৯) - "ঠিক" করবেন না।

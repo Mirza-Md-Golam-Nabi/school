@@ -21,13 +21,13 @@ use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 class BuildStudentImportTemplateAction
 {
     /**
-     * লুকানো sheet — dropdown-এর তালিকাগুলো এখানে থাকে। Excel-এ সরাসরি লেখা তালিকা
+     * লুকানো sheet - dropdown-এর তালিকাগুলো এখানে থাকে। Excel-এ সরাসরি লেখা তালিকা
      * ২৫৫ অক্ষরের বেশি হতে পারে না, তাই তালিকা sheet-এর রেঞ্জ থেকে নেওয়া হয়।
      */
     public const LISTS_SHEET = 'Lists';
 
     /**
-     * যে কলামগুলোতে লম্বা সংখ্যা/শুরুতে 0 থাকে — Text ফরম্যাট না দিলে Excel সেগুলো বদলে ফেলে।
+     * যে কলামগুলোতে লম্বা সংখ্যা/শুরুতে 0 থাকে - Text ফরম্যাট না দিলে Excel সেগুলো বদলে ফেলে।
      *
      * @var array<int, string>
      */
@@ -36,7 +36,7 @@ class BuildStudentImportTemplateAction
     /**
      * Student import-এর ডেমো Excel ফাইল তৈরি করে। প্রথম sheet-এ শুধু কলামের নাম থাকে
      * (ইউজার এখানেই student-দের তথ্য লিখবে), আর gender, class, section ইত্যাদির ঘরে
-     * dropdown থাকে। দ্বিতীয় sheet-এ প্রতিটা কলামের ব্যাখ্যা ও একটা উদাহরণ — উদাহরণটা
+     * dropdown থাকে। দ্বিতীয় sheet-এ প্রতিটা কলামের ব্যাখ্যা ও একটা উদাহরণ - উদাহরণটা
      * আলাদা sheet-এ, যাতে ভুল করে সেটা import না হয়ে যায়। তৃতীয় sheet-এ সিস্টেমে থাকা
      * ক্লাস, section, group ইত্যাদির আসল নাম। $class দিলে তালিকাগুলো শুধু সেই ক্লাসের।
      *
@@ -66,9 +66,9 @@ class BuildStudentImportTemplateAction
 
         $instructionRows[] = [];
         $instructionRows[] = ['"Students" sheet-এর প্রথম রো (কলামের নাম) বদলাবেন না। দ্বিতীয় রো থেকে প্রতি রো-তে একজন student-এর তথ্য লিখুন। * চিহ্নিত কলাম অবশ্যই পূরণ করতে হবে।'];
-        $instructionRows[] = ['gender, class, section, group, blood_group, religion ও optional subject-এর ঘরে ক্লিক করলে dropdown আসবে — সেখান থেকে বেছে নিন। ID (1, 2, 3) নয়, নাম লিখতে হয়।'];
-        $instructionRows[] = ['কোনো তথ্য না থাকলে ঘরটা খালি রাখুন — "NULL" লিখতে হবে না। NULL, N/A বা - লিখলেও খালি ধরা হবে।'];
-        $instructionRows[] = ['সব ক্লাসের ফাইলে section/group-এর dropdown-এ সব ক্লাসের নাম থাকে — student-এর ক্লাসে যেটা আছে সেটাই বাছুন, ভুল হলে import-এর সময় জানানো হবে।'];
+        $instructionRows[] = ['gender, class, section, group, blood_group, religion ও optional subject-এর ঘরে ক্লিক করলে dropdown আসবে - সেখান থেকে বেছে নিন। ID (1, 2, 3) নয়, নাম লিখতে হয়।'];
+        $instructionRows[] = ['কোনো তথ্য না থাকলে ঘরটা খালি রাখুন - "NULL" লিখতে হবে না। NULL, N/A বা - লিখলেও খালি ধরা হবে।'];
+        $instructionRows[] = ['সব ক্লাসের ফাইলে section/group-এর dropdown-এ সব ক্লাসের নাম থাকে - student-এর ক্লাসে যেটা আছে সেটাই বাছুন, ভুল হলে import-এর সময় জানানো হবে।'];
 
         $this->writeRows($instructions, $instructionRows);
         $instructions->getStyle('1:1')->getFont()->setBold(true);
@@ -98,7 +98,7 @@ class BuildStudentImportTemplateAction
     }
 
     /**
-     * প্রতি রো-তে একটা করে মান, যাতে ঘরটা সরাসরি কপি করা যায় — নামগুলো সেই উৎস থেকেই আসে
+     * প্রতি রো-তে একটা করে মান, যাতে ঘরটা সরাসরি কপি করা যায় - নামগুলো সেই উৎস থেকেই আসে
      * যেখান থেকে import মেলায়, তাই এখানে যা আছে তা-ই import-এ গ্রহণযোগ্য।
      *
      * @return array<int, array{0: string, 1: string, 2: string, 3: string}>
@@ -146,7 +146,7 @@ class BuildStudentImportTemplateAction
     }
 
     /**
-     * Allowed Values-এর রো থেকে কলাম অনুযায়ী dropdown তালিকা — একই নাম একাধিক ক্লাসে
+     * Allowed Values-এর রো থেকে কলাম অনুযায়ী dropdown তালিকা - একই নাম একাধিক ক্লাসে
      * থাকলে (যেমন section "A") একবারই আসে।
      *
      * @param  array<int, array{0: string, 1: string, 2: string, 3: string}>  $allowedValueRows

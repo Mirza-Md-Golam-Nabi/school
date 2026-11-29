@@ -14,7 +14,7 @@ class BuildTeacherListPdfAction
     use BuildsMpdfDocuments;
 
     /**
-     * Build a PDF listing every (non-deleted) teacher, sorted by name —
+     * Build a PDF listing every (non-deleted) teacher, sorted by name -
      * serial and name always, plus whichever optional columns were selected.
      *
      * @param  array<int, string>  $columns

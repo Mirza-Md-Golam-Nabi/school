@@ -8,9 +8,9 @@ use App\Models\ExamSubjectConfig;
 class BuildQuestionBankExamListAction
 {
     /**
-     * একটা ক্লাসের পরীক্ষাগুলো (নতুনটা আগে), প্রতিটার যে বিষয়ে MCQ আছে (mcq_total > 0) শুধু সেগুলো —
+     * একটা ক্লাসের পরীক্ষাগুলো (নতুনটা আগে), প্রতিটার যে বিষয়ে MCQ আছে (mcq_total > 0) শুধু সেগুলো -
      * Question Bank-এর "রেজাল্টে পাঠান"-এ কোন পরীক্ষার কোন বিষয়ে নম্বর যাবে, তা বাছার জন্য।
-     * প্রকাশিত পরীক্ষাও আসে, তবে `is_published` দিয়ে চেনা যায় — সেখানে নম্বর বসানো যায় না।
+     * প্রকাশিত পরীক্ষাও আসে, তবে `is_published` দিয়ে চেনা যায় - সেখানে নম্বর বসানো যায় না।
      *
      * @return list<array{id: int, name: string, session_year: ?int, is_published: bool, subjects: list<array{id: int, name: string, name_bn: ?string, mcq_total: float}>}>
      */

@@ -4,7 +4,7 @@ namespace App\Support;
 
 /**
  * Converts Western (0-9) digits to Bengali digits (০-৯) for display in
- * Bengali-locale documents — Carbon's translatedFormat() translates month
+ * Bengali-locale documents - Carbon's translatedFormat() translates month
  * and weekday names but leaves numerals as Western digits, so dates need
  * this on top of it.
  */
@@ -21,7 +21,7 @@ class BengaliNumber
     }
 
     /**
-     * Converts to Bengali digits only when the current app locale is 'bn' —
+     * Converts to Bengali digits only when the current app locale is 'bn' -
      * otherwise returns the value unchanged.
      */
     public static function localize(string $value): string

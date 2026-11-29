@@ -45,7 +45,7 @@ class ExamForm
                     })
                     ->rule(fn (): Closure => function (string $attribute, mixed $value, Closure $fail): void {
                         if (self::mixesDifferentCurrentSessions($value)) {
-                            $fail('এখন কলেজ আর স্কুলের চলতি সেশন আলাদা — কলেজের (একাদশ-দ্বাদশ) ক্লাসগুলোর পরীক্ষা আলাদা করে তৈরি করুন।');
+                            $fail('এখন কলেজ আর স্কুলের চলতি সেশন আলাদা - কলেজের (একাদশ-দ্বাদশ) ক্লাসগুলোর পরীক্ষা আলাদা করে তৈরি করুন।');
                         }
                     })
                     ->required(),
@@ -111,7 +111,7 @@ class ExamForm
     }
 
     /**
-     * The session running today for the selected class(es) — the first
+     * The session running today for the selected class(es) - the first
      * selected class decides when several are picked.
      */
     public static function currentSessionYearFor(mixed $classIds): int

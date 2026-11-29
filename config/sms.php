@@ -5,7 +5,7 @@ return [
     /*
      * Where an admin's SMS recharge request is POSTed (JSON, signed with the
      * central secret when one is configured). Leave empty until the link is
-     * known — requests are still saved here and can be resent later.
+     * known - requests are still saved here and can be resent later.
      */
     'recharge_request_url' => env('SMS_RECHARGE_REQUEST_URL', ''),
 

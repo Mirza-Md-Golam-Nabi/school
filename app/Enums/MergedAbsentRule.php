@@ -16,8 +16,8 @@ enum MergedAbsentRule: string implements HasLabel
     public function getLabel(): string
     {
         return match ($this) {
-            self::Fail => 'Fail — কোনো পত্রে অনুপস্থিত হলে বিষয়ে ফেল',
-            self::CountAsZero => 'Count as 0 — অনুপস্থিত পত্রে ০ ধরে হিসাব',
+            self::Fail => 'Fail - কোনো পত্রে অনুপস্থিত হলে বিষয়ে ফেল',
+            self::CountAsZero => 'Count as 0 - অনুপস্থিত পত্রে ০ ধরে হিসাব',
         };
     }
 }

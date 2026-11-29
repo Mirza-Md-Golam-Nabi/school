@@ -77,12 +77,12 @@ class SmsLogResource extends Resource
                     ->label('Recipient')
                     ->description(fn (SmsLog $record): string => $record->phone)
                     ->searchable(['recipient_name', 'phone'])
-                    ->placeholder('—')
+                    ->placeholder('-')
                     ->extraAttributes(['class' => ResponsiveText::CLASSES]),
                 TextColumn::make('event')
                     ->badge()
                     ->color('gray')
-                    ->placeholder('—'),
+                    ->placeholder('-'),
                 TextColumn::make('message')
                     ->limit(50)
                     ->tooltip(fn (SmsLog $record): string => $record->message)
@@ -101,7 +101,7 @@ class SmsLogResource extends Resource
                     ->tooltip(fn (SmsLog $record): ?string => $record->error_message),
                 TextColumn::make('vendor.name')
                     ->label('Vendor')
-                    ->placeholder('—')
+                    ->placeholder('-')
                     ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('response_code')
                     ->label('Code')
@@ -110,16 +110,16 @@ class SmsLogResource extends Resource
                     ->tooltip(fn (SmsLog $record): ?string => $record->vendor
                         ? SmsVendorResponseCode::lookup($record->vendor->driver, $record->response_code)?->message
                         : null)
-                    ->placeholder('—')
+                    ->placeholder('-')
                     ->toggleable(),
                 TextColumn::make('error_message')
                     ->label('Error')
                     ->limit(40)
-                    ->placeholder('—')
+                    ->placeholder('-')
                     ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('sent_at')
                     ->dateTime('d M Y, h:i A')
-                    ->placeholder('—')
+                    ->placeholder('-')
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([

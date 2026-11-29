@@ -50,7 +50,7 @@ trait ConfiguresIdCardFields
     }
 
     /**
-     * The selected fields of one side as a drag-to-reorder list — the card
+     * The selected fields of one side as a drag-to-reorder list - the card
      * prints them top to bottom in this order.
      *
      * @param  array<string, string>  $options
@@ -59,7 +59,7 @@ trait ConfiguresIdCardFields
     {
         return Repeater::make($name)
             ->label($label)
-            ->helperText('টেনে বা তীর চিহ্নে চেপে উপরে-নিচে সরান — কার্ডে এই সিরিয়ালেই ছাপা হবে।')
+            ->helperText('টেনে বা তীর চিহ্নে চেপে উপরে-নিচে সরান - কার্ডে এই সিরিয়ালেই ছাপা হবে।')
             ->schema([
                 Select::make('field')
                     ->hiddenLabel()
@@ -82,7 +82,7 @@ trait ConfiguresIdCardFields
     {
         return Toggle::make('show_qr_code')
             ->label('Show Verification QR Code')
-            ->helperText('কার্ডের পেছনে QR থাকবে। মোবাইলে স্ক্যান করলে দেখা যাবে কার্ডটি আসল কিনা এবং মানুষটি এখনো প্রতিষ্ঠানে আছেন কিনা। কার্ড হারালে প্রোফাইল থেকে "Reissue ID Card QR" চাপুন — পুরনো কার্ড বাতিল হয়ে যাবে।');
+            ->helperText('কার্ডের পেছনে QR থাকবে। মোবাইলে স্ক্যান করলে দেখা যাবে কার্ডটি আসল কিনা এবং মানুষটি এখনো প্রতিষ্ঠানে আছেন কিনা। কার্ড হারালে প্রোফাইল থেকে "Reissue ID Card QR" চাপুন - পুরনো কার্ড বাতিল হয়ে যাবে।');
     }
 
     /**

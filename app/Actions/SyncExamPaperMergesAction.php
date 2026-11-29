@@ -14,7 +14,7 @@ use Illuminate\Support\Collection;
  * merged into their main subject (Biology) with the School Settings rules;
  * when one of the papers leaves the exam, that merge goes too. Merges the
  * admin made by hand, and the rules of an existing paper merge, are left
- * alone — and a paper merge the admin deleted stays deleted, because only a
+ * alone - and a paper merge the admin deleted stays deleted, because only a
  * paper joining the exam creates one.
  */
 class SyncExamPaperMergesAction

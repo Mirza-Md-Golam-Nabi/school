@@ -17,8 +17,8 @@ enum MergedComponentPassRule: string implements HasLabel
     public function getLabel(): string
     {
         return match ($this) {
-            self::Combined => 'Combined — দুই পত্রের MCQ/লিখিত যোগ করে',
-            self::EachPaper => 'Each Paper — প্রতিটা পত্রের MCQ/লিখিত আলাদা',
+            self::Combined => 'Combined - দুই পত্রের MCQ/লিখিত যোগ করে',
+            self::EachPaper => 'Each Paper - প্রতিটা পত্রের MCQ/লিখিত আলাদা',
         };
     }
 }

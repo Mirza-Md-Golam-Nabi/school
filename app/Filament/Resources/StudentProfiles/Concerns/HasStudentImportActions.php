@@ -16,7 +16,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 trait HasStudentImportActions
 {
     /**
-     * Excel দিয়ে একসাথে অনেক student যোগ করার দুটো ধাপ — ডেমো ফাইল ডাউনলোড, তারপর পূরণ
+     * Excel দিয়ে একসাথে অনেক student যোগ করার দুটো ধাপ - ডেমো ফাইল ডাউনলোড, তারপর পূরণ
      * করা ফাইল আপলোড। $classId দিলে ফাইলে class কলাম খালি থাকা রো-গুলো সেই ক্লাসে যায়।
      */
     protected function studentImportActionGroup(?int $classId = null): ActionGroup
@@ -53,7 +53,7 @@ trait HasStudentImportActions
             ->label('Upload Excel File')
             ->icon(Heroicon::OutlinedArrowUpTray)
             ->modalHeading('Import Students from Excel')
-            ->modalDescription('ডেমো ফাইল ডাউনলোড করে পূরণ করুন, তারপর এখানে আপলোড করুন। ফাইলের কোনো রো-তে ভুল থাকলে কিছুই import হবে না — ভুলগুলো দেখানো হবে।')
+            ->modalDescription('ডেমো ফাইল ডাউনলোড করে পূরণ করুন, তারপর এখানে আপলোড করুন। ফাইলের কোনো রো-তে ভুল থাকলে কিছুই import হবে না - ভুলগুলো দেখানো হবে।')
             ->modalSubmitActionLabel('Import')
             ->schema([
                 FileUpload::make('file')
@@ -77,7 +77,7 @@ trait HasStudentImportActions
 
                     Notification::make()
                         ->danger()
-                        ->title('Import হয়নি — ফাইলে '.count($result['errors']).'টা ভুল আছে')
+                        ->title('Import হয়নি - ফাইলে '.count($result['errors']).'টা ভুল আছে')
                         ->body(implode('<br>', array_map('e', $shown)).($remaining > 0 ? "<br>...আরও {$remaining}টা" : ''))
                         ->persistent()
                         ->send();
@@ -88,7 +88,7 @@ trait HasStudentImportActions
                 Notification::make()
                     ->success()
                     ->title("{$result['imported']} জন student import হয়েছে")
-                    ->body('প্রত্যেকের login Student ID তার প্রোফাইলে আছে; password: "password" — প্রথম লগইনে বদলাতে হবে।')
+                    ->body('প্রত্যেকের login Student ID তার প্রোফাইলে আছে; password: "password" - প্রথম লগইনে বদলাতে হবে।')
                     ->persistent()
                     ->send();
 
@@ -99,7 +99,7 @@ trait HasStudentImportActions
                     Notification::make()
                         ->warning()
                         ->title('একই রোল একাধিক student-এর')
-                        ->body(implode('<br>', array_map('e', $shown)).($remaining > 0 ? "<br>...আরও {$remaining}টা" : '').'<br><br>Import হয়ে গেছে — চাইলে Student Profile থেকে রোল বদলাতে পারেন।')
+                        ->body(implode('<br>', array_map('e', $shown)).($remaining > 0 ? "<br>...আরও {$remaining}টা" : '').'<br><br>Import হয়ে গেছে - চাইলে Student Profile থেকে রোল বদলাতে পারেন।')
                         ->persistent()
                         ->send();
                 }

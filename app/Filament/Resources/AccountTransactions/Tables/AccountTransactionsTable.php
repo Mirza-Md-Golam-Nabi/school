@@ -50,7 +50,7 @@ class AccountTransactionsTable
                     ->label('Party')
                     ->state(fn (AccountTransaction $record, Table $table): ?string => self::partyLabel($record, $table))
                     ->description(fn (AccountTransaction $record): string => $record->partyRoleLabel())
-                    ->placeholder('—')
+                    ->placeholder('-')
                     ->wrap()
                     ->extraAttributes(['class' => ResponsiveText::CLASSES]),
                 TextColumn::make('description')
@@ -108,13 +108,13 @@ class AccountTransactionsTable
                                 TextEntry::make('party')
                                     ->label(fn (AccountTransaction $record): string => $record->partyRoleLabel())
                                     ->state(fn (AccountTransaction $record): ?string => $record->resolvePartyLabel())
-                                    ->placeholder('—')
+                                    ->placeholder('-')
                                     ->icon('heroicon-o-user')
                                     ->extraAttributes(['class' => ResponsiveText::CLASSES]),
                                 TextEntry::make('amount')->money('BDT')->weight('bold')->extraAttributes(['class' => ResponsiveText::CLASSES]),
                                 TextEntry::make('transaction_date')->label('Date')->date()->extraAttributes(['class' => ResponsiveText::CLASSES]),
                                 TextEntry::make('description')->columnSpanFull()->extraAttributes(['class' => ResponsiveText::CLASSES]),
-                                TextEntry::make('createdBy.name')->label('Created By')->placeholder('—')->extraAttributes(['class' => ResponsiveText::CLASSES]),
+                                TextEntry::make('createdBy.name')->label('Created By')->placeholder('-')->extraAttributes(['class' => ResponsiveText::CLASSES]),
                                 TextEntry::make('created_at')->label('Created At')->dateTime()->extraAttributes(['class' => ResponsiveText::CLASSES]),
                             ])
                             ->columns(['default' => 2, 'sm' => 3]),

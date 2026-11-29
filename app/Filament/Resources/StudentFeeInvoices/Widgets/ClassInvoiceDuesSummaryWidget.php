@@ -29,7 +29,7 @@ class ClassInvoiceDuesSummaryWidget extends StatsOverviewWidget
             ->selectRaw('COUNT(*) as count, COALESCE(SUM(net_amount), 0) as total')
             ->first();
 
-        // Partial — remaining = net_amount minus what's already paid
+        // Partial - remaining = net_amount minus what's already paid
         $partialInvoices = $baseQuery()->where('status', InvoiceStatus::Partial)
             ->withSum('payments as paid_amount', 'amount_paid')
             ->get();

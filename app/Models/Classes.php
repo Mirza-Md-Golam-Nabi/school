@@ -40,7 +40,7 @@ class Classes extends Model
     ];
 
     /**
-     * Locale-aware class name — বাংলা locale-এ name_bn (fallback: name), অন্যথায় name।
+     * Locale-aware class name - বাংলা locale-এ name_bn (fallback: name), অন্যথায় name।
      */
     public function getDisplayNameAttribute(): string
     {
@@ -78,7 +78,7 @@ class Classes extends Model
     }
 
     /**
-     * The session as shown for this class — "2026" or "2026-27".
+     * The session as shown for this class - "2026" or "2026-27".
      */
     public function sessionLabel(int $year): string
     {
@@ -104,7 +104,7 @@ class Classes extends Model
     }
 
     /**
-     * The result rule this class follows — at most one (a unique class_id on the pivot).
+     * The result rule this class follows - at most one (a unique class_id on the pivot).
      */
     public function resultRules(): BelongsToMany
     {

@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Storage;
 
 /**
  * The public page an ID card's QR code opens: it shows whom the card was
- * issued to (photo, name, ID, current class or post) and — most importantly —
+ * issued to (photo, name, ID, current class or post) and - most importantly -
  * whether that person is still at the school, so a card kept after leaving
  * is caught. A reissued (lost) card or a forged one says plainly that no such
  * card exists. Contact details are never shown.

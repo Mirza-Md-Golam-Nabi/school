@@ -108,6 +108,6 @@ it('lists the students who share a roll in the same class, section and session',
 
     $duplicates = app(FindDuplicateRollsAction::class);
 
-    expect($duplicates->handle([$rahim->id])->all())->toBe(['Class 12 — Roll 15: Rahim, Karim'])
+    expect($duplicates->handle([$rahim->id])->all())->toBe(['Class 12 - Roll 15: Rahim, Karim'])
         ->and($duplicates->handle([$unique->id]))->toBeEmpty();
 });

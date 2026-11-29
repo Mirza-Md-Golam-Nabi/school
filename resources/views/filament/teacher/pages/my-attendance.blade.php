@@ -30,7 +30,7 @@
                         </div>
                         <p class="{{ $current['textClass'] }} md:text-3xl">{{ $current['label'] }}</p>
                         @if ($todayFromDevice)
-                            <p class="mt-1 text-xs text-gray-400 dark:text-gray-500">মেশিনে দেওয়া হয়েছে — বদলানো যাবে না</p>
+                            <p class="mt-1 text-xs text-gray-400 dark:text-gray-500">মেশিনে দেওয়া হয়েছে - বদলানো যাবে না</p>
                         @else
                             <p class="mt-1 text-xs text-gray-400 dark:text-gray-500">Tap below to update</p>
                         @endif

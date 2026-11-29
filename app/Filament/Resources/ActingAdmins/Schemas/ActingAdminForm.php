@@ -38,7 +38,7 @@ class ActingAdminForm
 
                 DatePicker::make('to_date')
                     ->afterOrEqual('from_date')
-                    ->helperText('Leave blank for no end date — stays active until manually removed or deactivated.'),
+                    ->helperText('Leave blank for no end date - stays active until manually removed or deactivated.'),
 
                 Toggle::make('is_active')
                     ->required(),

@@ -14,7 +14,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('admit_cards', function (Blueprint $table) {
-            $table->string('verification_token', 32)->nullable()->unique()->after('exam_id'); // কার্ডের QR-এর যাচাই লিংকের গোপন টোকেন — অনুমান করা যায় না
+            $table->string('verification_token', 32)->nullable()->unique()->after('exam_id'); // কার্ডের QR-এর যাচাই লিংকের গোপন টোকেন - অনুমান করা যায় না
         });
 
         AdmitCard::query()

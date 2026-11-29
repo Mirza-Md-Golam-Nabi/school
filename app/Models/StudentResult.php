@@ -46,7 +46,7 @@ class StudentResult extends Model
     ];
 
     /**
-     * `is_absent` means absent in the whole subject — the same as absent in
+     * `is_absent` means absent in the whole subject - the same as absent in
      * both the theory (MCQ + written) and the practical exam. Marking the
      * subject absent marks both parts absent; marking both parts absent marks
      * the subject absent, unless `is_absent` was just turned off, which clears
@@ -87,7 +87,7 @@ class StudentResult extends Model
 
     /**
      * Whether the student missed the subject, or only its theory (MCQ +
-     * written) or practical exam — any of which fails the subject.
+     * written) or practical exam - any of which fails the subject.
      */
     public function isAbsentInAnyPart(): bool
     {
@@ -165,7 +165,7 @@ class StudentResult extends Model
 
     /**
      * Whether a result rule built this result from several exams
-     * (CalculateWeightedResults) — then `final_marks` / `final_full_marks`
+     * (CalculateWeightedResults) - then `final_marks` / `final_full_marks`
      * and `result_breakdown` hold it.
      */
     public function hasWeightedResult(): bool

@@ -25,7 +25,7 @@ trait HasAcademicSession
     }
 
     /**
-     * The row's session as shown — "2026" for school classes, "2026-27" for
+     * The row's session as shown - "2026" for school classes, "2026-27" for
      * college classes. Eager load `class` when labelling many rows.
      */
     protected function sessionLabel(): Attribute

@@ -105,7 +105,7 @@ class ExamNotificationActions
             ->visible(fn (): bool => self::canSend())
             ->authorize(fn (): bool => self::canSend())
             ->modalHeading('সম্পূর্ণ রেজাল্ট পাঠান')
-            ->modalDescription('প্রতি ছাত্রের GPA, গ্রেড, মোট নম্বর ও মেধাক্রম যাবে — আগে "Calculate Rankings" চালাতে হবে।')
+            ->modalDescription('প্রতি ছাত্রের GPA, গ্রেড, মোট নম্বর ও মেধাক্রম যাবে - আগে "Calculate Rankings" চালাতে হবে।')
             ->modalWidth(Width::Large)
             ->modalSubmitActionLabel('পাঠান')
             ->schema(fn (Exam $record): array => [
@@ -158,7 +158,7 @@ class ExamNotificationActions
 
         if ($preview['recipients'] === 0) {
             $lines[] = self::line('danger', $kind === ExamNotificationKind::Result
-                ? 'কোনো ছাত্রের ranking নেই — আগে "Calculate Rankings" চালান।'
+                ? 'কোনো ছাত্রের ranking নেই - আগে "Calculate Rankings" চালান।'
                 : 'বাছাই করা বিষয়ে কোনো ছাত্রের মার্ক দেওয়া হয়নি।');
 
             return new HtmlString(self::wrap($lines));
@@ -175,7 +175,7 @@ class ExamNotificationActions
                 $lines[] = self::line('warning', e($preview['sms_blocked_reason']));
             } else {
                 $lines[] = self::line(null, sprintf(
-                    'SMS: %d টি (%d পার্ট) — খরচ ৳%s, ব্যালেন্স ৳%s',
+                    'SMS: %d টি (%d পার্ট) - খরচ ৳%s, ব্যালেন্স ৳%s',
                     $preview['sms_count'],
                     $preview['sms_parts'],
                     number_format($preview['sms_cost'], 2),
@@ -183,21 +183,21 @@ class ExamNotificationActions
                 ));
 
                 if ($preview['sms_cost'] > $preview['sms_balance']) {
-                    $lines[] = self::line('danger', 'ব্যালেন্স অপর্যাপ্ত — কোনো SMS যাবে না। আগে রিচার্জ করুন।');
+                    $lines[] = self::line('danger', 'ব্যালেন্স অপর্যাপ্ত - কোনো SMS যাবে না। আগে রিচার্জ করুন।');
                 }
 
                 if ($preview['sms_without_phone'] > 0) {
-                    $lines[] = self::line('warning', "{$preview['sms_without_phone']} জনের সঠিক মোবাইল নম্বর নেই — তাদের SMS যাবে না।");
+                    $lines[] = self::line('warning', "{$preview['sms_without_phone']} জনের সঠিক মোবাইল নম্বর নেই - তাদের SMS যাবে না।");
                 }
             }
         }
 
         if ($preview['students_without_marks'] > 0) {
-            $lines[] = self::line('warning', "{$preview['students_without_marks']} জন ছাত্রের বাছাই করা কোনো বিষয়ের মার্ক এখনো দেওয়া হয়নি — সেই বিষয় তাদের মেসেজে থাকবে না।");
+            $lines[] = self::line('warning', "{$preview['students_without_marks']} জন ছাত্রের বাছাই করা কোনো বিষয়ের মার্ক এখনো দেওয়া হয়নি - সেই বিষয় তাদের মেসেজে থাকবে না।");
         }
 
         if ($preview['last_sent_at']) {
-            $lines[] = self::line('warning', "আগে পাঠানো হয়েছে: {$preview['last_sent_at']} — আবার পাঠালে সবাই আবার পাবে।");
+            $lines[] = self::line('warning', "আগে পাঠানো হয়েছে: {$preview['last_sent_at']} - আবার পাঠালে সবাই আবার পাবে।");
         }
 
         $sample = $preview['sms_requested'] && ! $preview['sms_blocked_reason'] ? $preview['sample_sms'] : $preview['sample_push'];
@@ -241,7 +241,7 @@ class ExamNotificationActions
             Notification::make()
                 ->danger()
                 ->title('কাউকে পাঠানো যায়নি')
-                ->body($kind === ExamNotificationKind::Result ? 'কোনো ছাত্রের ranking নেই — আগে "Calculate Rankings" চালান।' : 'বাছাই করা বিষয়ে কোনো মার্ক দেওয়া হয়নি।')
+                ->body($kind === ExamNotificationKind::Result ? 'কোনো ছাত্রের ranking নেই - আগে "Calculate Rankings" চালান।' : 'বাছাই করা বিষয়ে কোনো মার্ক দেওয়া হয়নি।')
                 ->send();
 
             return;

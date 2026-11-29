@@ -58,7 +58,7 @@ class BuildClassAttendanceReportRows
 
     /**
      * P = Present, LP = Late Present (a device punch after the grace period),
-     * A = Absent. Leave counts as absent — there is no separate mark for it.
+     * A = Absent. Leave counts as absent - there is no separate mark for it.
      */
     private function markFor(?AttendanceStatus $status): string
     {

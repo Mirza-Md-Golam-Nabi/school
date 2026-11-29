@@ -8,7 +8,7 @@ class UpdateSmsRateAction
 {
     /**
      * Sets this school's per-SMS charge. Called only from the signed central
-     * API — no one inside the school's admin panel can change it.
+     * API - no one inside the school's admin panel can change it.
      */
     public function handle(float $ratePerSms): SmsSetting
     {

@@ -15,7 +15,7 @@ use Illuminate\Support\Carbon;
 
 /**
  * Writes "Leave" into the attendance register for approved leave days, once
- * each day is over — never in advance, so someone who comes back early is
+ * each day is over - never in advance, so someone who comes back early is
  * simply present that day (the punch or manual mark wins, and
  * AttendanceObserver marks the leave log "Joined Early").
  *
@@ -52,7 +52,7 @@ class RecordLeaveAttendanceAction
     }
 
     /**
-     * Records every day of one application that is already over — used right
+     * Records every day of one application that is already over - used right
      * after approval, so leave approved late still fills the past days.
      *
      * @return int Number of attendance rows written as Leave.
@@ -115,7 +115,7 @@ class RecordLeaveAttendanceAction
 
     /**
      * A day is closed once the school day ended and punches have had time to
-     * reach the server — the same wait the absent marking uses.
+     * reach the server - the same wait the absent marking uses.
      */
     private function isClosed(Carbon $day): bool
     {

@@ -53,7 +53,7 @@ class MeritRankingsRelationManager extends RelationManager
                     ->sortable()
                     ->badge()
                     ->color('info')
-                    ->placeholder('—')
+                    ->placeholder('-')
                     ->visible($hasSections),
 
                 TextColumn::make('student.roll_no')
@@ -69,7 +69,7 @@ class MeritRankingsRelationManager extends RelationManager
                 TextColumn::make('section.name')
                     ->label('Section')
                     ->alignCenter()
-                    ->placeholder('—')
+                    ->placeholder('-')
                     ->visible($hasSections),
 
                 TextColumn::make('total_marks')
@@ -89,7 +89,7 @@ class MeritRankingsRelationManager extends RelationManager
                     ->label('Grade')
                     ->alignCenter()
                     ->badge()
-                    ->state(fn (StudentMeritRanking $record): string => GradeScale::fromGpa((float) $record->gpa)?->letter_grade ?? '—')
+                    ->state(fn (StudentMeritRanking $record): string => GradeScale::fromGpa((float) $record->gpa)?->letter_grade ?? '-')
                     ->color(fn (StudentMeritRanking $record): string => GradeScale::fromGpa((float) $record->gpa)?->color ?? 'gray'),
             ])
             ->filters([
@@ -105,7 +105,7 @@ class MeritRankingsRelationManager extends RelationManager
                     ->icon(Heroicon::OutlinedEye)
                     ->color('gray')
                     ->iconButton()
-                    ->modalHeading(fn (StudentMeritRanking $record): string => ($record->student?->user?->name ?? 'Student').' — Subject Marks')
+                    ->modalHeading(fn (StudentMeritRanking $record): string => ($record->student?->user?->name ?? 'Student').' - Subject Marks')
                     ->modalContent(fn (StudentMeritRanking $record): View => $this->buildMarksDetailView($record))
                     ->modalSubmitAction(false)
                     ->modalCancelActionLabel('Close'),

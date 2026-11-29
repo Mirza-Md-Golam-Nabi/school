@@ -33,7 +33,7 @@ class FeePaymentForm
                     ->schema([
                         self::studentIdCardScanInput(
                             rejectionReason: fn (StudentProfile $student): ?string => $student->current_class_id === null
-                                ? 'শিক্ষার্থীর কোনো ক্লাস নির্ধারিত নেই — তালিকা থেকে বেছে নিন।'
+                                ? 'শিক্ষার্থীর কোনো ক্লাস নির্ধারিত নেই - তালিকা থেকে বেছে নিন।'
                                 : null,
                             selectStudent: function (Set $set, StudentProfile $student): void {
                                 $set('class_id_filter', $student->current_class_id);

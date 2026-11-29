@@ -15,7 +15,7 @@ use App\Models\User;
 use Illuminate\Support\Carbon;
 
 /**
- * A made-up admit card — student, exam and a 7-subject routine — for the
+ * A made-up admit card - student, exam and a 7-subject routine - for the
  * sample the admin sees before choosing a design. Built from unsaved models,
  * so nothing is written to the database; the school's own name, logo, seal
  * and signature still come from School Settings.

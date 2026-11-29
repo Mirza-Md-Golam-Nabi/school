@@ -13,7 +13,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('student_profiles', function (Blueprint $table) {
-            // ৮ ডিজিটের Student ID — প্রথম ৩ ডিজিট স্কুল কোড, পরের ৫ ডিজিট প্রোফাইলের id; এটা দিয়েই student login করে
+            // ৮ ডিজিটের Student ID - প্রথম ৩ ডিজিট স্কুল কোড, পরের ৫ ডিজিট প্রোফাইলের id; এটা দিয়েই student login করে
             $table->string('student_id_no', 20)->nullable()->unique()->after('user_id');
         });
 

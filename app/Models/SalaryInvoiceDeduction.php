@@ -58,7 +58,7 @@ class SalaryInvoiceDeduction extends Model
 
     /**
      * Total deduction = the structure's recurring Deduction components (copied
-     * onto the invoice) plus every one-off deduction — so adding a one-off cut
+     * onto the invoice) plus every one-off deduction - so adding a one-off cut
      * never drops provident fund, tax and the like from the total.
      */
     protected function recalculateInvoiceTotals(): void

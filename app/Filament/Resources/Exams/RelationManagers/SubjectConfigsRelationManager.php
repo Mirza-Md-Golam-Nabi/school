@@ -298,22 +298,22 @@ class SubjectConfigsRelationManager extends RelationManager
                 TextColumn::make('mcq_total')
                     ->label('MCQ')
                     ->alignCenter()
-                    ->placeholder('—'),
+                    ->placeholder('-'),
 
                 TextColumn::make('written_total')
                     ->label('Written')
                     ->alignCenter()
-                    ->placeholder('—'),
+                    ->placeholder('-'),
 
                 TextColumn::make('practical_total')
                     ->label('Practical')
                     ->alignCenter()
-                    ->placeholder('—'),
+                    ->placeholder('-'),
 
                 TextColumn::make('marks_last_sent_at')
                     ->label('Marks Sent')
                     ->state(fn (ExamSubjectConfig $record): ?string => $this->marksLastSentAt($record))
-                    ->placeholder('—')
+                    ->placeholder('-')
                     ->visible(fn (): bool => ExamNotificationActions::canSend())
                     ->toggleable(),
 
@@ -470,7 +470,7 @@ class SubjectConfigsRelationManager extends RelationManager
 
     /**
      * An exam takes a subject either whole (Biology) or by its papers
-     * (Biology 1st / 2nd Paper), never both — why the subject can't be added,
+     * (Biology 1st / 2nd Paper), never both - why the subject can't be added,
      * or null when it can.
      */
     private static function paperConflict(int $examId, int $subjectId, ?int $exceptConfigId = null): ?string
@@ -486,13 +486,13 @@ class SubjectConfigsRelationManager extends RelationManager
             ->get();
 
         if ($subject->isPaper() && $configuredSubjects->contains('id', $subject->parent_subject_id)) {
-            return "এই পরীক্ষায় মূল বিষয় \"{$subject->parent?->display_name}\" আগেই আছে — তার পত্র আলাদা যোগ করা যাবে না।";
+            return "এই পরীক্ষায় মূল বিষয় \"{$subject->parent?->display_name}\" আগেই আছে - তার পত্র আলাদা যোগ করা যাবে না।";
         }
 
         $configuredPaper = $configuredSubjects->firstWhere('parent_subject_id', $subject->id);
 
         if ($configuredPaper) {
-            return "এই পরীক্ষায় এর পত্র \"{$configuredPaper->display_name}\" আগেই আছে — মূল বিষয় আর তার পত্র একসাথে যোগ করা যাবে না।";
+            return "এই পরীক্ষায় এর পত্র \"{$configuredPaper->display_name}\" আগেই আছে - মূল বিষয় আর তার পত্র একসাথে যোগ করা যাবে না।";
         }
 
         return null;

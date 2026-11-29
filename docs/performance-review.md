@@ -1,4 +1,4 @@
-# Performance ও Query রিভিউ — ফলাফল
+# Performance ও Query রিভিউ - ফলাফল
 
 > রিভিউয়ের তারিখ: ২০২৬-১১-২৬ · ব্রাঞ্চ: `dev` (commit `1fd6d4e`)
 > কোন সমস্যা ঠিক হয়েছে আর কোনটা বাকি, তা দেখুন: [performance-fix-plan.md](performance-fix-plan.md)

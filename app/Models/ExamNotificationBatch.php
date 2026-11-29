@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * One send of an exam's subject marks or complete result — who sent it,
+ * One send of an exam's subject marks or complete result - who sent it,
  * through which channels and to how many students. Each SMS itself is in
  * sms_logs and each push in push_notification_deliveries.
  */

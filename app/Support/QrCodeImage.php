@@ -12,7 +12,7 @@ use Mpdf\QrCode\QrCode;
 class QrCodeImage
 {
     /**
-     * The QR code for $value as a data URI, without the quiet zone — the
+     * The QR code for $value as a data URI, without the quiet zone - the
      * caller puts it on a white background.
      */
     public static function svgDataUri(string $value, string $errorLevel = 'M'): string

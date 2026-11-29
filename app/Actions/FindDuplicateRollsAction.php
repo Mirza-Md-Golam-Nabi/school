@@ -7,14 +7,14 @@ use Illuminate\Support\Collection;
 
 /**
  * Finds active students who share a roll with one of the given students in
- * the same class, section and session — e.g. a promoted student who kept
+ * the same class, section and session - e.g. a promoted student who kept
  * their roll and a repeating student with the same roll. A shared roll is
  * allowed (it only warns), since the system tells students apart by id.
  */
 class FindDuplicateRollsAction
 {
     /**
-     * One line per shared roll, e.g. "Class 12 — Roll 15: Rahim, Karim".
+     * One line per shared roll, e.g. "Class 12 - Roll 15: Rahim, Karim".
      *
      * @param  array<int, int>  $studentIds
      * @return Collection<int, string>
@@ -53,7 +53,7 @@ class FindDuplicateRollsAction
                 $first = $sameRoll->first();
                 $names = $sameRoll->map(fn (StudentProfile $student): string => $student->user?->name ?? "#{$student->id}")->implode(', ');
 
-                return "{$first->class?->name} — Roll {$first->roll_no}: {$names}";
+                return "{$first->class?->name} - Roll {$first->roll_no}: {$names}";
             })
             ->values();
     }

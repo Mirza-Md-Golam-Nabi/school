@@ -11,14 +11,14 @@ use App\Notifications\ExamResultPublishedNotification;
 use Illuminate\Support\Facades\Auth;
 
 /**
- * Shared by every place is_published can flip to true — CreateExamAction
+ * Shared by every place is_published can flip to true - CreateExamAction
  * (an exam created already published) and EditExam::handleRecordUpdate()
- * (the only place it's toggled after creation) — so the "who to notify"
+ * (the only place it's toggled after creation) - so the "who to notify"
  * and "how to notify" logic exists in exactly one place.
  *
  * With "notify on publish" on, each student gets their own result through
  * the exam's result channels once rankings are calculated; before that only
- * a "result published" push goes out. With it off, nothing is sent — the
+ * a "result published" push goes out. With it off, nothing is sent - the
  * admin sends the result from the exam page.
  */
 trait NotifiesExamResultPublished

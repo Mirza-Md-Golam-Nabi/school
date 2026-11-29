@@ -16,7 +16,7 @@
         @if (count($alerts) === 0)
             <div class="flex items-center gap-x-2 rounded-lg bg-success-50 p-3 text-xs text-success-700 dark:bg-success-950 dark:text-success-300 sm:text-sm">
                 <x-heroicon-o-check-circle class="h-5 w-5 shrink-0" />
-                <span>{{ __('All good — there are no urgent tasks right now.') }}</span>
+                <span>{{ __('All good - there are no urgent tasks right now.') }}</span>
             </div>
         @else
             <div class="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">

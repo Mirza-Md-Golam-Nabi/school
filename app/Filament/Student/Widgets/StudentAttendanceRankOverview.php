@@ -49,7 +49,7 @@ class StudentAttendanceRankOverview extends Widget
             ->get()
             ->map(fn (StudentProfile $student) => [
                 'id' => $student->id,
-                'name' => $student->user?->name ?? '—',
+                'name' => $student->user?->name ?? '-',
                 'roll_no' => $student->roll_no,
                 'present_count' => $counts->get($student->id, 0),
             ])

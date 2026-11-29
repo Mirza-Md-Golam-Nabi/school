@@ -71,7 +71,7 @@ enum StudentIdCardField: string implements HasLabel
     }
 
     /**
-     * Whether this value changes when the student is promoted — a card
+     * Whether this value changes when the student is promoted - a card
      * printing it has to be reissued every year.
      */
     public function changesYearly(): bool

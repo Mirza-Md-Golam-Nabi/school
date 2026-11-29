@@ -13,7 +13,7 @@ class AuthenticateQuestionBank
     /**
      * Question Bank থেকে আসা অনুরোধ তখনই ঢুকতে দেয় যখন এই স্কুল Question Bank-এর সাথে
      * যুক্ত, X-School-Code এই স্কুলের কোড, আর X-Signature এই স্কুলের secret দিয়ে
-     * "{X-Timestamp}.{body}"-এর HMAC-SHA256 — সাম্প্রতিক সময়ের।
+     * "{X-Timestamp}.{body}"-এর HMAC-SHA256 - সাম্প্রতিক সময়ের।
      */
     public function handle(Request $request, Closure $next): Response
     {

@@ -50,10 +50,10 @@ composer run dev            # serve + queue:listen + vite একসাথে
 
 `DatabaseSeeder` যে ক্রমে চলে:
 
-1. `RoleSeeder` — `UserType` enum-এর প্রতিটা case থেকে role (`super-admin`, `admin`, `teacher`, `student`, `staff`)
-2. `PermissionSeeder` — `PermissionRegistry`-র সব permission enum
-3. `ActingAdminRoleSeeder` — `super_admin_acting` role (school settings edit ছাড়া সব permission) এবং `acting_admin` role (admin role-এর mirror)
-4. `UserSeeder` — non-production-এ প্রতিটা user type-এর জন্য `{type}@school.com` / `password`; production-এ শুধু `super_admin@school.com`
+1. `RoleSeeder` - `UserType` enum-এর প্রতিটা case থেকে role (`super-admin`, `admin`, `teacher`, `student`, `staff`)
+2. `PermissionSeeder` - `PermissionRegistry`-র সব permission enum
+3. `ActingAdminRoleSeeder` - `super_admin_acting` role (school settings edit ছাড়া সব permission) এবং `acting_admin` role (admin role-এর mirror)
+4. `UserSeeder` - non-production-এ প্রতিটা user type-এর জন্য `{type}@school.com` / `password`; production-এ শুধু `super_admin@school.com`
 5. `DocumentSettingsSeeder`
 6. `SmsVendorSeeder`
 
@@ -68,17 +68,17 @@ composer run dev            # serve + queue:listen + vite একসাথে
 | `APP_NAME`, `SCHOOL_NAME` | অ্যাপ ও স্কুলের নাম (`config('app.school_name')`) |
 | `APP_TIMEZONE` | `Asia/Dhaka` |
 | `APP_LOCALE` | ডিফল্ট `en`; ইউজার session-এ `bn` বেছে নিতে পারে |
-| `QUEUE_CONNECTION` | `database` — PDF bundle, SMS, notice publish, ইমেইল যাচাই queue-তে যায় |
+| `QUEUE_CONNECTION` | `database` - PDF bundle, SMS, notice publish, ইমেইল যাচাই queue-তে যায় |
 | `VAPID_SUBJECT` (+ webpush key) | Web push |
-| `PUSH_NOTIFICATION_RETRY_INTERVAL_MINUTES` | ডিফল্ট ১০ — অস্বীকৃত push কত মিনিট পর পর আবার পাঠানো হবে |
+| `PUSH_NOTIFICATION_RETRY_INTERVAL_MINUTES` | ডিফল্ট ১০ - অস্বীকৃত push কত মিনিট পর পর আবার পাঠানো হবে |
 | `PUSH_NOTIFICATION_MAX_ATTEMPTS` | ডিফল্ট ৫ |
-| `ATTENDANCE_AUTO_ENROLL` | ডিফল্ট `true` — নতুন প্রোফাইল তৈরি হলেই সব active ডিভাইসে enroll ID |
-| `ATTENDANCE_REMOVAL_GRACE_HOURS` | ডিফল্ট ২৪ — স্ট্যাটাস বদলালে ডিভাইস থেকে ইউজার মুছতে কত ঘণ্টা অপেক্ষা |
+| `ATTENDANCE_AUTO_ENROLL` | ডিফল্ট `true` - নতুন প্রোফাইল তৈরি হলেই সব active ডিভাইসে enroll ID |
+| `ATTENDANCE_REMOVAL_GRACE_HOURS` | ডিফল্ট ২৪ - স্ট্যাটাস বদলালে ডিভাইস থেকে ইউজার মুছতে কত ঘণ্টা অপেক্ষা |
 | `ATTENDANCE_MAX_REMOVALS_PER_SYNC` | ডিফল্ট ৫০ |
-| `ATTENDANCE_EXIT_AFTER_MINUTES` | ডিফল্ট ২৫ — check-in/out বাছাই না থাকলে কত মিনিট পরের punch "বের হওয়া" ধরা হবে |
+| `ATTENDANCE_EXIT_AFTER_MINUTES` | ডিফল্ট ২৫ - check-in/out বাছাই না থাকলে কত মিনিট পরের punch "বের হওয়া" ধরা হবে |
 | `CENTRAL_URL`, `CENTRAL_SCHOOL_ID`, `CENTRAL_SECRET` | Central অ্যাপের সাথে সংযোগ (student count রিপোর্ট, SMS credit/rate/vendor sync) |
 | `CENTRAL_REPORT_PATH` | ডিফল্ট `/api/school-reports` |
-| `CENTRAL_SIGNATURE_TOLERANCE_SECONDS` | ডিফল্ট ৩০০ — HMAC signature-এর সময় সহনশীলতা |
+| `CENTRAL_SIGNATURE_TOLERANCE_SECONDS` | ডিফল্ট ৩০০ - HMAC signature-এর সময় সহনশীলতা |
 
 স্কুল-নির্দিষ্ট বেশিরভাগ সেটিং `.env`-এ নয়, `school_settings` টেবিলে থাকে (দেখুন [School Settings](features/13-school-settings.md))। এগুলো `SchoolSetting::get()` দিয়ে পড়া হয়, আর `SchoolSettingStore` (scoped singleton) এক request-এ এক query-তে সব key লোড করে রাখে।
 
@@ -89,8 +89,8 @@ composer run dev            # serve + queue:listen + vite একসাথে
 | `app/Filament/Resources/` | Admin প্যানেলের Resource (প্রায় ৩৯টা)। প্রতিটার ভেতরে `Pages/`, `Schemas/`, `Tables/`, `RelationManagers/`, `Widgets/` |
 | `app/Filament/Pages/` | Admin প্যানেলের custom page (উপস্থিতি, প্রমোশন, আইডি কার্ড, সেটিংস ইত্যাদি) |
 | `app/Filament/Admin/Pages/` | Admin-এর Dashboard ও Auth page |
-| `app/Filament/Teacher/` | Teacher প্যানেল — `Pages/`, `Resources/`, `Widgets/`, `Concerns/` (scope trait) |
-| `app/Filament/Student/` | Student প্যানেল — একই কাঠামো |
+| `app/Filament/Teacher/` | Teacher প্যানেল - `Pages/`, `Resources/`, `Widgets/`, `Concerns/` (scope trait) |
+| `app/Filament/Student/` | Student প্যানেল - একই কাঠামো |
 | `app/Filament/Widgets/` | Admin ড্যাশবোর্ড widget |
 | `app/Filament/Concerns/`, `app/Filament/Resources/Concerns/` | একাধিক Resource-এ শেয়ার করা trait |
 | `app/Filament/Plugins/` | `PwaInstallPlugin` |
@@ -119,9 +119,9 @@ composer run dev            # serve + queue:listen + vite একসাথে
 | Registration | বন্ধ | বন্ধ | বন্ধ |
 | Password reset | ইমেইল লিংক | ইমেইল লিংক | Recovery PIN (`RequestPinPasswordReset`) |
 | Email verification | হ্যাঁ | হ্যাঁ | হ্যাঁ (স্টুডেন্ট তৈরির সময় `email_verified_at` সেট হয়ে যায়) |
-| `databaseTransactions()` | হ্যাঁ | না | — |
-| Global search | বন্ধ | — | — |
-| Extra middleware | — | — | `EnsurePasswordIsChanged` |
+| `databaseTransactions()` | হ্যাঁ | না | - |
+| Global search | বন্ধ | - | - |
+| Extra middleware | - | - | `EnsurePasswordIsChanged` |
 | Discover | `Filament/Resources`, `Filament/Pages`, `Filament/Widgets` | `Filament/Teacher/*` | `Filament/Student/*` |
 | Manifest | `/manifest/admin.json` | `/manifest/teacher.json` | `/manifest/student.json` |
 
@@ -136,7 +136,7 @@ composer run dev            # serve + queue:listen + vite একসাথে
 - Question Bank সংযুক্ত থাকলে `QuestionBankConnection::navigationItem()` (নতুন ট্যাবে খোলে, sort 90)
 - user menu-র profile item-এর label = ইউজারের নাম
 
-### প্যানেল অ্যাক্সেস — `User::canAccessPanel()`
+### প্যানেল অ্যাক্সেস - `User::canAccessPanel()`
 
 ```php
 'admin'   => isAdmin() || isSuperAdmin() || isStaff() || hasRole('super_admin_acting') || hasRole('acting_admin'),
@@ -146,7 +146,7 @@ composer run dev            # serve + queue:listen + vite একসাথে
 
 `isAdmin()` ইত্যাদি `HasUserType` trait থেকে আসে, যা `user_type` enum দেখে। অর্থাৎ **প্যানেল অ্যাক্সেস user_type দিয়ে, আর প্যানেলের ভেতরের কাজ Spatie permission দিয়ে** নিয়ন্ত্রিত।
 
-`UserType::panelPath()` লগইনের পর রিডাইরেক্টের জন্য — Admin, SuperAdmin ও Staff সবাই `/admin`-এ যায়।
+`UserType::panelPath()` লগইনের পর রিডাইরেক্টের জন্য - Admin, SuperAdmin ও Staff সবাই `/admin`-এ যায়।
 
 ## ০.৬ অথেন্টিকেশন
 
@@ -154,13 +154,13 @@ composer run dev            # serve + queue:listen + vite একসাথে
 
 `Admin\Pages\Auth\Login` ও `Teacher\Pages\Auth\Login` Filament-এর base login extend করে। `authenticate()`-এ ইমেইল দিয়ে ইউজার খুঁজে `isActive()` false হলে `"Your account is inactive. Please contact support."` validation error দেয়।
 
-### Student লগইন — Student ID দিয়ে
+### Student লগইন - Student ID দিয়ে
 
 - `Student\Pages\Auth\Login` ইমেইলের বদলে `student_id` ফিল্ড দেখায়।
 - `findUserByStudentId()` → `StudentProfile::where('student_id_no', ...)->first()?->user`
 - `getCredentialsFromFormData()` Student ID থেকে ইউজারের internal ইমেইল বের করে auth provider-এ পাঠায়। অজানা ID হলে খালি ইমেইল → লগইন ব্যর্থ।
 
-**Student ID ফরম্যাট:** `StudentProfile::makeStudentIdNo()` = `sprintf('%03d%05d', SchoolSetting::schoolCode(), $profileId)` — ৩ ডিজিট স্কুল কোড + ৫ ডিজিট profile id। `created` event-এ `student_id_no` ফাঁকা থাকলে `saveQuietly()` দিয়ে বসানো হয়।
+**Student ID ফরম্যাট:** `StudentProfile::makeStudentIdNo()` = `sprintf('%03d%05d', SchoolSetting::schoolCode(), $profileId)` - ৩ ডিজিট স্কুল কোড + ৫ ডিজিট profile id। `created` event-এ `student_id_no` ফাঁকা থাকলে `saveQuietly()` দিয়ে বসানো হয়।
 
 **Student-এর internal ইমেইল:** তৈরির সময় `pending-{uuid}@placeholder.internal`, profile insert হওয়ার পর `std%05d@school.com` (profile id)। এই ইমেইল শুধু unique key, শিক্ষার্থী এটা দেখে না।
 
@@ -169,28 +169,28 @@ composer run dev            # serve + queue:listen + vite একসাথে
 - `CreateStudentProfileAction` ইউজার তৈরি করে `password = 'password'`, `must_change_password = true`।
 - Admin "Reset password" করলে (`StudentProfiles\Concerns\HasResetPasswordAction`) আবার `must_change_password = true`।
 - `EnsurePasswordIsChanged` middleware (শুধু Student প্যানেলে) `must_change_password` true থাকলে profile page ছাড়া সব রিকোয়েস্ট profile page-এ redirect করে।
-- `Student\Pages\Auth\EditProfile` — password ও ৪ ডিজিটের PIN `must_change_password` থাকলে required; পাসওয়ার্ড দিলে `must_change_password = false`। নাম ও Student ID disabled + `dehydrated(false)`।
+- `Student\Pages\Auth\EditProfile` - password ও ৪ ডিজিটের PIN `must_change_password` থাকলে required; পাসওয়ার্ড দিলে `must_change_password = false`। নাম ও Student ID disabled + `dehydrated(false)`।
 
-### Student পাসওয়ার্ড রিসেট — PIN
+### Student পাসওয়ার্ড রিসেট - PIN
 
 `RequestPinPasswordReset` (Student প্যানেলের `passwordReset(requestAction: ...)`):
 
 - ফিল্ড: Student ID, PIN (`digits:4`), নতুন পাসওয়ার্ড (`Password::default()`), confirmation
-- Rate limit key `student-pin-reset:{sha1(student_id)}` — ৫ বার ভুলে ৯০০ সেকেন্ড (১৫ মিনিট) লক
-- `Hash::check($pin, $user->pin)` — `pin` কলাম `hashed` cast, `#[Hidden]`
+- Rate limit key `student-pin-reset:{sha1(student_id)}` - ৫ বার ভুলে ৯০০ সেকেন্ড (১৫ মিনিট) লক
+- `Hash::check($pin, $user->pin)` - `pin` কলাম `hashed` cast, `#[Hidden]`
 
 ### User মডেল
 
 `#[Fillable(['name','phone','email','user_type','avatar','is_super_admin','is_active','password','email_verified_at','must_change_password','pin'])]`
 
-- `MustVerifyEmail` — `sendEmailVerificationNotification()` queued `QueuedVerifyEmail` পাঠায়
-- `HasAvatar` — `public` disk-এ `avatar` থাকলে URL
+- `MustVerifyEmail` - `sendEmailVerificationNotification()` queued `QueuedVerifyEmail` পাঠায়
+- `HasAvatar` - `public` disk-এ `avatar` থাকলে URL
 - `HasPushSubscriptions` (web push), `HasRoles` (Spatie), `Notifiable`
 - Relation: `studentProfile`, `teacherProfile`, `staffProfile` (HasOne), `noticeReads`, `noticeTargets` (morph)
 
 ### Logout
 
-`LogoutResponseContract` → `App\Http\Responses\LogoutResponse` — তিন প্যানেল থেকেই লগআউটের পর প্যানেলের লগইন পেজ নয়, public হোম পেজে (`route('home')`) পাঠায় (`PanelLogoutRedirectTest`)।
+`LogoutResponseContract` → `App\Http\Responses\LogoutResponse` - তিন প্যানেল থেকেই লগআউটের পর প্যানেলের লগইন পেজ নয়, public হোম পেজে (`route('home')`) পাঠায় (`PanelLogoutRedirectTest`)।
 
 ## ০.৭ User type, Role ও Permission
 
@@ -209,11 +209,11 @@ composer run dev            # serve + queue:listen + vite একসাথে
 ### Super Admin bypass
 
 ```php
-// AppServiceProvider::boot() — কখনো remove করবেন না
+// AppServiceProvider::boot() - কখনো remove করবেন না
 Gate::before(fn ($user, $_ability) => $user->hasRole('super-admin') ? true : null);
 ```
 
-Acting admin-রা ইচ্ছাকৃতভাবে bypass পায় না — তাদের permission আসে role-এর synced permission থেকে।
+Acting admin-রা ইচ্ছাকৃতভাবে bypass পায় না - তাদের permission আসে role-এর synced permission থেকে।
 
 ### Permission তালিকা
 
@@ -225,11 +225,11 @@ Acting admin-রা ইচ্ছাকৃতভাবে bypass পায় ন
 | Profile Management | `ProfilePermission` | student / teacher / staff profile প্রতিটার `view, create, edit, delete, restore, force_delete` |
 | Academic Structure | `AcademicPermission` | `view/create/edit/delete/force_delete/restore_academic`, `send_exam_notifications` |
 | Attendance | `AttendancePermission` | `mark_attendance`, `view_attendance`, `manage_attendance_settings`, `manage_attendance_devices` |
-| Fee & Finance | `FeePermission` | fee types, fee structures, fee discounts, student fee invoices, fee payments, late fee rules, school accounts, account transactions, transaction categories, fund transactions — প্রতিটার view/create/edit/delete; এবং `mark_fee_default`, `recover_fee_default` |
-| Salary Management | `SalaryPermission` | salary components, structures, invoices, payments, bulk payments — প্রতিটার view/create/edit/delete |
+| Fee & Finance | `FeePermission` | fee types, fee structures, fee discounts, student fee invoices, fee payments, late fee rules, school accounts, account transactions, transaction categories, fund transactions - প্রতিটার view/create/edit/delete; এবং `mark_fee_default`, `recover_fee_default` |
+| Salary Management | `SalaryPermission` | salary components, structures, invoices, payments, bulk payments - প্রতিটার view/create/edit/delete |
 | Communication | `CommunicationPermission` | `view/create/edit/delete_notices` |
 | SMS | `SmsPermission` | `manage_sms_settings`, `view_sms_logs` |
-| Document Management | `DocumentPermission` | admit cards ও marksheets — প্রতিটার view/create/edit/delete |
+| Document Management | `DocumentPermission` | admit cards ও marksheets - প্রতিটার view/create/edit/delete |
 | HR & Staff Management | `HrPermission` | leave types (CRUD), leave applications (`view`, `create`, `approve`, `reject`), public holidays (CRUD), acting admins (CRUD), `view_school_settings`, `edit_school_settings` |
 | Activity Log | `ActivityLogPermission` | `view_activity_log` |
 
@@ -239,11 +239,11 @@ Permission বদলানোর পর: `php artisan permission:cache-reset`।
 
 ### Filament 5 authorization প্যাটার্ন
 
-Resource-গুলোতে `canCreate()`/`canEdit()` নয়, `get*AuthorizationResponse()` override করা হয় — না হলে action বাটন লুকায় না। বিস্তারিত: [User Management](features/11-user-management.md)।
+Resource-গুলোতে `canCreate()`/`canEdit()` নয়, `get*AuthorizationResponse()` override করা হয় - না হলে action বাটন লুকায় না। বিস্তারিত: [User Management](features/11-user-management.md)।
 
 ## ০.৮ Admin প্যানেলের Navigation ম্যাপ
 
-গ্রুপের ক্রম `AdminPanelProvider::navigationGroups()` থেকে। "লুকানো" মানে `shouldRegisterNavigation = false` — অন্য পেজের বাটন বা লিংক থেকে খোলে।
+গ্রুপের ক্রম `AdminPanelProvider::navigationGroups()` থেকে। "লুকানো" মানে `shouldRegisterNavigation = false` - অন্য পেজের বাটন বা লিংক থেকে খোলে।
 
 | গ্রুপ | Sort | Resource / Page | মেনু লেবেল |
 |---|---|---|---|
@@ -253,7 +253,7 @@ Resource-গুলোতে `canCreate()`/`canEdit()` নয়, `get*Authorizat
 | | 4 | `ExamTypeResource` | Exam Types |
 | | 5 | `ExamResource` | Exams |
 | | 6 | `ResultRuleResource` | Result Rules |
-| | লুকানো | `EnterStudentMarks` | — |
+| | লুকানো | `EnterStudentMarks` | - |
 | Attendance | 1 | `StudentAttendance` | Student Attendance |
 | | 2 | `TeacherAttendance` | Teacher Attendance |
 | | 3 | `StaffAttendance` | Staff Attendance |
@@ -262,12 +262,12 @@ Resource-গুলোতে `canCreate()`/`canEdit()` নয়, `get*Authorizat
 | | 60 | `LateArrivalsReport` | Late Arrivals |
 | | 90 | `AttendanceDeviceResource` | Attendance Devices |
 | | 99 | `ManageAttendanceSettings` | Settings |
-| | লুকানো | `MarkStudentAttendance`, `StudentAttendanceDetail`, `StudentAttendanceHistory`, `TeacherAttendanceDetail`, `TeacherAttendanceHistory`, `StaffAttendanceHistory`, `ClassAttendanceRanking`, `AttendanceModificationDetails` | — |
+| | লুকানো | `MarkStudentAttendance`, `StudentAttendanceDetail`, `StudentAttendanceHistory`, `TeacherAttendanceDetail`, `TeacherAttendanceHistory`, `StaffAttendanceHistory`, `ClassAttendanceRanking`, `AttendanceModificationDetails` | - |
 | User Profile | 1 | `StudentProfileResource` | Students |
 | | 2 | `TeacherProfileResource` | Teachers |
 | | 3 | `StaffProfileResource` | Staff |
 | | 4 | `PromoteStudents` | Promote |
-| | লুকানো | `PromoteStudentsForClass`, `BulkPromoteStudentsForClass` | — |
+| | লুকানো | `PromoteStudentsForClass`, `BulkPromoteStudentsForClass` | - |
 | Fee & Finance | 1 | `FeeTypeResource` | Fee Types |
 | | 2 | `FeeDiscountResource` | Fee Discounts |
 | | 3 | `StudentFeeDiscountResource` | Student Discounts |
@@ -275,14 +275,14 @@ Resource-গুলোতে `canCreate()`/`canEdit()` নয়, `get*Authorizat
 | | 5 | `FeeStructureResource` | Fee Structures |
 | | 6 | `StudentFeeInvoiceResource` | Fee Invoices |
 | | 7 | `FeePaymentResource` | Fee Payments |
-| | 8 (লুকানো) | `LateFeeRuleResource` | — |
-| Communication | — | `NoticeResource` | Notices |
+| | 8 (লুকানো) | `LateFeeRuleResource` | - |
+| Communication | - | `NoticeResource` | Notices |
 | SMS | 1 | `SmsSettings` | SMS Settings |
 | | 2 | `SmsVendorResource` | SMS Vendors |
 | | 3 | `SmsRechargeRequestResource` | Recharge Requests |
 | | 4 | `SmsBalanceTransactionResource` | Balance History |
 | | 5 | `SmsLogResource` | SMS Logs |
-| Document Management | — | `AdmitCardResource`, `MarksheetResource`, `SeatPlan`, `StudentIdCards`, `TeacherIdCards`, `StaffIdCards`, `StudentAttendanceReport` | Admit Cards, Marksheets, Seat Plan, Student / Teacher / Staff ID Card, Attendance Report |
+| Document Management | - | `AdmitCardResource`, `MarksheetResource`, `SeatPlan`, `StudentIdCards`, `TeacherIdCards`, `StaffIdCards`, `StudentAttendanceReport` | Admit Cards, Marksheets, Seat Plan, Student / Teacher / Staff ID Card, Attendance Report |
 | HR & Staff Management | 1 | `LeaveTypeResource` | Leave Types |
 | | 2 | `LeaveApplicationResource` | Leave Applications |
 | | 3 | `ActingAdminResource` | Acting Admins |
@@ -296,8 +296,8 @@ Resource-গুলোতে `canCreate()`/`canEdit()` নয়, `get*Authorizat
 | | 2 | `FundTransactionResource` | Fund Transactions |
 | | 3 | `AccountTransactionResource` | Account Ledger |
 | User Management | 1 | `RoleResource` | Roles & Permissions |
-| Activity Log | — | `ActivityLogResource` | Activity Log |
-| School Settings | — | `SchoolSettings`, `GradeScaleSettings`, `QuestionBankSettings` | School Settings, Grading Scale, Question Bank |
+| Activity Log | - | `ActivityLogResource` | Activity Log |
+| School Settings | - | `SchoolSettings`, `GradeScaleSettings`, `QuestionBankSettings` | School Settings, Grading Scale, Question Bank |
 | (গ্রুপ ছাড়া) | 90 | Question Bank লিংক | Question Bank (সংযুক্ত থাকলে) |
 
 ## ০.৯ Scheduler (Cron)
@@ -382,7 +382,7 @@ Notification (database + webpush): `ExamMarksNotification`, `ExamResultPublished
 | `POST/DELETE /push-subscriptions` | Web push subscription (Form Request-এর `authorize()` 403) |
 | `POST /push-notification-deliveries/acknowledge` | push পৌঁছানোর স্বীকৃতি (`throttle:60,1`) |
 
-**সতর্কতা:** এই অ্যাপে generic `login` নামের রাউট নেই। নতুন রাউটে `auth` middleware দিলে guest redirect `RouteNotFoundException` দেবে — অথবা রাউটটি PDF রাউটের মতো logged-in ব্যবহারের জন্য হতে হবে।
+**সতর্কতা:** এই অ্যাপে generic `login` নামের রাউট নেই। নতুন রাউটে `auth` middleware দিলে guest redirect `RouteNotFoundException` দেবে - অথবা রাউটটি PDF রাউটের মতো logged-in ব্যবহারের জন্য হতে হবে।
 
 ## ০.১২ API রাউট
 
@@ -390,10 +390,10 @@ Notification (database + webpush): `ExamMarksNotification`, `ExamResultPublished
 
 | Prefix | Middleware | রাউট | কাজ |
 |---|---|---|---|
-| `/api/device` | `throttle:120,1`, `auth.device` | `POST /punches`, `GET /sync-plan`, `POST /sync-report` | ZKTeco bridge থেকে punch ও sync — [Attendance](features/02-attendance.md) |
+| `/api/device` | `throttle:120,1`, `auth.device` | `POST /punches`, `GET /sync-plan`, `POST /sync-report` | ZKTeco bridge থেকে punch ও sync - [Attendance](features/02-attendance.md) |
 | `/api/central` | `throttle:30,1`, `auth.central` | `GET /student-report` | Central অ্যাপ শিক্ষার্থী সংখ্যা টানে |
-| `/api/central` | `throttle:30,1` (Form Request signature যাচাই) | `POST /sms-credit`, `/sms-rate`, `/sms-response-codes`, `/sms-vendors` | SMS ব্যালেন্স রিচার্জ, রেট, response code, vendor sync — [SMS](features/06-sms.md) |
-| `/api/question-bank` | `throttle:60,1`, `auth.question-bank` | `GET /classes`, `GET /classes/{class}/exams`, `GET /exams/{exam}/subjects/{subject}/students`, `POST .../results` | Question Bank অ্যাপের সাথে মার্কস আদান-প্রদান — [School Settings](features/13-school-settings.md) |
+| `/api/central` | `throttle:30,1` (Form Request signature যাচাই) | `POST /sms-credit`, `/sms-rate`, `/sms-response-codes`, `/sms-vendors` | SMS ব্যালেন্স রিচার্জ, রেট, response code, vendor sync - [SMS](features/06-sms.md) |
+| `/api/question-bank` | `throttle:60,1`, `auth.question-bank` | `GET /classes`, `GET /classes/{class}/exams`, `GET /exams/{exam}/subjects/{subject}/students`, `POST .../results` | Question Bank অ্যাপের সাথে মার্কস আদান-প্রদান - [School Settings](features/13-school-settings.md) |
 
 API ও JSON রিকোয়েস্টের exception সবসময় JSON হিসেবে রেন্ডার হয় (`bootstrap/app.php`)।
 
@@ -405,9 +405,9 @@ API ও JSON রিকোয়েস্টের exception সবসময় J
 | `ActingAdmin::observe(ActingAdminObserver)` | acting admin তৈরি/আপডেট/মুছে ফেলায় ইউজারের `super_admin_acting` / `acting_admin` role sync |
 | `StudentProfile`, `TeacherProfile`, `StaffProfile` → `DeviceEnrollmentObserver` | নতুন প্রোফাইলে ডিভাইস enroll ID, স্ট্যাটাস বদলে ডিভাইস থেকে সরানোর শিডিউল |
 | `ActivityLogLabelCache::SOURCE_MODELS`-এর `updated/deleted/restored` | activity log-এর label cache flush |
-| `app/Listeners/LogSuccessfulLogin`, `LogSuccessfulLogout`, `LogFailedLogin` | auto-discovered — `AppServiceProvider`-এ আবার register করবেন না, না হলে দুবার log হবে |
+| `app/Listeners/LogSuccessfulLogin`, `LogSuccessfulLogout`, `LogFailedLogin` | auto-discovered - `AppServiceProvider`-এ আবার register করবেন না, না হলে দুবার log হবে |
 
-`Model::preventLazyLoading(! isProduction())` — development ও টেস্টে N+1 lazy load exception দেয়।
+`Model::preventLazyLoading(! isProduction())` - development ও টেস্টে N+1 lazy load exception দেয়।
 
 ## ০.১৪ Localization
 
@@ -415,13 +415,13 @@ API ও JSON রিকোয়েস্টের exception সবসময় J
 - `GET /locale/{locale}` → `LocaleController::switch` session-এ `locale` রাখে
 - `SetLocale` middleware প্রতিটা প্যানেলে session থেকে `App::setLocale()`
 - অনুবাদ শুধু `lang/bn.json`-এ (~১৮৯ key)। বেশিরভাগ label সরাসরি ইংরেজি string, তাই অনুবাদ আংশিক।
-- PDF ডকুমেন্টের ভাষা আলাদা — `App\Support\DocumentLocale` ও `BengaliNumber`
+- PDF ডকুমেন্টের ভাষা আলাদা - `App\Support\DocumentLocale` ও `BengaliNumber`
 
 ## ০.১৫ PWA ও Web Push
 
 - `PwaInstallPlugin` প্রতিটা প্যানেলে install banner, topbar button ও login-page লিংক যোগ করে (`resources/views/filament/shared/pwa-install-*.blade.php`)
 - Manifest: `/manifest/{admin,teacher,student}.json`
-- `InstallGuideController` → `resources/views/install-guide.blade.php` — Android, iPhone, কম্পিউটার, Facebook in-app ব্রাউজারের নির্দেশনা
+- `InstallGuideController` → `resources/views/install-guide.blade.php` - Android, iPhone, কম্পিউটার, Facebook in-app ব্রাউজারের নির্দেশনা
 - PWA install-এর জন্য HTTPS বাধ্যতামূলক (HTTP → HTTPS redirect আছে)
 - Web push: `filament.shared.webpush-subscribe` view → `POST /push-subscriptions`
 - প্রতিটা push-এর delivery রেকর্ড থাকে; ডিভাইস `acknowledge` না করলে retry হয় (`max_attempts` পর্যন্ত)
@@ -437,7 +437,7 @@ API ও JSON রিকোয়েস্টের exception সবসময় J
 - Migration-এ enum value-র বাংলা মন্তব্য
 - Foreign key: `table_name_id`; polymorphic: `*_type` + `*_id`
 - সব UI responsive, মোবাইলে `text-xs`
-- Full-width widget: `columnSpan(['default' => 'full'])` — string `'full'` মোবাইলে ভাঙে
+- Full-width widget: `columnSpan(['default' => 'full'])` - string `'full'` মোবাইলে ভাঙে
 - Filament 5: `Forms\Placeholder` deprecated → `Infolists\TextEntry->state()`
 - Header/footer TableWidget দ্রুত রেন্ডার করতে `$isLazy = false`
 
@@ -447,11 +447,11 @@ API ও JSON রিকোয়েস্টের exception সবসময় J
 - চালানো: `php artisan test --compact` অথবা `--filter=...`
 - Filament টেস্টে `actingAs()` আগে; edit page-এ `call('save')`
 - টেবিল action modal-এর ভেতরের লেখা `assertSee` দিয়ে দেখা যায় না → `assertSchemaComponentVisible` / `assertSchemaStateSet`
-- বাংলা string অন্য ফাইল থেকে হুবহু কপি করুন — নতুন করে টাইপ করলে Unicode normalization-এর কারণে `assertSee` চুপচাপ ব্যর্থ হতে পারে
+- বাংলা string অন্য ফাইল থেকে হুবহু কপি করুন - নতুন করে টাইপ করলে Unicode normalization-এর কারণে `assertSee` চুপচাপ ব্যর্থ হতে পারে
 
 ## ০.১৮ জানা সমস্যা ও সতর্কতা
 
-1. ~~Admin প্যানেলে public registration চালু~~ — **ঠিক করা হয়েছে:** `AdminPanelProvider` থেকে `->registration()` সরানো হয়েছে ও `Admin\Pages\Auth\Register` মুছে ফেলা হয়েছে; `/admin/register` এখন 404 (`AdminAccessControlTest`)। নতুন admin শুধু Super Admin User Management থেকে তৈরি করে।
-2. ~~`Teacher\Pages\Auth\Register` ও `Student\Pages\Auth\Register` অব্যবহৃত পড়ে ছিল~~ — মুছে ফেলা হয়েছে; কোনো প্যানেলে self-registration নেই।
-3. প্রোডাকশন seeder Super Admin-কে `password` পাসওয়ার্ড দেয় — প্রথম লগইনের পরেই বদলাতে হবে।
-4. Payment gateway (bKash ইত্যাদি) এখনো নেই — ইচ্ছাকৃতভাবে স্থগিত।
+1. ~~Admin প্যানেলে public registration চালু~~ - **ঠিক করা হয়েছে:** `AdminPanelProvider` থেকে `->registration()` সরানো হয়েছে ও `Admin\Pages\Auth\Register` মুছে ফেলা হয়েছে; `/admin/register` এখন 404 (`AdminAccessControlTest`)। নতুন admin শুধু Super Admin User Management থেকে তৈরি করে।
+2. ~~`Teacher\Pages\Auth\Register` ও `Student\Pages\Auth\Register` অব্যবহৃত পড়ে ছিল~~ - মুছে ফেলা হয়েছে; কোনো প্যানেলে self-registration নেই।
+3. প্রোডাকশন seeder Super Admin-কে `password` পাসওয়ার্ড দেয় - প্রথম লগইনের পরেই বদলাতে হবে।
+4. Payment gateway (bKash ইত্যাদি) এখনো নেই - ইচ্ছাকৃতভাবে স্থগিত।

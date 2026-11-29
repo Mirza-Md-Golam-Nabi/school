@@ -14,7 +14,7 @@ class CalculateFeeReconciliationAction
      * Student fee-র হিসাব মেলানোর সারাংশ:
      * মোট বিল = আদায় + মওকুফ + default (অনাদায়ী) + আদায়যোগ্য বকেয়া।
      *
-     * Default শুধু receivable থেকে আলাদা হয় — account-এ এর কোনো এন্ট্রি নেই,
+     * Default শুধু receivable থেকে আলাদা হয় - account-এ এর কোনো এন্ট্রি নেই,
      * কারণ cash account-এ শুধু আসলে আসা টাকাই (আদায়) থাকে।
      *
      * দুটি query: invoice-এর যোগফল আর পরিশোধের যোগফল, দুটোই status অনুযায়ী ভাগ করা।

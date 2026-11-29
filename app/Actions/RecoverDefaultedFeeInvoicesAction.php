@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\DB;
 class RecoverDefaultedFeeInvoicesAction
 {
     /**
-     * Default করা invoice-কে আবার আদায়যোগ্য করে — status পরিশোধ অনুযায়ী
+     * Default করা invoice-কে আবার আদায়যোগ্য করে - status পরিশোধ অনুযায়ী
      * Unpaid/Partial-এ ফেরে, default তথ্য মুছে যায় (পুরনো তথ্য activity log-এ থাকে)।
      * এরপর payment নিলে স্বাভাবিকভাবেই account-এ income এন্ট্রি হবে।
      *

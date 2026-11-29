@@ -19,7 +19,7 @@ class BuildMarksheetVerificationAction
      * names come out in Bengali, the page's language.
      *
      * Null when the exam's result isn't published or the student has no
-     * ranking (results not calculated) — nothing to compare against then.
+     * ranking (results not calculated) - nothing to compare against then.
      *
      * @return array{rows: Collection<int, array<string, mixed>>, summary: array<string, mixed>, updated_at: ?Carbon}|null
      */

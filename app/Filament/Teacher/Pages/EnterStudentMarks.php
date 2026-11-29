@@ -51,7 +51,7 @@ class EnterStudentMarks extends Page
 
     /**
      * Only the teacher assigned (via TeacherSubject) to this class+subject for
-     * the exam's session year may enter marks — re-checked in save() too, since
+     * the exam's session year may enter marks - re-checked in save() too, since
      * the URL-bound properties could otherwise be tampered with after mount.
      */
     private function teacherCanEnterMarks(): bool
@@ -83,8 +83,8 @@ class EnterStudentMarks extends Page
     }
 
     /**
-     * Whether absence is marked per part — theory (MCQ + written) and
-     * practical — instead of for the whole subject: only where the subject
+     * Whether absence is marked per part - theory (MCQ + written) and
+     * practical - instead of for the whole subject: only where the subject
      * has a practical exam besides MCQ / written.
      */
     public function marksAbsencePerPart(): bool
@@ -99,7 +99,7 @@ class EnterStudentMarks extends Page
     {
         $subject = Subject::find($this->subjectId);
 
-        return 'Enter Marks — '.($subject?->display_name ?? 'Subject');
+        return 'Enter Marks - '.($subject?->display_name ?? 'Subject');
     }
 
     public function getBreadcrumbs(): array

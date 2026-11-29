@@ -8,11 +8,11 @@ use App\Models\ExamType;
 class GenerateMarksheetsForExamTypeAction
 {
     /**
-     * Generate marksheets for every exam of this type, across all classes — i.e.
+     * Generate marksheets for every exam of this type, across all classes - i.e.
      * picking just an exam name (e.g. "Half Yearly") generates marksheets for
      * every class's instance of that exam, not one class at a time.
      *
-     * Unlike admit cards, marksheets for other exam types are never cleared —
+     * Unlike admit cards, marksheets for other exam types are never cleared -
      * a school keeps Class Test, Half Yearly, and Annual marksheets side by side.
      *
      * @return array{created: int, regenerated: int, skipped_no_ranking: int}

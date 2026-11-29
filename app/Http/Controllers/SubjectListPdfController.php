@@ -10,7 +10,7 @@ use Illuminate\Http\Response;
 class SubjectListPdfController extends Controller
 {
     /**
-     * Stream a PDF listing every subject as a download — only for admin-panel users.
+     * Stream a PDF listing every subject as a download - only for admin-panel users.
      */
     public function __invoke(BuildSubjectListPdfAction $action, Request $request): Response
     {

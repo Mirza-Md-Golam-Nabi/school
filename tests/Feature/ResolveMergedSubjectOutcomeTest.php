@@ -71,7 +71,7 @@ it('merges two equal papers into marks out of 100 and grades the result', functi
 });
 
 it('weighs papers by their full marks when they differ', function () {
-    // (80 + 20) ÷ (100 + 50) × 100 = 66.67 — not (80 + 20) ÷ 2 = 50.
+    // (80 + 20) ÷ (100 + 50) × 100 = 66.67 - not (80 + 20) ÷ 2 = 50.
     $outcome = resolveMergedOutcome(
         mergedOutcomeMerge(),
         mergedOutcomePaper(80),
@@ -115,7 +115,7 @@ it('fails the subject when one paper is absent under the fail rule', function ()
 });
 
 it('counts an absent paper as 0 under the count-as-zero rule', function () {
-    // 70 + 0 = 70 of 200 → 35, D — the combined pass mark (66 of 200) is met.
+    // 70 + 0 = 70 of 200 → 35, D - the combined pass mark (66 of 200) is met.
     $outcome = resolveMergedOutcome(
         mergedOutcomeMerge(['absent_rule' => MergedAbsentRule::CountAsZero]),
         mergedOutcomePaper(70),

@@ -1,6 +1,6 @@
 @php
     /**
-     * ID card sheet for school employees — teachers and staff share one card
+     * ID card sheet for school employees - teachers and staff share one card
      * layout; only the role printed on it and the field enum differ.
      *
      * @var string $role  TEACHER or STAFF

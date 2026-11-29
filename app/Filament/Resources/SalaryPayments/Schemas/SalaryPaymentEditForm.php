@@ -27,14 +27,14 @@ class SalaryPaymentEditForm
                         TextEntry::make('invoice_info')
                             ->label('Invoice')
                             ->state(fn (?SalaryPayment $record): string => $record
-                                ? $record->invoice?->invoice_no.' — '.($record->invoice?->profileable?->user?->name ?? '')
-                                : '—')
+                                ? $record->invoice?->invoice_no.' - '.($record->invoice?->profileable?->user?->name ?? '')
+                                : '-')
                             ->extraAttributes(['class' => ResponsiveText::CLASSES]),
                         TextEntry::make('period')
                             ->label('Period')
                             ->state(fn (?SalaryPayment $record): string => $record?->invoice
                                 ? Carbon::create()->month($record->invoice->month)->format('F').' '.$record->invoice->year
-                                : '—')
+                                : '-')
                             ->extraAttributes(['class' => ResponsiveText::CLASSES]),
                         TextInput::make('amount_paid')
                             ->required()

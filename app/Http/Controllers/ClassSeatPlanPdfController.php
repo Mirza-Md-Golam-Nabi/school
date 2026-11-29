@@ -12,7 +12,7 @@ class ClassSeatPlanPdfController extends Controller
 {
     /**
      * Stream a seat plan PDF listing every active student in this class,
-     * three per row, as a download — in English, or বাংলা with ?language=bn.
+     * three per row, as a download - in English, or বাংলা with ?language=bn.
      */
     public function __invoke(Request $request, Classes $class, BuildClassSeatPlanPdfAction $action): Response
     {

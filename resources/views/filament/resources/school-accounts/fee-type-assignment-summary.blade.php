@@ -16,7 +16,7 @@
                 </p>
             @elseif($resyncMode === 'none')
                 <p class="mt-1 break-words font-semibold text-gray-500 dark:text-gray-400">
-                    No amount will move — future payments only (কোনো টাকা সরবে না, শুধু ভবিষ্যৎ পেমেন্ট থেকে প্রযোজ্য হবে)।
+                    No amount will move - future payments only (কোনো টাকা সরবে না, শুধু ভবিষ্যৎ পেমেন্ট থেকে প্রযোজ্য হবে)।
                 </p>
             @endif
         @else

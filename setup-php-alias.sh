@@ -9,7 +9,7 @@
 #
 # - Activates the alias immediately in the current terminal session.
 # - Also adds it to ~/.bashrc so future SSH logins get it automatically.
-# - Safe to run again — it only adds lines that are missing.
+# - Safe to run again - it only adds lines that are missing.
 
 PHP_PATH="/opt/cpanel/ea-php83/root/usr/bin/php"
 BASHRC="$HOME/.bashrc"

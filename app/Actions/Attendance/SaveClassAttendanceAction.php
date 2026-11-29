@@ -78,7 +78,7 @@ class SaveClassAttendanceAction
 
             $attendance = $existing ?? new Attendance($keys);
 
-            // The activity log describes the student — hand it the already-loaded
+            // The activity log describes the student - hand it the already-loaded
             // model instead of letting every row lazy-load it again.
             $attendance->setRelation('attendable', $student);
 
@@ -87,7 +87,7 @@ class SaveClassAttendanceAction
                 'source' => AttendanceSource::Manual,
                 'marked_by' => $markedBy,
                 // Only stamp a fresh entry time when presence is newly recorded or
-                // just flipped to present — resaving an unchanged "present" student
+                // just flipped to present - resaving an unchanged "present" student
                 // must not touch their row, or every student would show as
                 // "updated" in the activity log whenever one student is corrected.
                 'entry_time' => $isPresent
@@ -100,12 +100,12 @@ class SaveClassAttendanceAction
             }
 
             // Only a genuine create or status flip is worth notifying the
-            // student about — not a resave that leaves their status unchanged
+            // student about - not a resave that leaves their status unchanged
             // (e.g. a different teacher re-marking the same status).
             if (! $existing || $statusChanged) {
                 $student->user?->notify(new StudentAttendanceMarkedNotification($attendance));
 
-                // An SMS is a same-day alert for the guardian — correcting an old
+                // An SMS is a same-day alert for the guardian - correcting an old
                 // date must not text them about a day long gone.
                 if (! $isBackdated) {
                     $smsItems[] = [
@@ -117,7 +117,7 @@ class SaveClassAttendanceAction
             }
 
             // Any new entry or real status change on a non-today date must be
-            // flagged for admin review — resaving an unchanged status is a no-op.
+            // flagged for admin review - resaving an unchanged status is a no-op.
             if ($isBackdated && (! $existing || $statusChanged)) {
                 $changes->push(AttendanceStatusChange::create([
                     'attendance_id' => $attendance->id,
@@ -148,7 +148,7 @@ class SaveClassAttendanceAction
     /**
      * A class can have one authorized "class teacher" for attendance. If a
      * different teacher marks it, admins and the assigned class teacher are
-     * notified — this doesn't block the save, only flags it for visibility.
+     * notified - this doesn't block the save, only flags it for visibility.
      */
     private function notifyIfWrongTeacherMarkedAttendance(?Classes $class, string $date, int $markedBy, string $markedByName): void
     {

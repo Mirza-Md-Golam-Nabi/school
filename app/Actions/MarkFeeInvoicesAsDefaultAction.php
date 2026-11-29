@@ -13,7 +13,7 @@ class MarkFeeInvoicesAsDefaultAction
     /**
      * বকেয়া (Unpaid/Partial) invoice-গুলোকে অনাদায়ী (Defaulted) ঘোষণা করে।
      *
-     * Account-এ কোনো transaction হয় না — টাকা আসেনি, তাই cash হিসাব অপরিবর্তিত থাকে;
+     * Account-এ কোনো transaction হয় না - টাকা আসেনি, তাই cash হিসাব অপরিবর্তিত থাকে;
      * শুধু বাকি অংশ receivable থেকে সরে "default" হিসেবে আলাদা থাকে। আগে যা পরিশোধ
      * হয়েছে তা payment হিসেবেই থেকে যায়।
      *

@@ -6,7 +6,7 @@ use Closure;
 use Illuminate\Support\Traits\Localizable;
 
 /**
- * Renders one part of a document in its own language — e.g. an admit card
+ * Renders one part of a document in its own language - e.g. an admit card
  * whose student details are in বাংলা while its exam routine stays in English.
  * Inside the callback __(), Carbon's translatedFormat(), the models'
  * locale-aware display_name and BengaliNumber::localize() all follow the

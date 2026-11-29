@@ -37,7 +37,7 @@ class PublicHolidaysTable
                 TextColumn::make('start_date')
                     ->label('Date / Period')
                     ->state(fn (PublicHoliday $record): string => $record->isRange()
-                        ? $record->start_date->format('M d, Y').' — '.$record->end_date->format('M d, Y')
+                        ? $record->start_date->format('M d, Y').' - '.$record->end_date->format('M d, Y')
                         : $record->start_date->format('M d, Y')
                     )
                     ->sortable(),
@@ -100,7 +100,7 @@ class PublicHolidaysTable
                                         ->date('M d, Y')
                                         ->icon('heroicon-o-calendar')
                                         ->visible(fn (PublicHoliday $record): bool => $record->isRange())
-                                        ->placeholder('—'),
+                                        ->placeholder('-'),
                                     IconEntry::make('is_recurring')
                                         ->label('Repeats Every Year')
                                         ->boolean()

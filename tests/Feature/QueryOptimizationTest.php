@@ -95,7 +95,7 @@ it('saves class attendance without one lookup query per student', function () {
     $queries = selectQueriesDuring(fn () => app(SaveClassAttendanceAction::class)
         ->handle($class->id, $class, $date, $roster, $presentIds, $marker->id, $marker->name));
 
-    // Lookups by person — not the by-ID reloads done for queued notifications.
+    // Lookups by person - not the by-ID reloads done for queued notifications.
     $isAttendanceLookup = fn (string $query): bool => str_contains($query, 'from "attendances"')
         && str_contains($query, '"attendable_type"');
 
@@ -115,7 +115,7 @@ it('resolves the class name once when logging many attendance rows', function ()
     $class = Classes::create(['name' => 'Class One', 'order' => 1]);
     $students = collect(range(1, 5))->map(fn (int $roll) => makeQueryOptimizationStudent($class->id, $roll));
 
-    // Creating the students already cached the class label — start clean.
+    // Creating the students already cached the class label - start clean.
     app(ActivityLogLabelCache::class)->flush();
 
     $queries = selectQueriesDuring(function () use ($students, $class): void {

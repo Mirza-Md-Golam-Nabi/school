@@ -14,7 +14,7 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Notification;
 
 /**
- * A student's own marks — one or more subjects, or the complete result —
+ * A student's own marks - one or more subjects, or the complete result -
  * sent by the admin from inside an exam.
  */
 class ExamMarksNotification extends Notification implements ShouldQueue

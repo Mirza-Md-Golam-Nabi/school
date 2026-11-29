@@ -43,7 +43,7 @@ class EditStudentProfile extends EditRecord
         /** @var StudentProfile $profile */
         $profile = $this->getRecord()->loadMissing('user', 'addresses', 'optionalSubjects');
 
-        // ইংরেজি নাম খালি রেখে সেভ করলে users.name-এ বাংলা নামই বসে — সেক্ষেত্রে
+        // ইংরেজি নাম খালি রেখে সেভ করলে users.name-এ বাংলা নামই বসে - সেক্ষেত্রে
         // English ফিল্ড খালিই দেখাতে হবে।
         $userName = $profile->user?->name;
         $data['name'] = filled($profile->name_bn) && $userName === $profile->name_bn ? null : $userName;
@@ -56,7 +56,7 @@ class EditStudentProfile extends EditRecord
         $data['present_address'] = $present?->address;
         $data['permanent_address'] = $permanent?->address;
 
-        // বর্তমান ক্লাসের জন্যই main/extra optional subject দেখাতে হবে — promotion-এর
+        // বর্তমান ক্লাসের জন্যই main/extra optional subject দেখাতে হবে - promotion-এর
         // পর ক্লাস বদলে গেলে আগের ক্লাসের choice আর প্রযোজ্য নয়।
         $currentOptionalSubjects = $profile->optionalSubjects->where('class_id', $profile->current_class_id);
 

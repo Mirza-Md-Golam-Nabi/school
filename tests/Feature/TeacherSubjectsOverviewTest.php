@@ -36,7 +36,7 @@ it('counts distinct classes but every subject assignment, even when a subject re
     TeacherSubject::create(['teacher_id' => $teacher->id, 'subject_id' => $bangla->id, 'class_id' => $classA->id, 'section_id' => $sectionA->id, 'session_year' => $year]);
     TeacherSubject::create(['teacher_id' => $teacher->id, 'subject_id' => $english->id, 'class_id' => $classA->id, 'section_id' => $sectionA->id, 'session_year' => $year]);
     TeacherSubject::create(['teacher_id' => $teacher->id, 'subject_id' => $bangla->id, 'class_id' => $classB->id, 'section_id' => $sectionB->id, 'session_year' => $year]);
-    // Different session year — should not be counted.
+    // Different session year - should not be counted.
     TeacherSubject::create(['teacher_id' => $teacher->id, 'subject_id' => $english->id, 'class_id' => $classB->id, 'section_id' => $sectionB->id, 'session_year' => $year - 1]);
 
     $this->actingAs($user);

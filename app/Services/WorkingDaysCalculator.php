@@ -94,7 +94,7 @@ class WorkingDaysCalculator
     }
 
     /**
-     * One-off holidays as 'Y-m-d', recurring ones as 'm-d' — so a recurring
+     * One-off holidays as 'Y-m-d', recurring ones as 'm-d' - so a recurring
      * holiday falls on its day in every year, not only the current one (date
      * ranges and sessions can span two calendar years).
      *

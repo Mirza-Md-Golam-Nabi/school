@@ -86,7 +86,7 @@ class FeeInvoiceResource extends Resource
                 ViewAction::make()
                     ->iconButton()
                     ->modalWidth('4xl')
-                    ->modalHeading(fn (StudentFeeInvoice $record) => ($record->feeType?->name ?? 'Invoice').' — Details')
+                    ->modalHeading(fn (StudentFeeInvoice $record) => ($record->feeType?->name ?? 'Invoice').' - Details')
                     ->schema([
                         Section::make('Invoice Info')
                             ->schema([

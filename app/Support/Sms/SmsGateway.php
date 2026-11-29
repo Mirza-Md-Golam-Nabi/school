@@ -18,7 +18,7 @@ interface SmsGateway
 
     /**
      * The provider account's real balance, or null when it can't be read.
-     * Used only for internal checks — it must never be shown to anyone.
+     * Used only for internal checks - it must never be shown to anyone.
      */
     public function balance(): ?float;
 }

@@ -28,7 +28,7 @@
                                 @if ($row['papers'] ?? null)
                                     <span class="mt-0.5 block text-[9px] font-normal text-gray-500 dark:text-gray-400 sm:text-[11px]">
                                         @foreach ($row['papers'] as $paper)
-                                            <span class="whitespace-nowrap">{{ $paper['paper_label'] }}: {{ $paper['is_absent'] ? 'Absent' : ($paper['total_marks'] === null ? '—' : $paper['total_marks'] + 0) }}</span>@if (! $loop->last) · @endif
+                                            <span class="whitespace-nowrap">{{ $paper['paper_label'] }}: {{ $paper['is_absent'] ? 'Absent' : ($paper['total_marks'] === null ? '-' : $paper['total_marks'] + 0) }}</span>@if (! $loop->last) · @endif
                                         @endforeach
                                     </span>
                                 @endif
@@ -72,13 +72,13 @@
                                         {{ $row['grade_label'] }}
                                     </span>
                                 @else
-                                    <span class="text-gray-400">—</span>
+                                    <span class="text-gray-400">-</span>
                                 @endif
                             </td>
 
                             {{-- Best Marks --}}
                             <td class="px-2 py-1.5 text-center font-semibold text-gray-800 dark:text-gray-200 sm:px-3 sm:py-2">
-                                {{ $row['best_marks'] ?? '—' }}
+                                {{ $row['best_marks'] ?? '-' }}
                             </td>
 
                             {{-- Best Student --}}
@@ -88,7 +88,7 @@
                                         {{ $row['best_students'] }}
                                     </span>
                                 @else
-                                    <span class="text-gray-400">—</span>
+                                    <span class="text-gray-400">-</span>
                                 @endif
                             </td>
                         </tr>
@@ -114,7 +114,7 @@
                 {{ $oc === 'info'    ? 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400' : '' }}
                 {{ $oc === 'warning' ? 'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400' : '' }}
                 {{ $oc === 'danger'  ? 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400' : '' }}">
-                GPA {{ $summary['gpa'] }} — {{ $summary['overall_grade_label'] }}
+                GPA {{ $summary['gpa'] }} - {{ $summary['overall_grade_label'] }}
             </span>
         </div>
 

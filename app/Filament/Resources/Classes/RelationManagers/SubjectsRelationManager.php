@@ -84,7 +84,7 @@ class SubjectsRelationManager extends RelationManager
 
                         // চেক করুন পিভোট ডাটা লোড হয়েছে কিনা
                         if (! $pivot) {
-                            return '—';
+                            return '-';
                         }
 
                         // যদি group_id নাল হয়

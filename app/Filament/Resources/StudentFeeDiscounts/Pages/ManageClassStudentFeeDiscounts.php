@@ -22,7 +22,7 @@ class ManageClassStudentFeeDiscounts extends ListRecords
     public function getTitle(): string|Htmlable
     {
         if ($this->classId) {
-            return (Classes::query()->find($this->classId)?->name ?? 'Class').' — Student Discounts';
+            return (Classes::query()->find($this->classId)?->name ?? 'Class').' - Student Discounts';
         }
 
         return 'Student Discounts';

@@ -7,13 +7,13 @@
         'sampleBackRows' => $sampleBackRows ?? ['GUARDIAN' => 'Guardian Name', 'PHONE' => '01700-000000', 'BLOOD GROUP' => 'B+'],
         'sampleFooter' => $sampleFooter ?? 'ADMISSION',
         'sampleIdNumber' => $sampleIdNumber ?? '20260001',
-        // A real, scannable code in the shape the printed card carries — it opens the "card not found" page.
+        // A real, scannable code in the shape the printed card carries - it opens the "card not found" page.
         'sampleQr' => \App\Support\QrCodeImage::svgDataUri(route('id-cards.verify', ['token' => 'SAMPLE0000000000'])),
         'schoolName' => $schoolName,
         'schoolAddress' => $schoolAddress,
         'logo' => $previewLogo,
     ];
-    $pickerDescription ??= 'ডিজাইন বেছে নিন, লোগোর রং ঠিক করুন, প্রিভিউ দেখে Submit চাপুন — সাবমিট করা ডিজাইনেই সব ক্লাসের ID card তৈরি হবে।';
+    $pickerDescription ??= 'ডিজাইন বেছে নিন, লোগোর রং ঠিক করুন, প্রিভিউ দেখে Submit চাপুন - সাবমিট করা ডিজাইনেই সব ক্লাসের ID card তৈরি হবে।';
 
     $draft = collect($templates)->firstWhere('value', $draftTemplate) ?? $templates[0];
     $logoSwatches = ['#ffffff', '#000000', $draft['theme']['schoolName'], $draft['theme']['roleBackground'], $draft['theme']['footerAccent']];
@@ -63,7 +63,7 @@
         <div class="flex flex-col gap-4 rounded-xl bg-gray-50 p-3 ring-1 ring-gray-950/5 sm:p-4 lg:flex-row lg:items-start dark:bg-white/5 dark:ring-white/10">
             <div class="min-w-0 lg:flex-1">
                 <p class="mb-2 text-xs font-semibold text-gray-700 sm:text-sm dark:text-gray-200">
-                    ২. প্রিভিউ — {{ $draft['label'] }}
+                    ২. প্রিভিউ - {{ $draft['label'] }}
                     <span class="font-normal text-gray-500 dark:text-gray-400">· {{ $draft['description'] }}</span>
                 </p>
 
@@ -78,7 +78,7 @@
 
                     @if (! $hasSchoolLogo)
                         <p class="text-xs text-warning-600 dark:text-warning-400">
-                            এখনো কোনো স্কুল লোগো নেই — School Settings থেকে লোগো আপলোড করুন।
+                            এখনো কোনো স্কুল লোগো নেই - School Settings থেকে লোগো আপলোড করুন।
                         </p>
                     @else
                         <div class="grid grid-cols-2 gap-1 rounded-lg bg-white p-1 ring-1 ring-gray-950/10 dark:bg-gray-900 dark:ring-white/10">
@@ -147,15 +147,15 @@
                 <div class="flex flex-col gap-2 border-t border-gray-200 pt-3 dark:border-white/10">
                     @if (! $hasSubmittedDesign)
                         <p class="text-xs text-warning-600 dark:text-warning-400">
-                            ডিজাইন এখনো সাবমিট হয়নি — সাবমিট করার পরেই ID card তৈরি করা যাবে।
+                            ডিজাইন এখনো সাবমিট হয়নি - সাবমিট করার পরেই ID card তৈরি করা যাবে।
                         </p>
                     @elseif ($hasUnsubmittedChanges)
                         <p class="text-xs text-warning-600 dark:text-warning-400">
-                            প্রিভিউতে পরিবর্তন সাবমিট হয়নি — এখন কার্ড আগের ডিজাইনেই তৈরি হবে।
+                            প্রিভিউতে পরিবর্তন সাবমিট হয়নি - এখন কার্ড আগের ডিজাইনেই তৈরি হবে।
                         </p>
                     @else
                         <p class="text-xs text-success-600 dark:text-success-400">
-                            এই ডিজাইনটাই সাবমিট করা আছে — ID card এই ডিজাইনে তৈরি হচ্ছে।
+                            এই ডিজাইনটাই সাবমিট করা আছে - ID card এই ডিজাইনে তৈরি হচ্ছে।
                         </p>
                     @endif
 

@@ -122,7 +122,7 @@ class SalaryInvoicesTable
                 ViewAction::make()
                     ->iconButton()
                     ->modalWidth('4xl')
-                    ->modalHeading(fn (SalaryInvoice $record) => $record->invoice_no.' — Details')
+                    ->modalHeading(fn (SalaryInvoice $record) => $record->invoice_no.' - Details')
                     ->schema([
                         Section::make('Invoice Info')
                             ->schema([
@@ -159,10 +159,10 @@ class SalaryInvoicesTable
                                 RepeatableEntry::make('deductions')
                                     ->hiddenLabel()
                                     ->schema([
-                                        TextEntry::make('reason_type')->label('Type')->badge()->placeholder('—'),
+                                        TextEntry::make('reason_type')->label('Type')->badge()->placeholder('-'),
                                         TextEntry::make('amount')->label('Amount')->money('BDT')->extraAttributes(['class' => ResponsiveText::CLASSES]),
-                                        TextEntry::make('reason')->label('Note')->placeholder('—')->extraAttributes(['class' => ResponsiveText::CLASSES]),
-                                        TextEntry::make('createdBy.name')->label('Added By')->placeholder('—')->extraAttributes(['class' => ResponsiveText::CLASSES]),
+                                        TextEntry::make('reason')->label('Note')->placeholder('-')->extraAttributes(['class' => ResponsiveText::CLASSES]),
+                                        TextEntry::make('createdBy.name')->label('Added By')->placeholder('-')->extraAttributes(['class' => ResponsiveText::CLASSES]),
                                     ])
                                     ->columns(['default' => 2, 'sm' => 4]),
                             ]),
@@ -191,7 +191,7 @@ class SalaryInvoicesTable
                     ->iconButton()
                     ->tooltip('Add Deduction')
                     ->visible(fn (SalaryInvoice $record): bool => self::canManageDeductions($record))
-                    ->modalHeading(fn (SalaryInvoice $record): string => $record->invoice_no.' — Add Deduction')
+                    ->modalHeading(fn (SalaryInvoice $record): string => $record->invoice_no.' - Add Deduction')
                     ->modalWidth('lg')
                     ->schema([
                         TextEntry::make('absence_hint')
@@ -201,7 +201,7 @@ class SalaryInvoicesTable
 
                                 return "অনুপস্থিত: {$summary['absent_days']} দিন · ছুটির সীমা পেরোনো: {$summary['over_limit_leave_days']} দিন";
                             })
-                            ->helperText('শুধু তথ্যের জন্য — নিজে থেকে কিছু কাটা হয় না।'),
+                            ->helperText('শুধু তথ্যের জন্য - নিজে থেকে কিছু কাটা হয় না।'),
                         TextEntry::make('payable_hint')
                             ->label('বর্তমান প্রদেয় বেতন')
                             ->state(fn (SalaryInvoice $record): string => '৳ '.number_format((float) $record->net_amount, 2)),
@@ -241,7 +241,7 @@ class SalaryInvoicesTable
                     ->iconButton()
                     ->tooltip('Remove Deduction')
                     ->visible(fn (SalaryInvoice $record): bool => self::canManageDeductions($record) && $record->deductions()->exists())
-                    ->modalHeading(fn (SalaryInvoice $record): string => $record->invoice_no.' — Remove Deduction')
+                    ->modalHeading(fn (SalaryInvoice $record): string => $record->invoice_no.' - Remove Deduction')
                     ->modalWidth('lg')
                     ->schema([
                         Select::make('deduction_id')
@@ -249,7 +249,7 @@ class SalaryInvoicesTable
                             ->options(fn (SalaryInvoice $record): array => $record->deductions()->get()
                                 ->mapWithKeys(fn (SalaryInvoiceDeduction $deduction): array => [
                                     $deduction->id => ($deduction->reason_type?->getLabel() ?? 'Deduction')
-                                        .' — ৳ '.number_format((float) $deduction->amount, 2)
+                                        .' - ৳ '.number_format((float) $deduction->amount, 2)
                                         .($deduction->reason ? " ({$deduction->reason})" : ''),
                                 ])
                                 ->all())

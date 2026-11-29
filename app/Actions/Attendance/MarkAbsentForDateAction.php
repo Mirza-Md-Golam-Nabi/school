@@ -33,7 +33,7 @@ class MarkAbsentForDateAction
 
     /**
      * Marks everyone who is enrolled on an active device but never punched on this
-     * day as absent. It refuses to run — returning 0 — unless it can trust the data:
+     * day as absent. It refuses to run - returning 0 - unless it can trust the data:
      * a working day, the school day over, a device that reported after it ended,
      * and at least one punch that day (otherwise a dead laptop would mark the whole
      * school absent). People on approved leave, people with any attendance row
@@ -147,7 +147,7 @@ class MarkAbsentForDateAction
             'source' => AttendanceSource::Device,
         ]);
 
-        // The activity log describes the person — it is already loaded.
+        // The activity log describes the person - it is already loaded.
         $attendance->setRelation('attendable', $person);
         $attendance->save();
 

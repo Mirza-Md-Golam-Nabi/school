@@ -43,21 +43,21 @@ class SmsRechargeRequestsTable
                 TextColumn::make('credited_amount')
                     ->label('Credited')
                     ->money('BDT')
-                    ->placeholder('—')
+                    ->placeholder('-')
                     ->extraAttributes(['class' => ResponsiveText::CLASSES]),
                 TextColumn::make('requestedBy.name')
                     ->label('Requested By')
-                    ->placeholder('—')
+                    ->placeholder('-')
                     ->toggleable()
                     ->extraAttributes(['class' => ResponsiveText::CLASSES]),
                 TextColumn::make('note')
                     ->limit(40)
                     ->tooltip(fn (SmsRechargeRequest $record): ?string => $record->note)
-                    ->placeholder('—')
+                    ->placeholder('-')
                     ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('completed_at')
                     ->dateTime('d M Y, h:i A')
-                    ->placeholder('—')
+                    ->placeholder('-')
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([

@@ -43,7 +43,7 @@ class AcademicHistoryClass extends Page
 
     public function getTitle(): string|Htmlable
     {
-        return ($this->record->class?->name ?? 'Class').' — '.$this->record->session_label;
+        return ($this->record->class?->name ?? 'Class').' - '.$this->record->session_label;
     }
 
     public function getBreadcrumbs(): array
@@ -135,7 +135,7 @@ class AcademicHistoryClass extends Page
         return [
             'classRank' => $ranking->class_rank,
             'gpa' => number_format((float) $ranking->gpa, 2),
-            'gradeLabel' => GradeScale::fromGpa((float) $ranking->gpa)?->letter_grade ?? '—',
+            'gradeLabel' => GradeScale::fromGpa((float) $ranking->gpa)?->letter_grade ?? '-',
             'url' => ExamResultResource::getUrl('view', ['record' => $mainExamId], panel: 'student'),
         ];
     }

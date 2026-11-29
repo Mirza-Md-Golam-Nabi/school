@@ -8,7 +8,7 @@ return new class extends Migration
     /**
      * এতদিন class_group_subject-এ main_optional/extra_optional আলাদাভাবে সেট করা হতো,
      * কিন্তু main/extra optional বাছাই আসলে student-ভিত্তিক (দেখুন student_optional_subjects
-     * টেবিল)। তাই class+group লেভেলে এখন শুধু compulsory/optional থাকবে — বিদ্যমান
+     * টেবিল)। তাই class+group লেভেলে এখন শুধু compulsory/optional থাকবে - বিদ্যমান
      * main_optional ও extra_optional value-গুলো optional-এ রূপান্তর করা হচ্ছে।
      */
     public function up(): void

@@ -71,7 +71,7 @@ class MySubjects extends Page
                 'class' => $rows->first()->class,
                 'sessionLabel' => $rows->first()->class?->sessionLabel($rows->first()->session_year) ?? (string) $rows->first()->session_year,
                 'subjects' => $rows->map(fn ($row) => [
-                    'name' => $row->subject?->display_name ?? '—',
+                    'name' => $row->subject?->display_name ?? '-',
                     'section' => $row->section?->name,
                 ])->values(),
             ])

@@ -18,7 +18,7 @@ class ExamReportRelationManager extends RelationManager
     protected static ?string $title = 'Exam Report';
 
     /**
-     * Only the summary report is shown on this tab — no record table.
+     * Only the summary report is shown on this tab - no record table.
      */
     public function content(Schema $schema): Schema
     {

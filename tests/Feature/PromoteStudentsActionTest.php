@@ -145,7 +145,7 @@ test('promoting into a new group class saves the main/extra optional subject cho
     $student = createStudentForPromotion($fromClass, rollNo: 5, sessionYear: 2026);
     $student->update(['current_group_id' => $group->id]);
 
-    // The student's class 9 choice — should stay untouched as history.
+    // The student's class 9 choice - should stay untouched as history.
     StudentOptionalSubject::create([
         'student_id' => $student->id,
         'class_id' => $fromClass->id,

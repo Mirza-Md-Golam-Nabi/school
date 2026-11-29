@@ -122,7 +122,7 @@ class Exam extends Model
     }
 
     /**
-     * The channels this exam's subject marks go out through — push only
+     * The channels this exam's subject marks go out through - push only
      * until the admin chooses otherwise.
      *
      * @return list<ExamNotificationChannel>
@@ -135,7 +135,7 @@ class Exam extends Model
     }
 
     /**
-     * The channels this exam's complete result goes out through — push and
+     * The channels this exam's complete result goes out through - push and
      * SMS until the admin chooses otherwise.
      *
      * @return list<ExamNotificationChannel>
@@ -156,13 +156,13 @@ class Exam extends Model
     }
 
     /**
-     * A subject's name on this exam's papers — the name written for this
+     * A subject's name on this exam's papers - the name written for this
      * exam in its subject config, else the subject's own name.
      */
     public function subjectDisplayName(?Subject $subject): string
     {
         if (! $subject) {
-            return '—';
+            return '-';
         }
 
         return $this->subjectConfigs->firstWhere('subject_id', $subject->id)?->subjectDisplayName($subject)
@@ -171,7 +171,7 @@ class Exam extends Model
 
     /**
      * The exam routine as an admit card prints it: in date order, numbered,
-     * split into two columns — the first half (rounded up) on the left, so
+     * split into two columns - the first half (rounded up) on the left, so
      * 7 subjects are 4 + 3. Past ADMIT_CARD_ROUTINE_ROWS_PER_COLUMN rows a
      * column, it is split into three (22 subjects are 8 + 7 + 7), so the card
      * stays short enough for two of them on one A4 page.
@@ -219,8 +219,8 @@ class Exam extends Model
      * an "All Groups" row; a compulsory subject is taken by everyone it
      * applies to, an optional one only by students who chose it.
      *
-     * A subject the syllabus does not list — or no student at all (the design
-     * sample) — is kept, so a routine never loses a paper by a missing setup.
+     * A subject the syllabus does not list - or no student at all (the design
+     * sample) - is kept, so a routine never loses a paper by a missing setup.
      */
     public function studentTakesScheduledSubject(?StudentProfile $student, int|string|null $subjectId): bool
     {
@@ -256,7 +256,7 @@ class Exam extends Model
     }
 
     /**
-     * The class syllabus by subject, read once per exam instance — the class
+     * The class syllabus by subject, read once per exam instance - the class
      * sheet renders every student's card from the same eager-loaded exam.
      *
      * @return Collection<int, Collection<int, ClassGroupSubject>>
@@ -291,7 +291,7 @@ class Exam extends Model
     {
         return LogOptions::defaults()
             ->logFillable()
-            // A copy of the result rule, saved by the result calculation — not an edit.
+            // A copy of the result rule, saved by the result calculation - not an edit.
             ->logExcept(['result_rule_snapshot', 'has_custom_subject_merges'])
             ->logOnlyDirty()
             ->dontSubmitEmptyLogs()

@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration
 {
     /**
-     * Vendor-গুলো এখন সেন্ট্রাল অ্যাপ (NextFusion) থেকে আসে — এই কলাম দিয়ে
+     * Vendor-গুলো এখন সেন্ট্রাল অ্যাপ (NextFusion) থেকে আসে - এই কলাম দিয়ে
      * বোঝা যায় কোন vendor সেন্ট্রালের কোনটার কপি।
      */
     public function up(): void

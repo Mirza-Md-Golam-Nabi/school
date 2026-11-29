@@ -16,8 +16,8 @@ enum AdmitCardDesign: string implements HasLabel
     public function getLabel(): string
     {
         return match ($this) {
-            self::Simple => 'Simple — সাধারণ কার্ড',
-            self::WithRoutine => 'With Routine — নিচে পরীক্ষার রুটিনসহ',
+            self::Simple => 'Simple - সাধারণ কার্ড',
+            self::WithRoutine => 'With Routine - নিচে পরীক্ষার রুটিনসহ',
         };
     }
 

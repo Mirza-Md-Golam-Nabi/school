@@ -37,7 +37,7 @@ class EditProfile extends BaseEditProfile
                         ->schema([
                             FileUpload::make('avatar')
                                 ->label('Profile Photo')
-                                ->helperText('এই ছবিটাই আপনার ID কার্ডে ছাপা হবে। ছবি বদলালে কার্ডের ছবির পজিশন আবার ডিফল্ট হয়ে যাবে — "My ID Card" পেজ থেকে ঠিক করে নিন।')
+                                ->helperText('এই ছবিটাই আপনার ID কার্ডে ছাপা হবে। ছবি বদলালে কার্ডের ছবির পজিশন আবার ডিফল্ট হয়ে যাবে - "My ID Card" পেজ থেকে ঠিক করে নিন।')
                                 ->image()
                                 ->disk('public')
                                 ->directory('teachers')
@@ -58,7 +58,7 @@ class EditProfile extends BaseEditProfile
                                 ->acceptedFileTypes(['image/jpeg', 'image/png'])
                                 ->imageEditor()
                                 ->maxSize(1024)
-                                ->helperText('সাদা ব্যাকগ্রাউন্ডে স্বাক্ষরের ছবি (PNG/JPG, সর্বোচ্চ 1MB) — মার্কশিট ইত্যাদি ডকুমেন্টে ব্যবহার হবে।')
+                                ->helperText('সাদা ব্যাকগ্রাউন্ডে স্বাক্ষরের ছবি (PNG/JPG, সর্বোচ্চ 1MB) - মার্কশিট ইত্যাদি ডকুমেন্টে ব্যবহার হবে।')
                                 ->visible($hasTeacherProfile),
                         ]),
 
@@ -70,7 +70,7 @@ class EditProfile extends BaseEditProfile
                             $this->getEmailFormComponent()
                                 ->disabled()
                                 ->dehydrated(false)
-                                ->helperText('ইমেইল পরিবর্তন করা যাবে না — প্রয়োজনে admin-এর সাথে যোগাযোগ করুন।'),
+                                ->helperText('ইমেইল পরিবর্তন করা যাবে না - প্রয়োজনে admin-এর সাথে যোগাযোগ করুন।'),
 
                             TeacherProfileForm::phoneField(),
                         ]),
@@ -134,8 +134,8 @@ class EditProfile extends BaseEditProfile
 
     /**
      * Save the signature and other details onto the teacher profile (the email
-     * is never saved — the field is locked), and forget the ID card photo
-     * position when the photo is replaced — it was set for the old one.
+     * is never saved - the field is locked), and forget the ID card photo
+     * position when the photo is replaced - it was set for the old one.
      *
      * @param  array<string, mixed>  $data
      */

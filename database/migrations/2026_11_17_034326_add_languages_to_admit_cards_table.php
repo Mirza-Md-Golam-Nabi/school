@@ -12,8 +12,8 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('admit_cards', function (Blueprint $table) {
-            $table->string('routine_language', 2)->default('en')->after('design'); // en = ইংরেজি, bn = বাংলা — পরীক্ষার রুটিনের ভাষা
-            $table->string('student_info_language', 2)->default('en')->after('routine_language'); // en = ইংরেজি, bn = বাংলা — শিক্ষার্থীর তথ্যের ভাষা
+            $table->string('routine_language', 2)->default('en')->after('design'); // en = ইংরেজি, bn = বাংলা - পরীক্ষার রুটিনের ভাষা
+            $table->string('student_info_language', 2)->default('en')->after('routine_language'); // en = ইংরেজি, bn = বাংলা - শিক্ষার্থীর তথ্যের ভাষা
         });
     }
 

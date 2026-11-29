@@ -13,7 +13,7 @@
         <x-filament::empty-state
             icon="heroicon-o-swatch"
             heading="আগে কার্ডের ডিজাইন সাবমিট করুন"
-            description="ওপর থেকে ডিজাইন বেছে প্রিভিউ দেখে Submit Design চাপুন — তারপর staff-দের ID card তৈরি করা যাবে।"
+            description="ওপর থেকে ডিজাইন বেছে প্রিভিউ দেখে Submit Design চাপুন - তারপর staff-দের ID card তৈরি করা যাবে।"
         />
     @elseif ($staffMembers->isEmpty())
         <x-filament::empty-state
@@ -25,7 +25,7 @@
         <x-filament::section
             icon="heroicon-o-users"
             heading="Staff"
-            description="কার্ডের ছবি হলো staff-এর profile photo — staff নিজে প্যানেলের Edit Profile থেকে ছবি দিতে পারে।"
+            description="কার্ডের ছবি হলো staff-এর profile photo - staff নিজে প্যানেলের Edit Profile থেকে ছবি দিতে পারে।"
         >
             <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
                 @foreach ($staffMembers as $staff)
@@ -48,7 +48,7 @@
                         <div class="min-w-0 flex-1">
                             <p class="truncate text-xs font-bold text-gray-900 sm:text-sm dark:text-white">{{ $staff->user?->name }}</p>
                             <p class="truncate text-xs text-gray-500 dark:text-gray-400">
-                                {{ $staff->designation ?: '—' }}
+                                {{ $staff->designation ?: '-' }}
                                 @unless ($avatarUrl)
                                     · <span class="text-warning-600 dark:text-warning-400">No photo</span>
                                 @endunless

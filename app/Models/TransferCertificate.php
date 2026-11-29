@@ -113,7 +113,7 @@ class TransferCertificate extends Model
     }
 
     /**
-     * "K7M4P-9QXAB" — easier to read aloud and type.
+     * "K7M4P-9QXAB" - easier to read aloud and type.
      */
     public function formattedVerificationCode(): string
     {

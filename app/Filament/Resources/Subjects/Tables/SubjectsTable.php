@@ -55,7 +55,7 @@ class SubjectsTable
 
                 TextColumn::make('parent.name')
                     ->label('Paper Of')
-                    ->placeholder('—')
+                    ->placeholder('-')
                     ->badge()
                     ->color('info')
                     ->toggleable(),

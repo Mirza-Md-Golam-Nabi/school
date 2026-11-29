@@ -85,7 +85,7 @@ class SmsBalanceTransactionResource extends Resource
                     ->extraAttributes(['class' => ResponsiveText::CLASSES]),
                 TextColumn::make('description')
                     ->wrap()
-                    ->placeholder('—')
+                    ->placeholder('-')
                     ->extraAttributes(['class' => ResponsiveText::CLASSES]),
             ])
             ->filters([

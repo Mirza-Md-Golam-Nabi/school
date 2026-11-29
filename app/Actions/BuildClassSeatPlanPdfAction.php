@@ -12,8 +12,8 @@ class BuildClassSeatPlanPdfAction
     use BuildsMpdfDocuments;
 
     /**
-     * Build a seat plan PDF listing every active student in this class — name,
-     * roll no, class, and group/section where applicable — three per row,
+     * Build a seat plan PDF listing every active student in this class - name,
+     * roll no, class, and group/section where applicable - three per row,
      * across as many A4 pages as needed. The labels, names and digits follow
      * the chosen language ('en' or 'bn').
      */

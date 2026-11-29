@@ -30,7 +30,7 @@ class MyAttendance extends Page
     public ?string $todayStatus = null;
 
     /**
-     * Today's record came from the attendance device — it can't be changed here.
+     * Today's record came from the attendance device - it can't be changed here.
      */
     public bool $todayFromDevice = false;
 
@@ -88,7 +88,7 @@ class MyAttendance extends Page
 
         $today = $this->todayAttendance();
 
-        // The device's record is the proof of arrival — never overwritten by hand.
+        // The device's record is the proof of arrival - never overwritten by hand.
         if ($today?->source === AttendanceSource::Device) {
             $this->loadTodayStatus();
 

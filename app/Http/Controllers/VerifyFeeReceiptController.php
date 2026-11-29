@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Storage;
 
 /**
  * The public page a payment slip's QR code (or its typed-in code) opens: what
- * the school's books hold for that slip right now — fee lines and amounts — so
+ * the school's books hold for that slip right now - fee lines and amounts - so
  * a forged or altered receipt shows a mismatch. A slip whose payments were all
  * deleted is no longer valid. Contact details are never shown.
  */

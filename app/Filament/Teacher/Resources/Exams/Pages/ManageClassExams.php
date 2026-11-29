@@ -31,7 +31,7 @@ class ManageClassExams extends ListRecords
     public function getTitle(): string|Htmlable
     {
         if ($this->classId) {
-            return (Classes::query()->find($this->classId)?->name ?? 'Class').' — Exams';
+            return (Classes::query()->find($this->classId)?->name ?? 'Class').' - Exams';
         }
 
         return 'Exams';

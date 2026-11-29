@@ -14,12 +14,12 @@ class CalculateWeightedResults
 {
     /**
      * Builds this exam's result from several exams wherever a ResultRule
-     * makes the exam's type its target for the exam's class — e.g. "1st
+     * makes the exam's type its target for the exam's class - e.g. "1st
      * Semester 25% + 2nd Semester 25% + Final 50%, out of 100". The only
      * place that does this arithmetic.
      *
      * Per student and subject, each component is the student's percentage in
-     * that exam type (several exams of the type — CT-1, CT-2… — averaged by
+     * that exam type (several exams of the type - CT-1, CT-2… - averaged by
      * its count method; absent counts as 0). A component in which the subject
      * was not examined at all (or is switched off with `contributes_to_target`)
      * gives its share to the others in proportion. The weighted sum, out of
@@ -151,7 +151,7 @@ class CalculateWeightedResults
 
     /**
      * One component of one student's subject: the percentage the student
-     * scored in it, and — where it must be passed on its own — whether they did.
+     * scored in it, and - where it must be passed on its own - whether they did.
      *
      * @param  array<string, mixed>  $component
      * @param  array<int, int>  $examIds

@@ -62,7 +62,7 @@ class BulkPromoteStudentsForClass extends Page
      */
     public bool $keepsCurrentRoll = false;
 
-    /** Class rank keyed by student_id — also read by the blade to show graduating students their final merit rank. */
+    /** Class rank keyed by student_id - also read by the blade to show graduating students their final merit rank. */
     public Collection $meritRanks;
 
     /**
@@ -131,7 +131,7 @@ class BulkPromoteStudentsForClass extends Page
 
     /**
      * Groups are shared across classes (via the class_groups pivot), so a student's current
-     * group_id is the same row the target class would use — reuse it only if the target
+     * group_id is the same row the target class would use - reuse it only if the target
      * class actually offers that group; otherwise the admin picks fresh.
      */
     private function resolveDefaultGroupId(StudentProfile $student, ?int $targetClassId): ?int
@@ -157,7 +157,7 @@ class BulkPromoteStudentsForClass extends Page
 
     /**
      * New roll = the student's class rank in this class's Main exam for the
-     * given session year. Empty when no Main exam (or no ranking) exists —
+     * given session year. Empty when no Main exam (or no ranking) exists -
      * the old roll number is never used as a fallback.
      */
     private function getMainExamMeritRanks(int $sessionYear): Collection
@@ -193,7 +193,7 @@ class BulkPromoteStudentsForClass extends Page
         }
 
         // Group ম্যানুয়ালি বদলালে আগের main/extra optional choice আর প্রযোজ্য নয়
-        // (ভিন্ন group-এর ভিন্ন optional subject pool) — নতুন করে বেছে নিতে হবে।
+        // (ভিন্ন group-এর ভিন্ন optional subject pool) - নতুন করে বেছে নিতে হবে।
         if (Str::is('promotions.*.group_id', $name)) {
             $studentId = (int) explode('.', $name)[1];
             $classId = $this->promotions[$studentId]['class_id'] ?? null;
@@ -208,7 +208,7 @@ class BulkPromoteStudentsForClass extends Page
 
     public function getTitle(): string|Htmlable
     {
-        return 'Bulk Promote — '.($this->resolveClass()?->name ?? 'Class');
+        return 'Bulk Promote - '.($this->resolveClass()?->name ?? 'Class');
     }
 
     public function getBreadcrumbs(): array
@@ -300,7 +300,7 @@ class BulkPromoteStudentsForClass extends Page
     }
 
     /**
-     * Whether to show the Section column at all — based on the default target
+     * Whether to show the Section column at all - based on the default target
      * class every student in this bulk batch promotes into, not each row's
      * individually-edited target, so the column doesn't flicker in and out
      * as an admin tweaks one student's target class.
@@ -363,7 +363,7 @@ class BulkPromoteStudentsForClass extends Page
     }
 
     /**
-     * Default বকেয়া থাকা student-দের promote আটকায় না — শুধু confirmation-এ জানায়।
+     * Default বকেয়া থাকা student-দের promote আটকায় না - শুধু confirmation-এ জানায়।
      */
     private function defaultedDuesNotice(): string
     {
@@ -397,7 +397,7 @@ class BulkPromoteStudentsForClass extends Page
     }
 
     /**
-     * একই ক্লাস + section + session-এ একই রোল থাকলে promote আটকায় না —
+     * একই ক্লাস + section + session-এ একই রোল থাকলে promote আটকায় না -
      * শুধু সতর্ক করে, যাতে admin চাইলে রোল বদলাতে পারে।
      *
      * @param  array<int, int>  $studentIds
@@ -415,7 +415,7 @@ class BulkPromoteStudentsForClass extends Page
             ->title('একই রোল একাধিক student-এর')
             ->body(new HtmlString(
                 $duplicates->map(fn (string $line): string => e($line))->implode('<br>')
-                .'<br><br>Promote হয়ে গেছে — চাইলে Student Profile থেকে রোল বদলাতে পারেন।'
+                .'<br><br>Promote হয়ে গেছে - চাইলে Student Profile থেকে রোল বদলাতে পারেন।'
             ))
             ->persistent()
             ->send();

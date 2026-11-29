@@ -50,7 +50,7 @@ class RequestPinPasswordReset extends SimplePage
 
         if (RateLimiter::tooManyAttempts($rateLimitKey, maxAttempts: 5)) {
             Notification::make()
-                ->title(sprintf('অনেকবার ভুল হয়েছে — %d মিনিট পর আবার চেষ্টা করুন', ceil(RateLimiter::availableIn($rateLimitKey) / 60)))
+                ->title(sprintf('অনেকবার ভুল হয়েছে - %d মিনিট পর আবার চেষ্টা করুন', ceil(RateLimiter::availableIn($rateLimitKey) / 60)))
                 ->danger()
                 ->send();
 

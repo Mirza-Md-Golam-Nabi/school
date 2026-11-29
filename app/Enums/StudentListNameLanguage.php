@@ -6,7 +6,7 @@ use App\Models\StudentProfile;
 use Filament\Support\Contracts\HasLabel;
 
 /**
- * Student List PDF-এ নাম কোন ভাষায় দেখাবে — ইংরেজি, বাংলা, নাকি দুটো আলাদা কলামে।
+ * Student List PDF-এ নাম কোন ভাষায় দেখাবে - ইংরেজি, বাংলা, নাকি দুটো আলাদা কলামে।
  */
 enum StudentListNameLanguage: string implements HasLabel
 {

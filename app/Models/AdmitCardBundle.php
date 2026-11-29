@@ -34,7 +34,7 @@ class AdmitCardBundle extends Model
 
     /**
      * Built, stored, and still covering exactly the exam's current admit
-     * cards — a card deleted or added since makes the stored file stale.
+     * cards - a card deleted or added since makes the stored file stale.
      */
     public function isReadyFor(int $currentCardCount): bool
     {

@@ -12,8 +12,8 @@ class AttachClassFeePaymentStatsAction
     use GroupsRowsByStudentClass;
 
     /**
-     * Attach the payment summary shown on each class card — paymentStats
-     * (keyed by raw payment method), total_payments and total_collected —
+     * Attach the payment summary shown on each class card - paymentStats
+     * (keyed by raw payment method), total_payments and total_collected -
      * using one grouped query for all classes.
      *
      * @param  Collection<int, Classes>  $classes

@@ -13,8 +13,8 @@ class AttachClassFeeInvoiceStatsAction
     use GroupsRowsByStudentClass;
 
     /**
-     * Attach the invoice summary shown on each class card — invoiceStats
-     * (keyed by raw status), total_invoices and outstanding_amount — using one
+     * Attach the invoice summary shown on each class card - invoiceStats
+     * (keyed by raw status), total_invoices and outstanding_amount - using one
      * grouped query for all classes.
      *
      * @param  Collection<int, Classes>  $classes

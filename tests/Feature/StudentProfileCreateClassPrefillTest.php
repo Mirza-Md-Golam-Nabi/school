@@ -113,7 +113,7 @@ it('replaces the matching profile in place instead of creating a duplicate when 
     expect($existingProfile->roll_no)->toBe(9)
         ->and($existingProfile->current_class_id)->toBe($newClass->id)
         ->and($refreshedUser->name)->toBe('Updated Name')
-        // Same account, same email — no duplicate login is created.
+        // Same account, same email - no duplicate login is created.
         ->and($refreshedUser->email)->toBe('std00001@school.com')
         // Password is reset to the default and must be changed again on next login.
         ->and(Hash::check('password', $refreshedUser->password))->toBeTrue()
@@ -259,7 +259,7 @@ it('mounts the credentials modal on the class list page when credentials are fla
 
     // The action itself is mounted client-side via wire:init once the component
     // has booted (see StudentsByClass::mount()), which Livewire::test() can't
-    // execute — so this asserts the properties that drive that wire:init call,
+    // execute - so this asserts the properties that drive that wire:init call,
     // then mounts the action manually to prove the modal actually opens with the
     // credentials (it would silently no-op if the action were hidden).
     Livewire::test(StudentsByClass::class, ['classId' => $class->id])

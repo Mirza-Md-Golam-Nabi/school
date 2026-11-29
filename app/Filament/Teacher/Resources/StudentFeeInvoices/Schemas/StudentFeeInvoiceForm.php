@@ -83,7 +83,7 @@ class StudentFeeInvoiceForm
                             ->live(onBlur: true)
                             ->afterStateUpdated(fn (Get $get, Set $set) => self::checkDuplicate($get, $set)),
 
-                        // Tracks duplicate state — not saved to DB
+                        // Tracks duplicate state - not saved to DB
                         Hidden::make('has_duplicate')
                             ->default(false)
                             ->dehydrated(false),
@@ -168,7 +168,7 @@ class StudentFeeInvoiceForm
                                         UserType::Teacher,
                                         UserType::Staff,
                                     ])
-                                    // Admins/Super Admins first, then Teachers/Staff — alphabetical within each group.
+                                    // Admins/Super Admins first, then Teachers/Staff - alphabetical within each group.
                                     ->orderByRaw('case when user_type in (?, ?) then 0 else 1 end', [
                                         UserType::SuperAdmin->value,
                                         UserType::Admin->value,

@@ -11,7 +11,7 @@ use App\Models\LeaveType;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * The absence figures an admin needs before cutting pay for a month — only
+ * The absence figures an admin needs before cutting pay for a month - only
  * shown as a hint; nothing is deducted automatically.
  */
 class SummarizeSalaryMonthAbsenceAction

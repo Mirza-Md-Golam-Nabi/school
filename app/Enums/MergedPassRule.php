@@ -16,8 +16,8 @@ enum MergedPassRule: string implements HasLabel
     public function getLabel(): string
     {
         return match ($this) {
-            self::Combined => 'Combined — দুই পত্রের যৌথ নম্বরে পাশ',
-            self::EachPaper => 'Each Paper — প্রতিটা পত্রে আলাদা পাশ',
+            self::Combined => 'Combined - দুই পত্রের যৌথ নম্বরে পাশ',
+            self::EachPaper => 'Each Paper - প্রতিটা পত্রে আলাদা পাশ',
         };
     }
 }

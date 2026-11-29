@@ -16,14 +16,14 @@ use Illuminate\Support\Collection;
 class CalculateExamRankings
 {
     /**
-     * Grade points of the additional (4th) subject that do not count — only
+     * Grade points of the additional (4th) subject that do not count - only
      * what it earns above this is added to the GPA.
      */
     public const ADDITIONAL_SUBJECT_GRADE_POINT_DEDUCTION = 2.0;
 
     /**
      * Share of the additional (4th) subject's full marks that does not count
-     * towards the total — 40 marks of a 100-mark subject.
+     * towards the total - 40 marks of a 100-mark subject.
      */
     public const ADDITIONAL_SUBJECT_MARKS_DEDUCTION_PERCENTAGE = 40.0;
 
@@ -86,7 +86,7 @@ class CalculateExamRankings
      * merged subject counts once; an extra optional subject never counts).
      * failed_subject_keys names those subjects: "subject:{id}" or "merge:{id}".
      * is_fully_absent marks a student absent in every subject they have a
-     * result for — they did not sit the exam, so they get no rank and the
+     * result for - they did not sit the exam, so they get no rank and the
      * exam report leaves them out of its examinee counts.
      *
      * Used by execute() to save rankings and by the exam result report.
@@ -153,12 +153,12 @@ class CalculateExamRankings
                     'ranked_student_count' => $studentCount,
                 ],
             ])
-            ->log("Merit ranking calculated for {$exam->displayLabel()} — {$studentCount} students ranked.");
+            ->log("Merit ranking calculated for {$exam->displayLabel()} - {$studentCount} students ranked.");
     }
 
     /**
      * Per student: total marks and GPA. Each merged subject (two papers) counts
-     * as one subject — its converted marks go into the total and its single
+     * as one subject - its converted marks go into the total and its single
      * grade point into the GPA; every other subject counts on its own, and so
      * does a merged paper whose other paper the student's group does not take.
      *

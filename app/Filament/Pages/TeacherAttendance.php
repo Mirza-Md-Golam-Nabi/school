@@ -125,7 +125,7 @@ class TeacherAttendance extends Page
 
             $attendance = $existing ?? new Attendance($keys);
 
-            // The activity log describes the person — hand it the already-loaded
+            // The activity log describes the person - hand it the already-loaded
             // model instead of letting every row lazy-load it again.
             $attendance->setRelation('attendable', $teacher);
 
@@ -134,7 +134,7 @@ class TeacherAttendance extends Page
                 'source' => AttendanceSource::Manual,
                 'marked_by' => $markedBy,
                 // Only stamp a fresh entry time when presence is newly recorded or
-                // just flipped to present — resaving unchanged teachers must not
+                // just flipped to present - resaving unchanged teachers must not
                 // touch their row, or everyone would show as "updated" whenever
                 // one teacher is corrected.
                 'entry_time' => $isPresent
@@ -154,7 +154,7 @@ class TeacherAttendance extends Page
         Notification::make()
             ->success()
             ->title('Attendance saved')
-            ->body('Saved for '.$teachers->count().' teachers — '.$this->date)
+            ->body('Saved for '.$teachers->count().' teachers - '.$this->date)
             ->send();
     }
 
