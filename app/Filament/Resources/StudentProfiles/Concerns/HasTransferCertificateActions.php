@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\StudentProfiles\Concerns;
 
 use App\Actions\BuildStudentFeeSummaryAction;
+use App\Actions\TransferCertificates\BuildTransferCertificatePdfAction;
 use App\Actions\TransferCertificates\IssueTransferCertificateAction;
 use App\Enums\StudentConduct;
 use App\Enums\StudentStatus;
@@ -99,23 +100,30 @@ trait HasTransferCertificateActions
                     ->success()
                     ->actions([
                         Action::make('download')
-                            ->label('Download PDF')
+                            ->label('Download (বাংলা)')
                             ->url(route('transfer-certificates.download', $certificate))
+                            ->openUrlInNewTab(),
+                        Action::make('downloadEn')
+                            ->label('Download (English)')
+                            ->url(route('transfer-certificates.download', ['transferCertificate' => $certificate, 'lang' => 'en']))
                             ->openUrlInNewTab(),
                     ])
                     ->send();
             });
     }
 
-    protected function downloadTransferCertificateAction(): Action
+    /**
+     * @param  'bn'|'en'  $language
+     */
+    protected function downloadTransferCertificateAction(string $language): Action
     {
-        return Action::make('downloadTc')
-            ->label('Download TC')
+        return Action::make($language === 'en' ? 'downloadTcEn' : 'downloadTc')
+            ->label('Download TC ('.BuildTransferCertificatePdfAction::LANGUAGES[$language].')')
             ->icon(Heroicon::OutlinedArrowDownTray)
             ->color('gray')
             ->visible(fn (): bool => TransferCertificateResource::canViewAny() && $this->issuedTransferCertificate() !== null)
             ->url(fn (): ?string => ($certificate = $this->issuedTransferCertificate())
-                ? route('transfer-certificates.download', $certificate)
+                ? route('transfer-certificates.download', ['transferCertificate' => $certificate, 'lang' => $language])
                 : null)
             ->openUrlInNewTab();
     }

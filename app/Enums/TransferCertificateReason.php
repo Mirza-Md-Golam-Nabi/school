@@ -20,4 +20,22 @@ enum TransferCertificateReason: string implements HasLabel
             self::Other => 'অন্যান্য',
         };
     }
+
+    /**
+     * The reason as printed on the English transfer certificate.
+     */
+    public function getEnglishLabel(): string
+    {
+        return match ($this) {
+            self::GuardianTransfer => "Guardian's job transfer",
+            self::AdmissionElsewhere => 'Admission to another institution',
+            self::AddressChange => 'Change of address',
+            self::Other => 'Other',
+        };
+    }
+
+    public function labelFor(string $language): string
+    {
+        return $language === 'en' ? $this->getEnglishLabel() : $this->getLabel();
+    }
 }

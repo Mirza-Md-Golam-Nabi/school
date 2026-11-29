@@ -3,44 +3,56 @@
     use App\Support\BengaliNumber;
     use App\Support\PdfImage;
 
-    /** @var \App\Models\TransferCertificate $certificate */
+    /**
+     * Printed in the current app locale: 'en' gives the English TC, anything
+     * else the বাংলা one (BuildTransferCertificatePdfAction sets it).
+     *
+     * @var \App\Models\TransferCertificate $certificate
+     */
     $student = $certificate->student;
-    $bn = fn (?string $value): string => BengaliNumber::convert((string) $value);
-    $date = fn ($value): string => $value ? $bn($value->format('d/m/Y')) : '—';
+    $lang = app()->getLocale() === 'en' ? 'en' : 'bn';
+    $isEnglish = $lang === 'en';
+    $t = fn (string $bengali, string $english): string => $isEnglish ? $english : $bengali;
+    $num = fn (?string $value): string => $isEnglish ? (string) $value : BengaliNumber::convert((string) $value);
+    $date = fn ($value): string => $value ? ($isEnglish ? $value->format('d F Y') : $num($value->format('d/m/Y'))) : '—';
 
-    $schoolName = SchoolSetting::get('school_name', '');
+    $schoolName = SchoolSetting::schoolName();
     $schoolEiinLine = SchoolSetting::eiinLine();
-    $schoolAddress = SchoolSetting::get('school_address', '');
+    $schoolAddress = SchoolSetting::schoolAddress();
     $logoSrc = PdfImage::path(SchoolSetting::get('school_logo'));
     $sealSrc = PdfImage::path(SchoolSetting::get('school_seal'));
     $signatureSrc = PdfImage::path(SchoolSetting::get('principal_signature'));
     $shortVerifyLink = preg_replace('#^https?://#', '', route('verify'));
 
-    $reasonText = $certificate->reason->getLabel().($certificate->reason_note ? " ({$certificate->reason_note})" : '');
+    $studentName = $isEnglish
+        ? ($student?->user?->name ?: $student?->name_bn)
+        : ($student?->name_bn ?: $student?->user?->name);
+    $reasonText = $certificate->reason->labelFor($lang).($certificate->reason_note ? " ({$certificate->reason_note})" : '');
+    $conductText = $certificate->conduct->labelFor($lang);
     $duesCleared = (float) $certificate->dues_amount <= 0;
 
     $rows = collect([
-        ['শিক্ষার্থীর নাম', $student?->name_bn ?: $student?->user?->name],
-        ['পিতার নাম', $student?->father_name],
-        ['মাতার নাম', $student?->mother_name],
-        ['জন্ম তারিখ', $date($student?->date_of_birth)],
-        ['স্টুডেন্ট আইডি', $bn($student?->idCardNumber())],
-        ['ভর্তির তারিখ', $date($student?->admission_date)],
-        ['সর্বশেষ শ্রেণি', $certificate->class?->display_name],
-        ['শাখা', $certificate->section?->name],
-        ['গ্রুপ', $certificate->group?->display_name],
-        ['রোল নং', $certificate->roll_no ? $bn((string) $certificate->roll_no) : null],
-        ['সেশন', $certificate->session_year ? $bn((string) $certificate->session_year) : null],
-        ['সর্বশেষ পরীক্ষা ও ফল', $certificate->last_exam
-            ? $certificate->last_exam.($certificate->last_gpa !== null ? ' — জিপিএ '.$bn(number_format((float) $certificate->last_gpa, 2)) : '')
+        [$t('শিক্ষার্থীর নাম', 'Name of Student'), $studentName],
+        [$t('পিতার নাম', "Father's Name"), $student?->father_name],
+        [$t('মাতার নাম', "Mother's Name"), $student?->mother_name],
+        [$t('জন্ম তারিখ', 'Date of Birth'), $date($student?->date_of_birth)],
+        [$t('স্টুডেন্ট আইডি', 'Student ID'), $num($student?->idCardNumber())],
+        [$t('ভর্তির তারিখ', 'Date of Admission'), $date($student?->admission_date)],
+        [$t('সর্বশেষ শ্রেণি', 'Last Class Attended'), $certificate->class?->display_name],
+        [$t('শাখা', 'Section'), $certificate->section?->name],
+        [$t('গ্রুপ', 'Group'), $certificate->group?->display_name],
+        [$t('রোল নং', 'Roll No.'), $certificate->roll_no ? $num((string) $certificate->roll_no) : null],
+        [$t('সেশন', 'Session'), $certificate->session_year ? $num((string) $certificate->session_year) : null],
+        [$t('সর্বশেষ পরীক্ষা ও ফল', 'Last Examination & Result'), $certificate->last_exam
+            ? $certificate->last_exam.($certificate->last_gpa !== null ? ' — '.$t('জিপিএ', 'GPA').' '.$num(number_format((float) $certificate->last_gpa, 2)) : '')
             : null],
-        ['প্রতিষ্ঠান ত্যাগের তারিখ', $date($certificate->leaving_date)],
-        ['প্রতিষ্ঠান ত্যাগের কারণ', $reasonText],
-        ['আচরণ ও চরিত্র', $certificate->conduct->getLabel()],
+        [$t('প্রতিষ্ঠান ত্যাগের তারিখ', 'Date of Leaving'), $date($certificate->leaving_date)],
+        [$t('প্রতিষ্ঠান ত্যাগের কারণ', 'Reason for Leaving'), $reasonText],
+        [$t('আচরণ ও চরিত্র', 'Conduct & Character'), $conductText],
     ])->filter(fn (array $row): bool => filled($row[1]));
 @endphp
 <!DOCTYPE html>
-<html>
+<html lang="{{ $lang }}">
 
 <head>
     <meta charset="utf-8">
@@ -83,17 +95,17 @@
             @endif
         </div>
 
-        <div class="title">ছাড়পত্র (Transfer Certificate)</div>
+        <div class="title">{{ $t('ছাড়পত্র (Transfer Certificate)', 'TRANSFER CERTIFICATE') }}</div>
 
         <table class="meta">
             <tr>
-                <td>নং: <strong>{{ $certificate->tc_no }}</strong></td>
-                <td style="text-align: right;">তারিখ: <strong>{{ $date($certificate->issue_date) }}</strong></td>
+                <td>{{ $t('নং', 'No.') }}: <strong>{{ $certificate->tc_no }}</strong></td>
+                <td style="text-align: right;">{{ $t('তারিখ', 'Date') }}: <strong>{{ $date($certificate->issue_date) }}</strong></td>
             </tr>
         </table>
 
         @unless ($certificate->isIssued())
-            <div class="cancelled">বাতিলকৃত — এই ছাড়পত্র বৈধ নয়</div>
+            <div class="cancelled">{{ $t('বাতিলকৃত — এই ছাড়পত্র বৈধ নয়', 'CANCELLED — this certificate is not valid') }}</div>
         @endunless
 
         <table class="details">
@@ -106,21 +118,31 @@
         </table>
 
         <div class="statement">
-            এই মর্মে প্রত্যয়ন করা যাচ্ছে যে, উপরোক্ত শিক্ষার্থী এই প্রতিষ্ঠানে অধ্যয়নকালে কোনো রাষ্ট্রবিরোধী বা শৃঙ্খলাবিরোধী
-            কার্যকলাপে জড়িত ছিল না। তার আচরণ ও চরিত্র <strong>{{ $certificate->conduct->getLabel() }}</strong>।
-            @if ($duesCleared)
-                প্রতিষ্ঠানের নিকট তার সকল পাওনা পরিশোধিত।
+            @if ($isEnglish)
+                This is to certify that the above-mentioned student was not involved in any anti-state or
+                undisciplined activity while studying at this institution. The student's conduct and character
+                were <strong>{{ $conductText }}</strong>.
+                @if ($duesCleared)
+                    All dues to the institution have been cleared.
+                @endif
+                I wish the student every success in life.
+            @else
+                এই মর্মে প্রত্যয়ন করা যাচ্ছে যে, উপরোক্ত শিক্ষার্থী এই প্রতিষ্ঠানে অধ্যয়নকালে কোনো রাষ্ট্রবিরোধী বা শৃঙ্খলাবিরোধী
+                কার্যকলাপে জড়িত ছিল না। তার আচরণ ও চরিত্র <strong>{{ $conductText }}</strong>।
+                @if ($duesCleared)
+                    প্রতিষ্ঠানের নিকট তার সকল পাওনা পরিশোধিত।
+                @endif
+                আমি তার উত্তরোত্তর সাফল্য কামনা করি।
             @endif
-            আমি তার উত্তরোত্তর সাফল্য কামনা করি।
         </div>
 
         <table class="footer">
             <tr>
                 <td style="width: 30%;">
                     <barcode code="{{ $certificate->verificationUrl() }}" type="QR" error="M" size="0.7" disableborder="1" /><br>
-                    <span class="qr-caption">স্ক্যান করে যাচাই করুন</span><br>
+                    <span class="qr-caption">{{ $t('স্ক্যান করে যাচাই করুন', 'Scan to verify') }}</span><br>
                     <span class="qr-link">{{ $shortVerifyLink }}</span><br>
-                    <span class="qr-code">কোড: {{ $certificate->formattedVerificationCode() }}</span>
+                    <span class="qr-code">{{ $t('কোড', 'Code') }}: {{ $certificate->formattedVerificationCode() }}</span>
                 </td>
                 <td style="width: 35%; text-align: center;">
                     @if ($sealSrc)
@@ -133,7 +155,7 @@
                             <img src="{{ $signatureSrc }}">
                         @endif
                     </div>
-                    <div class="signature-line">প্রধান শিক্ষকের স্বাক্ষর</div>
+                    <div class="signature-line">{{ $t('প্রধান শিক্ষকের স্বাক্ষর', 'Signature of the '.SchoolSetting::headSignatoryTitle()) }}</div>
                 </td>
             </tr>
         </table>

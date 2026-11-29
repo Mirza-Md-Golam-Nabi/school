@@ -135,6 +135,7 @@ it('cancels a TC and gives the student back their status and login', function ()
 
 it('builds the PDF, printing "all dues cleared" only when nothing is due', function () {
     $certificate = issueTc($this->student, $this->admin);
+    app()->setLocale('bn');
 
     $html = view('documents.transfer-certificate', ['certificate' => $certificate->fresh()])->render();
     expect($html)->toContain('TC-2026-0001')
@@ -146,6 +147,31 @@ it('builds the PDF, printing "all dues cleared" only when nothing is due', funct
         ->not->toContain('সকল পাওনা পরিশোধিত');
 
     expect(app(BuildTransferCertificatePdfAction::class)->handle($certificate->fresh()))->toStartWith('%PDF');
+});
+
+it('prints the TC in English when asked, then goes back to the earlier locale', function () {
+    $certificate = issueTc($this->student, $this->admin, ['reason' => TransferCertificateReason::AdmissionElsewhere]);
+    $this->class->update(['name_bn' => 'অষ্টম শ্রেণি']);
+
+    app()->setLocale('en');
+    $english = view('documents.transfer-certificate', ['certificate' => $certificate->fresh()])->render();
+    app()->setLocale('bn');
+    $bengali = view('documents.transfer-certificate', ['certificate' => $certificate->fresh()])->render();
+
+    expect($english)->toContain('TRANSFER CERTIFICATE')
+        ->toContain('Rafi Ahmed')
+        ->toContain('Class Eight')
+        ->toContain('Admission to another institution')
+        ->toContain('All dues to the institution have been cleared')
+        ->toContain('28 November 2026')
+        ->not->toContain('সকল পাওনা পরিশোধিত')
+        ->and($bengali)->toContain('অষ্টম শ্রেণি')
+        ->toContain('অন্য প্রতিষ্ঠানে ভর্তি')
+        ->toContain('২৮/১১/২০২৬');
+
+    app()->setLocale('en');
+    expect(app(BuildTransferCertificatePdfAction::class)->handle($certificate->fresh(), 'bn'))->toStartWith('%PDF')
+        ->and(app()->getLocale())->toBe('en');
 });
 
 it('serves the PDF only to users who may view TCs', function () {
@@ -161,6 +187,10 @@ it('serves the PDF only to users who may view TCs', function () {
     $this->actingAs($staff)->get(route('transfer-certificates.download', $certificate))
         ->assertOk()
         ->assertHeader('Content-Type', 'application/pdf');
+
+    $this->actingAs($staff)->get(route('transfer-certificates.download', ['transferCertificate' => $certificate, 'lang' => 'en']))
+        ->assertOk()
+        ->assertHeader('Content-Disposition', 'inline; filename="transfer-certificate-TC-2026-0001-en.pdf"');
 });
 
 it('shows a valid, cancelled or unknown TC on the public verification page', function () {
@@ -190,6 +220,7 @@ it('issues and cancels a TC from the student profile page', function () {
     Livewire::test(ViewStudentProfile::class, ['record' => $this->student->id])
         ->assertActionVisible('issueTc')
         ->assertActionHidden('downloadTc')
+        ->assertActionHidden('downloadTcEn')
         ->callAction('issueTc', [
             'reason' => TransferCertificateReason::AdmissionElsewhere->value,
             'conduct' => StudentConduct::Excellent->value,
@@ -205,6 +236,7 @@ it('issues and cancels a TC from the student profile page', function () {
     Livewire::test(ViewStudentProfile::class, ['record' => $this->student->id])
         ->assertActionHidden('issueTc')
         ->assertActionVisible('downloadTc')
+        ->assertActionVisible('downloadTcEn')
         ->callAction('cancelTc', ['cancel_reason' => 'Parents changed their mind'])
         ->assertHasNoActionErrors();
 

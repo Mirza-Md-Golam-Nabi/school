@@ -9,6 +9,7 @@ use App\Filament\Resources\Concerns\ResponsiveText;
 use App\Filament\Resources\TransferCertificates\TransferCertificateResource;
 use App\Models\TransferCertificate;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Forms\Components\Textarea;
 use Filament\Notifications\Notification;
 use Filament\Tables\Columns\TextColumn;
@@ -57,13 +58,20 @@ class TransferCertificatesTable
                 SelectFilter::make('reason')->options(TransferCertificateReason::class),
             ])
             ->recordActions([
-                Action::make('download')
+                ActionGroup::make([
+                    Action::make('download')
+                        ->label('বাংলা')
+                        ->url(fn (TransferCertificate $record): string => route('transfer-certificates.download', $record))
+                        ->openUrlInNewTab(),
+                    Action::make('downloadEn')
+                        ->label('English')
+                        ->url(fn (TransferCertificate $record): string => route('transfer-certificates.download', ['transferCertificate' => $record, 'lang' => 'en']))
+                        ->openUrlInNewTab(),
+                ])
                     ->label('Download')
                     ->icon('heroicon-o-arrow-down-tray')
                     ->iconButton()
-                    ->tooltip('Download PDF')
-                    ->url(fn (TransferCertificate $record): string => route('transfer-certificates.download', $record))
-                    ->openUrlInNewTab(),
+                    ->tooltip('Download PDF'),
                 self::cancelAction(),
             ]);
     }
