@@ -32,8 +32,7 @@ class ViewStudentProfile extends ViewRecord
 
             $this->issueTransferCertificateAction(),
 
-            $this->downloadTransferCertificateAction('bn'),
-            $this->downloadTransferCertificateAction('en'),
+            $this->transferCertificatePdfActionGroup(),
 
             $this->cancelTransferCertificateAction(),
 

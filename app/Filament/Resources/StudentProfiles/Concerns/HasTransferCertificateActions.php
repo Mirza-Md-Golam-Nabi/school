@@ -3,7 +3,6 @@
 namespace App\Filament\Resources\StudentProfiles\Concerns;
 
 use App\Actions\BuildStudentFeeSummaryAction;
-use App\Actions\TransferCertificates\BuildTransferCertificatePdfAction;
 use App\Actions\TransferCertificates\IssueTransferCertificateAction;
 use App\Enums\StudentConduct;
 use App\Enums\StudentStatus;
@@ -13,6 +12,7 @@ use App\Filament\Resources\TransferCertificates\TransferCertificateResource;
 use App\Models\StudentProfile;
 use App\Models\TransferCertificate;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
@@ -99,12 +99,12 @@ trait HasTransferCertificateActions
                     ->body('শিক্ষার্থী এখন Transferred, আর লগইন করতে পারবে না।')
                     ->success()
                     ->actions([
-                        Action::make('download')
-                            ->label('Download (বাংলা)')
+                        Action::make('view')
+                            ->label('View (বাংলা)')
                             ->url(route('transfer-certificates.download', $certificate))
                             ->openUrlInNewTab(),
-                        Action::make('downloadEn')
-                            ->label('Download (English)')
+                        Action::make('viewEn')
+                            ->label('View (English)')
                             ->url(route('transfer-certificates.download', ['transferCertificate' => $certificate, 'lang' => 'en']))
                             ->openUrlInNewTab(),
                     ])
@@ -112,20 +112,10 @@ trait HasTransferCertificateActions
             });
     }
 
-    /**
-     * @param  'bn'|'en'  $language
-     */
-    protected function downloadTransferCertificateAction(string $language): Action
+    protected function transferCertificatePdfActionGroup(): ActionGroup
     {
-        return Action::make($language === 'en' ? 'downloadTcEn' : 'downloadTc')
-            ->label('Download TC ('.BuildTransferCertificatePdfAction::LANGUAGES[$language].')')
-            ->icon(Heroicon::OutlinedArrowDownTray)
-            ->color('gray')
-            ->visible(fn (): bool => TransferCertificateResource::canViewAny() && $this->issuedTransferCertificate() !== null)
-            ->url(fn (): ?string => ($certificate = $this->issuedTransferCertificate())
-                ? route('transfer-certificates.download', ['transferCertificate' => $certificate, 'lang' => $language])
-                : null)
-            ->openUrlInNewTab();
+        return TransferCertificatesTable::pdfActionGroup(fn (): ?TransferCertificate => $this->issuedTransferCertificate())
+            ->visible(fn (): bool => TransferCertificateResource::canViewAny() && $this->issuedTransferCertificate() !== null);
     }
 
     protected function cancelTransferCertificateAction(): Action

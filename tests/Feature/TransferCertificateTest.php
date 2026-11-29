@@ -191,6 +191,10 @@ it('serves the PDF only to users who may view TCs', function () {
     $this->actingAs($staff)->get(route('transfer-certificates.download', ['transferCertificate' => $certificate, 'lang' => 'en']))
         ->assertOk()
         ->assertHeader('Content-Disposition', 'inline; filename="transfer-certificate-TC-2026-0001-en.pdf"');
+
+    $this->actingAs($staff)->get(route('transfer-certificates.download', ['transferCertificate' => $certificate, 'download' => 1]))
+        ->assertOk()
+        ->assertHeader('Content-Disposition', 'attachment; filename="transfer-certificate-TC-2026-0001-bn.pdf"');
 });
 
 it('shows a valid, cancelled or unknown TC on the public verification page', function () {
@@ -219,7 +223,7 @@ it('issues and cancels a TC from the student profile page', function () {
 
     Livewire::test(ViewStudentProfile::class, ['record' => $this->student->id])
         ->assertActionVisible('issueTc')
-        ->assertActionHidden('downloadTc')
+        ->assertActionHidden('viewTcBn')
         ->assertActionHidden('downloadTcEn')
         ->callAction('issueTc', [
             'reason' => TransferCertificateReason::AdmissionElsewhere->value,
@@ -235,8 +239,12 @@ it('issues and cancels a TC from the student profile page', function () {
 
     Livewire::test(ViewStudentProfile::class, ['record' => $this->student->id])
         ->assertActionHidden('issueTc')
-        ->assertActionVisible('downloadTc')
+        ->assertActionVisible('viewTcBn')
+        ->assertActionVisible('downloadTcBn')
+        ->assertActionVisible('viewTcEn')
         ->assertActionVisible('downloadTcEn')
+        ->assertActionHasUrl('viewTcEn', route('transfer-certificates.download', ['transferCertificate' => $certificate, 'lang' => 'en']))
+        ->assertActionHasUrl('downloadTcBn', route('transfer-certificates.download', ['transferCertificate' => $certificate, 'lang' => 'bn', 'download' => 1]))
         ->callAction('cancelTc', ['cancel_reason' => 'Parents changed their mind'])
         ->assertHasNoActionErrors();
 
@@ -259,6 +267,8 @@ it('hides issuing and cancelling from users without those permissions', function
 
     Livewire::test(ListTransferCertificates::class)
         ->assertCanSeeTableRecords([$certificate])
+        ->assertActionVisible(TestAction::make('viewTcEn')->table($certificate))
+        ->assertActionVisible(TestAction::make('downloadTcBn')->table($certificate))
         ->assertActionHidden(TestAction::make('cancelTc')->table($certificate));
 
     $staff->givePermissionTo(DocumentPermission::CANCEL_TRANSFER_CERTIFICATES->value);

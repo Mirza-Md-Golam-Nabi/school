@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\TransferCertificates\Tables;
 
+use App\Actions\TransferCertificates\BuildTransferCertificatePdfAction;
 use App\Actions\TransferCertificates\CancelTransferCertificateAction;
 use App\Enums\TransferCertificateReason;
 use App\Enums\TransferCertificateStatus;
@@ -58,22 +59,58 @@ class TransferCertificatesTable
                 SelectFilter::make('reason')->options(TransferCertificateReason::class),
             ])
             ->recordActions([
-                ActionGroup::make([
-                    Action::make('download')
-                        ->label('বাংলা')
-                        ->url(fn (TransferCertificate $record): string => route('transfer-certificates.download', $record))
-                        ->openUrlInNewTab(),
-                    Action::make('downloadEn')
-                        ->label('English')
-                        ->url(fn (TransferCertificate $record): string => route('transfer-certificates.download', ['transferCertificate' => $record, 'lang' => 'en']))
-                        ->openUrlInNewTab(),
-                ])
-                    ->label('Download')
-                    ->icon('heroicon-o-arrow-down-tray')
+                self::pdfActionGroup()
                     ->iconButton()
-                    ->tooltip('Download PDF'),
+                    ->tooltip('View / Download TC'),
                 self::cancelAction(),
             ]);
+    }
+
+    /**
+     * One "TC" menu with View and Download for each language: View opens the
+     * PDF in a new tab, Download saves it as a file. Shared with the student
+     * profile page, which passes how to find its certificate.
+     */
+    public static function pdfActionGroup(?\Closure $resolveCertificate = null): ActionGroup
+    {
+        $resolve = $resolveCertificate ?? fn (TransferCertificate $record): TransferCertificate => $record;
+
+        $languageGroup = fn (string $language): ActionGroup => ActionGroup::make([
+            self::pdfAction($resolve, $language, download: false),
+            self::pdfAction($resolve, $language, download: true),
+        ])->dropdown(false);
+
+        return ActionGroup::make([
+            $languageGroup('bn'),
+            $languageGroup('en'),
+        ])
+            ->label('TC')
+            ->icon('heroicon-o-document-arrow-down')
+            ->color('gray')
+            ->button();
+    }
+
+    private static function pdfAction(\Closure $resolve, string $language, bool $download): Action
+    {
+        $languageName = BuildTransferCertificatePdfAction::LANGUAGES[$language];
+
+        return Action::make(($download ? 'downloadTc' : 'viewTc').ucfirst($language))
+            ->label(($download ? 'Download' : 'View')." ({$languageName})")
+            ->icon($download ? 'heroicon-o-arrow-down-tray' : 'heroicon-o-eye')
+            ->url(function (Action $action) use ($resolve, $language, $download): ?string {
+                $certificate = $action->evaluate($resolve);
+
+                if (! $certificate instanceof TransferCertificate) {
+                    return null;
+                }
+
+                return route('transfer-certificates.download', array_filter([
+                    'transferCertificate' => $certificate,
+                    'lang' => $language,
+                    'download' => $download ? 1 : null,
+                ]));
+            })
+            ->openUrlInNewTab(! $download);
     }
 
     /**
