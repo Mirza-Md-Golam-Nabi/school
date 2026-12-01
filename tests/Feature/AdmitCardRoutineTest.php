@@ -243,8 +243,8 @@ it('prints the simple card and the class sheet student info in বাংলা',
     $sheet = view('documents.admit-card-sheet', ['admitCards' => collect([$admitCard])])->render();
 
     foreach ([$card, $sheet] as $html) {
-        expect($html)->toContain(__('Admit Card', [], 'bn'), __('Roll No', [], 'bn'), 'তৃতীয় শ্রেণি', '০৭')
-            ->not->toContain('Roll No', 'Class Three');
+        expect($html)->toContain(__('Admit Card', [], 'bn'), __('Roll No', [], 'bn'), __('School Seal', [], 'bn'), __('Photo', [], 'bn'), 'তৃতীয় শ্রেণি', '০৭')
+            ->not->toContain('Roll No', 'Class Three', 'School Seal');
     }
 });
 

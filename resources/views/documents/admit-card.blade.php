@@ -26,7 +26,7 @@
     // The card's title and student details, in the card's student_info_language.
     $info = DocumentLocale::using($admitCard->student_info_language, fn (): array => [
         'title' => __('Admit Card'),
-        'labels' => collect(['Student ID', 'Student Name', 'Class', 'Roll No', 'Group', 'Section', 'Exam', 'Exam Period'])
+        'labels' => collect(['Student ID', 'Student Name', 'Class', 'Roll No', 'Group', 'Section', 'Exam', 'Exam Period', 'Photo', 'School Seal'])
             ->mapWithKeys(fn (string $label): array => [$label => __($label)]),
         'studentId' => BengaliNumber::localize((string) $student->idCardNumber()),
         'className' => $student->class?->display_name,
@@ -37,6 +37,7 @@
             'start' => BengaliNumber::localize((string) $exam->start_date?->translatedFormat('d M Y')),
             'end' => BengaliNumber::localize((string) $exam->end_date?->translatedFormat('d M Y')),
         ]),
+        'headSignatoryTitle' => SchoolSetting::headSignatoryTitle(),
     ]);
     $label = $info['labels'];
 @endphp
@@ -247,7 +248,7 @@
                         {{-- A table cell, not a div: mPDF ignores a div's size inside a table. --}}
                         <table class="photo-placeholder" align="right">
                             <tr>
-                                <td style="width: 80px; height: 96px;">Photo</td>
+                                <td style="width: 80px; height: 96px;">{{ $label['Photo'] }}</td>
                             </tr>
                         </table>
                     @endif
@@ -261,7 +262,7 @@
                     @if ($sealSrc)
                         <img src="{{ $sealSrc }}" alt="Seal" width="50px"><br><br>
                     @endif
-                    School Seal
+                    {{ $label['School Seal'] }}
                 </td>
                 <td>
                     @include('documents.partials.admit-card-qr', ['admitCard' => $admitCard, 'size' => 0.8, 'captionSize' => '9px'])
@@ -270,7 +271,7 @@
                     @if ($signatureSrc)
                         <img src="{{ $signatureSrc }}" alt="Signature" width="80px"><br>
                     @endif
-                    {{ SchoolSetting::headSignatoryTitle() }}
+                    {{ $info['headSignatoryTitle'] }}
                 </td>
             </tr>
         </table>

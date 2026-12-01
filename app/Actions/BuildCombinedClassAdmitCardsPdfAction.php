@@ -17,9 +17,10 @@ class BuildCombinedClassAdmitCardsPdfAction
     use BuildsMpdfDocuments;
 
     /**
-     * Two admit cards per row, three rows per A4 page.
+     * Extra room (mm) a row must have before it is written on the current
+     * page, so a slightly taller row (a long name) still fits.
      */
-    private const CARDS_PER_PAGE = 8;
+    private const ROW_FIT_TOLERANCE_MM = 1.0;
 
     /**
      * Routine cards are wide and tall: two per A4 page, one above the other.
@@ -28,8 +29,8 @@ class BuildCombinedClassAdmitCardsPdfAction
 
     /**
      * Combine every already-generated admit card for this class + exam into one
-     * PDF sheet - simple cards two side by side per row, several rows per A4
-     * page; cards with the routine two per page, after the simple ones.
+     * PDF sheet - simple cards two side by side per row, four rows (eight
+     * cards) per A4 page; cards with the routine two per page, after the simple ones.
      */
     public function handle(Classes $class, Exam $exam): string
     {
@@ -105,14 +106,31 @@ class BuildCombinedClassAdmitCardsPdfAction
     {
         // Feed mpdf one row (2 cards) per WriteHTML() call so each call's HTML
         // stays small; images are local file paths (PdfImage), not base64.
-        $rowsPerPage = (int) ceil(self::CARDS_PER_PAGE / 2);
+        // A row goes to a new page only when the tallest row so far no longer
+        // fits, so a page holds as many rows as really fit (four on A4).
+        $pageBottom = $mpdf->h - $mpdf->bMargin;
+        $tallestRowHeight = 0.0;
 
         foreach ($admitCards->chunk(2)->values() as $rowIndex => $row) {
-            if ($rowIndex > 0 && $rowIndex % $rowsPerPage === 0) {
+            $isFirstRowOnPage = $rowIndex === 0;
+
+            if (! $isFirstRowOnPage && $mpdf->y + $tallestRowHeight > $pageBottom) {
                 $mpdf->AddPage();
+                $isFirstRowOnPage = true;
             }
 
-            $mpdf->WriteHTML(view('documents.admit-card-sheet', ['admitCards' => $row])->render());
+            // Before the first write there is no page yet, so nothing to measure from.
+            $rowPage = $mpdf->page;
+            $rowTop = $rowPage > 0 ? $mpdf->y : null;
+
+            $mpdf->WriteHTML(view('documents.admit-card-sheet', [
+                'admitCards' => $row->values(),
+                'isFirstRowOnPage' => $isFirstRowOnPage,
+            ])->render());
+
+            if ($rowTop !== null && $mpdf->page === $rowPage) {
+                $tallestRowHeight = max($tallestRowHeight, $mpdf->y - $rowTop + self::ROW_FIT_TOLERANCE_MM);
+            }
         }
     }
 
