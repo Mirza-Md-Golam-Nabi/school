@@ -27,11 +27,30 @@ class BuildStudentImportTemplateAction
     public const LISTS_SHEET = 'Lists';
 
     /**
+     * যে sheet-এ student-দের তথ্য লেখা হয় - import এই প্রথম sheet-টাই পড়ে।
+     */
+    public const STUDENTS_SHEET = 'Students';
+
+    /**
      * যে কলামগুলোতে লম্বা সংখ্যা/শুরুতে 0 থাকে - Text ফরম্যাট না দিলে Excel সেগুলো বদলে ফেলে।
      *
      * @var array<int, string>
      */
-    private const TEXT_COLUMNS = ['birth_certificate_no', 'guardian_phone'];
+    public const TEXT_COLUMNS = ['birth_certificate_no', 'guardian_phone'];
+
+    /**
+     * Update ফাইলের Instructions sheet-এ যে কলামের ব্যাখ্যা নতুন student-এর ফাইল থেকে আলাদা।
+     *
+     * @var array<string, string>
+     */
+    private const UPDATE_NOTES = [
+        'roll_no' => 'Student চেনার জন্য - বদলাবেন না',
+        'class' => 'Student চেনার জন্য - বদলাবেন না',
+        'section' => 'Student চেনার জন্য - বদলাবেন না। ক্লাসে section না থাকলে খালি থাকবে',
+        'session_year' => 'Student চেনার জন্য - বদলাবেন না',
+        'birth_certificate_no' => 'কলামটা Text ফরম্যাটে রাখুন, নইলে Excel লম্বা সংখ্যা বদলে ফেলে। অন্য student-এর নম্বর দেওয়া যাবে না',
+        'permanent_address' => 'present address-এর মতো একই লিখলে "একই ঠিকানা" হিসেবে সেভ হবে',
+    ];
 
     /**
      * Student import-এর ডেমো Excel ফাইল তৈরি করে। প্রথম sheet-এ শুধু কলামের নাম থাকে
@@ -44,12 +63,21 @@ class BuildStudentImportTemplateAction
      */
     public function handle(?Classes $class = null): string
     {
+        return $this->save($this->build($class));
+    }
+
+    /**
+     * ডেমো ফাইলের Spreadsheet। $forUpdate হলে এটা বিদ্যমান student-দের তথ্য আপডেটের
+     * ফাইল (ExportStudentsForUpdateAction) - তখন আগে থেকে লেখা রো থাকে না আর নির্দেশনা আলাদা।
+     */
+    public function build(?Classes $class = null, bool $forUpdate = false): Spreadsheet
+    {
         $columns = ImportStudentsFromSpreadsheetAction::COLUMNS;
         $allowedValueRows = $this->allowedValueRows($class);
 
         $spreadsheet = new Spreadsheet;
 
-        $students = $spreadsheet->getActiveSheet()->setTitle('Students');
+        $students = $spreadsheet->getActiveSheet()->setTitle(self::STUDENTS_SHEET);
         $students->fromArray(
             array_map(fn (string $name): string => $columns[$name]['required'] ? $name.'*' : $name, array_keys($columns)),
         );
@@ -61,14 +89,23 @@ class BuildStudentImportTemplateAction
 
         foreach ($columns as $name => $column) {
             $example = $name === 'class' && $class ? $class->name : $column['example'];
-            $instructionRows[] = [$name, $column['required'] ? 'Yes' : 'No', $example, $column['note']];
+            $note = $forUpdate ? (self::UPDATE_NOTES[$name] ?? $column['note']) : $column['note'];
+            $instructionRows[] = [$name, $column['required'] ? 'Yes' : 'No', $example, $note];
         }
 
         $instructionRows[] = [];
-        $instructionRows[] = ['"Students" sheet-এর প্রথম রো (কলামের নাম) বদলাবেন না। দ্বিতীয় রো থেকে প্রতি রো-তে একজন student-এর তথ্য লিখুন। * চিহ্নিত কলাম অবশ্যই পূরণ করতে হবে।'];
-        $instructionRows[] = ['gender, class, section, group, blood_group, religion ও optional subject-এর ঘরে ক্লিক করলে dropdown আসবে - সেখান থেকে বেছে নিন। ID (1, 2, 3) নয়, নাম লিখতে হয়।'];
-        $instructionRows[] = ['কোনো তথ্য না থাকলে ঘরটা খালি রাখুন - "NULL" লিখতে হবে না। NULL, N/A বা - লিখলেও খালি ধরা হবে।'];
-        $instructionRows[] = ['সব ক্লাসের ফাইলে section/group-এর dropdown-এ সব ক্লাসের নাম থাকে - student-এর ক্লাসে যেটা আছে সেটাই বাছুন, ভুল হলে import-এর সময় জানানো হবে।'];
+        array_push($instructionRows, ...array_map(fn (string $line): array => [$line], $forUpdate ? [
+            'এই ফাইল দিয়ে শুধু সিস্টেমে থাকা student-দের তথ্য আপডেট হয় - নতুন student যোগ হয় না।',
+            'roll_no, class, section ও session_year দিয়ে student চেনা হয় - এগুলো বদলাবেন না। বদলাতে হলে Student Profile থেকে বদলান।',
+            'যে ঘর খালি রাখবেন, আপলোডের পর সেই তথ্য মুছে যাবে। NULL, N/A বা - লিখলেও খালি ধরা হবে।',
+            'gender, group, blood_group, religion ও optional subject-এর ঘরে ক্লিক করলে dropdown আসবে - সেখান থেকে বেছে নিন।',
+            'কোনো রো-র student খুঁজে না পেলে বা কোনো ঘরে ভুল থাকলে পুরো ফাইলের কিছুই আপডেট হবে না - ভুলগুলো দেখানো হবে।',
+        ] : [
+            '"Students" sheet-এর প্রথম রো (কলামের নাম) বদলাবেন না। দ্বিতীয় রো থেকে প্রতি রো-তে একজন student-এর তথ্য লিখুন। * চিহ্নিত কলাম অবশ্যই পূরণ করতে হবে।',
+            'gender, class, section, group, blood_group, religion ও optional subject-এর ঘরে ক্লিক করলে dropdown আসবে - সেখান থেকে বেছে নিন। ID (1, 2, 3) নয়, নাম লিখতে হয়।',
+            'কোনো তথ্য না থাকলে ঘরটা খালি রাখুন - "NULL" লিখতে হবে না। NULL, N/A বা - লিখলেও খালি ধরা হবে।',
+            'সব ক্লাসের ফাইলে section/group-এর dropdown-এ সব ক্লাসের নাম থাকে - student-এর ক্লাসে যেটা আছে সেটাই বাছুন, ভুল হলে import-এর সময় জানানো হবে।',
+        ]));
 
         $this->writeRows($instructions, $instructionRows);
         $instructions->getStyle('1:1')->getFont()->setBold(true);
@@ -77,15 +114,29 @@ class BuildStudentImportTemplateAction
         $this->writeRows($allowedValues, [['Column', 'Class', 'Group', 'Value (কপি করে বসান)'], ...$allowedValueRows]);
         $allowedValues->getStyle('1:1')->getFont()->setBold(true);
 
-        $this->addDropdowns($spreadsheet, $students, $this->dropdownLists($allowedValueRows), $class);
+        $this->addDropdowns($spreadsheet, $students, $this->dropdownLists($allowedValueRows), $forUpdate ? [] : ImportStudentsFromSpreadsheetAction::prefilledValues($class));
 
-        foreach ([$students, $instructions, $allowedValues] as $sheet) {
+        $spreadsheet->setActiveSheetIndex(0);
+
+        return $spreadsheet;
+    }
+
+    /**
+     * দৃশ্যমান sheet-গুলোর কলাম লেখা অনুযায়ী চওড়া করে xlsx হিসেবে সেভ করে।
+     *
+     * @return string xlsx ফাইলের binary content
+     */
+    public function save(Spreadsheet $spreadsheet): string
+    {
+        foreach ($spreadsheet->getAllSheets() as $sheet) {
+            if ($sheet->getSheetState() !== Worksheet::SHEETSTATE_VISIBLE) {
+                continue;
+            }
+
             foreach (range(1, Coordinate::columnIndexFromString($sheet->getHighestColumn())) as $columnIndex) {
                 $sheet->getColumnDimension(Coordinate::stringFromColumnIndex($columnIndex))->setAutoSize(true);
             }
         }
-
-        $spreadsheet->setActiveSheetIndex(0);
 
         $path = tempnam(sys_get_temp_dir(), 'student-import-template');
         (new Xlsx($spreadsheet))->save($path);
@@ -164,8 +215,9 @@ class BuildStudentImportTemplateAction
      * তালিকার বাইরের মান দিলে Excel থামিয়ে দেয়; ঘর খালি রাখা যায়।
      *
      * @param  Collection<string, Collection<int, string>>  $lists
+     * @param  array<string, string|int>  $prefilledValues  প্রথম student রো-তে আগে থেকে লেখা মান
      */
-    private function addDropdowns(Spreadsheet $spreadsheet, Worksheet $students, Collection $lists, ?Classes $class): void
+    private function addDropdowns(Spreadsheet $spreadsheet, Worksheet $students, Collection $lists, array $prefilledValues): void
     {
         $listsSheet = $spreadsheet->createSheet()->setTitle(self::LISTS_SHEET);
         $listsSheet->setSheetState(Worksheet::SHEETSTATE_HIDDEN);
@@ -173,8 +225,6 @@ class BuildStudentImportTemplateAction
         $columnNames = array_keys(ImportStudentsFromSpreadsheetAction::COLUMNS);
         $lastRow = ImportStudentsFromSpreadsheetAction::MAX_ROWS + 1;
         $listColumnIndex = 0;
-
-        $prefilledValues = ImportStudentsFromSpreadsheetAction::prefilledValues($class);
 
         foreach ($columnNames as $index => $name) {
             $studentColumn = Coordinate::stringFromColumnIndex($index + 1);

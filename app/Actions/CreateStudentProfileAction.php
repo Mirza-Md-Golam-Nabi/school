@@ -8,6 +8,7 @@ use App\Enums\UserType;
 use App\Models\StudentProfile;
 use App\Models\User;
 use Illuminate\Auth\Events\Registered;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -81,6 +82,32 @@ class CreateStudentProfileAction
         $existingProfile->setAttribute('generated_password', 'password');
 
         return $existingProfile;
+    }
+
+    /**
+     * Excel-এর update ফাইল থেকে একজন বিদ্যমান student-এর তথ্য বদলায়। password, PIN,
+     * ছবি আর status যেমন ছিল তেমনই থাকে; roll, class, section ও session দিয়ে student
+     * চেনা হয় বলে সেগুলোও বদলায় না। খালি মান মানে সেই তথ্য মুছে ফেলা।
+     *
+     * @param  array<string, mixed>  $data
+     */
+    public function updateFromSpreadsheet(StudentProfile $profile, array $data): StudentProfile
+    {
+        return DB::transaction(function () use ($profile, $data): StudentProfile {
+            $profile->user?->update(['name' => self::displayName($data)]);
+
+            $profile->update(Arr::except($this->profileData($data), [
+                'photo', 'father_photo', 'mother_photo', 'guardian_photo', 'status',
+                'roll_no', 'current_class_id', 'current_section_id', 'session_year',
+            ]));
+
+            $data['current_class_id'] = $profile->current_class_id;
+
+            $this->saveAddresses($profile, $data);
+            $this->saveOptionalSubjects($profile, $data);
+
+            return $profile;
+        });
     }
 
     private function saveAddresses(StudentProfile $profile, array $data): void

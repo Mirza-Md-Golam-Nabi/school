@@ -194,7 +194,7 @@ class ImportStudentsFromSpreadsheetAction
      *
      * @return array<int, array<string, mixed>>|array{error: string}
      */
-    private function readRows(string $path): array
+    public function readRows(string $path): array
     {
         $reader = new Reader;
         $reader->open($path);
@@ -276,7 +276,7 @@ class ImportStudentsFromSpreadsheetAction
      * @param  array<int, string>  $errors
      * @return array<string, mixed>
      */
-    private function resolveStudentData(array $row, ?int $defaultClassId, array &$errors): array
+    public function resolveStudentData(array $row, ?int $defaultClassId, array &$errors): array
     {
         $row += array_fill_keys(array_keys(self::COLUMNS), null);
 

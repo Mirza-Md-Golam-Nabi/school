@@ -22,6 +22,7 @@ class ListStudentProfiles extends Page
         return [
             CreateAction::make(),
             $this->studentImportActionGroup(),
+            $this->studentUpdateActionGroup(),
         ];
     }
 

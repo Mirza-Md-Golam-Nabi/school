@@ -86,6 +86,8 @@ class StudentsByClass extends ListRecords
 
             $this->studentImportActionGroup($this->classId ?: null),
 
+            $this->studentUpdateActionGroup($this->classId ?: null),
+
             Action::make('downloadStudentList')
                 ->label('Student List (PDF)')
                 ->icon(Heroicon::OutlinedArrowDownTray)

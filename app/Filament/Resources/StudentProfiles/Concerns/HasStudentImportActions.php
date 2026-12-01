@@ -3,13 +3,20 @@
 namespace App\Filament\Resources\StudentProfiles\Concerns;
 
 use App\Actions\BuildStudentImportTemplateAction;
+use App\Actions\ExportStudentsForUpdateAction;
 use App\Actions\ImportStudentsFromSpreadsheetAction;
+use App\Actions\UpdateStudentsFromSpreadsheetAction;
 use App\Models\Classes;
+use App\Models\Section;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Forms\Components\FileUpload;
+use Filament\Forms\Components\Select;
 use Filament\Notifications\Notification;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Support\Str;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -103,6 +110,102 @@ trait HasStudentImportActions
                         ->persistent()
                         ->send();
                 }
+            });
+    }
+
+    /**
+     * বিদ্যমান student-দের তথ্য Excel দিয়ে আপডেট করার দুটো ধাপ - বর্তমান তথ্যসহ ফাইল
+     * ডাউনলোড, তারপর পূরণ/সংশোধন করা ফাইল আপলোড।
+     */
+    protected function studentUpdateActionGroup(?int $classId = null): ActionGroup
+    {
+        return ActionGroup::make([
+            $this->exportStudentsForUpdateAction($classId),
+            $this->updateStudentsAction(),
+        ])
+            ->label('Update (Excel)')
+            ->icon(Heroicon::OutlinedPencilSquare)
+            ->color('warning')
+            ->button();
+    }
+
+    protected function exportStudentsForUpdateAction(?int $classId = null): Action
+    {
+        return Action::make('exportStudentsForUpdate')
+            ->label('Download Students File')
+            ->icon(Heroicon::OutlinedArrowDownTray)
+            ->modalHeading('Download Students for Update')
+            ->modalDescription('চলতি সেশনের active student-দের বর্তমান তথ্যসহ Excel ফাইল। খালি ঘর পূরণ বা ভুল ঠিক করে "Upload Updated File" দিয়ে আপলোড করুন।')
+            ->modalSubmitActionLabel('Download')
+            ->schema([
+                Select::make('class_id')
+                    ->label('Class')
+                    ->options(fn (): array => Classes::query()->orderBy('order')->pluck('name', 'id')->all())
+                    ->default($classId)
+                    ->hidden((bool) $classId)
+                    ->required()
+                    ->live()
+                    ->afterStateUpdated(fn (Set $set) => $set('section_id', null)),
+                Select::make('section_id')
+                    ->label('Section')
+                    ->placeholder('All sections')
+                    ->options(fn (Get $get): array => filled($get('class_id')) ? Section::dropdownOptionsByClass((int) $get('class_id'))->all() : [])
+                    ->visible(fn (Get $get): bool => filled($get('class_id')) && Section::dropdownOptionsByClass((int) $get('class_id'))->isNotEmpty()),
+            ])
+            ->action(function (array $data) use ($classId): StreamedResponse {
+                $class = Classes::findOrFail($classId ?: $data['class_id']);
+                $contents = app(ExportStudentsForUpdateAction::class)->handle($class, filled($data['section_id'] ?? null) ? (int) $data['section_id'] : null);
+
+                return response()->streamDownload(
+                    fn () => print ($contents),
+                    'students-update-'.Str::slug($class->name).'.xlsx',
+                    ['Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'],
+                );
+            });
+    }
+
+    protected function updateStudentsAction(): Action
+    {
+        return Action::make('updateStudents')
+            ->label('Upload Updated File')
+            ->icon(Heroicon::OutlinedArrowUpTray)
+            ->modalHeading('Update Students from Excel')
+            ->modalDescription('"Download Students File" থেকে নেওয়া ফাইলটা আপলোড করুন। খালি ঘরের তথ্য মুছে যাবে। কোনো রো-র student খুঁজে না পেলে বা ভুল থাকলে কিছুই আপডেট হবে না - ভুলগুলো দেখানো হবে।')
+            ->modalSubmitActionLabel('Update')
+            ->schema([
+                FileUpload::make('file')
+                    ->label('Excel File (.xlsx)')
+                    ->acceptedFileTypes(['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'])
+                    ->maxSize(5120)
+                    ->storeFiles(false)
+                    ->required(),
+            ])
+            ->action(function (array $data): void {
+                $file = $data['file'];
+
+                $result = app(UpdateStudentsFromSpreadsheetAction::class)->handle(
+                    $file instanceof TemporaryUploadedFile ? $file->getRealPath() : (string) $file,
+                    $this->studentImportClassId(),
+                );
+
+                if ($result['errors'] !== []) {
+                    $shown = array_slice($result['errors'], 0, 15);
+                    $remaining = count($result['errors']) - count($shown);
+
+                    Notification::make()
+                        ->danger()
+                        ->title('Update হয়নি - ফাইলে '.count($result['errors']).'টা ভুল আছে')
+                        ->body(implode('<br>', array_map('e', $shown)).($remaining > 0 ? "<br>...আরও {$remaining}টা" : ''))
+                        ->persistent()
+                        ->send();
+
+                    return;
+                }
+
+                Notification::make()
+                    ->success()
+                    ->title("{$result['updated']} জন student-এর তথ্য আপডেট হয়েছে")
+                    ->send();
             });
     }
 
