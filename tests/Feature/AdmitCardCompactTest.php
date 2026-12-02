@@ -86,13 +86,14 @@ it('prints the student details, exam name and guardian mobile on the compact car
         ->not->toContain('Examination Routine', 'EXAMINATION ROUTINE');
 });
 
-it('leaves out details the student does not have', function () {
+it('leaves out details the student does not have but always shows the registration no', function () {
     $class = Classes::create(['name' => 'Class Three', 'order' => 3]);
     $admitCard = makeCompactTestCard(makeCompactTestStudent($class), makeCompactTestExam($class));
 
     $html = view('documents.admit-card-compact', ['admitCard' => $admitCard])->render();
 
-    expect($html)->not->toContain('Registration No', 'Mobile No', '>Group<', '>Section<');
+    expect($html)->toContain('Registration No')
+        ->not->toContain('Mobile No', '>Group<', '>Section<');
 });
 
 it('prints the compact card student info in বাংলা', function () {

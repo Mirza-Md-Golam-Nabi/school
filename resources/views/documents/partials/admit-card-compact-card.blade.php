@@ -33,9 +33,9 @@
         'rightDetails' => collect([
             ['label' => __('Section'), 'value' => $student->section?->name],
             ['label' => __('Session'), 'value' => BengaliNumber::localize((string) $exam->session_label)],
-            ['label' => __('Registration No'), 'value' => BengaliNumber::localize((string) $student->registration_no)],
+            ['label' => __('Registration No'), 'value' => BengaliNumber::localize((string) $student->registration_no), 'alwaysShown' => true],
             ['label' => __('Mobile No'), 'value' => BengaliNumber::localize((string) $student->guardian_phone)],
-        ])->filter(fn (array $detail): bool => filled($detail['value']))->values(),
+        ])->filter(fn (array $detail): bool => ($detail['alwaysShown'] ?? false) || filled($detail['value']))->values(),
         'headSignatoryTitle' => SchoolSetting::headSignatoryTitle(),
     ]);
 
