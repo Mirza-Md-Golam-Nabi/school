@@ -51,6 +51,7 @@ class AdmitCardSample
         $student = (new StudentProfile([
             'roll_no' => 7,
             'registration_no' => '2504000142',
+            'guardian_phone' => '01712345678',
         ]))
             ->setRelation('user', new User(['name' => 'Ayesha Siddika']))
             ->setRelation('class', new Classes(['name' => 'Class Six']))

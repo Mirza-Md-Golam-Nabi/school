@@ -28,9 +28,15 @@ class BuildCombinedClassAdmitCardsPdfAction
     private const ROUTINE_CARDS_PER_PAGE = 2;
 
     /**
+     * Compact cards are as wide as the page: three per A4 page, one above the other.
+     */
+    private const COMPACT_CARDS_PER_PAGE = 3;
+
+    /**
      * Combine every already-generated admit card for this class + exam into one
      * PDF sheet - simple cards two side by side per row, four rows (eight
-     * cards) per A4 page; cards with the routine two per page, after the simple ones.
+     * cards) per A4 page; then compact cards three per page; then cards with
+     * the routine two per page. Each design starts on its own page.
      */
     public function handle(Classes $class, Exam $exam): string
     {
@@ -91,10 +97,17 @@ class BuildCombinedClassAdmitCardsPdfAction
     {
         $mpdf = $this->makeMpdf();
 
-        [$routineCards, $simpleCards] = $admitCards->partition(fn (AdmitCard $admitCard): bool => $admitCard->design === AdmitCardDesign::WithRoutine);
+        $cardsByDesign = $admitCards->groupBy(fn (AdmitCard $admitCard): string => ($admitCard->design ?? AdmitCardDesign::Simple)->value);
+        $simpleCards = $cardsByDesign->get(AdmitCardDesign::Simple->value, collect())->values();
+        $compactCards = $cardsByDesign->get(AdmitCardDesign::Compact->value, collect())->values();
+        $routineCards = $cardsByDesign->get(AdmitCardDesign::WithRoutine->value, collect())->values();
 
-        $this->writeSimpleCards($mpdf, $simpleCards->values());
-        $this->writeRoutineCards($mpdf, $routineCards->values(), startOnNewPage: $simpleCards->isNotEmpty());
+        $this->writeSimpleCards($mpdf, $simpleCards);
+
+        $branding = AdmitCardBranding::fromSettings();
+
+        $this->writeStackedCards($mpdf, $compactCards, 'documents.admit-card-compact-sheet', self::COMPACT_CARDS_PER_PAGE, $branding, startOnNewPage: $simpleCards->isNotEmpty());
+        $this->writeStackedCards($mpdf, $routineCards, 'documents.admit-card-routine-sheet', self::ROUTINE_CARDS_PER_PAGE, $branding, startOnNewPage: $simpleCards->isNotEmpty() || $compactCards->isNotEmpty());
 
         return $this->outputMpdfString($mpdf);
     }
@@ -135,18 +148,19 @@ class BuildCombinedClassAdmitCardsPdfAction
     }
 
     /**
+     * Full-width cards (compact or with the routine), a fixed number per
+     * page, one above the other - one WriteHTML() call per page.
+     *
      * @param  Collection<int, AdmitCard>  $admitCards
      */
-    private function writeRoutineCards(Mpdf $mpdf, Collection $admitCards, bool $startOnNewPage): void
+    private function writeStackedCards(Mpdf $mpdf, Collection $admitCards, string $view, int $cardsPerPage, AdmitCardBranding $branding, bool $startOnNewPage): void
     {
-        $branding = AdmitCardBranding::fromSettings();
-
-        foreach ($admitCards->chunk(self::ROUTINE_CARDS_PER_PAGE)->values() as $pageIndex => $page) {
+        foreach ($admitCards->chunk($cardsPerPage)->values() as $pageIndex => $page) {
             if ($pageIndex > 0 || $startOnNewPage) {
                 $mpdf->AddPage();
             }
 
-            $mpdf->WriteHTML(view('documents.admit-card-routine-sheet', ['admitCards' => $page, 'branding' => $branding])->render());
+            $mpdf->WriteHTML(view($view, ['admitCards' => $page->values(), 'branding' => $branding])->render());
         }
     }
 }

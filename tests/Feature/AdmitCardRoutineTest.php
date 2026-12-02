@@ -350,7 +350,7 @@ it('shows the admin a sample PDF of each design without saving anything', functi
         ->and(AdmitCard::count())->toBe(0)
         ->and(Exam::count())->toBe(0)
         ->and(StudentProfile::count())->toBe(0);
-})->with([AdmitCardDesign::Simple, AdmitCardDesign::WithRoutine]);
+})->with(AdmitCardDesign::cases());
 
 it('keeps the design samples behind login', function () {
     expect(app('router')->getRoutes()->getByName('admit-cards.sample')->gatherMiddleware())->toContain('auth');

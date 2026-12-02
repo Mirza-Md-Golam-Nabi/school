@@ -22,8 +22,8 @@ class AdmitCardDesignRadio
             Radio::make('design')
                 ->label('Design')
                 ->options(AdmitCardDesign::class)
-                ->default(AdmitCardDesign::Simple->value)
-                ->helperText('রুটিনসহ কার্ডে Exam → Exam Schedule-এর তারিখ ও বিষয় দেখাবে। আগে বানানো কার্ড অন্য ডিজাইনের হলে নতুন ডিজাইনে আবার তৈরি হবে।')
+                ->default(AdmitCardDesign::Compact->value)
+                ->helperText('Compact কার্ড A4-এর সমান চওড়া, এক পেজে ৩টা। রুটিনসহ কার্ডে Exam → Exam Schedule-এর তারিখ ও বিষয় দেখাবে। আগে বানানো কার্ড অন্য ডিজাইনের হলে নতুন ডিজাইনে আবার তৈরি হবে।')
                 ->required(),
 
             View::make('filament.admit-cards.design-samples')
