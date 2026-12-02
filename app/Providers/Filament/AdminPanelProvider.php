@@ -4,6 +4,7 @@ namespace App\Providers\Filament;
 
 use App\Filament\Admin\Pages\Auth\EditProfile;
 use App\Filament\Admin\Pages\Auth\Login;
+use App\Filament\Admin\Pages\Auth\RequestPasswordReset;
 use App\Filament\Admin\Pages\Dashboard;
 use App\Filament\Plugins\PwaInstallPlugin;
 use App\Http\Middleware\SetLocale;
@@ -37,7 +38,7 @@ class AdminPanelProvider extends PanelProvider
             ->databaseNotifications()
             ->globalSearch(false)
             ->login(Login::class)
-            ->passwordReset()
+            ->passwordReset(RequestPasswordReset::class)
             ->emailVerification()
             ->emailChangeVerification()
             ->profile(EditProfile::class, isSimple: false)

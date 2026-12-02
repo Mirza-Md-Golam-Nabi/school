@@ -31,6 +31,16 @@ class UpdateStaffProfileAction
             'status' => $data['status'] ?? null,
         ]);
 
+        $this->syncAddresses($profile, $data);
+
+        return $profile;
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    public function syncAddresses(StaffProfile $profile, array $data): void
+    {
         $isSame = (bool) ($data['same_address'] ?? false);
 
         $profile->addresses()->delete();
@@ -48,7 +58,5 @@ class UpdateStaffProfileAction
                 'is_same' => false,
             ]);
         }
-
-        return $profile;
     }
 }

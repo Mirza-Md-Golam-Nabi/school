@@ -6,7 +6,6 @@ use App\Enums\AddressType;
 use App\Enums\UserType;
 use App\Models\StaffProfile;
 use App\Models\User;
-use Illuminate\Auth\Events\Registered;
 
 class CreateStaffProfileAction
 {
@@ -39,17 +38,17 @@ class CreateStaffProfileAction
             return $profile;
         }
 
-        // Case 3: new email → create user + profile and send verification email
+        // Case 3: new email → create user + profile (staff never verify their email)
         $user = User::create([
             'name' => $data['name'],
             'email' => $data['email'],
             'password' => $data['password'],
             'user_type' => UserType::Staff,
             'is_active' => true,
+            'email_verified_at' => now(),
         ]);
 
         $user->assignRole('staff');
-        event(new Registered($user));
 
         $profile = $user->staffProfile()->create($this->profileData($data));
         $this->saveAddresses($profile, $data);

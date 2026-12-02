@@ -89,6 +89,15 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, MustVerif
         return $this->morphMany(NoticeTarget::class, 'targetable');
     }
 
+    /**
+     * Staff accounts are made by an admin, who also resets their password,
+     * so a staff member never has to verify an email address to log in.
+     */
+    public function hasVerifiedEmail(): bool
+    {
+        return $this->isStaff() || parent::hasVerifiedEmail();
+    }
+
     public function sendEmailVerificationNotification(): void
     {
         $this->notify(new QueuedVerifyEmail);
