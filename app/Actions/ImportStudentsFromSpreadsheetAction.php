@@ -286,7 +286,7 @@ class ImportStudentsFromSpreadsheetAction
             'roll_no' => ['required', 'integer', 'min:1'],
             'session_year' => ['nullable', 'integer', 'between:2000,2100'],
             'gender' => ['required'],
-            'registration_no' => ['nullable', 'integer', 'min:1'],
+            'registration_no' => ['nullable', 'integer', 'min:1', 'max_digits:15'],
             'birth_certificate_no' => ['nullable', 'digits_between:1,20'],
             'guardian_phone' => ['nullable', 'max:15'],
         ], [

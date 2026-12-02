@@ -223,6 +223,20 @@ it('skips rows of the demo file that only have the prefilled session and nationa
     expect(app(ImportStudentsFromSpreadsheetAction::class)->handle($path))->toBe(['imported' => 1, 'errors' => []]);
 });
 
+it('imports a 10-digit board registration number', function () {
+    Classes::create(['name' => 'Import Class 6', 'order' => 6]);
+
+    $path = makeStudentImportTestFile([
+        ['name_bn', 'roll_no', 'class', 'gender', 'registration_no'],
+        ['Board Student', 1, 'Import Class 6', 'male', 2413142414],
+    ]);
+
+    $result = app(ImportStudentsFromSpreadsheetAction::class)->handle($path);
+
+    expect($result['errors'])->toBe([])
+        ->and(StudentProfile::where('roll_no', 1)->sole()->registration_no)->toEqual(2413142414);
+});
+
 it('imports nothing and reports each bad row when the file has errors', function () {
     $class = Classes::create(['name' => 'Import Class 6', 'order' => 6]);
 

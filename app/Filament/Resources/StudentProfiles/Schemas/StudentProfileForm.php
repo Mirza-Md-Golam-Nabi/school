@@ -83,7 +83,8 @@ class StudentProfileForm
                             TextInput::make('registration_no')
                                 ->label('Registration No')
                                 ->integer()
-                                ->minValue(1),
+                                ->minValue(1)
+                                ->rule('max_digits:15'),
 
                             Select::make('session_year')
                                 ->label('Session Year')
