@@ -27,7 +27,7 @@ class BuildClassStudentIdCardsPdfAction
     {
         $template ??= StudentIdCardLayout::template();
 
-        $students = StudentProfile::with(['user', 'class', 'group', 'section', 'addresses'])
+        $students = StudentProfile::with(['user', 'class.classGroupSubjects.subject.parent', 'group', 'section', 'addresses', 'optionalSubjects.subject.parent'])
             ->active()
             ->where('current_class_id', $class->id)
             ->orderBy('roll_no')
