@@ -32,6 +32,7 @@
         ])->filter(fn (array $detail): bool => filled($detail['value']))->values(),
         'rightDetails' => collect([
             ['label' => __('Section'), 'value' => $student->section?->name],
+            ['label' => __('Student ID'), 'value' => BengaliNumber::localize($student->idCardNumber())],
             ['label' => __('Session'), 'value' => BengaliNumber::localize((string) $exam->session_label)],
             ['label' => __('Registration No'), 'value' => BengaliNumber::localize((string) $student->registration_no), 'alwaysShown' => true],
             ['label' => __('Mobile No'), 'value' => BengaliNumber::localize((string) $student->guardian_phone)],

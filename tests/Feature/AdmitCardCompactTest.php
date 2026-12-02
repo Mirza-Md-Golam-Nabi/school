@@ -82,8 +82,10 @@ it('prints the student details, exam name and guardian mobile on the compact car
 
     $html = view('documents.admit-card-compact', ['admitCard' => $admitCard])->render();
 
-    expect($html)->toContain('Admit Card', 'Half Yearly (2026)', 'Ayesha Siddika', 'Class Nine', '07', 'Science', 'Rose', 'Session', '2026', 'Registration No', '2504000142', 'Mobile No', '01712345678', 'Powered by: Next Fusion')
+    expect($html)->toContain('Admit Card', 'Half Yearly (2026)', 'Ayesha Siddika', 'Class Nine', '07', 'Science', 'Rose', 'Student ID', $student->fresh()->idCardNumber(), 'Session', '2026', 'Registration No', '2504000142', 'Mobile No', '01712345678', 'Powered by: Next Fusion')
         ->not->toContain('Examination Routine', 'EXAMINATION ROUTINE');
+
+    expect(strpos($html, '>Student ID<'))->toBeLessThan(strpos($html, '>Session<'));
 });
 
 it('leaves out details the student does not have but always shows the registration no', function () {
@@ -141,6 +143,13 @@ it('makes every compact card 87mm tall, however many details it has, so three fi
         'registration_no' => '2504000142',
         'guardian_phone' => '01712345678',
     ]), $exam);
+    $allDetailsInBangla = makeCompactTestCard(makeCompactTestStudent($class, 3, [
+        'name' => 'Mohammad Abdullah Al Mamun Chowdhury Siddiqui',
+        'current_group_id' => $group->id,
+        'current_section_id' => $section->id,
+        'registration_no' => '2504000142',
+        'guardian_phone' => '01712345678',
+    ]), $exam, attributes: ['student_info_language' => 'bn']);
 
     $measureCardHeight = function (AdmitCard $admitCard): float {
         $mpdf = (new class
@@ -162,7 +171,8 @@ it('makes every compact card 87mm tall, however many details it has, so three fi
     };
 
     expect($measureCardHeight($fewDetails))->toEqualWithDelta(87, 0.5)
-        ->and($measureCardHeight($allDetails))->toEqualWithDelta(87, 0.5);
+        ->and($measureCardHeight($allDetails))->toEqualWithDelta(87, 0.5)
+        ->and($measureCardHeight($allDetailsInBangla))->toEqualWithDelta(87, 0.5);
 });
 
 it('starts each design on its own page in the class sheet', function () {
