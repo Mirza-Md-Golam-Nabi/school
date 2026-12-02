@@ -36,13 +36,17 @@ class Login extends BaseLogin
         parent::mount();
 
         // "Remember me" starts ticked so students on their own phone stay logged in.
-        $this->form->fill(app()->isLocal()
+        // A link from the ID card's QR carries the card token, so the Student ID
+        // is already typed in and the student only enters the password.
+        $studentIdFromCard = StudentProfile::loginIdentifierForIdCardToken(request()->query('card'));
+
+        $this->form->fill(app()->isLocal() && $studentIdFromCard === null
             ? [
                 'student_id' => User::where('email', 'student@school.com')->first()?->studentProfile?->student_id_no,
                 'password' => 'password',
                 'remember' => true,
             ]
-            : ['remember' => true]);
+            : ['student_id' => $studentIdFromCard, 'remember' => true]);
     }
 
     /**

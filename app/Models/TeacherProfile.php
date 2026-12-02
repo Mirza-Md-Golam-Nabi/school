@@ -131,6 +131,19 @@ class TeacherProfile extends Model
     }
 
     /**
+     * Teachers log in to the teacher panel with their email.
+     */
+    public function idCardLoginPanelId(): ?string
+    {
+        return 'teacher';
+    }
+
+    public function idCardLoginIdentifier(): ?string
+    {
+        return $this->user?->email;
+    }
+
+    /**
      * The number printed and barcoded on the teacher's ID card. The "T" prefix
      * keeps it from ever colliding with a student's ID number.
      */

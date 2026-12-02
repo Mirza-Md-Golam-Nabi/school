@@ -141,6 +141,7 @@
             @include('documents.partials.id-card-qr', [
                 'verificationUrl' => $showQrCode ? $person->idCardVerificationUrl() : null,
                 'idNumber' => $idNumber,
+                'offersLogin' => $person->idCardLoginPanelId() !== null,
             ])
         </div>
 

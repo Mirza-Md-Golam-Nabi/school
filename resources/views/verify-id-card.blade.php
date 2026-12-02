@@ -50,10 +50,22 @@
     };
 
     $details = $details->filter(fn (array $detail): bool => filled($detail[1]));
+
+    // Only a current, switched-on card holder gets the way into their panel.
+    $loginUrl = $isActive ? $profile->idCardLoginUrl() : null;
 @endphp
 @extends('verify-layout')
 
 @section('title', 'আইডি কার্ড যাচাই')
+
+@push('styles')
+    <style>
+        .login { margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--line); text-align: center; }
+        .login-btn { display: flex; align-items: center; justify-content: center; gap: .5rem; width: 100%; padding: .8rem 1rem; border-radius: .7rem; background: var(--accent); color: #fff; font-weight: 700; text-decoration: none; }
+        .login-btn svg { flex: none; width: 1.25rem; height: 1.25rem; }
+        .login-note { margin: .5rem 0 0; color: var(--muted); font-size: .85em; }
+    </style>
+@endpush
 
 @section('content')
     @if ($profile)
@@ -91,6 +103,16 @@
             </table>
 
             <p class="hint">কার্ডের ছবি ও তথ্য এই পেজের সঙ্গে মিলিয়ে দেখুন। কার্ডটি কোথাও পাওয়া গেলে স্কুল অফিসে জমা দিন।</p>
+
+            @if ($loginUrl)
+                <div class="login">
+                    <a class="login-btn" href="{{ $loginUrl }}">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0 0 13.5 3h-6a2.25 2.25 0 0 0-2.25 2.25v13.5A2.25 2.25 0 0 0 7.5 21h6a2.25 2.25 0 0 0 2.25-2.25V15M12 9l3 3m0 0-3 3m3-3H2.25"/></svg>
+                        <span>কার্ডধারী? আপনার প্যানেলে লগইন করুন</span>
+                    </a>
+                    <p class="login-note">লগইন আইডি আগে থেকেই বসানো থাকবে, শুধু পাসওয়ার্ড দিন।</p>
+                </div>
+            @endif
         </div>
     @else
         <div class="status status--bad">

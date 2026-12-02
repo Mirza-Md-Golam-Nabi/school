@@ -194,6 +194,19 @@ class StudentProfile extends Model
     }
 
     /**
+     * Students log in to the student panel with their Student ID.
+     */
+    public function idCardLoginPanelId(): ?string
+    {
+        return 'student';
+    }
+
+    public function idCardLoginIdentifier(): ?string
+    {
+        return $this->student_id_no;
+    }
+
+    /**
      * The number printed and barcoded on the student's ID card: their Student
      * ID. Unlike session_year or roll no it never changes on promotion, so a
      * card stays valid for the student's whole time at the school.

@@ -6,6 +6,7 @@ use App\Enums\BloodGroup;
 use App\Enums\EmploymentStatus;
 use App\Enums\Gender;
 use App\Enums\Religion;
+use App\Support\StaffIdCardLayout;
 use App\Traits\HasIdCardToken;
 use App\Traits\LogsRelationLabels;
 use App\Traits\OrdersByUserName;
@@ -106,6 +107,20 @@ class StaffProfile extends Model
     public function salaryInvoices(): MorphMany
     {
         return $this->morphMany(SalaryInvoice::class, 'profileable');
+    }
+
+    /**
+     * Staff log in to the admin panel with their email - but their card only
+     * offers the login button once the school switches it on.
+     */
+    public function idCardLoginPanelId(): ?string
+    {
+        return StaffIdCardLayout::showsLoginButton() ? 'admin' : null;
+    }
+
+    public function idCardLoginIdentifier(): ?string
+    {
+        return $this->user?->email;
     }
 
     /**

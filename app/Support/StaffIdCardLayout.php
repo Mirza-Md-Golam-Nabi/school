@@ -32,6 +32,8 @@ class StaffIdCardLayout
 
     private const SHOW_QR_KEY = 'staff_id_card_show_qr';
 
+    private const SHOW_LOGIN_BUTTON_KEY = 'staff_id_card_show_login_button';
+
     /**
      * @return array<int, StaffIdCardField>
      */
@@ -114,6 +116,20 @@ class StaffIdCardLayout
     public static function saveShowsQrCode(bool $show): void
     {
         SchoolSetting::set(self::SHOW_QR_KEY, $show ? '1' : '0');
+    }
+
+    /**
+     * Whether scanning a staff card's QR offers a button to the admin panel
+     * login - off until the school turns it on.
+     */
+    public static function showsLoginButton(): bool
+    {
+        return (bool) SchoolSetting::get(self::SHOW_LOGIN_BUTTON_KEY, '0');
+    }
+
+    public static function saveShowsLoginButton(bool $show): void
+    {
+        SchoolSetting::set(self::SHOW_LOGIN_BUTTON_KEY, $show ? '1' : '0');
     }
 
     /**

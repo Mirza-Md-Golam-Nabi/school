@@ -13,6 +13,7 @@ use App\Support\StaffIdCardLayout;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
@@ -94,6 +95,7 @@ class StaffIdCards extends Page
                     'back_order' => $this->orderItems(StaffIdCardLayout::backFields()),
                     'issue_date' => StaffIdCardLayout::issueDate()->toDateString(),
                     'show_qr_code' => StaffIdCardLayout::showsQrCode(),
+                    'show_login_button' => StaffIdCardLayout::showsLoginButton(),
                 ])
                 ->schema([
                     $this->cardFieldsCheckboxList('front_fields', 'front_order', 'Front Side', $options, $limit),
@@ -107,6 +109,9 @@ class StaffIdCards extends Page
                         ->displayFormat('d M Y')
                         ->required(),
                     $this->cardQrCodeToggle(),
+                    Toggle::make('show_login_button')
+                        ->label('Show Login Button on QR Scan')
+                        ->helperText('চালু করলে কার্ডের QR স্ক্যান করার পর যাচাই পেজে "লগইন করুন" বাটন থাকবে। চাপলে admin প্যানেলের লগইন পেজ খুলবে, ইমেইল আগে থেকেই বসানো থাকবে। QR বন্ধ থাকলে এটার কোনো প্রভাব নেই।'),
                 ])
                 ->action(function (array $data): void {
                     StaffIdCardLayout::save(
@@ -116,6 +121,7 @@ class StaffIdCards extends Page
                     );
 
                     StaffIdCardLayout::saveShowsQrCode((bool) ($data['show_qr_code'] ?? true));
+                    StaffIdCardLayout::saveShowsLoginButton((bool) ($data['show_login_button'] ?? false));
 
                     Notification::make()
                         ->title('Staff ID card fields saved.')

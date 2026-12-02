@@ -85,7 +85,11 @@
             @endforeach
         </div>
 
-        @include('filament.pages.partials.id-card-qr-preview', ['idNumber' => $sampleIdNumber, 'qrImage' => $sampleQr])
+        @include('filament.pages.partials.id-card-qr-preview', [
+            'idNumber' => $sampleIdNumber,
+            'qrImage' => $sampleQr,
+            'offersLogin' => $cardRole !== 'STAFF' || \App\Support\StaffIdCardLayout::showsLoginButton(),
+        ])
 
         <div style="{{ $box(5, 65, 22) }} font-size:{{ $pt(5) }}; color:{{ $theme['muted'] }};">
             ISSUE DATE

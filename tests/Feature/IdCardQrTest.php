@@ -6,16 +6,22 @@ use App\Enums\Gender;
 use App\Enums\StudentIdCardTemplate;
 use App\Enums\StudentStatus;
 use App\Enums\UserType;
+use App\Filament\Admin\Pages\Auth\Login as AdminLogin;
+use App\Filament\Pages\StaffIdCards;
 use App\Filament\Pages\StudentIdCards;
 use App\Filament\Resources\StaffProfiles\Pages\EditStaffProfile;
 use App\Filament\Resources\StudentProfiles\Pages\EditStudentProfile;
 use App\Filament\Resources\TeacherProfiles\Pages\EditTeacherProfile;
+use App\Filament\Student\Pages\Auth\Login as StudentLogin;
+use App\Filament\Teacher\Pages\Auth\Login as TeacherLogin;
 use App\Models\Classes;
 use App\Models\StaffProfile;
 use App\Models\StudentProfile;
 use App\Models\TeacherProfile;
 use App\Models\User;
+use App\Support\StaffIdCardLayout;
 use App\Support\StudentIdCardLayout;
+use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 
@@ -205,4 +211,103 @@ it('turns the qr off and on from the student card fields modal', function () {
         ->assertHasNoFormErrors();
 
     expect(StudentIdCardLayout::showsQrCode())->toBeFalse();
+});
+
+it('offers active students and teachers a login button that pre-fills their login id', function () {
+    $student = makeQrTestStudent();
+    $teacher = makeQrTestTeacher();
+
+    $this->get(route('id-cards.verify', $student->id_card_token))
+        ->assertOk()
+        ->assertSee(e($student->idCardLoginUrl()), false);
+
+    expect($student->idCardLoginUrl())->toBe(Filament::getPanel('student')->getLoginUrl(['card' => $student->id_card_token]))
+        ->and($teacher->idCardLoginUrl())->toBe(Filament::getPanel('teacher')->getLoginUrl(['card' => $teacher->id_card_token]));
+
+    Filament::setCurrentPanel('student');
+    Livewire::withQueryParams(['card' => $student->id_card_token])
+        ->test(StudentLogin::class)
+        ->assertSchemaStateSet(['student_id' => $student->student_id_no, 'remember' => true]);
+
+    Filament::setCurrentPanel('teacher');
+    Livewire::withQueryParams(['card' => $teacher->id_card_token])
+        ->test(TeacherLogin::class)
+        ->assertSchemaStateSet(['email' => $teacher->user->email, 'remember' => true]);
+});
+
+it('hides the login button for a card holder who left or was switched off', function () {
+    $left = makeQrTestStudent(StudentStatus::Transferred);
+    $switchedOff = makeQrTestTeacher();
+    $switchedOff->user->update(['is_active' => false]);
+
+    $this->get(route('id-cards.verify', $left->id_card_token))->assertDontSee('class="login-btn"', false);
+    $this->get(route('id-cards.verify', $switchedOff->id_card_token))->assertDontSee('class="login-btn"', false);
+
+    expect($switchedOff->fresh()->idCardLoginUrl())->toBeNull()
+        ->and(TeacherProfile::loginIdentifierForIdCardToken($switchedOff->id_card_token))->toBeNull();
+});
+
+it('stops pre-filling the login id once a lost card is reissued', function () {
+    $student = makeQrTestStudent();
+    $oldToken = $student->id_card_token;
+
+    $student->reissueIdCardToken();
+
+    expect(StudentProfile::loginIdentifierForIdCardToken($oldToken))->toBeNull()
+        ->and(StudentProfile::loginIdentifierForIdCardToken('not a token!'))->toBeNull()
+        ->and(StudentProfile::loginIdentifierForIdCardToken(['array']))->toBeNull();
+});
+
+it('keeps the staff login button off until the school turns it on', function () {
+    $staff = makeQrTestStaff();
+
+    expect(StaffIdCardLayout::showsLoginButton())->toBeFalse()
+        ->and($staff->idCardLoginUrl())->toBeNull();
+    $this->get(route('id-cards.verify', $staff->id_card_token))->assertDontSee('class="login-btn"', false);
+
+    $this->actingAs(makeQrTestAdmin());
+    StaffIdCardLayout::submitDesign(StudentIdCardTemplate::Royal, null);
+
+    Livewire::test(StaffIdCards::class)
+        ->mountAction('configureCardFields')
+        ->set('mountedActions.0.data.show_login_button', true)
+        ->callMountedAction()
+        ->assertHasNoFormErrors();
+
+    expect(StaffIdCardLayout::showsLoginButton())->toBeTrue()
+        ->and($staff->idCardLoginUrl())->toBe(Filament::getPanel('admin')->getLoginUrl(['card' => $staff->id_card_token]));
+
+    auth()->logout();
+    Filament::setCurrentPanel('admin');
+    Livewire::withQueryParams(['card' => $staff->id_card_token])
+        ->test(AdminLogin::class)
+        ->assertSchemaStateSet(['email' => $staff->user->email, 'remember' => true]);
+});
+
+it('ticks remember me by default on every panel login page', function (string $panel, string $page) {
+    Filament::setCurrentPanel($panel);
+
+    Livewire::test($page)->assertSchemaStateSet(['remember' => true]);
+})->with([
+    ['admin', AdminLogin::class],
+    ['teacher', TeacherLogin::class],
+    ['student', StudentLogin::class],
+]);
+
+it('mentions logging in under the card qr only when the scan offers a login button', function () {
+    $staff = makeQrTestStaff();
+    $render = fn (bool $offersLogin): string => view('documents.partials.id-card-qr', [
+        'verificationUrl' => $staff->idCardVerificationUrl(),
+        'idNumber' => $staff->idCardNumber(),
+        'offersLogin' => $offersLogin,
+    ])->render();
+
+    expect($render($staff->idCardLoginPanelId() !== null))
+        ->toContain('Scan the QR code to verify this card')
+        ->not->toContain('log in');
+
+    StaffIdCardLayout::saveShowsLoginButton(true);
+
+    expect($render($staff->idCardLoginPanelId() !== null))->toContain('Scan to verify this card and log in')
+        ->and($render(makeQrTestTeacher()->idCardLoginPanelId() !== null))->toContain('Scan to verify this card and log in');
 });
