@@ -21,6 +21,17 @@ class ClassGroupSubjectDefinitions
     public const SECONDARY_GROUPS = ['Science', 'Commerce', 'Humanities'];
 
     /**
+     * Bengali names for SECONDARY_GROUPS, keyed by the English group name.
+     *
+     * @var array<string, string>
+     */
+    public const SECONDARY_GROUP_NAMES_BN = [
+        'Science' => 'বিজ্ঞান',
+        'Commerce' => 'ব্যবসায় শিক্ষা',
+        'Humanities' => 'মানবিক',
+    ];
+
+    /**
      * Group => subject_type => subject names, for the secondary level's
      * grouped classes (Class 9-10 only - Class 6-8 have no groups).
      *

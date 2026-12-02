@@ -191,8 +191,9 @@ class AttachSubject extends Command
     }
 
     /**
-     * Ensures the Science/Commerce/Humanities groups exist and are linked to
-     * the given classes, returning them keyed by name.
+     * Ensures the Science/Commerce/Humanities groups exist (with their Bengali
+     * names - an existing blank name_bn is filled, a set one is kept) and are
+     * linked to the given classes, returning them keyed by name.
      *
      * @return Collection<string, Group>
      */
@@ -200,7 +201,14 @@ class AttachSubject extends Command
     {
         return collect(ClassGroupSubjectDefinitions::SECONDARY_GROUPS)
             ->mapWithKeys(function (string $name) use ($classes) {
-                $group = Group::firstOrCreate(['name' => $name], ['is_active' => true]);
+                $nameBn = ClassGroupSubjectDefinitions::SECONDARY_GROUP_NAMES_BN[$name];
+
+                $group = Group::firstOrCreate(['name' => $name], ['name_bn' => $nameBn, 'is_active' => true]);
+
+                if (blank($group->name_bn)) {
+                    $group->update(['name_bn' => $nameBn]);
+                }
+
                 $group->classes()->syncWithoutDetaching($classes->pluck('id'));
 
                 return [$name => $group];
