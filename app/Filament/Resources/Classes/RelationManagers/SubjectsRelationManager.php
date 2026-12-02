@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Classes\RelationManagers;
 use App\Enums\SubjectType;
 use App\Models\Group;
 use App\Models\Subject;
+use App\Support\ClassGroupSubjectDefinitions;
 use Filament\Actions\AttachAction;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DetachAction;
@@ -16,6 +17,7 @@ use Filament\Schemas\Schema;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 
 class SubjectsRelationManager extends RelationManager
 {
@@ -27,7 +29,7 @@ class SubjectsRelationManager extends RelationManager
             ->components([
                 Select::make('subject_id')
                     ->label('Subject')
-                    ->options(fn () => Subject::active()->get()->pluck('display_name', 'id'))
+                    ->options(fn () => Subject::active()->orderBy('name')->get()->pluck('display_name', 'id'))
                     ->searchable()
                     ->preload()
                     ->required(),
@@ -65,6 +67,7 @@ class SubjectsRelationManager extends RelationManager
     {
         return $table
             ->recordTitleAttribute('name')
+            ->defaultSort(fn (Builder $query): Builder => $this->orderByGroupThenName($query))
             ->columns([
                 TextColumn::make('name')
                     ->searchable(),
@@ -125,7 +128,7 @@ class SubjectsRelationManager extends RelationManager
                     ->label('Assign Subject')
                     ->preloadRecordSelect()
                     ->multiple()
-                    ->recordSelectOptionsQuery(fn ($query) => $query->active())
+                    ->recordSelectOptionsQuery(fn ($query) => $query->active()->reorder()->orderBy('subjects.name'))
                     ->schema(fn (AttachAction $action): array => [
                         $action->getRecordSelect() // Subject List Dropdown
                             ->label('Subject Name')
@@ -180,5 +183,30 @@ class SubjectsRelationManager extends RelationManager
                     SoftDeletingScope::class,
                 ]));
                 */
+    }
+
+    /**
+     * General (no group) subjects first, then Science, Commerce, Humanities
+     * (any other group after them), each block sorted by subject name.
+     */
+    private function orderByGroupThenName(Builder $query): Builder
+    {
+        $groupNames = ClassGroupSubjectDefinitions::SECONDARY_GROUPS;
+
+        $cases = collect($groupNames)
+            ->keys()
+            ->map(fn (int $position): string => "when ? then {$position}")
+            ->implode(' ');
+
+        $groupPosition = Group::query()
+            ->withTrashed()
+            ->selectRaw("case name {$cases} else ".count($groupNames).' end', $groupNames)
+            ->whereColumn('groups.id', 'class_group_subject.group_id');
+
+        return $query
+            ->orderByRaw('class_group_subject.group_id is not null')
+            ->orderBy($groupPosition)
+            ->orderBy('class_group_subject.group_id')
+            ->orderBy('subjects.name');
     }
 }

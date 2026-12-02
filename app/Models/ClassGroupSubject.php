@@ -76,7 +76,7 @@ class ClassGroupSubject extends Pivot
 
     /**
      * Subjects taught in the class - the syllabus subjects plus their papers
-     * (a teacher can be given just Biology 1st Paper).
+     * (a teacher can be given just Biology 1st Paper), sorted by English name.
      *
      * @return Collection<int, string>
      */
@@ -84,7 +84,7 @@ class ClassGroupSubject extends Pivot
     {
         return Subject::query()
             ->taughtInClass($classId)
-            ->ordered()
+            ->orderBy('name')
             ->get()
             ->pluck('display_name', 'id');
     }

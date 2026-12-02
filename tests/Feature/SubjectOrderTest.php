@@ -49,6 +49,18 @@ it('lists subjects by sort_order, then id', function () {
     expect(Subject::ordered()->pluck('id')->all())->toBe([$bangla->id, $math->id, $english->id]);
 });
 
+it('lists subjects on the subjects table by order, ascending', function () {
+    $admin = grantSuperAdmin(User::factory()->create(['user_type' => UserType::Admin, 'is_active' => true]));
+
+    $math = makeOrderTestSubject('Mathematics', 1);
+    $bangla = makeOrderTestSubject('Bangla', 2);
+    $english = makeOrderTestSubject('English', 3);
+
+    Livewire::actingAs($admin)
+        ->test(ListSubjects::class)
+        ->assertCanSeeTableRecords([$math, $bangla, $english], inOrder: true);
+});
+
 it('builds marksheet rows in the subject order, not the order results were entered', function () {
     $class = Classes::create(['name' => 'Class Ten', 'order' => 10, 'is_active' => true]);
     $examType = ExamType::create(['name' => 'Annual', 'is_active' => true]);
