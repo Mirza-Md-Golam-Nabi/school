@@ -11,6 +11,7 @@ use App\Enums\PromotionStatus;
 use App\Filament\Concerns\DescribesPromotionSession;
 use App\Filament\Concerns\RequiresPermission;
 use App\Models\Classes;
+use App\Models\ClassGroup;
 use App\Models\ClassGroupSubject;
 use App\Models\Exam;
 use App\Models\Section;
@@ -119,7 +120,7 @@ class BulkPromoteStudentsForClass extends Page
                 'class_id' => $nextClass?->id,
                 'section_id' => null,
                 'group_id' => $groupId,
-                'main_optional_subject_id' => $optionalDefaults['main_optional_subject_id'],
+                'main_optional_subject_ids' => $optionalDefaults['main_optional_subject_ids'],
                 'extra_optional_subject_id' => $optionalDefaults['extra_optional_subject_id'],
                 'roll_no' => $defaultStatus === PromotionStatus::Promoted
                     ? ($this->keepsCurrentRoll ? $student->roll_no : $this->meritRanks->get($student->id))
@@ -147,7 +148,7 @@ class BulkPromoteStudentsForClass extends Page
 
     /**
      * @param  EloquentCollection<int, StudentOptionalSubject>|null  $currentSelections  preloaded current-class selections of this student
-     * @return array{main_optional_subject_id: ?int, extra_optional_subject_id: ?int}
+     * @return array{main_optional_subject_ids: list<int>, extra_optional_subject_id: ?int}
      */
     private function resolveDefaultOptionalSubjects(StudentProfile $student, ?int $classId, ?int $groupId, ?EloquentCollection $currentSelections = null): array
     {
@@ -185,8 +186,8 @@ class BulkPromoteStudentsForClass extends Page
             $this->promotions[$studentId]['section_id'] = null;
             $this->promotions[$studentId]['group_id'] = $groupId;
 
-            $optionalDefaults = $student ? $this->resolveDefaultOptionalSubjects($student, $classId, $groupId) : ['main_optional_subject_id' => null, 'extra_optional_subject_id' => null];
-            $this->promotions[$studentId]['main_optional_subject_id'] = $optionalDefaults['main_optional_subject_id'];
+            $optionalDefaults = $student ? $this->resolveDefaultOptionalSubjects($student, $classId, $groupId) : ['main_optional_subject_ids' => [], 'extra_optional_subject_id' => null];
+            $this->promotions[$studentId]['main_optional_subject_ids'] = $optionalDefaults['main_optional_subject_ids'];
             $this->promotions[$studentId]['extra_optional_subject_id'] = $optionalDefaults['extra_optional_subject_id'];
 
             return;
@@ -200,8 +201,8 @@ class BulkPromoteStudentsForClass extends Page
             $groupId = $this->promotions[$studentId]['group_id'] ?? null;
             $student = StudentProfile::find($studentId);
 
-            $optionalDefaults = $student ? $this->resolveDefaultOptionalSubjects($student, $classId, $groupId) : ['main_optional_subject_id' => null, 'extra_optional_subject_id' => null];
-            $this->promotions[$studentId]['main_optional_subject_id'] = $optionalDefaults['main_optional_subject_id'];
+            $optionalDefaults = $student ? $this->resolveDefaultOptionalSubjects($student, $classId, $groupId) : ['main_optional_subject_ids' => [], 'extra_optional_subject_id' => null];
+            $this->promotions[$studentId]['main_optional_subject_ids'] = $optionalDefaults['main_optional_subject_ids'];
             $this->promotions[$studentId]['extra_optional_subject_id'] = $optionalDefaults['extra_optional_subject_id'];
         }
     }
@@ -288,7 +289,16 @@ class BulkPromoteStudentsForClass extends Page
      */
     public function getMainOptionalSubjectOptions(?int $classId, ?int $groupId): Collection
     {
-        return $this->memoize("mainOptional.{$classId}.{$groupId}", fn (): Collection => ClassGroupSubject::optionalSubjectOptions($classId, $groupId, includeAllGroups: false));
+        return $this->memoize("mainOptional.{$classId}.{$groupId}", fn (): Collection => ClassGroupSubject::mainOptionalSubjectOptions($classId, $groupId));
+    }
+
+    /**
+     * নির্বাচিত target class + group-এ কয়টা main optional subject বাছাই করতে হবে -
+     * row-এ ততগুলো dropdown দেখানো হয়।
+     */
+    public function getMainOptionalCount(?int $classId, ?int $groupId): int
+    {
+        return $this->memoize("mainOptionalCount.{$classId}.{$groupId}", fn (): int => ClassGroup::mainOptionalCount($classId, $groupId));
     }
 
     /**
@@ -296,7 +306,23 @@ class BulkPromoteStudentsForClass extends Page
      */
     public function getExtraOptionalSubjectOptions(?int $classId, ?int $groupId): Collection
     {
-        return $this->memoize("extraOptional.{$classId}.{$groupId}", fn (): Collection => ClassGroupSubject::optionalSubjectOptions($classId, $groupId));
+        return $this->memoize("extraOptional.{$classId}.{$groupId}", fn (): Collection => ClassGroupSubject::extraOptionalSubjectOptions($classId, $groupId));
+    }
+
+    /**
+     * Promoted/Repeated কতজন student-এর main optional subject সংখ্যা target
+     * class + group-এর নির্ধারিত সংখ্যার সাথে মেলে না - শুধু সতর্ক করার জন্য।
+     */
+    private function countMainOptionalMismatches(): int
+    {
+        return collect($this->promotions)
+            ->filter(fn (array $row): bool => in_array($row['status'], [PromotionStatus::Promoted->value, PromotionStatus::Repeated->value], true))
+            ->filter(fn (array $row): bool => ClassGroup::mainOptionalCountWarning(
+                filled($row['class_id'] ?? null) ? (int) $row['class_id'] : null,
+                filled($row['group_id'] ?? null) ? (int) $row['group_id'] : null,
+                count(array_filter((array) ($row['main_optional_subject_ids'] ?? []), fn (mixed $subjectId): bool => filled($subjectId))),
+            ) !== null)
+            ->count();
     }
 
     /**
@@ -335,9 +361,19 @@ class BulkPromoteStudentsForClass extends Page
                 return;
             }
 
-            if (filled($row['main_optional_subject_id'] ?? null)
-                && filled($row['extra_optional_subject_id'] ?? null)
-                && $row['main_optional_subject_id'] === $row['extra_optional_subject_id']) {
+            $mainSubjectIds = array_values(array_filter((array) ($row['main_optional_subject_ids'] ?? []), fn (mixed $subjectId): bool => filled($subjectId)));
+
+            if (count($mainSubjectIds) !== count(array_unique($mainSubjectIds))) {
+                Notification::make()
+                    ->danger()
+                    ->title('একই Main Optional Subject দুইবার বাছাই করা যাবে না')
+                    ->send();
+
+                return;
+            }
+
+            if (filled($row['extra_optional_subject_id'] ?? null)
+                && in_array((string) $row['extra_optional_subject_id'], array_map('strval', $mainSubjectIds), true)) {
                 Notification::make()
                     ->danger()
                     ->title('Main Optional ও Extra Optional Subject একই হতে পারবে না')
@@ -347,12 +383,23 @@ class BulkPromoteStudentsForClass extends Page
             }
         }
 
+        $mainOptionalCountMismatches = $this->countMainOptionalMismatches();
+
         app(PromoteStudentsAction::class)->handle($this->promotions, Auth::id());
 
         Notification::make()
             ->success()
             ->title('Students promoted successfully')
             ->send();
+
+        if ($mainOptionalCountMismatches > 0) {
+            Notification::make()
+                ->warning()
+                ->title("{$mainOptionalCountMismatches} জন student-এর main optional subject নির্ধারিত সংখ্যার সাথে মেলেনি")
+                ->body('Student profile থেকে বাকি subject বাছাই করে নিন।')
+                ->persistent()
+                ->send();
+        }
 
         $this->warnAboutDuplicateRolls(array_keys(array_filter(
             $this->promotions,

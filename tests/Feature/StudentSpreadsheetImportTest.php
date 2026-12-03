@@ -89,7 +89,7 @@ it('builds a demo file whose header row lists every import column and whose exam
 
     expect($sheets['Students'])->toHaveCount(2)
         ->and($firstRow)->toEqual(['session_year' => now()->year, 'nationality' => 'Bangladeshi'])
-        ->and($headers)->toBe(array_keys(ImportStudentsFromSpreadsheetAction::COLUMNS))
+        ->and($headers)->toBe(array_keys(ImportStudentsFromSpreadsheetAction::columns()))
         ->and(array_slice($headers, 0, 3))->toBe(['roll_no', 'name_bn', 'name'])
         ->and($sheets['Students'][0])->toContain('name_bn*', 'name', 'roll_no*', 'gender*', 'section')
         ->and(collect($sheets['Instructions'])->firstWhere(0, 'class')[2])->toBe('Import Class 6');
@@ -113,7 +113,7 @@ it('lists the real class, section, group and optional subject names on the allow
         ->and($rows->contains(['class', '', '', 'Import Class 9']))->toBeTrue()
         ->and($rows->contains(['section', 'Import Class 6', '', 'Padma']))->toBeTrue()
         ->and($rows->contains(['group', 'Import Class 9', '', 'Science']))->toBeTrue()
-        ->and($rows->contains(fn (array $row): bool => array_slice($row, 0, 3) === ['main_optional_subject', 'Import Class 9', 'Science'] && str_contains($row[3], 'Biology')))->toBeTrue();
+        ->and($rows->contains(fn (array $row): bool => array_slice($row, 0, 3) === ['main_optional_subject_N', 'Import Class 9', 'Science'] && str_contains($row[3], 'Biology')))->toBeTrue();
 
     $classOnlyRows = collect(readStudentImportTestSheets(app(BuildStudentImportTemplateAction::class)->handle($classSix))['Allowed Values']);
 
@@ -132,7 +132,7 @@ it('puts dropdowns from a hidden list sheet on the enum, class and section colum
     $spreadsheet = IOFactory::load($path);
     $students = $spreadsheet->getSheetByName('Students');
     $lists = $spreadsheet->getSheetByName(BuildStudentImportTemplateAction::LISTS_SHEET);
-    $columnNames = array_keys(ImportStudentsFromSpreadsheetAction::COLUMNS);
+    $columnNames = array_keys(ImportStudentsFromSpreadsheetAction::columns());
     $columnOf = fn (string $name): string => Coordinate::stringFromColumnIndex(array_search($name, $columnNames) + 1);
 
     $listValues = function (string $column) use ($students, $lists): array {

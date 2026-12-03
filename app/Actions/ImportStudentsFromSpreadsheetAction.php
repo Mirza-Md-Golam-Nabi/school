@@ -7,6 +7,7 @@ use App\Enums\Gender;
 use App\Enums\Religion;
 use App\Enums\StudentStatus;
 use App\Models\Classes;
+use App\Models\ClassGroup;
 use App\Models\ClassGroupSubject;
 use App\Models\Section;
 use App\Models\StudentProfile;
@@ -78,9 +79,65 @@ class ImportStudentsFromSpreadsheetAction
         'guardian_phone' => ['required' => false, 'note' => 'সর্বোচ্চ ১৫ সংখ্যা। কলামটা Text ফরম্যাটে রাখুন, নইলে শুরুর 0 হারিয়ে যায়', 'example' => '01712345678'],
         'present_address' => ['required' => false, 'note' => '', 'example' => 'Mirpur, Dhaka'],
         'permanent_address' => ['required' => false, 'note' => 'খালি রাখলে শুধু present address সেভ হবে', 'example' => 'Cumilla'],
-        'main_optional_subject' => ['required' => false, 'note' => 'শুধু group থাকলে - ওই group-এর optional subject-এর নাম', 'example' => ''],
-        'extra_optional_subject' => ['required' => false, 'note' => 'শুধু group থাকলে - main optional থেকে আলাদা হতে হবে', 'example' => ''],
+        'extra_optional_subject' => ['required' => false, 'note' => 'শুধু group থাকলে - ওই group-এর 4th subject; main subject থেকে আলাদা হতে হবে', 'example' => ''],
     ];
+
+    /**
+     * Main optional subject-এর কলাম: main_optional_subject_1, _2, ... - প্রতি ঘরে
+     * একটা subject, প্রতিটা আলাদা dropdown। কয়টা কলাম তা columns()-এ ঠিক হয়।
+     */
+    public const MAIN_OPTIONAL_COLUMN_PREFIX = 'main_optional_subject_';
+
+    /**
+     * আগের ফাইলের একটা-কলামের নাম (কমা দিয়ে লেখা) - এই কলামসহ ফাইল আর নেওয়া হয় না।
+     */
+    public const LEGACY_MAIN_OPTIONAL_COLUMN = 'main_optional_subject';
+
+    /**
+     * ফাইলের সব কলাম: COLUMNS-এর সাথে extra_optional_subject-এর ঠিক আগে
+     * main_optional_subject_1..N। N না দিলে সব class + group-এর সবচেয়ে বড়
+     * main optional count (কমপক্ষে ১)।
+     *
+     * @return array<string, array{required: bool, note: string, example: string}>
+     */
+    public static function columns(?int $mainOptionalSlots = null): array
+    {
+        $columns = [];
+
+        foreach (self::COLUMNS as $name => $column) {
+            if ($name === 'extra_optional_subject') {
+                foreach (self::mainOptionalColumns($mainOptionalSlots ?? self::mainOptionalSlotCount()) as $mainColumn) {
+                    $columns[$mainColumn] = ['required' => false, 'note' => 'শুধু group থাকলে - ওই group-এর একটা main subject (প্রতি ঘরে একটা, কমা দেওয়া যাবে না)', 'example' => ''];
+                }
+            }
+
+            $columns[$name] = $column;
+        }
+
+        return $columns;
+    }
+
+    /**
+     * @return list<string>
+     */
+    public static function mainOptionalColumns(int $slots): array
+    {
+        return array_map(fn (int $slot): string => self::MAIN_OPTIONAL_COLUMN_PREFIX.$slot, range(1, max(1, $slots)));
+    }
+
+    /**
+     * সব class + group-এর মধ্যে সবচেয়ে বড় main optional count - ফাইলে ততগুলো
+     * main subject কলাম থাকে (কমপক্ষে ১)।
+     */
+    public static function mainOptionalSlotCount(): int
+    {
+        return max(1, (int) ClassGroup::query()->max('main_optional_count'));
+    }
+
+    private static function isMainOptionalColumn(string $name): bool
+    {
+        return (bool) preg_match('/^'.self::MAIN_OPTIONAL_COLUMN_PREFIX.'\d+$/', $name);
+    }
 
     /**
      * @var Collection<int, Classes>|null
@@ -141,7 +198,12 @@ class ImportStudentsFromSpreadsheetAction
 
         foreach ($rows as $rowNumber => $row) {
             $rowErrors = [];
-            $student = $this->resolveStudentData($row, $defaultClassId, $rowErrors);
+            $rowWarnings = [];
+            $student = $this->resolveStudentData($row, $defaultClassId, $rowErrors, $rowWarnings);
+
+            foreach ($rowWarnings as $rowWarning) {
+                $warnings[] = "Row {$rowNumber}: {$rowWarning}";
+            }
 
             if ($rowErrors === []) {
                 $rollKey = implode('-', [$student['current_class_id'], $student['current_section_id'] ?? 0, $student['session_year'], $student['roll_no']]);
@@ -215,7 +277,7 @@ class ImportStudentsFromSpreadsheetAction
                 $record = [];
 
                 foreach ($headers as $index => $header) {
-                    if ($header !== '' && array_key_exists($header, self::COLUMNS)) {
+                    if ($header !== '' && (array_key_exists($header, self::COLUMNS) || self::isMainOptionalColumn($header))) {
                         $record[$header] = $this->normalizeValue($values[$index] ?? null);
                     }
                 }
@@ -229,6 +291,10 @@ class ImportStudentsFromSpreadsheetAction
         }
 
         $reader->close();
+
+        if (in_array(self::LEGACY_MAIN_OPTIONAL_COLUMN, $headers ?? [], true)) {
+            return ['error' => 'ফাইলটা পুরনো - এতে main_optional_subject কলাম আছে। নতুন ডেমো ফাইল ডাউনলোড করুন: সেখানে প্রতিটা main subject-এর আলাদা কলাম (main_optional_subject_1, _2 ...) আছে।'];
+        }
 
         $requiredHeaders = array_keys(array_filter(self::COLUMNS, fn (array $column): bool => $column['required']));
         $missingHeaders = array_diff($requiredHeaders, $headers ?? []);
@@ -270,13 +336,14 @@ class ImportStudentsFromSpreadsheetAction
 
     /**
      * একটা রো-কে CreateStudentProfileAction-এর data shape-এ রূপান্তর করে; ভুলগুলো
-     * $errors-এ জমা হয়।
+     * $errors-এ, আর import আটকায় না এমন সতর্কবার্তা $warnings-এ জমা হয়।
      *
      * @param  array<string, ?string>  $row
      * @param  array<int, string>  $errors
+     * @param  array<int, string>  $warnings
      * @return array<string, mixed>
      */
-    public function resolveStudentData(array $row, ?int $defaultClassId, array &$errors): array
+    public function resolveStudentData(array $row, ?int $defaultClassId, array &$errors, array &$warnings = []): array
     {
         $row += array_fill_keys(array_keys(self::COLUMNS), null);
 
@@ -304,29 +371,60 @@ class ImportStudentsFromSpreadsheetAction
         $sectionId = $class ? $this->resolveByName($row['section'], $this->sectionsOf($class), 'section', $class->name, $errors) : null;
         $groupId = $class ? $this->resolveByName($row['group'], $this->groupsOf($class), 'group', $class->name, $errors) : null;
 
-        $mainOptionalSubjectId = null;
+        $mainOptionalNames = collect($row)
+            ->filter(fn (?string $value, string $column): bool => self::isMainOptionalColumn($column) && $value !== null)
+            ->sortKeys(SORT_NATURAL);
+
+        $mainOptionalSubjectIds = [];
         $extraOptionalSubjectId = null;
 
         if ($class && $groupId) {
-            $mainOptionalSubjectId = $this->resolveByName(
-                $row['main_optional_subject'],
-                $this->optionalSubjectsOf($class->id, $groupId, includeAllGroups: false),
-                'main_optional_subject',
-                $class->name,
-                $errors,
-            );
+            foreach ($mainOptionalNames as $column => $subjectName) {
+                if (preg_match('/[,،]/u', $subjectName)) {
+                    $errors[] = "{$column}-এ একটাই subject দিন - কমা দিয়ে একাধিক লেখা যাবে না, পরের subject পরের কলামে দিন";
+
+                    continue;
+                }
+
+                $subjectId = $this->resolveByName(
+                    $subjectName,
+                    $this->optionalSubjectsOf($class->id, $groupId, forExtra: false),
+                    $column,
+                    "{$class->name} ({$this->groupsOf($class)->get($groupId)})",
+                    $errors,
+                );
+
+                if ($subjectId === null) {
+                    continue;
+                }
+
+                if (in_array($subjectId, $mainOptionalSubjectIds, true)) {
+                    $errors[] = "{$column}: \"{$subjectName}\" আগের main subject কলামেও আছে";
+
+                    continue;
+                }
+
+                $mainOptionalSubjectIds[] = $subjectId;
+            }
+
             $extraOptionalSubjectId = $this->resolveByName(
                 $row['extra_optional_subject'],
-                $this->optionalSubjectsOf($class->id, $groupId, includeAllGroups: true),
+                $this->optionalSubjectsOf($class->id, $groupId, forExtra: true),
                 'extra_optional_subject',
-                $class->name,
+                "{$class->name} ({$this->groupsOf($class)->get($groupId)})",
                 $errors,
             );
 
-            if ($mainOptionalSubjectId && $mainOptionalSubjectId === $extraOptionalSubjectId) {
-                $errors[] = 'extra_optional_subject অবশ্যই main_optional_subject থেকে আলাদা হতে হবে';
+            if ($extraOptionalSubjectId && in_array($extraOptionalSubjectId, $mainOptionalSubjectIds, true)) {
+                $errors[] = 'extra_optional_subject অবশ্যই main subject থেকে আলাদা হতে হবে';
             }
-        } elseif (filled($row['main_optional_subject']) || filled($row['extra_optional_subject'])) {
+
+            $countWarning = ClassGroup::mainOptionalCountWarning($class->id, $groupId, count($mainOptionalSubjectIds));
+
+            if ($countWarning !== null) {
+                $warnings[] = $countWarning;
+            }
+        } elseif ($mainOptionalNames->isNotEmpty() || filled($row['extra_optional_subject'])) {
             $errors[] = 'optional subject দিতে হলে group দিতে হবে';
         }
 
@@ -365,7 +463,7 @@ class ImportStudentsFromSpreadsheetAction
             'present_address' => $row['present_address'],
             'permanent_address' => $row['permanent_address'],
             'same_address' => false,
-            'main_optional_subject_id' => $mainOptionalSubjectId,
+            'main_optional_subject_ids' => $mainOptionalSubjectIds,
             'extra_optional_subject_id' => $extraOptionalSubjectId,
         ];
     }
@@ -407,10 +505,12 @@ class ImportStudentsFromSpreadsheetAction
     /**
      * @return Collection<int, string>
      */
-    private function optionalSubjectsOf(int $classId, int $groupId, bool $includeAllGroups): Collection
+    private function optionalSubjectsOf(int $classId, int $groupId, bool $forExtra): Collection
     {
-        return $this->optionalSubjectsByClassGroup["{$classId}-{$groupId}-".(int) $includeAllGroups]
-            ??= ClassGroupSubject::optionalSubjectOptions($classId, $groupId, $includeAllGroups);
+        return $this->optionalSubjectsByClassGroup["{$classId}-{$groupId}-".(int) $forExtra]
+            ??= ($forExtra
+                ? ClassGroupSubject::extraOptionalSubjectOptions($classId, $groupId)
+                : ClassGroupSubject::mainOptionalSubjectOptions($classId, $groupId));
     }
 
     /**

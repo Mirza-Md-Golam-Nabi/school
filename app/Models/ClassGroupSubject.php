@@ -71,7 +71,7 @@ class ClassGroupSubject extends Pivot
 
     public function isOptional(): bool
     {
-        return $this->subject_type === SubjectType::Optional;
+        return $this->subject_type->isChosenByStudent();
     }
 
     /**
@@ -142,19 +142,14 @@ class ClassGroupSubject extends Pivot
     }
 
     /**
-     * A class+group's optional subject pool (subject_type = optional) - the
-     * list a student picks their main_optional/extra_optional from. Shared by
-     * the student profile form and the promotion pages so both resolve the
-     * same pool the same way.
-     *
-     * main_optional শুধু ওই group-এর নিজস্ব optional subject থেকে বাছা যায়
-     * ($includeAllGroups = false), কিন্তু extra_optional-এর জন্য group-specific
-     * subject-এর পাশাপাশি "All Groups" (group_id = null) optional subject-ও
-     * দেখানো হয় ($includeAllGroups = true, ডিফল্ট)।
+     * Student-এর main optional তালিকা: শুধু ওই group-এর নিজস্ব "Main or 4th"
+     * ও "Main only" subject। "All Groups" (group_id = null) subject কখনো main
+     * হয় না - তাহলে সেটা সব group-এর main তালিকায় চলে আসত। Student profile
+     * form, promotion পেজ ও Excel import - সবাই এই তালিকাই ব্যবহার করে।
      *
      * @return Collection<int, string>
      */
-    public static function optionalSubjectOptions(?int $classId, ?int $groupId, bool $includeAllGroups = true): Collection
+    public static function mainOptionalSubjectOptions(?int $classId, ?int $groupId): Collection
     {
         if (! $classId || ! $groupId) {
             return collect();
@@ -162,16 +157,40 @@ class ClassGroupSubject extends Pivot
 
         return static::query()
             ->where('class_id', $classId)
-            ->where('subject_type', SubjectType::Optional)
-            ->where(function ($query) use ($groupId, $includeAllGroups) {
-                $query->where('group_id', $groupId);
-
-                if ($includeAllGroups) {
-                    $query->orWhereNull('group_id');
-                }
-            })
+            ->where('group_id', $groupId)
+            ->whereIn('subject_type', SubjectType::mainTypes())
             ->with('subject')
             ->get()
+            ->pluck('subject.display_name', 'subject_id');
+    }
+
+    /**
+     * Student-এর 4th (additional) subject তালিকা: ওই group-এর "Main or 4th" ও
+     * "4th only" subject, সাথে "All Groups"-এর optional subject। একই subject-এর
+     * group-এর নিজস্ব সারি থাকলে সেটাই অগ্রাধিকার পায় - যেমন group-এ "Main only"
+     * হলে All Groups সারি থাকলেও ওই group-এর 4th তালিকায় আসে না।
+     *
+     * @return Collection<int, string>
+     */
+    public static function extraOptionalSubjectOptions(?int $classId, ?int $groupId): Collection
+    {
+        if (! $classId || ! $groupId) {
+            return collect();
+        }
+
+        $records = static::query()
+            ->where('class_id', $classId)
+            ->where(fn ($query) => $query->where('group_id', $groupId)->orWhereNull('group_id'))
+            ->where('subject_type', '!=', SubjectType::Compulsory)
+            ->with('subject')
+            ->get();
+
+        $groupSubjectIds = $records->whereNotNull('group_id')->pluck('subject_id')->all();
+
+        return $records
+            ->filter(fn (ClassGroupSubject $record): bool => $record->group_id !== null
+                ? $record->subject_type->canBeExtra()
+                : ! in_array($record->subject_id, $groupSubjectIds, true))
             ->pluck('subject.display_name', 'subject_id');
     }
 

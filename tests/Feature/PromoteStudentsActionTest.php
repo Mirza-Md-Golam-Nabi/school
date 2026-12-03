@@ -162,7 +162,7 @@ test('promoting into a new group class saves the main/extra optional subject cho
             'group_id' => $group->id,
             'roll_no' => 3,
             'remarks' => null,
-            'main_optional_subject_id' => $biology->id,
+            'main_optional_subject_ids' => [$biology->id],
             'extra_optional_subject_id' => $higherMath->id,
         ],
     ], $admin->id);

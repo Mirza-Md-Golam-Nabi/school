@@ -79,7 +79,7 @@ function editExportedStudentFile(string $contents, array $changesByRow): string
 
     $spreadsheet = IOFactory::load($path);
     $sheet = $spreadsheet->getSheetByName('Students');
-    $columnNames = array_keys(ImportStudentsFromSpreadsheetAction::COLUMNS);
+    $columnNames = array_keys(ImportStudentsFromSpreadsheetAction::columns());
 
     foreach ($changesByRow as $rowNumber => $changes) {
         foreach ($changes as $name => $value) {
@@ -132,7 +132,7 @@ it('exports the current details of the class students with the import columns an
         'date_of_birth' => '2014-03-21',
         'present_address' => 'Mirpur',
         'same_address' => true,
-        'main_optional_subject_id' => $biology->id,
+        'main_optional_subject_ids' => [$biology->id],
     ]);
     createStudentForUpdateTest(['name_bn' => 'ফাতেমা', 'roll_no' => 1, 'current_class_id' => $class->id, 'current_section_id' => $sectionA->id, 'gender' => 'female']);
     createStudentForUpdateTest(['name_bn' => 'অন্য section', 'roll_no' => 1, 'current_class_id' => $class->id, 'current_section_id' => $sectionB->id]);
@@ -160,7 +160,7 @@ it('exports the current details of the class students with the import columns an
             'date_of_birth' => '2014-03-21',
             'present_address' => 'Mirpur',
             'permanent_address' => 'Mirpur',
-            'main_optional_subject' => 'Biology',
+            'main_optional_subject_1' => 'Biology',
             'nationality' => 'Bangladeshi',
         ]);
 
@@ -168,7 +168,7 @@ it('exports the current details of the class students with the import columns an
 
     $path = tempnam(sys_get_temp_dir(), 'student-update-dropdown').'.xlsx';
     file_put_contents($path, $contents);
-    $genderColumn = Coordinate::stringFromColumnIndex(array_search('gender', array_keys(ImportStudentsFromSpreadsheetAction::COLUMNS)) + 1);
+    $genderColumn = Coordinate::stringFromColumnIndex(array_search('gender', array_keys(ImportStudentsFromSpreadsheetAction::columns())) + 1);
 
     expect(IOFactory::load($path)->getSheetByName('Students')->getCell("{$genderColumn}2")->getDataValidation()->getType())
         ->toBe(DataValidation::TYPE_LIST);
@@ -338,7 +338,7 @@ it('keeps the optional subjects of the export when uploaded unchanged', function
     $biology->classes()->attach($class->id, ['group_id' => $science->id, 'subject_type' => SubjectType::Optional->value]);
     $student = createStudentForUpdateTest(['name_bn' => 'রহিম', 'roll_no' => 1, 'current_class_id' => $class->id, 'current_group_id' => $science->id]);
 
-    $path = editExportedStudentFile(app(ExportStudentsForUpdateAction::class)->handle($class), [2 => ['main_optional_subject' => 'Biology']]);
+    $path = editExportedStudentFile(app(ExportStudentsForUpdateAction::class)->handle($class), [2 => ['main_optional_subject_1' => 'Biology']]);
 
     expect(app(UpdateStudentsFromSpreadsheetAction::class)->handle($path)['updated'])->toBe(1)
         ->and($student->optionalSubjects()->where('role', OptionalSubjectRole::MainOptional)->value('subject_id'))->toBe($biology->id);

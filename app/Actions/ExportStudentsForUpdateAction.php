@@ -9,6 +9,7 @@ use App\Models\Classes;
 use App\Models\StudentOptionalSubject;
 use App\Models\StudentProfile;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Collection as SupportCollection;
 use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
 use PhpOffice\PhpSpreadsheet\Cell\DataType;
 
@@ -32,11 +33,20 @@ class ExportStudentsForUpdateAction
      */
     public function handle(Classes $class, ?int $sectionId = null): string
     {
-        $spreadsheet = $this->buildTemplate->build($class, forUpdate: true);
-        $sheet = $spreadsheet->getSheetByName(BuildStudentImportTemplateAction::STUDENTS_SHEET);
-        $columnNames = array_keys(ImportStudentsFromSpreadsheetAction::COLUMNS);
+        $students = $this->students($class, $sectionId)->values();
 
-        foreach ($this->students($class, $sectionId)->values() as $offset => $student) {
+        // কলাম সর্বোচ্চ count-এর চেয়ে কম হবে না, আর কোনো student-এর আসল main subject
+        // সংখ্যার চেয়েও কম হবে না - count পরে কমালেও আপলোডে কারও subject মুছে যাবে না।
+        $mainOptionalSlots = max(
+            ImportStudentsFromSpreadsheetAction::mainOptionalSlotCount(),
+            (int) $students->map(fn (StudentProfile $student): int => $this->mainOptionalSubjectNames($student, $class)->count())->max(),
+        );
+
+        $spreadsheet = $this->buildTemplate->build($class, forUpdate: true, mainOptionalSlots: $mainOptionalSlots);
+        $sheet = $spreadsheet->getSheetByName(BuildStudentImportTemplateAction::STUDENTS_SHEET);
+        $columnNames = array_keys(ImportStudentsFromSpreadsheetAction::columns($mainOptionalSlots));
+
+        foreach ($students as $offset => $student) {
             $row = $this->rowFor($student, $class);
 
             foreach ($columnNames as $index => $name) {
@@ -86,10 +96,6 @@ class ExportStudentsForUpdateAction
         $presentAddress = $student->addresses->first(fn (Address $address): bool => $address->type === AddressType::Present);
         $permanentAddress = $student->addresses->first(fn (Address $address): bool => $address->type === AddressType::Permanent);
 
-        $optionalSubject = fn (OptionalSubjectRole $role): ?string => $student->optionalSubjects
-            ->first(fn (StudentOptionalSubject $choice): bool => $choice->class_id === $class->id && $choice->role === $role)
-            ?->subject?->display_name;
-
         $englishName = $student->user?->name;
 
         return [
@@ -118,8 +124,33 @@ class ExportStudentsForUpdateAction
             'guardian_phone' => $student->guardian_phone,
             'present_address' => $presentAddress?->address,
             'permanent_address' => $permanentAddress?->address ?? ($presentAddress?->is_same ? $presentAddress->address : null),
-            'main_optional_subject' => $optionalSubject(OptionalSubjectRole::MainOptional),
-            'extra_optional_subject' => $optionalSubject(OptionalSubjectRole::ExtraOptional),
+            ...$this->mainOptionalSubjectNames($student, $class)
+                ->values()
+                ->mapWithKeys(fn (string $subjectName, int $offset): array => [ImportStudentsFromSpreadsheetAction::MAIN_OPTIONAL_COLUMN_PREFIX.($offset + 1) => $subjectName])
+                ->all(),
+            'extra_optional_subject' => $this->optionalSubjectNames($student, $class, OptionalSubjectRole::ExtraOptional)->first(),
         ];
+    }
+
+    /**
+     * @return SupportCollection<int, string>
+     */
+    private function mainOptionalSubjectNames(StudentProfile $student, Classes $class): SupportCollection
+    {
+        return $this->optionalSubjectNames($student, $class, OptionalSubjectRole::MainOptional);
+    }
+
+    /**
+     * @return SupportCollection<int, string>
+     */
+    private function optionalSubjectNames(StudentProfile $student, Classes $class, OptionalSubjectRole $role): SupportCollection
+    {
+        return $student->optionalSubjects
+            ->filter(fn (StudentOptionalSubject $choice): bool => $choice->class_id === $class->id && $choice->role === $role)
+            ->sortBy('id')
+            ->map(fn (StudentOptionalSubject $choice): ?string => $choice->subject?->display_name)
+            ->filter()
+            ->values()
+            ->toBase();
     }
 }

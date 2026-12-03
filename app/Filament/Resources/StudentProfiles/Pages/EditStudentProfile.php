@@ -8,6 +8,7 @@ use App\Filament\Concerns\ReissuesIdCardQr;
 use App\Filament\Resources\StudentFeeInvoices\Actions\FeeDefaultActions;
 use App\Filament\Resources\StudentProfiles\Concerns\HasResetPasswordAction;
 use App\Filament\Resources\StudentProfiles\StudentProfileResource;
+use App\Models\ClassGroup;
 use App\Models\StudentProfile;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\ForceDeleteAction;
@@ -60,8 +61,11 @@ class EditStudentProfile extends EditRecord
         // পর ক্লাস বদলে গেলে আগের ক্লাসের choice আর প্রযোজ্য নয়।
         $currentOptionalSubjects = $profile->optionalSubjects->where('class_id', $profile->current_class_id);
 
-        $data['main_optional_subject_id'] = $currentOptionalSubjects
-            ->firstWhere('role', OptionalSubjectRole::MainOptional)?->subject_id;
+        $data['main_optional_subject_ids'] = $currentOptionalSubjects
+            ->where('role', OptionalSubjectRole::MainOptional)
+            ->pluck('subject_id')
+            ->values()
+            ->all();
         $data['extra_optional_subject_id'] = $currentOptionalSubjects
             ->firstWhere('role', OptionalSubjectRole::ExtraOptional)?->subject_id;
 
@@ -71,5 +75,10 @@ class EditStudentProfile extends EditRecord
     protected function handleRecordUpdate(Model $record, array $data): Model
     {
         return app(UpdateStudentProfileAction::class)->handle($record, $data);
+    }
+
+    protected function afterSave(): void
+    {
+        ClassGroup::notifyMainOptionalCountMismatch($this->getRecord(), (array) ($this->data['main_optional_subject_ids'] ?? []));
     }
 }

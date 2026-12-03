@@ -5,6 +5,8 @@ namespace App\Filament\Resources\StudentProfiles\Pages;
 use App\Actions\CreateStudentProfileAction;
 use App\Filament\Resources\StudentProfiles\Concerns\HasStudentCredentialsModal;
 use App\Filament\Resources\StudentProfiles\StudentProfileResource;
+use App\Models\ClassGroup;
+use App\Models\StudentProfile;
 use Filament\Resources\Pages\CreateRecord;
 use Illuminate\Database\Eloquent\Model;
 
@@ -43,6 +45,10 @@ class CreateStudentProfile extends CreateRecord
 
     protected function afterCreate(): void
     {
+        if ($this->record instanceof StudentProfile) {
+            ClassGroup::notifyMainOptionalCountMismatch($this->record, (array) ($this->data['main_optional_subject_ids'] ?? []));
+        }
+
         $studentId = $this->record?->generated_student_id ?? null;
         $password = $this->record?->generated_password ?? null;
 

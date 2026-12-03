@@ -90,7 +90,7 @@ trait MergesTwoSubjects
         }
 
         if ($typesBySubject->get($firstSubjectId) !== $typesBySubject->get($secondSubjectId)) {
-            return 'দুটো সাবজেক্টের ধরন (Compulsory / Optional) একই হতে হবে।';
+            return 'দুটো সাবজেক্টের ধরন (Compulsory / Main or 4th / Main only / 4th only) একই হতে হবে।';
         }
 
         return null;

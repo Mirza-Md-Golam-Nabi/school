@@ -100,7 +100,10 @@ class BuildClassStudentListPdfAction
             StudentListColumn::GuardianOccupation => $student->guardian_occupation ?? '-',
             StudentListColumn::GuardianPhone => $student->guardian_phone ?? '-',
             StudentListColumn::MainSubject => $student->optionalSubjects
-                ->firstWhere('role', OptionalSubjectRole::MainOptional)?->subject?->display_name ?? '-',
+                ->where('role', OptionalSubjectRole::MainOptional)
+                ->map(fn ($choice): ?string => $choice->subject?->display_name)
+                ->filter()
+                ->implode(', ') ?: '-',
             StudentListColumn::AdditionalSubject => $student->optionalSubjects
                 ->firstWhere('role', OptionalSubjectRole::ExtraOptional)?->subject?->display_name ?? '-',
         };

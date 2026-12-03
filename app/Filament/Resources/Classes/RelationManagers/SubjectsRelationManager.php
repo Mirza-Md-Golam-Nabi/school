@@ -3,21 +3,28 @@
 namespace App\Filament\Resources\Classes\RelationManagers;
 
 use App\Enums\SubjectType;
+use App\Models\ClassGroup;
 use App\Models\Group;
 use App\Models\Subject;
 use App\Support\ClassGroupSubjectDefinitions;
+use Closure;
+use Filament\Actions\Action;
 use Filament\Actions\AttachAction;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DetachAction;
 use Filament\Actions\DetachBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\TextInput;
 use Filament\Resources\RelationManagers\RelationManager;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
+use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
 
 class SubjectsRelationManager extends RelationManager
 {
@@ -34,11 +41,7 @@ class SubjectsRelationManager extends RelationManager
                     ->preload()
                     ->required(),
 
-                Select::make('subject_type')
-                    ->label('Subject Type')
-                    ->options(SubjectType::class)
-                    ->required()
-                    ->default(SubjectType::Compulsory),
+                self::subjectTypeSelect(),
 
                 // শুধু has_group = true হলে group field দেখাবে
                 Select::make('group_id')
@@ -92,11 +95,7 @@ class SubjectsRelationManager extends RelationManager
 
                         // যদি group_id নাল হয়
                         if (is_null($pivot->group_id)) {
-                            return match ($pivot->subject_type) {
-                                SubjectType::Compulsory => 'General',
-                                SubjectType::Optional => 'Optional (All Groups)',
-                                default => 'General',
-                            };
+                            return $pivot->subject_type === SubjectType::Compulsory ? 'General' : 'Optional (All Groups)';
                         }
 
                         return $pivot->group?->name;
@@ -107,6 +106,10 @@ class SubjectsRelationManager extends RelationManager
                         'Optional (All Groups)' => 'warning',
                         default => 'info', // গ্রুপগুলোর নাম থাকলে নীল দেখাবে
                     }),
+                TextColumn::make('subject_type')
+                    ->label('Type')
+                    ->state(fn ($record): ?SubjectType => $record->pivot?->subject_type)
+                    ->badge(),
                 TextColumn::make('created_at')
                     ->dateTime()
                     ->sortable()
@@ -124,6 +127,7 @@ class SubjectsRelationManager extends RelationManager
                 // TrashedFilter::make(),
             ])
             ->headerActions([
+                $this->mainOptionalCountAction(),
                 AttachAction::make()
                     ->label('Assign Subject')
                     ->preloadRecordSelect()
@@ -134,11 +138,7 @@ class SubjectsRelationManager extends RelationManager
                             ->label('Subject Name')
                             ->hiddenLabel(false),
 
-                        Select::make('subject_type')
-                            ->label('Subject Type')
-                            ->options(SubjectType::class)
-                            ->required()
-                            ->default(SubjectType::Compulsory),
+                        self::subjectTypeSelect(),
 
                         Select::make('group_id')
                             ->label('Group')
@@ -183,6 +183,84 @@ class SubjectsRelationManager extends RelationManager
                     SoftDeletingScope::class,
                 ]));
                 */
+    }
+
+    /**
+     * Subject-এর ধরন: Compulsory, Main or 4th, Main only, 4th only। "All Groups"
+     * (group খালি) subject কখনো main তালিকায় আসে না, তাই সেখানে "Main only"
+     * দেওয়া যায় না।
+     */
+    private static function subjectTypeSelect(): Select
+    {
+        return Select::make('subject_type')
+            ->label('Subject Type')
+            ->options(SubjectType::class)
+            ->required()
+            ->default(SubjectType::Compulsory)
+            ->helperText('Main or 4th: student main বা 4th যেকোনোটা হিসেবে নিতে পারে। Main only / 4th only: শুধু সেই তালিকায় আসে।')
+            ->rule(fn (Get $get): Closure => function (string $attribute, mixed $value, Closure $fail) use ($get): void {
+                $type = $value instanceof SubjectType ? $value : SubjectType::tryFrom((string) $value);
+
+                if ($type === SubjectType::MainOnly && blank($get('group_id'))) {
+                    $fail('"Main only" subject-এর জন্য একটা group বেছে নিন - All Groups subject শুধু 4th subject হিসেবে নেওয়া যায়।');
+                }
+            });
+    }
+
+    /**
+     * প্রতিটা group-এ একজন student optional pool থেকে কয়টা main optional
+     * subject নেবে (যেমন HSC Science ১, Commerce ০, Humanities ৩)। সংখ্যা না
+     * মিললে student form-এ শুধু সতর্ক করা হয়, সেভ আটকানো হয় না।
+     */
+    private function mainOptionalCountAction(): Action
+    {
+        return Action::make('mainOptionalCount')
+            ->label('Main Subject Count')
+            ->icon(Heroicon::OutlinedAdjustmentsHorizontal)
+            ->color('gray')
+            ->visible(fn (): bool => (bool) $this->getOwnerRecord()->has_group && $this->classGroups()->isNotEmpty())
+            ->modalHeading('Main Optional Subject Count')
+            ->modalDescription('প্রতিটা group-এর student optional subject থেকে কয়টা main subject নেবে। Additional (4th) subject সবসময় ১টা। ০ দিলে main subject বাছাইয়ের ঘর দেখাবে না।')
+            ->modalWidth('md')
+            ->fillForm(fn (): array => [
+                'counts' => $this->classGroups()->mapWithKeys(fn (ClassGroup $classGroup): array => [
+                    $classGroup->group_id => $classGroup->main_optional_count,
+                ])->all(),
+            ])
+            ->schema(fn (): array => $this->classGroups()
+                ->map(fn (ClassGroup $classGroup): TextInput => TextInput::make("counts.{$classGroup->group_id}")
+                    ->label($classGroup->group?->name ?? "Group #{$classGroup->group_id}")
+                    ->integer()
+                    ->minValue(0)
+                    ->maxValue(10)
+                    ->required())
+                ->all())
+            ->action(function (array $data): void {
+                foreach ($this->classGroups() as $classGroup) {
+                    $classGroup->update([
+                        'main_optional_count' => (int) ($data['counts'][$classGroup->group_id] ?? $classGroup->main_optional_count),
+                    ]);
+                }
+            })
+            ->successNotificationTitle('Main subject count saved');
+    }
+
+    /**
+     * @return Collection<int, ClassGroup>
+     */
+    private function classGroups(): Collection
+    {
+        return ClassGroup::query()
+            ->where('class_id', $this->getOwnerRecord()->getKey())
+            ->with('group')
+            ->get()
+            ->sortBy(function (ClassGroup $classGroup): int {
+                $position = array_search($classGroup->group?->name, ClassGroupSubjectDefinitions::SECONDARY_GROUPS, true);
+
+                return $position === false ? count(ClassGroupSubjectDefinitions::SECONDARY_GROUPS) : $position;
+            })
+            ->values()
+            ->toBase();
     }
 
     /**

@@ -54,7 +54,7 @@ it('saves the student-chosen main and extra optional subjects on create', functi
             'session_year' => now()->year,
             'current_class_id' => $class->id,
             'current_group_id' => $group->id,
-            'main_optional_subject_id' => $biology->id,
+            'main_optional_subject_ids' => [$biology->id],
             'extra_optional_subject_id' => $higherMath->id,
             'gender' => 'male',
             'nationality' => 'Bangladeshi',
@@ -92,7 +92,7 @@ it('rejects picking the same subject for both main and extra optional', function
             'session_year' => now()->year,
             'current_class_id' => $class->id,
             'current_group_id' => $group->id,
-            'main_optional_subject_id' => $biology->id,
+            'main_optional_subject_ids' => [$biology->id],
             'extra_optional_subject_id' => $biology->id,
             'gender' => 'male',
             'nationality' => 'Bangladeshi',
@@ -131,9 +131,9 @@ it('prefills main/extra optional subjects when editing, and updates the choice o
     ]);
 
     Livewire::test(EditStudentProfile::class, ['record' => $profile->id])
-        ->assertFormSet(['main_optional_subject_id' => $biology->id])
+        ->assertFormSet(['main_optional_subject_ids' => [$biology->id]])
         ->fillForm([
-            'main_optional_subject_id' => $higherMath->id,
+            'main_optional_subject_ids' => [$higherMath->id],
             'extra_optional_subject_id' => $biology->id,
         ])
         ->call('save')

@@ -100,6 +100,7 @@ class Classes extends Model
     {
         return $this->belongsToMany(Group::class, 'class_groups', 'class_id', 'group_id')
             ->using(ClassGroup::class)
+            ->withPivot('main_optional_count')
             ->withTimestamps();
     }
 

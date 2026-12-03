@@ -99,17 +99,7 @@ trait HasStudentImportActions
                     ->persistent()
                     ->send();
 
-                if (($result['warnings'] ?? []) !== []) {
-                    $shown = array_slice($result['warnings'], 0, 15);
-                    $remaining = count($result['warnings']) - count($shown);
-
-                    Notification::make()
-                        ->warning()
-                        ->title('একই রোল একাধিক student-এর')
-                        ->body(implode('<br>', array_map('e', $shown)).($remaining > 0 ? "<br>...আরও {$remaining}টা" : '').'<br><br>Import হয়ে গেছে - চাইলে Student Profile থেকে রোল বদলাতে পারেন।')
-                        ->persistent()
-                        ->send();
-                }
+                $this->sendSpreadsheetWarnings($result['warnings'] ?? [], 'Import হয়ে গেছে - চাইলে Student Profile থেকে ঠিক করে নিতে পারেন।');
             });
     }
 
@@ -206,7 +196,32 @@ trait HasStudentImportActions
                     ->success()
                     ->title("{$result['updated']} জন student-এর তথ্য আপডেট হয়েছে")
                     ->send();
+
+                $this->sendSpreadsheetWarnings($result['warnings'] ?? [], 'আপডেট হয়ে গেছে - চাইলে Student Profile থেকে ঠিক করে নিতে পারেন।');
             });
+    }
+
+    /**
+     * Import/update আটকায় না এমন সতর্কবার্তা (একই রোল, main optional subject-এর
+     * সংখ্যা না মেলা) - প্রথম ১৫টা দেখানো হয়।
+     *
+     * @param  array<int, string>  $warnings
+     */
+    private function sendSpreadsheetWarnings(array $warnings, string $footer): void
+    {
+        if ($warnings === []) {
+            return;
+        }
+
+        $shown = array_slice($warnings, 0, 15);
+        $remaining = count($warnings) - count($shown);
+
+        Notification::make()
+            ->warning()
+            ->title('সতর্কতা - '.count($warnings).'টা বিষয় দেখে নিন')
+            ->body(implode('<br>', array_map('e', $shown)).($remaining > 0 ? "<br>...আরও {$remaining}টা" : '')."<br><br>{$footer}")
+            ->persistent()
+            ->send();
     }
 
     /**

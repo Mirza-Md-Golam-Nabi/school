@@ -19,7 +19,7 @@ class UpdateStudentsFromSpreadsheetAction
      * (ক্লাসে section না থাকলে section ছাড়া)। খালি ঘর মানে সেই তথ্য মুছে ফেলা। একটা রো-ও
      * না মিললে বা ভুল থাকলে কিছুই আপডেট হয় না - নতুন student কখনো তৈরি হয় না।
      *
-     * @return array{updated: int, errors: array<int, string>}
+     * @return array{updated: int, errors: array<int, string>, warnings?: array<int, string>}
      */
     public function handle(string $path, ?int $defaultClassId = null): array
     {
@@ -42,13 +42,19 @@ class UpdateStudentsFromSpreadsheetAction
         }
 
         $errors = [];
+        $warnings = [];
         $updates = [];
         $rowOfStudent = [];
         $rowOfBirthCertificate = [];
 
         foreach ($rows as $rowNumber => $row) {
             $rowErrors = [];
-            $data = $this->import->resolveStudentData($row, $defaultClassId, $rowErrors);
+            $rowWarnings = [];
+            $data = $this->import->resolveStudentData($row, $defaultClassId, $rowErrors, $rowWarnings);
+
+            foreach ($rowWarnings as $rowWarning) {
+                $warnings[] = "Row {$rowNumber}: {$rowWarning}";
+            }
 
             $profile = $rowErrors === [] ? $this->findStudent($data, $rowErrors) : null;
 
@@ -82,7 +88,9 @@ class UpdateStudentsFromSpreadsheetAction
             }
         });
 
-        return ['updated' => count($updates), 'errors' => []];
+        $result = ['updated' => count($updates), 'errors' => []];
+
+        return $warnings === [] ? $result : [...$result, 'warnings' => $warnings];
     }
 
     /**

@@ -14,6 +14,7 @@ use App\Filament\Concerns\DescribesPromotionSession;
 use App\Filament\Concerns\RequiresPermission;
 use App\Filament\Resources\StudentFeeInvoices\Actions\FeeDefaultActions;
 use App\Models\Classes;
+use App\Models\ClassGroup;
 use App\Models\ClassGroupSubject;
 use App\Models\Exam;
 use App\Models\FeePayment;
@@ -171,7 +172,7 @@ class PromoteStudentsForClass extends Page implements HasTable
                     'class_id' => $nextClassId,
                     'section_id' => null,
                     'group_id' => $groupId,
-                    'main_optional_subject_id' => $optionalDefaults['main_optional_subject_id'],
+                    'main_optional_subject_ids' => $optionalDefaults['main_optional_subject_ids'],
                     'extra_optional_subject_id' => $optionalDefaults['extra_optional_subject_id'],
                     'roll_no' => $status === PromotionStatus::Promoted
                         ? ($this->resolveClass()?->keepsRollOnPromotion() ? $record->roll_no : ($this->resolveMeritRoll($record) ?? $record->roll_no))
@@ -262,29 +263,36 @@ class PromoteStudentsForClass extends Page implements HasTable
                         $groupId = $get('group_id') ? (int) $get('group_id') : null;
                         $optionalDefaults = $this->resolveDefaultOptionalSubjects($record, $classId, $groupId);
 
-                        $set('main_optional_subject_id', $optionalDefaults['main_optional_subject_id']);
+                        $set('main_optional_subject_ids', $optionalDefaults['main_optional_subject_ids']);
                         $set('extra_optional_subject_id', $optionalDefaults['extra_optional_subject_id']);
                     }),
 
-                Select::make('main_optional_subject_id')
-                    ->label('Main Optional Subject')
-                    ->helperText('সাধারণত আগের ক্লাসের subject-ই বহাল থাকে - group বা subject বদলে গেলে নতুন করে বেছে নিন। শুধু নির্বাচিত group-এর নিজস্ব optional subject')
-                    ->options(fn (Get $get) => ClassGroupSubject::optionalSubjectOptions($get('class_id'), $get('group_id'), includeAllGroups: false))
-                    ->visible(fn (Get $get): bool => ClassGroupSubject::optionalSubjectOptions($get('class_id'), $get('group_id'), includeAllGroups: false)->isNotEmpty())
+                Select::make('main_optional_subject_ids')
+                    ->label('Main Optional Subjects')
+                    ->multiple()
+                    ->helperText(fn (Get $get): string => ClassGroup::mainOptionalCountWarning(
+                        $get('class_id') ? (int) $get('class_id') : null,
+                        $get('group_id') ? (int) $get('group_id') : null,
+                        count(array_filter((array) $get('main_optional_subject_ids'))),
+                    ) ?? 'সাধারণত আগের ক্লাসের subject-ই বহাল থাকে - group বা subject বদলে গেলে নতুন করে বেছে নিন। শুধু নির্বাচিত group-এর নিজস্ব optional subject')
+                    ->options(fn (Get $get) => ClassGroupSubject::mainOptionalSubjectOptions($get('class_id'), $get('group_id')))
+                    ->visible(fn (Get $get): bool => $this->mainOptionalCount($get) > 0
+                        && ClassGroupSubject::mainOptionalSubjectOptions($get('class_id'), $get('group_id'))->isNotEmpty())
+                    ->maxItems(fn (Get $get): int => max(1, $this->mainOptionalCount($get)))
                     ->searchable()
                     ->live()
-                    ->placeholder('Select main optional subject'),
+                    ->placeholder('Select main optional subjects'),
 
                 Select::make('extra_optional_subject_id')
                     ->label('Extra Optional Subject')
                     ->helperText('সাধারণত আগের ক্লাসের subject-ই বহাল থাকে - group বা subject বদলে গেলে নতুন করে বেছে নিন। নির্বাচিত group-এর optional subject + All Groups optional subject')
-                    ->options(fn (Get $get) => ClassGroupSubject::optionalSubjectOptions($get('class_id'), $get('group_id')))
-                    ->visible(fn (Get $get): bool => ClassGroupSubject::optionalSubjectOptions($get('class_id'), $get('group_id'))->isNotEmpty())
+                    ->options(fn (Get $get) => ClassGroupSubject::extraOptionalSubjectOptions($get('class_id'), $get('group_id')))
+                    ->visible(fn (Get $get): bool => ClassGroupSubject::extraOptionalSubjectOptions($get('class_id'), $get('group_id'))->isNotEmpty())
                     ->searchable()
                     ->placeholder('Select extra optional subject')
-                    ->rules(fn (Get $get): array => [Rule::notIn(array_filter([$get('main_optional_subject_id')]))])
+                    ->rules(fn (Get $get): array => [Rule::notIn(array_filter((array) $get('main_optional_subject_ids')))])
                     ->validationMessages([
-                        'not_in' => 'Extra optional subject must be different from the main optional subject.',
+                        'not_in' => 'Extra optional subject must be different from the main optional subjects.',
                     ]),
 
                 TextInput::make('roll_no')
@@ -336,7 +344,7 @@ class PromoteStudentsForClass extends Page implements HasTable
                             'group_id' => $data['group_id'] ?? null,
                             'roll_no' => $data['roll_no'] ?? null,
                             'remarks' => $data['remarks'] ?? null,
-                            'main_optional_subject_id' => $data['main_optional_subject_id'] ?? null,
+                            'main_optional_subject_ids' => $data['main_optional_subject_ids'] ?? [],
                             'extra_optional_subject_id' => $data['extra_optional_subject_id'] ?? null,
                         ],
                     ], Auth::id());
@@ -469,7 +477,7 @@ class PromoteStudentsForClass extends Page implements HasTable
 
         $set('section_id', null);
         $set('group_id', $groupId);
-        $set('main_optional_subject_id', $optionalDefaults['main_optional_subject_id']);
+        $set('main_optional_subject_ids', $optionalDefaults['main_optional_subject_ids']);
         $set('extra_optional_subject_id', $optionalDefaults['extra_optional_subject_id']);
         $set('fee_structure_ids', []);
         $set('amount_paid', null);
@@ -606,11 +614,22 @@ class PromoteStudentsForClass extends Page implements HasTable
     }
 
     /**
-     * @return array{main_optional_subject_id: ?int, extra_optional_subject_id: ?int}
+     * @return array{main_optional_subject_ids: list<int>, extra_optional_subject_id: ?int}
      */
     private function resolveDefaultOptionalSubjects(StudentProfile $record, ?int $classId, ?int $groupId): array
     {
         return app(ResolveDefaultPromotionOptionalSubjects::class)->execute($record, $classId, $groupId);
+    }
+
+    /**
+     * নির্বাচিত target class + group-এ কয়টা main optional subject বাছাই করতে হবে।
+     */
+    private function mainOptionalCount(Get $get): int
+    {
+        return ClassGroup::mainOptionalCount(
+            $get('class_id') ? (int) $get('class_id') : null,
+            $get('group_id') ? (int) $get('group_id') : null,
+        );
     }
 
     private function resolveMeritRoll(StudentProfile $record): ?int

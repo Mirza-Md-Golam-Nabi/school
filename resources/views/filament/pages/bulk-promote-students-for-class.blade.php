@@ -87,6 +87,7 @@
                                     $sectionOptions = $this->getSectionOptions($row['class_id'] ?? null);
                                     $groupOptions = $this->getGroupOptions($row['class_id'] ?? null);
                                     $mainOptionalSubjectOptions = $this->getMainOptionalSubjectOptions($row['class_id'] ?? null, $row['group_id'] ?? null);
+                                    $mainOptionalCount = $this->getMainOptionalCount($row['class_id'] ?? null, $row['group_id'] ?? null);
                                     $extraOptionalSubjectOptions = $this->getExtraOptionalSubjectOptions($row['class_id'] ?? null, $row['group_id'] ?? null);
                                 @endphp
                                 <tr class="border-b border-gray-100 transition-colors hover:bg-gray-50 last:border-0 dark:border-gray-800 dark:hover:bg-gray-800/30 {{ $isLeaving ? 'bg-danger-50/30 dark:bg-danger-900/10' : '' }}"
@@ -148,16 +149,20 @@
                                         </td>
 
                                         <td class="px-3 py-1.5">
-                                            <select
-                                                wire:model="promotions.{{ $student->id }}.main_optional_subject_id"
-                                                @disabled($isLeaving || $mainOptionalSubjectOptions->isEmpty())
-                                                title="সাধারণত আগের ক্লাসের subject-ই বহাল থাকে - শুধু এই group-এর নিজস্ব optional subject দেখাচ্ছে"
-                                                class="w-36 rounded-lg border-gray-300 py-1.5 px-2 text-sm shadow-sm focus:border-primary-500 focus:ring-primary-500 disabled:cursor-not-allowed disabled:bg-gray-100 dark:border-gray-600 dark:bg-gray-800 dark:text-white dark:disabled:bg-gray-900">
-                                                <option value="">-</option>
-                                                @foreach ($mainOptionalSubjectOptions as $id => $name)
-                                                    <option value="{{ $id }}">{{ $name }}</option>
-                                                @endforeach
-                                            </select>
+                                            <div class="flex flex-col gap-1">
+                                                @for ($slot = 0; $slot < max(1, $mainOptionalCount); $slot++)
+                                                    <select
+                                                        wire:model="promotions.{{ $student->id }}.main_optional_subject_ids.{{ $slot }}"
+                                                        @disabled($isLeaving || $mainOptionalCount === 0 || $mainOptionalSubjectOptions->isEmpty())
+                                                        title="সাধারণত আগের ক্লাসের subject-ই বহাল থাকে - শুধু এই group-এর নিজস্ব optional subject দেখাচ্ছে"
+                                                        class="w-36 rounded-lg border-gray-300 py-1.5 px-2 text-sm shadow-sm focus:border-primary-500 focus:ring-primary-500 disabled:cursor-not-allowed disabled:bg-gray-100 dark:border-gray-600 dark:bg-gray-800 dark:text-white dark:disabled:bg-gray-900">
+                                                        <option value="">-</option>
+                                                        @foreach ($mainOptionalSubjectOptions as $id => $name)
+                                                            <option value="{{ $id }}">{{ $name }}</option>
+                                                        @endforeach
+                                                    </select>
+                                                @endfor
+                                            </div>
                                         </td>
 
                                         <td class="px-3 py-1.5">

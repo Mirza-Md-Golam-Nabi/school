@@ -7,6 +7,7 @@ use App\Enums\Gender;
 use App\Enums\Religion;
 use App\Enums\StudentStatus;
 use App\Models\Classes;
+use App\Models\ClassGroup;
 use App\Models\ClassGroupSubject;
 use App\Models\Section as SectionModel;
 use App\Models\StudentProfile;
@@ -105,7 +106,7 @@ class StudentProfileForm
 
                                     $set('current_section_id', null);
                                     $set('current_group_id', null);
-                                    $set('main_optional_subject_id', null);
+                                    $set('main_optional_subject_ids', []);
                                     $set('extra_optional_subject_id', null);
                                 }),
 
@@ -135,17 +136,25 @@ class StudentProfileForm
                                 ->placeholder('No group')
                                 ->live()
                                 ->afterStateUpdated(function (Set $set) {
-                                    $set('main_optional_subject_id', null);
+                                    $set('main_optional_subject_ids', []);
                                     $set('extra_optional_subject_id', null);
                                 }),
 
-                            Select::make('main_optional_subject_id')
-                                ->label('Main Optional Subject')
+                            Select::make('main_optional_subject_ids')
+                                ->label('Main Optional Subjects')
+                                ->multiple()
                                 ->options(fn (Get $get) => self::mainOptionalSubjectOptions($get))
-                                ->visible(fn (Get $get): bool => self::mainOptionalSubjectOptions($get)->isNotEmpty())
+                                ->visible(fn (Get $get): bool => self::mainOptionalSubjectCount($get) > 0
+                                    && self::mainOptionalSubjectOptions($get)->isNotEmpty())
+                                ->maxItems(fn (Get $get): int => max(1, self::mainOptionalSubjectCount($get)))
                                 ->searchable()
                                 ->live()
-                                ->placeholder('Select main optional subject'),
+                                ->placeholder('Select main optional subjects')
+                                ->helperText(fn (Get $get): ?string => ClassGroup::mainOptionalCountWarning(
+                                    $get('current_class_id') ? (int) $get('current_class_id') : null,
+                                    $get('current_group_id') ? (int) $get('current_group_id') : null,
+                                    count(array_filter((array) $get('main_optional_subject_ids'))),
+                                )),
 
                             Select::make('extra_optional_subject_id')
                                 ->label('Extra Optional Subject')
@@ -153,9 +162,9 @@ class StudentProfileForm
                                 ->visible(fn (Get $get): bool => self::extraOptionalSubjectOptions($get)->isNotEmpty())
                                 ->searchable()
                                 ->placeholder('Select extra optional subject')
-                                ->rules(fn (Get $get): array => [Rule::notIn(array_filter([$get('main_optional_subject_id')]))])
+                                ->rules(fn (Get $get): array => [Rule::notIn(array_filter((array) $get('main_optional_subject_ids')))])
                                 ->validationMessages([
-                                    'not_in' => 'Extra optional subject must be different from the main optional subject.',
+                                    'not_in' => 'Extra optional subject must be different from the main optional subjects.',
                                 ]),
 
                             DatePicker::make('admission_date')
@@ -316,7 +325,18 @@ class StudentProfileForm
      */
     private static function mainOptionalSubjectOptions(Get $get): Collection
     {
-        return ClassGroupSubject::optionalSubjectOptions($get('current_class_id'), $get('current_group_id'), includeAllGroups: false);
+        return ClassGroupSubject::mainOptionalSubjectOptions($get('current_class_id'), $get('current_group_id'));
+    }
+
+    /**
+     * নির্বাচিত class + group-এ কয়টা main optional subject বাছাই করতে হবে।
+     */
+    private static function mainOptionalSubjectCount(Get $get): int
+    {
+        return ClassGroup::mainOptionalCount(
+            $get('current_class_id') ? (int) $get('current_class_id') : null,
+            $get('current_group_id') ? (int) $get('current_group_id') : null,
+        );
     }
 
     /**
@@ -327,6 +347,6 @@ class StudentProfileForm
      */
     private static function extraOptionalSubjectOptions(Get $get): Collection
     {
-        return ClassGroupSubject::optionalSubjectOptions($get('current_class_id'), $get('current_group_id'), includeAllGroups: true);
+        return ClassGroupSubject::extraOptionalSubjectOptions($get('current_class_id'), $get('current_group_id'));
     }
 }

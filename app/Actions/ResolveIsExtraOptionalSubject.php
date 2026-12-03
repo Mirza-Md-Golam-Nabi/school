@@ -34,7 +34,7 @@ class ResolveIsExtraOptionalSubject
                 ?? $records->first(fn (ClassGroupSubject $r) => $r->group_id === null))
             : null;
 
-        if (! $classSubject || $classSubject->subject_type !== SubjectType::Optional) {
+        if (! $classSubject || ! $classSubject->subject_type->isChosenByStudent()) {
             return false;
         }
 

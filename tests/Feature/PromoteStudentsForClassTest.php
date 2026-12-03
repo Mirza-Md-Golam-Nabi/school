@@ -357,7 +357,7 @@ it("defaults main/extra optional subject to the student's current choice when th
         ->assertSchemaStateSet([
             'class_id' => $toClass->id,
             'group_id' => $group->id,
-            'main_optional_subject_id' => $biology->id,
+            'main_optional_subject_ids' => [$biology->id],
             'extra_optional_subject_id' => $higherMath->id,
         ]);
 });
@@ -387,7 +387,7 @@ it('leaves main/extra optional subject blank when the group does not carry over'
         ->assertSchemaStateSet([
             'class_id' => $toClass->id,
             'group_id' => null,
-            'main_optional_subject_id' => null,
+            'main_optional_subject_ids' => [],
             'extra_optional_subject_id' => null,
         ]);
 });
