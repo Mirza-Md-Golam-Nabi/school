@@ -138,7 +138,7 @@ class FeeType extends Model
                 return "Unlinked fee type \"{$this->name}\" from its fund.";
             }
 
-            $fundLabel = $this->schoolAccount?->name ?? "Fund #{$this->school_account_id}";
+            $fundLabel = self::activityNameLabel(SchoolAccount::class, $this->school_account_id) ?? "Fund #{$this->school_account_id}";
 
             return "Linked fee type \"{$this->name}\" to fund \"{$fundLabel}\".";
         }
