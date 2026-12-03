@@ -1,13 +1,17 @@
 @php
     use App\Models\FeePayment;
     use App\Models\SchoolSetting;
+    use App\Support\PdfImage;
     use Carbon\Carbon;
 
     $firstPayment = $payments->first();
     $student = $firstPayment->student;
     $baseReceiptNo = preg_replace('#/\d+$#', '', $firstPayment->receipt_no);
-    $totalPaid = (float) $payments->sum('amount_paid');
     $showsQrCode = FeePayment::showsQrCode() && filled($firstPayment->verification_code);
+
+    // Total Due is the student's whole outstanding balance just before this
+    // slip was paid; Current Due is what is left after it.
+    ['total_due' => $totalDue, 'paid' => $totalPaid, 'current_due' => $currentDue] = FeePayment::slipTotals($payments);
 
     $amountToWords = function (float $amount): string {
         $taka = (int) floor($amount);
@@ -32,6 +36,10 @@
         $schoolAddress,
         $schoolEstablishedYear ? "Established: {$schoolEstablishedYear}" : null,
     ])->filter()->implode(' | ');
+
+    $logoSrc = PdfImage::path(SchoolSetting::get('school_logo'));
+    $headSignatureSrc = PdfImage::path(SchoolSetting::get('principal_signature'));
+    $receiverSignatureSrc = PdfImage::path($firstPayment->receivedBy?->documentSignaturePath());
 @endphp
 <!DOCTYPE html>
 <html>
@@ -39,8 +47,15 @@
 <head>
     <meta charset="utf-8">
     <style>
+        /* The signatures live in the page footer, pinned to the bottom of the
+           page; margin-bottom leaves room for it inside the page border. */
         @page {
-            margin: 16px;
+            margin-top: 10mm;
+            margin-left: 10mm;
+            margin-right: 10mm;
+            margin-bottom: 44mm;
+            margin-footer: 8mm;
+            footer: html_feeSlipFooter;
         }
 
         body {
@@ -49,17 +64,26 @@
             color: #1a1a1a;
         }
 
-        .card {
+        /* Absolute blocks are placed against the whole A5 page (148 x 210mm),
+           so the border always reaches the bottom of the page. */
+        .page-border {
+            position: absolute;
+            top: 5mm;
+            left: 5mm;
+            width: 138mm;
+            height: 200mm;
             border: 2px solid #1a1a1a;
-            padding: 16px;
-            position: relative;
         }
 
         .header {
             text-align: center;
             border-bottom: 1px solid #1a1a1a;
             padding-bottom: 8px;
-            margin-bottom: 12px;
+            margin-bottom: 10px;
+        }
+
+        .header img.logo {
+            height: 50px;
         }
 
         .school-name {
@@ -74,7 +98,7 @@
 
         .title {
             width: 150px;
-            margin: 10px auto;
+            margin: 8px auto;
             font-size: 14px;
             font-weight: bold;
             text-transform: uppercase;
@@ -90,38 +114,38 @@
         }
 
         table.info td {
-            padding: 4px 6px;
+            padding: 3px 6px;
             vertical-align: top;
         }
 
         table.info td.label {
             font-weight: bold;
-            width: 100px;
+            width: 85px;
         }
 
-        table.subjects {
+        table.fees {
             width: 100%;
             border-collapse: collapse;
-            margin-top: 12px;
+            margin-top: 10px;
         }
 
-        table.subjects th,
-        table.subjects td {
+        table.fees th,
+        table.fees td {
             border: 1px solid #999;
             padding: 4px 6px;
             font-size: 11px;
         }
 
-        table.subjects th {
+        table.fees th {
             background: #f2f2f2;
         }
 
-        table.subjects td.amount,
-        table.subjects th.amount {
+        table.fees td.amount,
+        table.fees th.amount {
             text-align: right;
         }
 
-        table.subjects tr.total td {
+        table.fees tr.summary td {
             font-weight: bold;
             background: #f2f2f2;
         }
@@ -132,29 +156,58 @@
             font-style: italic;
         }
 
-        .signatures {
-            margin-top: 24px;
+        table.signatures {
             width: 100%;
+            table-layout: fixed;
+            border-collapse: collapse;
         }
 
-        .signatures td {
+        table.signatures td {
+            width: 33%;
             text-align: center;
+            vertical-align: bottom;
             font-size: 11px;
-            padding-top: 48px;
-            border-top: 1px solid #1a1a1a;
+            line-height: 1.4;
+        }
+
+        /* The signature images sit on the line (bottom of the first row) and
+           the names hang under it (top of the second row), so the extra height
+           the taller QR code adds goes above and below them evenly. */
+        table.signatures td.sign-cell {
+            vertical-align: top;
+        }
+
+        table.signatures td.qr-cell {
+            vertical-align: middle;
+        }
+
+        hr.sign-line {
+            width: 75%;
+            height: 1px;
+            color: #1a1a1a;
+            margin-top: 0;
+            margin-bottom: 4px;
         }
 
         .signer-name {
             font-weight: bold;
-            margin-bottom: 2px;
+            padding-bottom: 3px;
         }
 
-        .signatures td.qr-cell {
-            width: 34%;
-            padding-top: 0;
-            border-top: 0;
-            vertical-align: bottom;
-            line-height: 1.2;
+        .sign-label {
+            padding-bottom: 3px;
+        }
+
+        .signer-title {
+            font-size: 9px;
+            color: #444;
+        }
+
+        .powered-by {
+            margin-top: 6px;
+            text-align: center;
+            font-size: 8px;
+            color: #777;
         }
 
         .qr-caption {
@@ -167,125 +220,154 @@
             font-size: 8px;
             color: #444;
         }
-
-        .footer {
-            margin-top: 16px;
-            text-align: center;
-            font-size: 10px;
-            color: #555;
-        }
     </style>
 </head>
 
 <body>
-    <div class="card">
-        <div class="header">
-            <div class="school-name">{{ $schoolName }}</div>
-            @if ($schoolEiinLine)
-                <div class="school-address">{{ $schoolEiinLine }}</div>
-            @endif
-            @if ($schoolAddressLine)
-                <div class="school-address">{{ $schoolAddressLine }}</div>
-            @endif
-        </div>
+    <div class="page-border"></div>
 
-        <div class="title">Payment Slip</div>
-
-        <table class="info">
-            <tr>
-                <td class="label">Student Name</td>
-                <td colspan="3">{{ $student->user?->name }}</td>
-            </tr>
-            <tr>
-                <td class="label">Student ID</td>
-                <td colspan="3">{{ $student->idCardNumber() }}</td>
-            </tr>
-            <tr>
-                <td class="label">Class</td>
-                <td>{{ $student->class?->display_name }}</td>
-                <td class="label">Roll No</td>
-                <td>{{ sprintf('%02d', $student->roll_no) }}</td>
-            </tr>
-            @if ($student->group && $student->section)
-                <tr>
-                    <td class="label">Group</td>
-                    <td>{{ $student->group?->name }}</td>
-                    <td class="label">Section</td>
-                    <td>{{ $student->section?->name }}</td>
-                </tr>
-            @elseif($student->group)
-                <tr>
-                    <td class="label">Group</td>
-                    <td colspan="3">{{ $student->group?->name }}</td>
-                </tr>
-            @elseif($student->section)
-                <tr>
-                    <td class="label">Section</td>
-                    <td colspan="3">{{ $student->section?->name }}</td>
-                </tr>
-            @endif
-            <tr>
-                <td class="label">Receipt No.</td>
-                <td>{{ $baseReceiptNo }}</td>
-                <td class="label">Date</td>
-                <td>{{ $firstPayment->payment_date?->format('d M Y') }}</td>
-            </tr>
-            <tr>
-                <td class="label">Payment By</td>
-                <td>{{ $firstPayment->payment_method?->getLabel() }}</td>
-                <td class="label">Received By</td>
-                <td>{{ $firstPayment->receivedBy?->name }}</td>
-            </tr>
-        </table>
-
-        <table class="subjects">
-            <thead>
-                <tr>
-                    <th style="width: 30px;">SL</th>
-                    <th>Fee Type</th>
-                    <th>Period</th>
-                    <th class="amount">Paid Amount</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach ($payments as $index => $payment)
-                    <tr>
-                        <td>{{ $index + 1 }}</td>
-                        <td>{{ $payment->invoice?->feeType?->name }}</td>
-                        <td style="text-align: center;">
-                            {{ $payment->invoice?->month
-                                ? Carbon::create()->month($payment->invoice->month)->format('F').' '.$payment->invoice->year
-                                : (string) $payment->invoice?->year }}
-                        </td>
-                        <td class="amount">{{ number_format((float) $payment->amount_paid, 2) }}</td>
-                    </tr>
-                @endforeach
-                <tr class="total">
-                    <td colspan="3" class="amount">Total Paid</td>
-                    <td class="amount">৳ {{ number_format((float) $totalPaid, 2) }}</td>
-                </tr>
-            </tbody>
-        </table>
-
-        <div class="words">In Words: {{ $amountToWords($totalPaid) }}</div>
-
+    <htmlpagefooter name="feeSlipFooter">
         <table class="signatures">
             <tr>
                 <td>
+                    @if ($receiverSignatureSrc)
+                        <img src="{{ $receiverSignatureSrc }}" alt="Receiver Signature" width="70px"><br>
+                    @endif
+                </td>
+                {{-- Spanning both rows and centred, so the QR code sits level
+                     with the signature lines instead of rising above them. --}}
+                <td rowspan="2" class="qr-cell">
+                    @if ($showsQrCode)
+                        @include('documents.partials.fee-slip-qr')
+                    @endif
+                </td>
+                <td>
+                    @if ($headSignatureSrc)
+                        <img src="{{ $headSignatureSrc }}" alt="Authorized Signature" width="70px"><br>
+                    @endif
+                </td>
+            </tr>
+            <tr>
+                {{-- The line is its own <hr>, not a border on a block wrapping the
+                     text: mPDF repeats a parent block's border where a nested
+                     block starts, drawing a second line through the text. --}}
+                <td class="sign-cell">
+                    <hr class="sign-line">
                     @if ($firstPayment->receivedBy?->name)
                         <div class="signer-name">{{ $firstPayment->receivedBy->name }}</div>
                     @endif
-                    Received By
+                    <div class="sign-label">Received By</div>
                 </td>
-                @if ($showsQrCode)
-                    <td class="qr-cell">
-                        @include('documents.partials.fee-slip-qr')
-                    </td>
-                @endif
-                <td>Authorized Signature</td>
+                <td class="sign-cell">
+                    <hr class="sign-line">
+                    <div class="sign-label">Authorized Signature</div>
+                    <div class="signer-title">{{ SchoolSetting::headSignatoryTitle() }}</div>
+                </td>
             </tr>
         </table>
+        <div class="powered-by">Powered by: Next Fusion</div>
+    </htmlpagefooter>
+
+    <div class="header">
+        @if ($logoSrc)
+            <img class="logo" src="{{ $logoSrc }}" alt="Logo"><br>
+        @endif
+        <div class="school-name">{{ $schoolName }}</div>
+        @if ($schoolEiinLine)
+            <div class="school-address">{{ $schoolEiinLine }}</div>
+        @endif
+        @if ($schoolAddressLine)
+            <div class="school-address">{{ $schoolAddressLine }}</div>
+        @endif
     </div>
+
+    <div class="title">Payment Slip</div>
+
+    <table class="info">
+        <tr>
+            <td class="label">Student Name</td>
+            <td>{{ $student->user?->name }}</td>
+            <td class="label">Student ID</td>
+            <td>{{ $student->idCardNumber() }}</td>
+        </tr>
+        <tr>
+            <td class="label">Receipt No.</td>
+            <td>{{ $baseReceiptNo }}</td>
+            <td class="label">Date</td>
+            <td>{{ $firstPayment->payment_date?->format('d M Y') }}</td>
+        </tr>
+        <tr>
+            <td class="label">Class</td>
+            <td>{{ $student->class?->display_name }}</td>
+            <td class="label">Roll No</td>
+            <td>{{ sprintf('%02d', $student->roll_no) }}</td>
+        </tr>
+        @if ($student->group && $student->section)
+            <tr>
+                <td class="label">Group</td>
+                <td>{{ $student->group?->name }}</td>
+                <td class="label">Section</td>
+                <td>{{ $student->section?->name }}</td>
+            </tr>
+        @elseif($student->group)
+            <tr>
+                <td class="label">Group</td>
+                <td colspan="3">{{ $student->group?->name }}</td>
+            </tr>
+        @elseif($student->section)
+            <tr>
+                <td class="label">Section</td>
+                <td colspan="3">{{ $student->section?->name }}</td>
+            </tr>
+        @endif
+        <tr>
+            <td class="label">Payment By</td>
+            <td>{{ $firstPayment->payment_method?->getLabel() }}</td>
+            <td class="label">Received By</td>
+            <td>{{ $firstPayment->receivedBy?->name }}</td>
+        </tr>
+    </table>
+
+    <table class="fees">
+        <tbody>
+            @if ($totalDue !== null)
+                <tr class="summary">
+                    <td colspan="3" class="amount">Total Due</td>
+                    <td class="amount">৳ {{ number_format($totalDue, 2) }}</td>
+                </tr>
+            @endif
+            <tr>
+                <th style="width: 30px;">SL</th>
+                <th>Fee Type</th>
+                <th>Period</th>
+                <th class="amount">Paid Amount</th>
+            </tr>
+            @foreach ($payments as $index => $payment)
+                <tr>
+                    <td>{{ $index + 1 }}</td>
+                    <td>{{ $payment->invoice?->feeType?->name }}</td>
+                    <td style="text-align: center;">
+                        {{ $payment->invoice?->month
+                            ? Carbon::create()->month($payment->invoice->month)->format('F').' '.$payment->invoice->year
+                            : (string) $payment->invoice?->year }}
+                    </td>
+                    <td class="amount">{{ number_format((float) $payment->amount_paid, 2) }}</td>
+                </tr>
+            @endforeach
+            <tr class="summary">
+                <td colspan="3" class="amount">Total Paid</td>
+                <td class="amount">৳ {{ number_format($totalPaid, 2) }}</td>
+            </tr>
+            @if ($currentDue !== null)
+                <tr class="summary">
+                    <td colspan="3" class="amount">Current Due</td>
+                    <td class="amount">৳ {{ number_format($currentDue, 2) }}</td>
+                </tr>
+            @endif
+        </tbody>
+    </table>
+
+    <div class="words">Paid Amount In Words: {{ $amountToWords($totalPaid) }}</div>
 </body>
 
 </html>

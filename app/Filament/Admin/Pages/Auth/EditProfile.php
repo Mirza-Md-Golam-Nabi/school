@@ -30,6 +30,7 @@ class EditProfile extends BaseEditProfile
         if ($this->staffProfile() === null) {
             return $schema->components([
                 $this->getAvatarFormComponent('admin'),
+                $this->getSignatureFormComponent(),
                 $this->getNameFormComponent(),
                 $this->getEmailFormComponent(),
                 $this->getPasswordFormComponent(),
@@ -44,6 +45,8 @@ class EditProfile extends BaseEditProfile
                 ->schema([
                     $this->getAvatarFormComponent('staff')
                         ->helperText('এই ছবিটাই আপনার ID কার্ডে ছাপা হবে।'),
+
+                    $this->getSignatureFormComponent(),
 
                     Grid::make(['default' => 1, 'md' => 3])
                         ->columnSpanFull()
@@ -103,6 +106,25 @@ class EditProfile extends BaseEditProfile
             ->getUploadedFileNameForStorageUsing(function ($file, $livewire) {
                 return auth()->id().'_'.time().'.'.$file->getClientOriginalExtension();
             });
+    }
+
+    /**
+     * The admin's or staff member's own signature, printed on the documents
+     * they sign (e.g. Received By on a fee payment slip).
+     */
+    private function getSignatureFormComponent(): FileUpload
+    {
+        return FileUpload::make('signature')
+            ->label('Signature')
+            ->image()
+            ->disk('public')
+            ->directory('signatures')
+            ->visibility('public')
+            ->acceptedFileTypes(['image/jpeg', 'image/png'])
+            ->imageEditor()
+            ->maxSize(1024)
+            ->columnSpanFull()
+            ->helperText('সাদা ব্যাকগ্রাউন্ডে স্বাক্ষরের ছবি (PNG/JPG, সর্বোচ্চ 1MB) - পেমেন্ট স্লিপ ইত্যাদি ডকুমেন্টে ব্যবহার হবে।');
     }
 
     /**

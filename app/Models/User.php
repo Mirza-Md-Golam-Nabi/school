@@ -22,7 +22,7 @@ use Illuminate\Support\Facades\Storage;
 use NotificationChannels\WebPush\HasPushSubscriptions;
 use Spatie\Permission\Traits\HasRoles;
 
-#[Fillable(['name', 'phone', 'email', 'user_type', 'avatar', 'is_super_admin', 'is_active', 'password', 'email_verified_at', 'must_change_password', 'pin'])]
+#[Fillable(['name', 'phone', 'email', 'user_type', 'avatar', 'signature', 'is_super_admin', 'is_active', 'password', 'email_verified_at', 'must_change_password', 'pin'])]
 #[Hidden(['password', 'remember_token', 'pin'])]
 class User extends Authenticatable implements FilamentUser, HasAvatar, MustVerifyEmail
 {
@@ -69,6 +69,16 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, MustVerif
     public function staffProfile(): HasOne
     {
         return $this->hasOne(StaffProfile::class);
+    }
+
+    /**
+     * The user's signature image on the public disk, for documents they sign
+     * (e.g. Received By on a payment slip) - a teacher's lives on their teacher
+     * profile, an admin's or staff member's on the user.
+     */
+    public function documentSignaturePath(): ?string
+    {
+        return $this->teacherProfile?->signature ?: ($this->signature ?: null);
     }
 
     /**

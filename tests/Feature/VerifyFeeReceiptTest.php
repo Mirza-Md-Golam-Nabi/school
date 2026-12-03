@@ -99,11 +99,46 @@ it('shows the current amount and flags the slip as revised when a payment is edi
     $this->travel(2)->hours();
     $payments->last()->update(['amount_paid' => 150]);
 
+    // The due before the slip stays 500; what was paid and what is left move with the edit.
     $this->get($payments->first()->verificationUrl())
         ->assertOk()
-        ->assertSee('৳ ৪৫০.০০')
-        ->assertDontSee('৳ ৫০০.০০')
+        ->assertSeeInOrder(['মোট পরিশোধ', '৳ ৪৫০.০০', 'পরিশোধের পর বর্তমান বকেয়া', '৳ ৫০.০০'])
         ->assertSee('ইস্যুর পর এই রসিদের তথ্য সংশোধন করা হয়েছে');
+});
+
+it('shows the due before the slip and the current due left after paying it', function () {
+    $payments = makeVerifiableFeeSlip();
+    $student = $payments->first()->student;
+
+    $march = StudentFeeInvoice::create([
+        'student_id' => $student->id,
+        'fee_type_id' => $payments->first()->invoice->fee_type_id,
+        'month' => 3,
+        'year' => now()->year,
+        'original_amount' => 250,
+        'discount_amount' => 0,
+        'fine_amount' => 0,
+        'waiver_amount' => 0,
+        'net_amount' => 250,
+        'status' => InvoiceStatus::Unpaid,
+    ]);
+
+    $secondSlip = app(ProcessFeePaymentAction::class)->handle([
+        'invoice_ids' => [$march->id],
+        'amount_paid' => 100,
+        'receipt_no' => 'RCP-QR-DUE',
+        'student_id' => $student->id,
+        'payment_method' => PaymentMethod::Cash,
+        'payment_date' => now()->toDateString(),
+    ]);
+
+    $this->get($secondSlip->verificationUrl())
+        ->assertOk()
+        ->assertSeeInOrder([
+            'মোট বকেয়া (পরিশোধের আগে)', '৳ ২৫০.০০',
+            'মোট পরিশোধ', '৳ ১০০.০০',
+            'পরিশোধের পর বর্তমান বকেয়া', '৳ ১৫০.০০',
+        ]);
 });
 
 it('answers not found once every payment on the slip is deleted', function () {

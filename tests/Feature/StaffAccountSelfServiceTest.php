@@ -16,8 +16,10 @@ use App\Models\User;
 use Filament\Auth\Notifications\ResetPassword;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
@@ -174,6 +176,32 @@ it('keeps the simple profile form for an admin', function () {
         ->assertFormFieldEnabled('email')
         ->assertFormFieldDoesNotExist('designation');
 });
+
+it('lets an admin and a staff member upload their own signature', function (UserType $userType) {
+    Storage::fake('public');
+
+    $user = $userType === UserType::Staff
+        ? makeStaffUser()
+        : User::factory()->create(['user_type' => UserType::Admin]);
+
+    if ($userType === UserType::Staff) {
+        StaffProfile::factory()->create(['user_id' => $user->id, 'gender' => Gender::Male, 'status' => EmploymentStatus::Active]);
+    }
+
+    Filament::setCurrentPanel('admin');
+    $this->actingAs($user);
+
+    Livewire::test(EditProfile::class)
+        ->fillForm(['signature' => UploadedFile::fake()->image('signature.png', 300, 100)])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    $user->refresh();
+
+    expect($user->signature)->toStartWith('signatures/')
+        ->and($user->documentSignaturePath())->toBe($user->signature);
+    Storage::disk('public')->assertExists($user->signature);
+})->with([UserType::Admin, UserType::Staff]);
 
 it('sends no forgot-password link to a staff member', function () {
     Notification::fake();

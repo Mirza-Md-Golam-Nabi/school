@@ -9,6 +9,9 @@
     $firstPayment = $payments->first();
     $student = $firstPayment?->student;
 
+    // The student's due before this slip and what was left after it, as printed on the slip.
+    $totals = \App\Models\FeePayment::slipTotals($payments);
+
     $formatTaka = fn (float $amount): string => '৳ '.BengaliNumber::convert(number_format($amount, 2));
     $formatDate = fn (?Carbon $date): ?string => $date ? BengaliNumber::convert($date->format('d/m/Y')) : null;
     $period = function (\App\Models\FeePayment $payment): string {
@@ -83,6 +86,12 @@
                     </tr>
                 </thead>
                 <tbody>
+                    @if ($totals['total_due'] !== null)
+                        <tr class="total">
+                            <td colspan="2">মোট বকেয়া (পরিশোধের আগে)</td>
+                            <td class="num">{{ $formatTaka($totals['total_due']) }}</td>
+                        </tr>
+                    @endif
                     @foreach ($payments as $payment)
                         <tr>
                             <td>{{ $payment->invoice?->feeType?->name ?? '-' }}</td>
@@ -92,8 +101,14 @@
                     @endforeach
                     <tr class="total">
                         <td colspan="2">মোট পরিশোধ</td>
-                        <td class="num">{{ $formatTaka((float) $payments->sum('amount_paid')) }}</td>
+                        <td class="num">{{ $formatTaka($totals['paid']) }}</td>
                     </tr>
+                    @if ($totals['current_due'] !== null)
+                        <tr class="total">
+                            <td colspan="2">পরিশোধের পর বর্তমান বকেয়া</td>
+                            <td class="num">{{ $formatTaka($totals['current_due']) }}</td>
+                        </tr>
+                    @endif
                 </tbody>
             </table>
 

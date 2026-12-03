@@ -8,10 +8,14 @@ use App\Enums\StudentStatus;
 use App\Enums\UserType;
 use App\Models\FeePayment;
 use App\Models\FeeType;
+use App\Models\SchoolSetting;
 use App\Models\StudentFeeInvoice;
 use App\Models\StudentProfile;
+use App\Models\TeacherProfile;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\Response;
 
 uses(RefreshDatabase::class);
@@ -150,4 +154,157 @@ it("prints the receiver's name above the Received By signature line", function (
     $html = view('documents.fee-payment-slip', ['payments' => $payments])->render();
 
     expect($html)->toContain('<div class="signer-name">Slip Receiver Karim</div>');
+});
+
+/**
+ * Render the slip of the batch the given payment belongs to.
+ */
+function renderSlipHtml(FeePayment $firstPayment): string
+{
+    $payments = FeePayment::with(['student.user', 'student.class', 'student.section', 'student.group', 'invoice.feeType', 'receivedBy.teacherProfile'])
+        ->where('payment_batch_id', $firstPayment->payment_batch_id)
+        ->orderBy('id')
+        ->get();
+
+    return view('documents.fee-payment-slip', ['payments' => $payments])->render();
+}
+
+it("snapshots the student's whole outstanding balance before the payment on every slip line", function () {
+    $student = createSlipTestStudent();
+    $january = createSlipTestInvoice($student, 300, month: 1);
+    $february = createSlipTestInvoice($student, 200, month: 2);
+    createSlipTestInvoice($student, 400, month: 3);
+    $partlyPaid = createSlipTestInvoice($student, 100, month: 4);
+
+    app(ProcessFeePaymentAction::class)->handle([
+        'invoice_ids' => [$partlyPaid->id],
+        'amount_paid' => 40,
+        'receipt_no' => 'RCP-EARLIER',
+        'student_id' => $student->id,
+        'payment_method' => PaymentMethod::Cash,
+        'payment_date' => now()->toDateString(),
+    ]);
+
+    // Another student's dues never count.
+    createSlipTestInvoice(createSlipTestStudent(), 999, month: 1);
+
+    $firstPayment = app(ProcessFeePaymentAction::class)->handle([
+        'invoice_ids' => [$january->id, $february->id],
+        'amount_paid' => 500,
+        'receipt_no' => 'RCP-DUE',
+        'student_id' => $student->id,
+        'payment_method' => PaymentMethod::Cash,
+        'payment_date' => now()->toDateString(),
+    ]);
+
+    $batch = FeePayment::where('payment_batch_id', $firstPayment->payment_batch_id)->get();
+
+    // 300 + 200 + 400 + (100 - 40) = 960
+    expect($batch->pluck('total_due_before')->map(fn ($due): float => (float) $due)->unique()->all())->toBe([960.0])
+        ->and(FeePayment::slipTotals($batch))->toBe(['total_due' => 960.0, 'paid' => 500.0, 'current_due' => 460.0]);
+});
+
+it('prints the total due first, then the paid lines, then the current due', function () {
+    $student = createSlipTestStudent();
+    $january = createSlipTestInvoice($student, 300, month: 1);
+    createSlipTestInvoice($student, 200, month: 2);
+
+    $firstPayment = app(ProcessFeePaymentAction::class)->handle([
+        'invoice_ids' => [$january->id],
+        'amount_paid' => 300,
+        'receipt_no' => 'RCP-ORDER',
+        'student_id' => $student->id,
+        'payment_method' => PaymentMethod::Cash,
+        'payment_date' => now()->toDateString(),
+    ]);
+
+    $html = renderSlipHtml($firstPayment);
+
+    expect($html)->toMatch('/Total Due<\/td>\s*<td class="amount">৳ 500\.00<\/td>.*Paid Amount<\/th>.*Total Paid<\/td>\s*<td class="amount">৳ 300\.00<\/td>.*Current Due<\/td>\s*<td class="amount">৳ 200\.00<\/td>/s')
+        ->toContain('Paid Amount In Words: Three Hundred Taka Only');
+});
+
+it('prints the student id beside the student name and the receipt number below it', function () {
+    $student = createSlipTestStudent();
+    $invoice = createSlipTestInvoice($student, 300, month: 1);
+
+    $firstPayment = app(ProcessFeePaymentAction::class)->handle([
+        'invoice_ids' => [$invoice->id],
+        'amount_paid' => 300,
+        'receipt_no' => 'RCP-BESIDE',
+        'student_id' => $student->id,
+        'payment_method' => PaymentMethod::Cash,
+        'payment_date' => now()->toDateString(),
+    ]);
+
+    expect(renderSlipHtml($firstPayment))
+        ->toMatch('/<tr>\s*<td class="label">Student Name<\/td>\s*<td>[^<]*<\/td>\s*<td class="label">Student ID<\/td>\s*<td>[^<]*<\/td>\s*<\/tr>\s*<tr>\s*<td class="label">Receipt No\.<\/td>\s*<td>RCP-BESIDE<\/td>/');
+});
+
+it('leaves out the due rows on a slip paid before the due was recorded', function () {
+    $student = createSlipTestStudent();
+    $invoice = createSlipTestInvoice($student, 300, month: 1);
+
+    $firstPayment = app(ProcessFeePaymentAction::class)->handle([
+        'invoice_ids' => [$invoice->id],
+        'amount_paid' => 300,
+        'receipt_no' => 'RCP-OLD',
+        'student_id' => $student->id,
+        'payment_method' => PaymentMethod::Cash,
+        'payment_date' => now()->toDateString(),
+    ]);
+
+    $firstPayment->update(['total_due_before' => null]);
+
+    expect(renderSlipHtml($firstPayment))->toContain('Total Paid')
+        ->not->toContain('Total Due')
+        ->not->toContain('Current Due');
+});
+
+it("prints the school logo, the head's signature and the receiver's own signature in the footer", function () {
+    Storage::fake('public');
+    Storage::fake('local');
+
+    $image = fn (): string => UploadedFile::fake()->image('image.png', 300, 100)->getContent();
+    Storage::disk('public')->put('school/logo.png', $image());
+    Storage::disk('public')->put('school/head-signature.png', $image());
+    Storage::disk('public')->put('signatures/receiver.png', $image());
+    SchoolSetting::set('school_logo', 'school/logo.png');
+    SchoolSetting::set('principal_signature', 'school/head-signature.png');
+    SchoolSetting::set(SchoolSetting::HEAD_TITLE_SETTING, 'Head Teacher');
+
+    $receiver = User::factory()->create(['user_type' => UserType::Admin, 'signature' => 'signatures/receiver.png']);
+    $student = createSlipTestStudent();
+    $invoice = createSlipTestInvoice($student, 300, month: 1);
+
+    $firstPayment = app(ProcessFeePaymentAction::class)->handle([
+        'invoice_ids' => [$invoice->id],
+        'amount_paid' => 300,
+        'receipt_no' => 'RCP-SIGNED',
+        'student_id' => $student->id,
+        'payment_method' => PaymentMethod::Cash,
+        'payment_date' => now()->toDateString(),
+        'received_by' => $receiver->id,
+    ]);
+
+    $html = renderSlipHtml($firstPayment);
+
+    expect($html)->toContain('<htmlpagefooter name="feeSlipFooter">')
+        ->toContain('footer: html_feeSlipFooter')
+        ->toContain('alt="Logo"')
+        ->toContain('alt="Receiver Signature"')
+        ->toContain('alt="Authorized Signature"')
+        ->toContain('Head Teacher')
+        ->toMatch('/<div class="powered-by">Powered by: Next Fusion<\/div>\s*<\/htmlpagefooter>/');
+});
+
+it("uses a teacher receiver's profile signature, and an admin's or staff member's own", function () {
+    $teacherUser = User::factory()->create(['user_type' => UserType::Teacher, 'signature' => 'signatures/unused.png']);
+    TeacherProfile::factory()->create(['user_id' => $teacherUser->id, 'signature' => 'teacher-profiles/signatures/t.png']);
+    $staffUser = User::factory()->create(['user_type' => UserType::Staff, 'signature' => 'signatures/s.png']);
+    $unsignedUser = User::factory()->create(['user_type' => UserType::Admin]);
+
+    expect($teacherUser->documentSignaturePath())->toBe('teacher-profiles/signatures/t.png')
+        ->and($staffUser->documentSignaturePath())->toBe('signatures/s.png')
+        ->and($unsignedUser->documentSignaturePath())->toBeNull();
 });

@@ -285,6 +285,13 @@
             color: #555;
         }
 
+        .powered-by {
+            margin-top: 6px;
+            text-align: center;
+            font-size: 8px;
+            color: #777;
+        }
+
         .watermark {
             position: fixed;
             top: 40%;
@@ -337,6 +344,7 @@
                 </td>
             </tr>
         </table>
+        <div class="powered-by">Powered by: Next Fusion</div>
     </htmlpagefooter>
 
     <div class="sheet">

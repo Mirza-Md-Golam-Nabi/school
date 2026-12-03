@@ -44,6 +44,8 @@ class ProcessFeePaymentAction
         $batchId = (string) Str::uuid();
 
         DB::transaction(function () use ($invoices, $data, $batchId, &$remaining, &$firstPayment, &$payments, &$paymentIndex) {
+            $totalDueBefore = $this->studentTotalDue((int) $data['student_id']);
+
             foreach ($invoices as $invoice) {
                 if ($remaining <= 0) {
                     break;
@@ -69,6 +71,7 @@ class ProcessFeePaymentAction
                     'student_id' => $data['student_id'],
                     'invoice_id' => $invoice->id,
                     'amount_paid' => $payAmount,
+                    'total_due_before' => $totalDueBefore,
                     'payment_method' => $data['payment_method'],
                     'transaction_id' => $data['transaction_id'] ?? null,
                     'payment_date' => $data['payment_date'],
@@ -111,5 +114,19 @@ class ProcessFeePaymentAction
         }
 
         return $firstPayment;
+    }
+
+    /**
+     * Everything the student still owes across their unpaid and partly paid
+     * invoices - printed on the slip as the Total Due before this payment.
+     */
+    private function studentTotalDue(int $studentId): float
+    {
+        return round(StudentFeeInvoice::query()
+            ->where('student_id', $studentId)
+            ->payable()
+            ->withSum('payments', 'amount_paid')
+            ->get()
+            ->sum(fn (StudentFeeInvoice $invoice): float => $invoice->outstanding_amount), 2);
     }
 }

@@ -28,6 +28,7 @@ class FeePayment extends Model
         'student_id',
         'invoice_id',
         'amount_paid',
+        'total_due_before',
         'payment_method',
         'transaction_id',
         'payment_date',
@@ -37,6 +38,7 @@ class FeePayment extends Model
 
     protected $casts = [
         'amount_paid' => 'decimal:2',
+        'total_due_before' => 'decimal:2',
         'payment_method' => PaymentMethod::class,
         'payment_date' => 'date',
     ];
@@ -130,6 +132,27 @@ class FeePayment extends Model
         }
 
         return static::query()->where('verification_code', $code)->orderBy('id')->get();
+    }
+
+    /**
+     * What a slip's payments add up to: the student's total due just before
+     * the slip was paid (snapshotted at payment time), what the slip paid, and
+     * what is still due after it. The due amounts are null for slips paid
+     * before the snapshot was kept.
+     *
+     * @param  Collection<int, FeePayment>  $payments
+     * @return array{total_due: ?float, paid: float, current_due: ?float}
+     */
+    public static function slipTotals(Collection $payments): array
+    {
+        $paid = round((float) $payments->sum('amount_paid'), 2);
+        $totalDue = $payments->first()?->total_due_before;
+
+        return [
+            'total_due' => $totalDue === null ? null : (float) $totalDue,
+            'paid' => $paid,
+            'current_due' => $totalDue === null ? null : max(0, round((float) $totalDue - $paid, 2)),
+        ];
     }
 
     /**

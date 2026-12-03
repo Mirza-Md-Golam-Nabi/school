@@ -21,6 +21,11 @@ class BuildFeePaymentSlipPdfAction
     {
         $mpdf = $this->makeMpdf('A5');
 
+        // The signatures, QR code and "Powered by" line sit in the page footer;
+        // grow the bottom margin if the footer ever needs more room than the
+        // stylesheet gives it, so the fee lines never run underneath it.
+        $mpdf->setAutoBottomMargin = 'stretch';
+
         $html = view('documents.fee-payment-slip', ['payments' => $payments])->render();
 
         $mpdf->WriteHTML($html);
