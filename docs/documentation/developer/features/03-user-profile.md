@@ -26,10 +26,11 @@
 | Student resource | `app/Filament/Resources/StudentProfiles/` - `StudentProfileResource`, `Schemas/StudentProfileForm`, `Schemas/StudentProfileInfolist`, `Tables/StudentProfilesTable`, `Pages/{ListStudentProfiles (class cards), StudentsByClass (?classId=), CreateStudentProfile, EditStudentProfile, ViewStudentProfile}`, `Widgets/GroupStudentCountsWidget` |
 | Student concerns | `Concerns/HasStudentImportActions`, `HasStudentCredentialsModal`, `HasResetPasswordAction` |
 | Teacher resource | `app/Filament/Resources/TeacherProfiles/` - `TeacherProfileForm`, `TeacherProfilesTable`, `ListTeacherProfiles` (import, PDF list), Create/Edit |
-| Staff resource | `app/Filament/Resources/StaffProfiles/` - একই কাঠামো |
+| Staff resource | `app/Filament/Resources/StaffProfiles/` - একই কাঠামো; `EditStaffProfile`-এ Reset Password header action |
+| নিজের প্রোফাইল (Admin প্যানেল) | `app/Filament/Admin/Pages/Auth/EditProfile` - admin: avatar, নাম, ইমেইল, signature, password; staff: পুরো self-service form (৩.৫) |
 | Shared | `app/Filament/Resources/Concerns/ResponsiveText` (address field প্রতিটা form-এ inline; `same_address` toggle) |
 | Promotion pages | `app/Filament/Pages/PromoteStudents` (landing, `?year=`), `PromoteStudentsForClass` (`?classId=&year=`, row action + fee collection), `BulkPromoteStudentsForClass` |
-| Actions | `CreateStudentProfileAction`, `UpdateStudentProfileAction`, `CreateTeacherProfileAction`, `CreateStaffProfileAction`, `ImportStudentsFromSpreadsheetAction`, `ImportTeachersFromSpreadsheetAction`, `BuildStudentImportTemplateAction`, `BuildTeacherImportTemplateAction`, `PromoteStudentsAction`, `CollectPromotionFeesAction`, `ResolveDefaultPromotionOptionalSubjects`, `FindDuplicateRollsAction`, `BuildStudentSubjectListAction`, `BuildStudentFeeSummaryAction`, `BuildClassStudentListPdfAction`, `BuildTeacherListPdfAction` |
+| Actions | `CreateStudentProfileAction`, `UpdateStudentProfileAction`, `CreateTeacherProfileAction`, `CreateStaffProfileAction`, `UpdateOwnStaffProfileAction`, `ResetStudentPasswordAction`, `ResetStaffPasswordAction`, `ImportStudentsFromSpreadsheetAction`, `ExportStudentsForUpdateAction`, `UpdateStudentsFromSpreadsheetAction`, `SaveStudentOptionalSubjectsAction`, `ImportTeachersFromSpreadsheetAction`, `BuildStudentImportTemplateAction`, `BuildTeacherImportTemplateAction`, `PromoteStudentsAction`, `CollectPromotionFeesAction`, `ResolveDefaultPromotionOptionalSubjects`, `FindDuplicateRollsAction`, `BuildStudentSubjectListAction`, `BuildStudentFeeSummaryAction`, `BuildClassStudentListPdfAction`, `BuildTeacherListPdfAction` |
 | Controllers | `ClassStudentListPdfController`, `TeacherListPdfController` |
 | Models | `StudentProfile`, `TeacherProfile`, `StaffProfile`, `Address`, `StudentOptionalSubject`, `StudentClassHistory` |
 | Enums | `StudentStatus`, `EmploymentStatus`, `PromotionStatus`, `Gender`, `BloodGroup`, `Religion`, `AddressType`, `StudentListColumn`, `StudentListNameLanguage`, `TeacherListColumn` |
@@ -39,12 +40,12 @@
 
 | টেবিল | নোট |
 |---|---|
-| `users` | `user_type`, `is_active`, `must_change_password`, `pin` (hashed) |
-| `student_profiles` | `user_id`, `student_id_no` (৮ ডিজিট), `name_bn`, `photo`, `roll_no`, `registration_no`, `session_year`, `current_class_id`, `current_section_id`, `current_group_id`, `admission_date`, `status`, ব্যক্তিগত তথ্য, `birth_certificate_no` (unique), বাবা/মা/অভিভাবকের তথ্য ও ছবি, `guardian_phone`, `id_card_token`, soft delete |
+| `users` | `user_type`, `is_active`, `must_change_password` (এখন আর কিছু আটকায় না - ০.৬ দেখুন), `pin` (hashed), `signature` (admin/staff-এর স্বাক্ষর, `public` disk) |
+| `student_profiles` | `user_id`, `student_id_no` (৮ ডিজিট), `name_bn`, `photo`, `roll_no`, `registration_no` (unsigned bigint - বোর্ডের ১০ ডিজিটের নম্বরও চলে; form ও import-এ `max_digits:15`), `session_year`, `current_class_id`, `current_section_id`, `current_group_id`, `admission_date`, `status`, ব্যক্তিগত তথ্য, `birth_certificate_no` (unique), বাবা/মা/অভিভাবকের তথ্য ও ছবি, `guardian_phone`, `id_card_token`, soft delete |
 | `teacher_profiles` | `user_id`, `phone`, `designation`, `department`, `qualification`, `joining_date`, `status`, `default_school_account_id`, `signature`, `id_card_photo_position`, `id_card_token`, ব্যক্তিগত তথ্য, soft delete |
 | `staff_profiles` | `user_id`, `designation`, `joining_date`, `status`, `default_school_account_id`, `id_card_token`, ব্যক্তিগত তথ্য, soft delete |
 | `addresses` | polymorphic `addressable` (`AddressType` present / permanent) |
-| `student_optional_subjects` | `student_id`, `class_id`, `subject_id`, `role` - class অনুযায়ী, promotion-এ পুরনো row মোছে না |
+| `student_optional_subjects` | `student_id`, `class_id`, `subject_id`, `role` - class অনুযায়ী, promotion-এ পুরনো row মোছে না। Unique `(student_id, class_id, subject_id)` - একাধিক `main_optional` row চলে; `extra_optional` একটাই, সেটা `SaveStudentOptionalSubjectsAction` রক্ষা করে |
 | `student_class_history` | promotion-এর আগের অবস্থা: `class_id`, `section`, `group`, `roll_no`, `session_year`, `status` (`PromotionStatus`), remarks |
 
 ## ৩.৩ Permission
@@ -68,7 +69,12 @@ Form-এ `birth_certificate_no` live: create-এ মিললে disabled `stude
 
 Photo: `public` disk, `student-profiles/photos`, `visibility('public')`, ৬০০×৬০০ contain resize। Photo না থাকলে PDF-এ gender অনুযায়ী placeholder।
 
-`HasResetPasswordAction`: password `password`, PIN null, `must_change_password = true`।
+Password reset - `ResetStudentPasswordAction` (`DEFAULT_PASSWORD = 'password'`): password `password`, PIN null। দুই জায়গা থেকে ডাকা হয়:
+
+- Admin: `HasResetPasswordAction` (student profile পাতা)
+- Class teacher: Teacher প্যানেলের `MyClassStudents` পাতা - শুধু যে class-এর class teacher (`Classes.class_teacher_id`), সেই class-এর active student; action-এর ভেতরে আবার class যাচাই করে 403 ([panels](../panels.md))
+
+প্রথম লগইনে পাসওয়ার্ড বা PIN বদল আর বাধ্যতামূলক নয় ([architecture ০.৬](../00-architecture.md#০৬-অথেন্টিকেশন))।
 
 ## ৩.৫ Teacher / Staff তৈরি
 
@@ -78,8 +84,17 @@ Photo: `public` disk, `student-profiles/photos`, `visibility('public')`, ৬০�
 - না থাকলে user তৈরি (`password` form থেকে, ডিফল্ট `password`), role `teacher` / `staff`
 - Form-এ hidden `user_found`, `has_profile` (saved false) - helper text-এর জন্য
 - Teacher signature: `public` disk, `teacher-profiles/signatures`, ≤১ MB
+- Staff user তৈরির সময় `email_verified_at = now()`, `Registered` event নেই - staff কখনো ইমেইল verify করে না (`User::hasVerifiedEmail()` staff-এর জন্য সবসময় true)
 
 Teacher বনাম Staff form পার্থক্য: staff-এ `phone`, `department`, `qualification`, `signature` নেই।
+
+### Staff self-service ও password reset
+
+- `Admin\Pages\Auth\EditProfile` - লগইন করা user-এর staff profile থাকলে পুরো form: Account (avatar → ID কার্ডের ছবি, নাম, ইমেইল **locked** (`disabled` + `dehydrated(false)`), phone, signature, password), Professional (`designation`, `joining_date`), Personal ও Address section (`TeacherProfileForm`-এর section reuse)। Staff profile না থাকলে (admin) ছোট form: avatar, নাম, ইমেইল, signature, password।
+- Save: user-এর field parent-এ, বাকিগুলো `UpdateOwnStaffProfileAction` (`EDITABLE_FIELDS`: gender, date_of_birth, blood_group, religion, nationality, designation, joining_date + address)। Status ও salary account শুধু admin বদলায়।
+- `EditStaffProfile` header-এ **Reset Password** (`ResetStaffPasswordAction`, password `password`) - শুধু `isAdmin()` / `isSuperAdmin()` / `super-admin` role-এ দেখায়।
+- `Admin\Pages\Auth\RequestPasswordReset` - staff-এর ইমেইল দিলে reset লিংক পাঠায় না, "admin-এর সাথে যোগাযোগ করুন" warning দেখায়।
+- Admin/staff-এর `signature` (`users.signature`, `public` disk `signatures/`, ≤১ MB) - `User::documentSignaturePath()` teacher হলে teacher profile-এর signature, না হলে user-এর; fee payment slip-এর Received By-তে ছাপা হয়।
 
 ## ৩.৬ Spreadsheet import
 
@@ -91,12 +106,25 @@ Teacher বনাম Staff form পার্থক্য: staff-এ `phone`, `de
 
 সব import all-or-nothing: যেকোনো row-এ error হলে কিছুই save হয় না, প্রথম ১৫টা error notification-এ। Template-এ `Instructions` শিট, boolean কলামে yes/no dropdown validation, text কলাম (phone, birth cert) Text ফরম্যাটে। Staff import নেই।
 
+**Student-এর main optional কলাম:** `main_optional_subject_1` … `_N` (`MAIN_OPTIONAL_COLUMN_PREFIX`), N = সব class + group-এর সবচেয়ে বড় `main_optional_count` (update ফাইলে কোনো student-এর বর্তমান main subject সংখ্যার চেয়ে কম নয়)। প্রতিটা ঘর row-এর class + group অনুযায়ী dependent dropdown (OFFSET/MATCH - Excel ও LibreOffice-এ চলে, Google Sheets-এ নয়)। এক ঘরে কমা দিয়ে একাধিক subject → error। পুরনো এক-কলামের `main_optional_subject` header থাকলে পুরো ফাইল বাতিল (`LEGACY_MAIN_OPTIONAL_COLUMN`)। সংখ্যা না মিললে শুধু সতর্কতা।
+
+### Student bulk update (Excel)
+
+Student তালিকা ও class পাতায় **Update (Excel)** action group (`HasStudentImportActions::studentUpdateActionGroup()`):
+
+1. **Download Students File** - `ExportStudentsForUpdateAction`: class (class পাতা থেকে হলে লুকানো) ও ঐচ্ছিক section বেছে চলতি সেশনের active student-দের বর্তমান তথ্যসহ import template (`BuildStudentImportTemplateAction::build($class, forUpdate: true)`)। `roll_no`, `session_year`, `registration_no` number, বাকি সব Text।
+2. **Upload Updated File** - `UpdateStudentsFromSpreadsheetAction`: প্রতিটা row-এর student চেনা হয় class + section + session + `roll_no` দিয়ে (ঠিক একজন active student মিলতে হবে)। খালি ঘর = সেই তথ্য মুছে ফেলা। একই student দুই row-এ, বা `birth_certificate_no` অন্য student-এর / ফাইলের অন্য row-এর হলে error। All-or-nothing, `MAX_ROWS` (১০০০) সীমা; নতুন student কখনো তৈরি হয় না।
+3. Save হয় `CreateStudentProfileAction::updateFromSpreadsheet()` দিয়ে - photo, status, roll, class, section, session বদলায় না; নাম, ব্যক্তিগত/অভিভাবকের তথ্য, address ও optional subject বদলায়।
+
 বড় import-এর আগে device auto-enroll বন্ধ রাখার কথা বিবেচনা করুন (`ATTENDANCE_AUTO_ENROLL`)।
 
 ## ৩.৭ Optional subject
 
-- Form-এ `main_optional_subject_id` ও `extra_optional_subject_id` শুধু তখনই দেখায় যখন class + group-এ optional subject আছে
-- Main: শুধু নির্বাচিত group-এর নিজস্ব optional; Extra: group-এর optional + "All Groups" optional; `Rule::notIn(main)`
+- Form-এ `main_optional_subject_ids` (multiple select) ও `extra_optional_subject_id`
+- Main subject সংখ্যা: `class_groups.main_optional_count` (ডিফল্ট ১; Class → Subjects → **Main Subject Count**)। ০ হলে main field লুকানো; `maxItems` = এই সংখ্যা। সংখ্যা না মিললে শুধু warning (`ClassGroup::mainOptionalCountWarning()` helper text, সেভের পর `notifyMainOptionalCountMismatch()` persistent notification) - সেভ আটকায় না
+- Main তালিকা: `ClassGroupSubject::mainOptionalSubjectOptions()` - শুধু group-এর নিজস্ব `Optional` ("Main or 4th") ও `MainOnly` row; "All Groups" subject কখনো main-এ আসে না
+- 4th তালিকা: `extraOptionalSubjectOptions()` - group-এর `Optional` ও `ExtraOnly` + "All Groups"-এর optional; একই subject-এর group row থাকলে সেটাই অগ্রাধিকার পায়; `Rule::notIn(main)`
+- সেভ: `SaveStudentOptionalSubjectsAction` - ওই class-এর বাদ পড়া choice মোছে, একই subject main-এ থাকলে extra হিসেবে বাদ
 - `student_optional_subjects`-এ class অনুযায়ী সংরক্ষিত - promotion নতুন class-এর জন্য নতুন row, পুরনো ইতিহাস থাকে
 - Paper-এর ক্ষেত্রে student শুধু parent বেছে নেয়; paper role inherit করে
 
@@ -116,14 +144,14 @@ Teacher বনাম Staff form পার্থক্য: staff-এ `phone`, `de
 `PromoteStudentsAction::handle()` (transaction), প্রতি student:
 
 1. `StudentClassHistory::create` - আগের class, section, group, roll, session, `PromotionStatus`, remarks
-2. Promoted / Repeated → `current_class_id`, section, group, `roll_no` = নতুন, `session_year + 1`, status active; নতুন class-এর optional subject save
+2. Promoted / Repeated → `current_class_id`, section, group, `roll_no` = নতুন, `session_year + 1`, status active; নতুন class-এর optional subject save (`SaveStudentOptionalSubjectsAction`, একাধিক main)
 3. Graduated / Transferred / Dropped → `StudentStatus` সেই অনুযায়ী (status observer → device enrollment)
 
 Default মান (`PromoteStudentsForClass`, `BulkPromoteStudentsForClass`):
 
 - Target class: Promoted → পরের active class (`order` অনুযায়ী); কোনো পরের class না থাকলে (terminal class) null - graduating, নিজের class-এ fallback করে না
 - Group: target class-এ একই group থাকলে সেটিই
-- Optional: `ResolveDefaultPromotionOptionalSubjects`
+- Optional: `ResolveDefaultPromotionOptionalSubjects` - group একই থাকলে আগের class-এর সব main + 4th choice (target class-এর pool-এ থাকলে); single ও bulk দুই পাতাতেই একাধিক main subject বাছাই, সংখ্যা না মিললে শুধু warning
 - Roll: `Classes.promotion_roll_policy` - `merit` → এই class-এর Main exam-এ সেই session-এর class rank (না থাকলে খালি; পুরনো roll fallback নয়); `keep_current` → বর্তমান roll
 - Validation: Promoted/Repeated-এ target class ও roll বাধ্যতামূলক; main ≠ extra optional
 - Duplicate roll (একই class + section + session) → warning notification, block নয়
@@ -142,11 +170,11 @@ Landing page year options: চলতি ও আগের বছর; ডিফল
 
 ## ৩.১১ টেস্ট
 
-`StudentIdLoginTest`, `StudentPasswordRecoveryTest`, `StudentEditProfileTest`, `StudentMyProfileTest`, `StudentBanglaNameTest`, `StudentOfficialPhotoTest`, `StudentOptionalSubjectSelectionTest`, `StudentProfileCreateClassPrefillTest`, `StudentProfilePromoteRowActionTest`, `StudentProfilesTableClassGroupFilterTest`, `StudentSpreadsheetImportTest`, `StudentStatusInactiveTest`, `StudentsByClassCurrentSessionOnlyTest`, `ListStudentProfilesCurrentSessionCountTest`, `ViewStudentProfileTest`, `ViewStudentProfileSubjectsTabTest`, `GroupStudentCountsWidgetTest`, `TeacherSpreadsheetImportTest`, `TeacherProfilePhoneAndSelfEditTest`, `TeacherProfilesTableSortTest`, `TeacherSignatureUploadTest`, `TeacherMyProfileTest`, `PromoteStudentsActionTest`, `PromoteStudentsForClassTest`, `BulkPromoteStudentsForClassTest`, `PromoteStudentsLandingPageTest`, `PromoteStudentsFeeCollectionTest`, `PromotionRollPolicyTest`, `ActivityLogProfilesTest`, `BuildClassStudentListPdfActionTest`, `BuildTeacherListPdfActionTest`।
+`StudentIdLoginTest`, `StudentPasswordRecoveryTest`, `StudentEditProfileTest`, `StudentMyProfileTest`, `StudentBanglaNameTest`, `StudentOfficialPhotoTest`, `StudentOptionalSubjectSelectionTest`, `StudentProfileCreateClassPrefillTest`, `StudentProfilePromoteRowActionTest`, `StudentProfilesTableClassGroupFilterTest`, `StudentSpreadsheetImportTest`, `StudentSpreadsheetUpdateTest`, `MultipleMainOptionalSubjectsTest`, `ClassTeacherResetStudentPasswordTest`, `StaffAccountSelfServiceTest`, `StudentStatusInactiveTest`, `StudentsByClassCurrentSessionOnlyTest`, `ListStudentProfilesCurrentSessionCountTest`, `ViewStudentProfileTest`, `ViewStudentProfileSubjectsTabTest`, `GroupStudentCountsWidgetTest`, `TeacherSpreadsheetImportTest`, `TeacherProfilePhoneAndSelfEditTest`, `TeacherProfilesTableSortTest`, `TeacherSignatureUploadTest`, `TeacherMyProfileTest`, `PromoteStudentsActionTest`, `PromoteStudentsForClassTest`, `BulkPromoteStudentsForClassTest`, `PromoteStudentsLandingPageTest`, `PromoteStudentsFeeCollectionTest`, `PromotionRollPolicyTest`, `ActivityLogProfilesTest`, `BuildClassStudentListPdfActionTest`, `BuildTeacherListPdfActionTest`।
 
 ## ৩.১২ জানা সমস্যা ও সতর্কতা
 
 1. ~~Promotion page-গুলোতে authorization নেই~~ - ঠিক করা হয়েছে (৩.৩)।
-2. নতুন student, import ও password reset - সবগুলোতে একই পরিচিত পাসওয়ার্ড `password`। প্রথম লগইনে বদল বাধ্যতামূলক হলেও, Student ID অনুমানযোগ্য (school code + ক্রমিক) হওয়ায় শিক্ষার্থী প্রথম লগইনের আগে অন্য কেউ ঢুকে PIN বসিয়ে দিতে পারে। প্রাথমিক পাসওয়ার্ড random করার কথা বিবেচনা করুন।
-3. Teacher ও staff-এর ডিফল্ট পাসওয়ার্ডও `password`, এবং তাদের প্রথম লগইনে বদল বাধ্যতামূলক নয় (`EnsurePasswordIsChanged` শুধু Student প্যানেলে)।
+2. নতুন student, import ও password reset - সবগুলোতে একই পরিচিত পাসওয়ার্ড `password`, এবং প্রথম লগইনে বদল আর বাধ্যতামূলক নয় (ইচ্ছাকৃত - লগইন সহজ রাখতে)। Student ID অনুমানযোগ্য (school code + ক্রমিক) হওয়ায় যে শিক্ষার্থী পাসওয়ার্ড বদলায়নি তার account-এ অন্য কেউ ঢুকতে পারে।
+3. Teacher ও staff-এর ডিফল্ট পাসওয়ার্ডও `password`, প্রথম লগইনে বদল বাধ্যতামূলক নয়।
 4. Staff-এর spreadsheet import নেই।

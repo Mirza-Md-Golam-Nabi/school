@@ -99,7 +99,7 @@ composer run dev            # serve + queue:listen + vite একসাথে
 | `app/Enums/` | Status, type ও permission enum |
 | `app/Http/Controllers/` | PDF ডাউনলোড, QR যাচাই, Device/Central/Question Bank API |
 | `app/Http/Requests/` | API ও push subscription-এর Form Request |
-| `app/Http/Middleware/` | `SetLocale`, `EnsurePasswordIsChanged`, `AuthenticateAttendanceDevice`, `AuthenticateCentralServer`, `AuthenticateQuestionBank` |
+| `app/Http/Middleware/` | `SetLocale`, `AuthenticateAttendanceDevice`, `AuthenticateCentralServer`, `AuthenticateQuestionBank` |
 | `app/Console/Commands/` | Scheduled ও utility command |
 | `app/Jobs/` | PDF bundle, SMS, notice publish, acting admin মেয়াদ শেষ |
 | `app/Notifications/` | Database + WebPush (+ SMS channel) notification |
@@ -117,11 +117,10 @@ composer run dev            # serve + queue:listen + vite একসাথে
 | Path | `/admin` (default panel) | `/teacher` | `/student` |
 | Login | ইমেইল + পাসওয়ার্ড | ইমেইল + পাসওয়ার্ড | Student ID + পাসওয়ার্ড |
 | Registration | বন্ধ | বন্ধ | বন্ধ |
-| Password reset | ইমেইল লিংক | ইমেইল লিংক | Recovery PIN (`RequestPinPasswordReset`) |
-| Email verification | হ্যাঁ | হ্যাঁ | হ্যাঁ (স্টুডেন্ট তৈরির সময় `email_verified_at` সেট হয়ে যায়) |
+| Password reset | ইমেইল লিংক (`Admin\Pages\Auth\RequestPasswordReset`; staff-কে লিংক পাঠায় না - admin reset করেন) | ইমেইল লিংক | Recovery PIN (`RequestPinPasswordReset`); PIN না থাকলে admin বা class teacher reset করেন |
+| Email verification | হ্যাঁ (staff বাদে - `User::hasVerifiedEmail()` staff-এর জন্য সবসময় true) | হ্যাঁ | হ্যাঁ (স্টুডেন্ট তৈরির সময় `email_verified_at` সেট হয়ে যায়) |
 | `databaseTransactions()` | হ্যাঁ | না | - |
 | Global search | বন্ধ | - | - |
-| Extra middleware | - | - | `EnsurePasswordIsChanged` |
 | Discover | `Filament/Resources`, `Filament/Pages`, `Filament/Widgets` | `Filament/Teacher/*` | `Filament/Student/*` |
 | Manifest | `/manifest/admin.json` | `/manifest/teacher.json` | `/manifest/student.json` |
 
@@ -154,6 +153,8 @@ composer run dev            # serve + queue:listen + vite একসাথে
 
 `Admin\Pages\Auth\Login` ও `Teacher\Pages\Auth\Login` Filament-এর base login extend করে। `authenticate()`-এ ইমেইল দিয়ে ইউজার খুঁজে `isActive()` false হলে `"Your account is inactive. Please contact support."` validation error দেয়।
 
+তিন প্যানেলের login page-এই **Remember me** ডিফল্টে টিক দেওয়া থাকে। URL-এ `?card={id_card_token}` থাকলে (ID কার্ডের QR যাচাই পেজের "লগইন করুন" বাটন থেকে) `{Profile}::loginIdentifierForIdCardToken()` দিয়ে ইমেইল / Student ID আগে থেকে বসানো থাকে - বিস্তারিত [Document Management](features/07-document-management.md)।
+
 ### Student লগইন - Student ID দিয়ে
 
 - `Student\Pages\Auth\Login` ইমেইলের বদলে `student_id` ফিল্ড দেখায়।
@@ -164,12 +165,11 @@ composer run dev            # serve + queue:listen + vite একসাথে
 
 **Student-এর internal ইমেইল:** তৈরির সময় `pending-{uuid}@placeholder.internal`, profile insert হওয়ার পর `std%05d@school.com` (profile id)। এই ইমেইল শুধু unique key, শিক্ষার্থী এটা দেখে না।
 
-### প্রথম লগইনে পাসওয়ার্ড বদল বাধ্যতামূলক
+### প্রথম লগইন - পাসওয়ার্ড বদল ঐচ্ছিক
 
-- `CreateStudentProfileAction` ইউজার তৈরি করে `password = 'password'`, `must_change_password = true`।
-- Admin "Reset password" করলে (`StudentProfiles\Concerns\HasResetPasswordAction`) আবার `must_change_password = true`।
-- `EnsurePasswordIsChanged` middleware (শুধু Student প্যানেলে) `must_change_password` true থাকলে profile page ছাড়া সব রিকোয়েস্ট profile page-এ redirect করে।
-- `Student\Pages\Auth\EditProfile` - password ও ৪ ডিজিটের PIN `must_change_password` থাকলে required; পাসওয়ার্ড দিলে `must_change_password = false`। নাম ও Student ID disabled + `dehydrated(false)`।
+- `CreateStudentProfileAction` ইউজার তৈরি করে `password = 'password'`, `must_change_password = true` - কিন্তু কলামটা এখন আর কিছু আটকায় না (`EnsurePasswordIsChanged` middleware মুছে ফেলা হয়েছে)। শিক্ষার্থী ডিফল্ট পাসওয়ার্ড দিয়েই সব পেজ ব্যবহার করতে পারে।
+- `Student\Pages\Auth\EditProfile` - password ও ৪ ডিজিটের PIN দুটোই ঐচ্ছিক; পাসওয়ার্ড দিলে `must_change_password = false`। নাম ও Student ID disabled + `dehydrated(false)`।
+- Student password reset: `ResetStudentPasswordAction` (password `password`, PIN null) - admin (`HasResetPasswordAction`) ও class teacher (Teacher প্যানেলের `MyClassStudents`) দুজনেই ব্যবহার করে।
 
 ### Student পাসওয়ার্ড রিসেট - PIN
 
@@ -181,9 +181,10 @@ composer run dev            # serve + queue:listen + vite একসাথে
 
 ### User মডেল
 
-`#[Fillable(['name','phone','email','user_type','avatar','is_super_admin','is_active','password','email_verified_at','must_change_password','pin'])]`
+`#[Fillable(['name','phone','email','user_type','avatar','signature','is_super_admin','is_active','password','email_verified_at','must_change_password','pin'])]`
 
-- `MustVerifyEmail` - `sendEmailVerificationNotification()` queued `QueuedVerifyEmail` পাঠায়
+- `MustVerifyEmail` - `sendEmailVerificationNotification()` queued `QueuedVerifyEmail` পাঠায়; `hasVerifiedEmail()` staff-এর জন্য সবসময় true
+- `documentSignaturePath()` - teacher হলে teacher profile-এর signature, না হলে `users.signature` (fee slip-এর Received By)
 - `HasAvatar` - `public` disk-এ `avatar` থাকলে URL
 - `HasPushSubscriptions` (web push), `HasRoles` (Spatie), `Notifiable`
 - Relation: `studentProfile`, `teacherProfile`, `staffProfile` (HasOne), `noticeReads`, `noticeTargets` (morph)

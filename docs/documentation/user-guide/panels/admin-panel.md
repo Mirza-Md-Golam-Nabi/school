@@ -81,14 +81,14 @@
 
 | ক্রম | কাজ | মেনু |
 |---|---|---|
-| ১ | নিজের পাসওয়ার্ড বদলান | উপরে ডানে নিজের নাম → প্রোফাইল |
+| ১ | নিজের পাসওয়ার্ড বদলান, স্বাক্ষরের ছবি দিন (ফি স্লিপের জন্য) | উপরে ডানে নিজের নাম → প্রোফাইল |
 | ২ | স্কুলের তথ্য, School Code, সাপ্তাহিক ছুটি, লোগো, স্বাক্ষর, সিল | School Settings → School Settings |
 | ৩ | গ্রেডিং স্কেল দেখে নিন | School Settings → Grading Scale |
 | ৪ | admin ও staff রোলে অনুমতি দিন | User Management → Roles & Permissions |
 | ৫ | উপস্থিতির সময় ও দেরির সীমা | Attendance → Settings |
 | ৬ | সরকারি ছুটির তালিকা | HR & Staff Management → Public Holidays |
 | ৭ | বিষয়, গ্রুপ, ক্লাস, সেকশন, ক্লাসের বিষয় | Academic Structure |
-| ৮ | শিক্ষক ও স্টাফ প্রোফাইল (Excel দিয়েও) | User Profile → Teachers / Staff |
+| ৮ | শিক্ষক ও স্টাফ প্রোফাইল (শিক্ষক Excel দিয়েও) | User Profile → Teachers / Staff |
 | ৯ | ক্লাসে শ্রেণি শিক্ষক ও বিষয় শিক্ষক | Academic Structure → Classes → Edit |
 | ১০ | শিক্ষার্থী ভর্তি (Excel দিয়েও) | User Profile → Students |
 | ১১ | স্কুল অ্যাকাউন্ট, ফি-এর ধরন, ফি কাঠামো, ছাড় | Fee & Finance |
@@ -110,6 +110,8 @@
 | অন্যান্য খরচ এন্ট্রি | Fund Management → Fund Transactions |
 | ছুটির আবেদন অনুমোদন | HR & Staff Management → Leave Applications |
 | নোটিশ পাঠানো | Communication → Notices |
+| শিক্ষার্থী বা স্টাফের পাসওয়ার্ড রিসেট | User Profile → Students / Staff → Edit → Reset Password |
+| অনেক শিক্ষার্থীর তথ্য একসাথে ঠিক করা | User Profile → Students → Update (Excel) |
 
 ## ক.৭ মাসিক কাজ
 

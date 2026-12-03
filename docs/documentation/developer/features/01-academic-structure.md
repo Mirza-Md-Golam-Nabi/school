@@ -53,9 +53,9 @@
 | `groups` | `name`, `name_bn`, `is_active`, soft delete |
 | `classes` | `name`, `name_bn`, `level` (`ClassLevel`), `order`, `class_teacher_id`, `has_section`, `has_group`, `promotion_roll_policy`, `is_active`, soft delete |
 | `sections` | `class_id`, `name`, soft delete |
-| `class_groups` | class ↔ group pivot |
-| `class_group_subject` | class syllabus - `class_id`, `subject_id`, `group_id` (null = all groups), `subject_type` (`compulsory` / `optional`) |
-| `student_optional_subjects` | student-এর বাছাই করা optional subject ও role (`main_optional` / `extra_optional`), class অনুযায়ী |
+| `class_groups` | class ↔ group pivot; `main_optional_count` (ডিফল্ট ১) - এই class + group-এ student কয়টা main optional subject নেবে (HSC Humanities ৩, Science ১, Commerce ০) |
+| `class_group_subject` | class syllabus - `class_id`, `subject_id`, `group_id` (null = all groups), `subject_type` (`SubjectType`: `compulsory`, `optional` = "Main or 4th", `main_only`, `extra_only` = "4th only") |
+| `student_optional_subjects` | student-এর বাছাই করা optional subject ও role (`main_optional` / `extra_optional`), class অনুযায়ী; একাধিক `main_optional`, `extra_optional` একটাই |
 | `teacher_subjects` | `teacher_id`, `subject_id`, `class_id`, `section_id`, `session_year` |
 | `exam_types` + `exam_type_configs` | নাম; config-এ `type` (`main`/`general`), `count_method` (`all`/`best_n`), `best_n_count` |
 | `exams` | `exam_type_id`, `class_id`, `session_year`, `start_date`, `end_date`, `is_published`, `subject_marks_channels`, `result_channels`, `notify_result_on_publish`, `has_custom_subject_merges`, result rule snapshot, soft delete |
@@ -97,9 +97,18 @@ Teacher প্যানেলে marks entry ঠিকভাবে সীমি�
 
 ## ১.৫ Class syllabus ও eligible students
 
-`ResolveEligibleStudentsForSubject::execute($classId, $subjectId)` - marks sheet-এ কোন student আসবে:
+### Class → Subjects (`SubjectsRelationManager`)
 
-- class-এর active student
+- Table-এর ডিফল্ট ক্রম: General (group ছাড়া) আগে, তারপর Science, Commerce, Humanities (`ClassGroupSubjectDefinitions::SECONDARY_GROUPS`), অন্য group শেষে; প্রতিটা ব্লকে subject-এর ইংরেজি নাম অনুযায়ী। Attach dropdown-ও নাম অনুযায়ী।
+- `Type` badge কলাম; Subject Type select-এ চার ধরন। "Main only" দিতে group লাগবে - All Groups subject কখনো main তালিকায় আসে না, তাই সেখানে validation error।
+- **Main Subject Count** header action (class-এ group থাকলে) - প্রতিটা group-এর `main_optional_count` (০-১০)। ০ দিলে student form-এ main subject field দেখায় না। সংখ্যা না মিললে শুধু সতর্কতা, সেভ আটকায় না ([User Profile ৩.৭](03-user-profile.md#৩৭-optional-subject))।
+- `ClassGroupSubject::mainOptionalSubjectOptions()` = group-এর `Optional` + `MainOnly`; `extraOptionalSubjectOptions()` = group-এর `Optional` + `ExtraOnly` + All Groups optional (একই subject-এর group row অগ্রাধিকার পায়)।
+
+### Eligible students
+
+`ResolveEligibleStudentsForSubject::execute($classId, $subjectId, ?$sessionYear)` - marks sheet-এ কোন student আসবে:
+
+- class-এর active student; `$sessionYear` দিলে (exam থেকে সবসময় `$exam->session_year`) শুধু সেই session-এর
 - subject নির্দিষ্ট group-এর হলে শুধু সেই group-এর student
 - optional subject হলে শুধু যারা `student_optional_subjects`-এ বেছে নিয়েছে
 
@@ -116,6 +125,12 @@ Optional-এর role (`main_optional` / `extra_optional`) GPA হিসাবে
 - `Classes::currentSessionYear()`, `sessionLabel()`
 
 `ExamForm::mixesDifferentCurrentSessions()` - জানুয়ারি–জুনে college ও school-এর current session আলাদা থাকায় একসাথে multi-class exam তৈরি আটকায়।
+
+### পরের বছরে গড়ানো exam (session-crossing)
+
+একটা exam তার **নিজের session-এর** student নেয়, শুধু class নয় - `StudentProfile::scopeSittingExam($exam)` = `current_class_id = exam.class_id` **এবং** `session_year = exam.session_year`। তাই session 2026-এর SSC test (ডিসেম্বর–মার্চ) জানুয়ারিতে Class 10-এ promote হওয়া পরের ব্যাচকে marks sheet, marksheet, admit card, notification, student-এর exam তালিকায় আনে না। এটা ব্যবহার করে: `GenerateAdmitCardsForExamAction`, `GenerateMarksheetsForExamAction`, `ComposeExamSubjectMarksMessagesAction`, Question Bank marks action, `NotifiesExamResultPublished`, admin ও teacher `EnterStudentMarks`, student `ExamResultResource` / `StudentUpcomingExamWidget`।
+
+`Exam::scopeInCurrentSessionOrCarriedOver()` - চলতি session-এর exam, **সাথে** আগের session-এর unpublished exam যার `end_date` চলতি session শুরুর (school / college আলাদা) পরে। Result publish না হওয়া পর্যন্ত এগুলো `PendingAlertsWidget`, `TeacherMarksPendingWidget` ও `TeacherUpcomingExamsWidget`-এ থাকে। Teacher-এর pending marks exam-এর নিজের session-এর `teacher_subjects` assignment-এর সাথে মেলানো হয়। টেস্ট: `SessionCrossingExamTest`।
 
 ## ১.৭ Exam lifecycle
 
@@ -261,7 +276,7 @@ mPDF সীমাবদ্ধতা: table cell-এ border-radius নেই, row
 |---|---|
 | `php artisan create:class` | প্রতিটা level-এর (pre-primary / primary / secondary / college) ডিফল্ট ক্লাস তালিকা `firstOrCreate` দিয়ে - বিদ্যমান ক্লাস আবার তৈরি হয় না |
 | `php artisan create:subject` | primary / secondary / college-এর ডিফল্ট বিষয় তালিকা |
-| `php artisan attach:subject` | Science / Commerce / Humanities group তৈরি, ক্লাসে link, এবং প্রতিটা বিষয় class + group-এ attach |
+| `php artisan attach:subject` | Science / Commerce / Humanities group তৈরি (বাংলা নাম বিজ্ঞান / ব্যবসায় শিক্ষা / মানবিক - `SECONDARY_GROUP_NAMES_BN`; বিদ্যমান group-এর `name_bn` খালি থাকলেই বসায়), ক্লাসে link, এবং প্রতিটা বিষয় class + group-এ attach |
 
 নতুন স্কুল দ্রুত সেটআপের জন্য এই তিনটা ক্রমানুসারে চালানো যায়। ডেটা আসে `ClassDefinitions`, `SubjectDefinitions`, `ClassGroupSubjectDefinitions` থেকে।
 
@@ -269,7 +284,7 @@ mPDF সীমাবদ্ধতা: table cell-এ border-radius নেই, row
 
 ## ১.১৭ টেস্ট
 
-`CalculateExamRankingsOptionalSubjectTest`, `CalculateExamRankingsPassFailTierTest`, `CalculateWeightedResultsTest`, `CollegeSubjectPapersTest`, `CollegeSessionDefaultsTest`, `EnterStudentMarksValidationTest`, `ExamMarksNotificationTest`, `ExamResultPublishedNotificationTest`, `ExamResultReportTest`, `ExamScheduleRelationManagerTest`, `ExamSubjectConfigApplicableToggleTest`, `ExamSubjectNameTest`, `ExamTabulationSheetTest`, `GradeScaleSettingsTest`, `GradeScaleTest`, `MeritRankingsRelationManagerTest`, `PartAbsenceMarksEntryTest`, `PartialGroupMergeTest`, `ResolveEligibleStudentsForSubjectTest`, `ResolveMergedSubjectOutcomeTest`, `ResultRuleResourceTest`, `StudentResultPassFailRulesTest`, `SubjectMergeResultTest`, `SubjectMergesRelationManagerTest`, `SubjectOrderTest`, `SubjectSpreadsheetImportTest`, `TeacherEnterMarksRestrictionTest`, `TeacherExamClassListTest`, `ViewExamResultMarksDetailTest`, `CreateClassCommandTest`, `CreateSubjectCommandTest`, `AttachSubjectCommandTest`।
+`CalculateExamRankingsOptionalSubjectTest`, `CalculateExamRankingsPassFailTierTest`, `CalculateWeightedResultsTest`, `CollegeSubjectPapersTest`, `CollegeSessionDefaultsTest`, `EnterStudentMarksValidationTest`, `ExamMarksNotificationTest`, `ExamResultPublishedNotificationTest`, `ExamResultReportTest`, `ExamScheduleRelationManagerTest`, `ExamSubjectConfigApplicableToggleTest`, `ExamSubjectNameTest`, `ExamTabulationSheetTest`, `GradeScaleSettingsTest`, `GradeScaleTest`, `MeritRankingsRelationManagerTest`, `PartAbsenceMarksEntryTest`, `PartialGroupMergeTest`, `ResolveEligibleStudentsForSubjectTest`, `ResolveMergedSubjectOutcomeTest`, `ResultRuleResourceTest`, `StudentResultPassFailRulesTest`, `SubjectMergeResultTest`, `SubjectMergesRelationManagerTest`, `SubjectOrderTest`, `ClassAssignDropdownOrderTest`, `ClassGroupSubjectOptionalSubjectOptionsTest`, `MultipleMainOptionalSubjectsTest`, `SessionCrossingExamTest`, `SubjectSpreadsheetImportTest`, `TeacherEnterMarksRestrictionTest`, `TeacherExamClassListTest`, `ViewExamResultMarksDetailTest`, `CreateClassCommandTest`, `CreateSubjectCommandTest`, `AttachSubjectCommandTest`।
 
 ## ১.১৮ জানা সমস্যা ও সতর্কতা
 

@@ -48,7 +48,7 @@
 | `fee_discounts` | `name`, `discount_type` (percent/fixed), `discount_value` |
 | `student_fee_discounts` | `student_id`, `fee_type_id`, `discount_id`, `session_year`, `approved_by`, `remarks` |
 | `student_fee_invoices` | `student_id`, `fee_type_id`, `month` (one-time-এ null), `year`, `original_amount`, `discount_amount`, `fine_amount`, `waiver_amount`, `net_amount`, `status`, `waiver_by`, `waiver_reason`, `default_amount`, `defaulted_at`, `default_reason` |
-| `fee_payments` | `invoice_id`, `student_id`, `receipt_no` (প্রতি row-এ unique - একই submission-এর row-গুলো একই base receipt, শেষে `/n` suffix), `payment_batch_id` (একই submission), `amount_paid`, `payment_method`, `transaction_id`, `payment_date`, `received_by`, `remarks` |
+| `fee_payments` | `invoice_id`, `student_id`, `receipt_no` (প্রতি row-এ unique - একই submission-এর row-গুলো একই base receipt, শেষে `/n` suffix), `payment_batch_id` (একই submission), `amount_paid`, `total_due_before` (এই batch নেওয়ার ঠিক আগে student-এর মোট বকেয়া - slip-এর Total Due; পুরনো payment-এ null), `payment_method`, `transaction_id`, `payment_date`, `received_by`, `remarks` |
 | `late_fee_rules` | `class_id`, `fee_type_id`, `grace_days`, `fine_type`, `fine_value`, `is_active` |
 | `school_accounts` | `name`, `current_balance` (opening balance create-এ, পরে auto) |
 | `account_transactions` | ledger - fee payment-এর income এন্ট্রি; বিস্তারিত [Fund Management](10-fund-management.md) |
@@ -134,8 +134,11 @@ billed = collected + waived + defaulted + receivable
 
 ## ৪.১১ Receipt slip ও verification
 
-- `BuildFeePaymentSlipPdfAction` - batch অনুযায়ী slip; QR + verification code
-- Public: `/verify/receipt/{code}` (`throttle:30,1`), SMS-এর ছোট লিংক `/r/{code}` → redirect
+- `BuildFeePaymentSlipPdfAction` - batch অনুযায়ী slip (`documents.fee-payment-slip`); `setAutoBottomMargin = 'stretch'` যাতে fee-র লাইন footer-এর নিচে না যায়
+- Slip layout: স্কুল লোগো; নামের পাশে Student ID, নিচে Receipt No.; paid লাইনগুলো; **Total Due → Total Paid → Current Due** (`FeePayment::slipTotals()` - `total_due_before` থেকে, `current_due = max(0, total_due − paid)`); page footer-এ Received By স্বাক্ষর (`User::documentSignaturePath()` - teacher হলে teacher profile-এর, না হলে admin/staff-এর নিজের profile-এ আপলোড করা `users.signature`), QR, Authorized Signature (`principal_signature` + head signatory title) ও "Powered by: Next Fusion" (marksheet footer-এও আছে)
+- `ProcessFeePaymentAction` payment-এর আগে student-এর সব payable invoice-এর outstanding যোগ করে প্রতিটা row-এ `total_due_before` সেভ করে
+- QR + verification code
+- Public: `/verify/receipt/{code}` (`throttle:30,1`), SMS-এর ছোট লিংক `/r/{code}` → redirect; যাচাই পেজেও Total Due / Total Paid / Current Due
 - `FeePayment`-এ code lookup - সব payment মুছে গেলে unknown
 
 ## ৪.১২ Notification ও SMS

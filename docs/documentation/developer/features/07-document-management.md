@@ -29,12 +29,12 @@
 | Marksheet | `app/Filament/Resources/Marksheets/` - `ListMarksheets`, `ManageClassMarksheets` (download pattern), `MarksheetsTable`, `MarksheetInfolist` |
 | Pages | `app/Filament/Pages/SeatPlan`, `StudentIdCards`, `TeacherIdCards`, `StaffIdCards`, `StudentAttendanceReport` |
 | Concerns | `PicksIdCardDesign`, `ConfiguresIdCardFields`, `ReissuesIdCardQr`, `ScansStudentIdCard` |
-| Actions | `GenerateAdmitCardsForExamAction`, `GenerateAdmitCardsForExamTypeAction`, `BuildCombinedClassAdmitCardsPdfAction`, `GenerateMarksheetsForExamAction`, `GenerateMarksheetsForExamTypeAction`, `BuildCombinedClassMarksheetPdfAction`, `BuildStudentMarksDetail`, `BuildMarksheetVerificationAction`, `BuildClassSeatPlanPdfAction`, `BuildClassStudentIdCardsPdfAction`, `BuildTeacherIdCardsPdfAction`, `BuildStaffIdCardsPdfAction`, `BuildClassAttendanceReportPdfAction`, `BuildEmployeeAttendanceReportPdfAction`, `BuildTeacherAttendanceSheetPdfAction` |
+| Actions | `GenerateAdmitCardsForExamAction`, `GenerateAdmitCardsForExamTypeAction`, `BuildCombinedClassAdmitCardsPdfAction`, `GenerateMarksheetsForExamAction`, `GenerateMarksheetsForExamTypeAction`, `BuildCombinedClassMarksheetPdfAction`, `BuildStudentMarksDetail`, `BuildMarksheetVerificationAction`, `BuildClassSeatPlanPdfAction`, `BuildClassStudentIdCardsPdfAction`, `BuildStudentIdCardSubjectsAction`, `BuildTeacherIdCardsPdfAction`, `BuildStaffIdCardsPdfAction`, `BuildClassAttendanceReportPdfAction`, `BuildEmployeeAttendanceReportPdfAction`, `BuildTeacherAttendanceSheetPdfAction` |
 | Jobs | `GenerateAdmitCardPdfJob`, `GenerateAdmitCardBundlePdfJob`, `GenerateMarksheetPdfJob`, `GenerateMarksheetBundlePdfJob` |
 | Controllers | `AdmitCardPdfController`, `AdmitCardSamplePdfController`, `ClassAdmitCardsPdfController`, `MarksheetPdfController`, `ClassMarksheetsPdfController`, `ClassSeatPlanPdfController`, `ClassStudentIdCardsPdfController`, `TeacherIdCardsPdfController`, `StaffIdCardsPdfController`, `ClassAttendanceReportPdfController`, `EmployeeAttendanceReportPdfController`, `TeacherAttendanceSheetPdfController`, `Verify{AdmitCard,Marksheet,IdCard,FeeReceipt,Document}Controller` |
 | Support | `PdfImage` (thumbnail cache), `QrCodeImage`, `IdCardLogo`, `IdCardPhotoRenderer`, `IdCardPhotoPosition`, `StudentIdCardLayout`, `TeacherIdCardLayout`, `StaffIdCardLayout`, `AdmitCardBranding`, `AdmitCardSample`, `DocumentLocale`, `BengaliNumber`, `ClassAccentColor` |
 | Trait | `HasIdCardToken` |
-| Views | `resources/views/documents/*` (`admit-card`, `admit-card-routine`, marksheet, id card…), `resources/views/verify-*.blade.php` |
+| Views | `resources/views/documents/*` (`admit-card-compact`, `admit-card-compact-sheet`, `partials/admit-card-compact-card`, `admit-card`, `admit-card-sheet`, `admit-card-routine`, marksheet, id card…), `resources/views/verify-*.blade.php` |
 | Enums | `AdmitCardDesign`, `MarksheetBundleType`, `StudentIdCardField`, `TeacherIdCardField`, `StaffIdCardField`, `StudentIdCardTemplate`, `StudentIdCardValidity`, `CardAccentColor` |
 | Command | `PrunePdfThumbnails` (রবিবার ০২:৩০) |
 | Models | `AdmitCard`, `AdmitCardBundle`, `Marksheet`, `MarksheetBundle` |
@@ -61,7 +61,12 @@
 
 ## ৭.৪ Admit card
 
-- `ManageClassAdmitCards` → Generate: exam (class-এর), page size A4 / A5, design (`AdmitCardDesign::Simple` → `documents.admit-card`, `WithRoutine` → `documents.admit-card-routine`), routine language, student info language
+- `ManageClassAdmitCards` → Generate: exam (class-এর), page size A4 / A5, design, routine language, student info language
+- Design (`AdmitCardDesign`, `AdmitCardDesignRadio` - ডিফল্ট **Compact**):
+  - `Compact` → `documents.admit-card-compact` (`partials/admit-card-compact-card`) - A4-এর সমান চওড়া, রুটিন ছাড়া, এক পেজে ৩টা (কার্ড ৮৭mm উঁচু)। ডানে QR ও ছবি; বামে নাম, Class, Roll, Group; ডানে Section, Student ID, Session, Registration No (খালি হলেও লাইন থাকে), Mobile No (অভিভাবকের ফোন)। বাকি খালি field বাদ।
+  - `Simple` → `documents.admit-card` - ছোট কার্ড; ভবিষ্যতে মুছে ফেলার পরিকল্পনা ([docs/planned-deletions.md](../../../planned-deletions.md))
+  - `WithRoutine` → `documents.admit-card-routine`
+- কার্ডের লেবেল (Photo, School Seal ইত্যাদি) student info language অনুযায়ী অনুবাদ হয় (`lang/bn.json`)
 - `WithRoutine` + `exam_schedules` খালি → সতর্কবার্তা
 - `ListAdmitCards` → exam type বাছাই, যেসব class-এ সেই type-এর **published** exam আছে
 - `GenerateAdmitCardPdfJob` per student (queue); design বদলালে পুরনো কার্ড আবার তৈরি
@@ -78,16 +83,18 @@
 
 ## ৭.৬ Bundle (combined PDF)
 
-`AdmitCardBundle` / `MarksheetBundle` - `is_generated` এবং stale চেক (সদস্য কার্ড বদলালে)। Status text: তৈরি হয়নি / তৈরি হচ্ছে / পুরনো। Download-এ ready থাকলে সাথে সাথে, না হলে sync build (সময় লাগে)। Admit card bundle: A4, প্রতি পেজে দুই কলাম।
+`AdmitCardBundle` / `MarksheetBundle` - `is_generated` এবং stale চেক (সদস্য কার্ড বদলালে)। Status text: তৈরি হয়নি / তৈরি হচ্ছে / পুরনো। Download-এ ready থাকলে সাথে সাথে, না হলে sync build (সময় লাগে)। Admit card bundle (`BuildCombinedClassAdmitCardsPdfAction`): A4; প্রতিটা design নিজের পেজ থেকে শুরু - Simple কার্ড দুই কলামে, পেজে যতগুলো row আঁটে (সাধারণত ৪ row = ৮টা; সবচেয়ে উঁচু row মেপে পরের row নতুন পেজে যায়), তারপর Compact ৩টা করে, তারপর রুটিনসহ ২টা করে।
 
 ## ৭.৭ ID card
 
 - Design: `StudentIdCardTemplate` - Royal, Emerald, Sunset, Ocean, Midnight; logo recolour (`#RRGGBB` regex); `PicksIdCardDesign` - preview draft, Submit-এ save; submit না করলে class card দেখায় না
 - Fields: `ConfiguresIdCardFields` - front / back CheckboxList + order Repeater; `*IdCardLayout::MAX_FIELDS_PER_SIDE`; validity (`issue_date` / `session_end`), issue date, QR toggle
 - সবসময় থাকে: photo, নাম, স্কুল তথ্য, ID, স্বাক্ষর; খালি field বাদ
+- Student কার্ডের `Subjects` field (`StudentIdCardField::Subjects`, পেছনের দিকের default তালিকায়) - `BuildStudentIdCardSubjectsAction`: group-এর compulsory subject, তারপর student-এর main optional, শেষে 4th subject `(+)` চিহ্নসহ, কমা দিয়ে এক লাইনে; paper-এর বদলে মূল subject একবার। Group না থাকলে field ছাপা হয় না।
 - Teacher photo position: `teacher_profiles.id_card_photo_position` (`IdCardPhotoPosition`)
 - Reissue: `ReissuesIdCardQr` → নতুন `id_card_token`, পুরনো QR invalid
 - Fee counter: কার্ডের QR (verify URL) USB scanner বা ক্যামেরায় পড়ে student বাছাই (`FindStudentByScannedCardAction`)
+- **QR থেকে লগইন:** `HasIdCardToken::idCardLoginUrl()` - verify পেজে "লগইন করুন" বাটন, যা holder-এর প্যানেলের login URL-এ `?card={id_card_token}` যোগ করে (login ID নয়, token যায় - তাই reissue করলে পুরনো লিংকও বাতিল)। Login page `loginIdentifierForIdCardToken()` দিয়ে Student ID (student) বা ইমেইল (teacher / staff) বসিয়ে দেয়। প্রতিটা profile `idCardLoginPanelId()` / `idCardLoginIdentifier()` দেয়: Student → `student`, Teacher → `teacher`, Staff → `admin` শুধু যদি Staff ID Cards-এর **Show Login Button on QR Scan** চালু থাকে (`StaffIdCardLayout::showsLoginButton()`, key `staff_id_card_show_login_button`, ডিফল্ট বন্ধ)। কার্ড বাতিল / trashed / account inactive হলে বাটন নেই। বাটন থাকলে কার্ডের QR caption "Scan to verify this card and log in"।
 
 ## ৭.৮ Seat plan ও attendance report
 
@@ -109,8 +116,8 @@
 |---|---|---|
 | `/verify/admit-card/{token}` | `admit_cards.verification_token` | student তথ্য, exam, সময়; "বৈধ প্রবেশপত্র" / student inactive / exam শেষ |
 | `/verify/marksheet/{code}` | `marksheets.verification_code` | student তথ্য + বর্তমান DB-র result (`BuildMarksheetVerificationAction`) |
-| `/verify/id-card/{token}` | profile `id_card_token` | role, নাম, ID; active হলে class/roll ইত্যাদি; inactive / trashed নোট |
-| `/verify/receipt/{code}`, `/r/{code}` | fee payment receipt | payment তথ্য |
+| `/verify/id-card/{token}` | profile `id_card_token` | role, নাম, ID; active হলে class/roll ইত্যাদি ও "লগইন করুন" বাটন (৭.৭); inactive / trashed নোট |
+| `/verify/receipt/{code}`, `/r/{code}` | fee payment receipt | payment তথ্য; Total Due, Total Paid, Current Due (`FeePayment::slipTotals()`, পুরনো slip-এ due নেই) |
 | `/verify/tc/{code}` | `transfer_certificates.verification_code` | বৈধ / বাতিল, TC নং, নাম, পিতার নাম, ID, শেষ class, roll, session, তারিখ - বকেয়া বা যোগাযোগ নয় |
 | `/verify?code=` | marksheet, receipt বা TC code | ফর্ম; না পেলে notFound |
 
@@ -129,7 +136,7 @@
 
 ## ৭.১২ টেস্ট
 
-`AdmitCardBundleTest`, `AdmitCardRoutineTest`, `GenerateAdmitCardPdfJobTest`, `GenerateAdmitCardsForExamActionTest`, `GenerateAdmitCardsForExamTypeActionTest`, `ManageClassAdmitCardsDownloadTest`, `VerifyAdmitCardTest`, `GenerateMarksheetBundlePdfJobTest`, `GenerateMarksheetPdfJobTest`, `GenerateMarksheetsForExamActionTest`, `GenerateMarksheetsForExamTypeActionTest`, `ManageClassMarksheetsDownloadTest`, `MarksheetFilamentPagesSmokeTest`, `MarksheetHeaderAndPhotoTest`, `VerifyMarksheetTest`, `DocumentSignatoryTest`, `BuildCombinedClassAdmitCardsPdfActionTest`, `BuildCombinedClassMarksheetPdfActionTest`, `BuildClassSeatPlanPdfActionTest`, `BuildClassStudentIdCardsPdfActionTest`, `IdCardQrTest`, `StaffIdCardTest`, `TeacherIdCardTest`, `PdfImageTest`, `ActivityLogAdmitCardGenerationTest`, `ActivityLogMarksheetGenerationTest`, `TransferCertificateTest`।
+`AdmitCardBundleTest`, `AdmitCardRoutineTest`, `GenerateAdmitCardPdfJobTest`, `GenerateAdmitCardsForExamActionTest`, `GenerateAdmitCardsForExamTypeActionTest`, `ManageClassAdmitCardsDownloadTest`, `VerifyAdmitCardTest`, `GenerateMarksheetBundlePdfJobTest`, `GenerateMarksheetPdfJobTest`, `GenerateMarksheetsForExamActionTest`, `GenerateMarksheetsForExamTypeActionTest`, `ManageClassMarksheetsDownloadTest`, `MarksheetFilamentPagesSmokeTest`, `MarksheetHeaderAndPhotoTest`, `VerifyMarksheetTest`, `DocumentSignatoryTest`, `BuildCombinedClassAdmitCardsPdfActionTest`, `BuildCombinedClassMarksheetPdfActionTest`, `BuildClassSeatPlanPdfActionTest`, `BuildClassStudentIdCardsPdfActionTest`, `IdCardQrTest`, `AdmitCardCompactTest`, `StaffIdCardTest`, `TeacherIdCardTest`, `PdfImageTest`, `ActivityLogAdmitCardGenerationTest`, `ActivityLogMarksheetGenerationTest`, `TransferCertificateTest`।
 
 ## ৭.১৩ জানা সমস্যা ও সতর্কতা
 

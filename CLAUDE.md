@@ -513,5 +513,20 @@ php artisan permission:cache-reset
 - **Tests লেখো** - প্রতিটা feature-এ Pest দিয়ে test লেখো
 - **make command ব্যবহার করো** - `php artisan make:model`, `make:migration` ইত্যাদি
 - **Filament Resource** - admin panel-এর জন্য সবসময় Filament Resource তৈরি করো
+- **Documentation সবসময় আপডেট রাখো** - নিচের নিয়ম দেখো (user প্রতিবার মনে করিয়ে দেবে না)
+
+---
+
+## Documentation আপডেট (বাধ্যতামূলক)
+
+`docs/documentation/`-এ দুই ধরনের ডকুমেন্টেশন আছে - `user-guide/` (বাংলায়, স্কুলের admin / teacher / student-এর জন্য) এবং `developer/` (কোড, টেবিল, action, test-এর রেফারেন্স)। **কোডে আচরণ বদলায় এমন যেকোনো পরিবর্তনের পর, user না বললেও, একই কাজের মধ্যেই সংশ্লিষ্ট ডকুমেন্টেশন আপডেট করো** - কাজ শেষ বলার আগে, এবং commit করলে কোডের সাথে একই commit-এ।
+
+- **কখন আপডেট করবে:** নতুন feature, page, menu, action, field, setting বা permission; ব্যবহারকারী যা দেখে বা করে তার পরিবর্তন (লেবেল, ধাপ, নিয়ম, validation, PDF layout); নতুন / বদলানো টেবিল-কলাম, Action, route, command, scheduled job; নতুন test ফাইল (developer doc-এর টেস্ট তালিকায়); কোনো "জানা সমস্যা" ঠিক হলে।
+- **কখন লাগবে না:** শুধু refactor, performance fix, test ঠিক করা বা formatting - যেখানে আচরণ বা নাম বদলায় না।
+- **কোন ফাইল:** feature অনুযায়ী `user-guide/features/NN-*.md` ও `developer/features/NN-*.md` (একই নম্বর - যেমন `03-user-profile.md`)। Login, auth, middleware, প্যানেল → `developer/00-architecture.md`, `developer/panels.md`, `user-guide/00-getting-started.md`, `user-guide/panels/*-panel.md`। একটা পরিবর্তন একাধিক ফাইলে থাকলে সবগুলোতেই।
+- **কীভাবে:** আগে `grep` করে বিদ্যমান লেখা খুঁজে বের করো - পুরনো/ভুল লাইন সংশোধন করো, ডুপ্লিকেট নতুন অংশ নয়। ফাইলের বিদ্যমান ধাঁচ মেনে চলো (বাংলা লেখা, সেকশন নম্বর, `**মনে রাখুন:**`, সূচিপত্রে লিংক)। নতুন সেকশন মাঝে ঢোকাতে হলে পুরো নম্বর বদলে না দিয়ে `৩.৬ক`-এর মতো নম্বর দাও। Em dash (—) নয়, সাধারণ হাইফেন (-) ব্যবহার করো।
+- **User guide-এ** শুধু ব্যবহারকারী যা দেখে: মেনু, বাটনের হুবহু লেবেল, ধাপ, নিয়ম, সতর্কবার্তা। কোডের নাম নয়। **Developer doc-এ** class, টেবিল-কলাম, route, permission, test-এর নাম।
+- **PDF:** `user-guide/` বদলালে `python docs/documentation/build-user-guide-pdf.py` চালিয়ে `docs/documentation/pdf/*.pdf` আবার তৈরি করো (লাগে: `pip install markdown pypdf reportlab` ও Edge/Chrome)। চালানো না গেলে user-কে জানাও যে PDF পুরনো রয়ে গেছে।
+- কাজ শেষের reply-তে এক লাইনে জানাও কোন ডক ফাইল আপডেট হয়েছে (অথবা কেন দরকার হয়নি)।
 
 </school-management-guidelines>

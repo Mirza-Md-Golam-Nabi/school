@@ -43,6 +43,7 @@ Navigation ম্যাপ: [00-architecture.md ০.৮](00-architecture.md#০�
 | `Notices` | - / 0 | - |
 | `MyIdCard` | - / 1 | ID card design submit থাকলে (`canAccess`) |
 | `MySubjects` | Academics / 1 | - |
+| `MyClassStudents` ("আমার ক্লাসের Students") | Academics / 2 | কোনো class-এর class teacher হলে (`canAccess`); নিজের class-এর active student-দের তালিকা + **Reset Password** row action (`ResetStudentPasswordAction`, action-এর ভেতরে class আবার যাচাই, নইলে 403) |
 | `StudentAttendance` | Attendance / 1 | `view_attendance` |
 | `MarkStudentAttendance` | লুকানো | `mark_attendance` (`ManagesClassAttendance` শেয়ার) |
 | `StudentAttendanceDetail`, `StudentAttendanceHistory` | লুকানো | `view_attendance` |
@@ -86,13 +87,13 @@ Exam view-এ admin-এর `SubjectConfigsRelationManager` ব্যবহার
 | `MyAttendanceRanking` | লুকানো | class-এর attendance ranking |
 | `SchoolQuestions` | - / 89 | Question Bank সংযুক্ত হলে; signed iframe |
 | `MyProfile` | লুকানো (dashboard profile card থেকে) | Basic / Guardian / Fee Info tabs |
-| `Auth/EditProfile` | user menu | avatar, password, PIN; নাম ও Student ID read-only |
+| `Auth/EditProfile` | user menu | avatar, password, PIN (দুটোই ঐচ্ছিক); নাম ও Student ID read-only |
 
 ### Widgets (`app/Filament/Student/Widgets/`)
 
 `StudentProfileOverview`, `StudentTodayAttendance`, `StudentAttendanceRankOverview` (Present Days, Your Rank, Top), `StudentLatestResultWidget` (Class Position), `StudentFeeDueOverview` (Total Due, discount), `StudentUpcomingExamWidget` (subject-wise schedule), `StudentNoticesOverview`।
 
-Middleware: `EnsurePasswordIsChanged` - `must_change_password` থাকলে profile page ছাড়া সব redirect।
+প্রথম লগইনে পাসওয়ার্ড / PIN বদল বাধ্যতামূলক নয় (আগের `EnsurePasswordIsChanged` middleware মুছে ফেলা হয়েছে)।
 
 ## ১৪.৪ শেয়ার করা কোড
 
@@ -107,7 +108,7 @@ Middleware: `EnsurePasswordIsChanged` - `must_change_password` থাকলে p
 
 ## ১৪.৫ টেস্ট
 
-`AdminDashboardWidgetsTest`, `StudentAttendanceOverviewWidgetTest`, `TeacherAttendanceOverviewWidgetTest`, `StaffAttendanceOverviewWidgetTest`, `IncomeExpenseOverviewWidgetTest`, `TeacherDashboardWidgetsTest`, `TeacherSubjectsOverviewTest`, `TeacherSalaryOverviewTest`, `TeacherAttendanceOverviewTest`, `TeacherExamClassListTest`, `TeacherEnterMarksRestrictionTest`, `TeacherFeeCollectionTest`, `TeacherFeeInvoiceCrudTest`, `TeacherMyProfileTest`, `TeacherNoticesTest`, `MySalaryPageTest`, `StudentDashboardWidgetsTest`, `StudentAttendanceDashboardTest`, `StudentMyAttendanceRankingTest`, `StudentMyProfileTest`, `StudentNoticesTest`, `AcademicHistoryTest`, `ViewExamResultMarksDetailTest`, `PanelLogoutRedirectTest`, `PwaInstallTest`।
+`AdminDashboardWidgetsTest`, `StudentAttendanceOverviewWidgetTest`, `TeacherAttendanceOverviewWidgetTest`, `StaffAttendanceOverviewWidgetTest`, `IncomeExpenseOverviewWidgetTest`, `TeacherDashboardWidgetsTest`, `TeacherSubjectsOverviewTest`, `TeacherSalaryOverviewTest`, `TeacherAttendanceOverviewTest`, `TeacherExamClassListTest`, `TeacherEnterMarksRestrictionTest`, `TeacherFeeCollectionTest`, `TeacherFeeInvoiceCrudTest`, `TeacherMyProfileTest`, `ClassTeacherResetStudentPasswordTest`, `TeacherNoticesTest`, `MySalaryPageTest`, `StudentDashboardWidgetsTest`, `StudentAttendanceDashboardTest`, `StudentMyAttendanceRankingTest`, `StudentMyProfileTest`, `StudentNoticesTest`, `AcademicHistoryTest`, `ViewExamResultMarksDetailTest`, `PanelLogoutRedirectTest`, `PwaInstallTest`।
 
 ## ১৪.৬ জানা সমস্যা ও সতর্কতা
 
