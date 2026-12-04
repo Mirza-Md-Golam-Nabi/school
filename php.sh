@@ -3,9 +3,9 @@
 # Makes `php` point to PHP 8.3 on cPanel so `php artisan ...` works.
 #
 # Usage (must be sourced, not run with sh/bash):
-#     source setup-php-alias.sh
+#     source php.sh
 #   or
-#     . setup-php-alias.sh
+#     . php.sh
 #
 # - Activates the alias immediately in the current terminal session.
 # - Also adds it to ~/.bashrc so future SSH logins get it automatically.
