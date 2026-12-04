@@ -138,7 +138,7 @@ billed = collected + waived + defaulted + receivable
 - Slip layout: স্কুল লোগো; নামের পাশে Student ID, নিচে Receipt No.; paid লাইনগুলো; **Total Due → Total Paid → Current Due** (`FeePayment::slipTotals()` - `total_due_before` থেকে, `current_due = max(0, total_due − paid)`); page footer-এ Received By স্বাক্ষর (`User::documentSignaturePath()` - teacher হলে teacher profile-এর, না হলে admin/staff-এর নিজের profile-এ আপলোড করা `users.signature`), QR, Authorized Signature (`principal_signature` + head signatory title) ও "Powered by: Next Fusion" (marksheet footer-এও আছে)
 - `ProcessFeePaymentAction` payment-এর আগে student-এর সব payable invoice-এর outstanding যোগ করে প্রতিটা row-এ `total_due_before` সেভ করে
 - QR + verification code
-- Public: `/verify/receipt/{code}` (`throttle:30,1`), SMS-এর ছোট লিংক `/r/{code}` → redirect; যাচাই পেজেও Total Due / Total Paid / Current Due
+- Public: `/verify/receipt/{code}` (`throttle:30,1`), SMS-এর ছোট লিংক `/r/{code}` → redirect; যাচাই পেজেও Total Due / Total Paid / Current Due; পেজের নিচে `route('home')`-এ "হোম পেজে যান" বাটন (`verify-layout`-এর `afterCard` section)
 - `FeePayment`-এ code lookup - সব payment মুছে গেলে unknown
 
 ## ৪.১২ Notification ও SMS

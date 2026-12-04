@@ -1,7 +1,8 @@
 {{--
     The frame shared by the public "is this document real?" pages that the QR
     codes on admit cards and marksheets open: school name and logo on top, one
-    card below. Not indexed by search engines.
+    card below, and an optional "afterCard" section (e.g. a home page button)
+    under it. Not indexed by search engines.
 
     @var string $schoolName
     @var string|null $schoolLogoUrl
@@ -56,6 +57,12 @@
         tr:last-child th, tr:last-child td { border-bottom: 0; }
         .details th { width: 38%; color: var(--muted); font-weight: 500; }
         .details td { font-weight: 600; }
+        .home-link {
+            display: flex; align-items: center; justify-content: center; gap: .45rem; width: 100%; margin-top: 1rem;
+            padding: .7rem 1rem; border-radius: .75rem; background: var(--accent); color: #fff; font-weight: 700; text-decoration: none;
+        }
+        .home-link:hover, .home-link:focus-visible { opacity: .9; }
+        .home-link svg { flex: none; width: 1.15rem; height: 1.15rem; }
         .hint { margin-top: 1rem; color: var(--muted); text-align: center; font-size: .9em; }
     </style>
     @stack('styles')
@@ -72,6 +79,8 @@
         <div class="card">
             @yield('content')
         </div>
+
+        @yield('afterCard')
     </main>
 </body>
 </html>

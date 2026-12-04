@@ -153,6 +153,22 @@ it('answers not found once every payment on the slip is deleted', function () {
         ->assertDontSee('Karim Hossain');
 });
 
+it('ends the receipt verification page with a button back to the home page', function () {
+    $payments = makeVerifiableFeeSlip();
+    $url = $payments->first()->verificationUrl();
+    $homeButton = '<a class="home-link" href="'.route('home').'">';
+
+    $this->get($url)
+        ->assertOk()
+        ->assertSeeInOrder(['মোট পরিশোধ', $homeButton, 'হোম পেজে যান'], false);
+
+    $payments->each->delete();
+
+    $this->get($url)
+        ->assertNotFound()
+        ->assertSee($homeButton, false);
+});
+
 it('opens the receipt from a code typed in by hand on the shared verify page', function () {
     $payment = makeVerifiableFeeSlip()->first();
     $typed = strtolower(' '.$payment->formattedVerificationCode().' ');
