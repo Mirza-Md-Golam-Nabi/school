@@ -2,8 +2,10 @@
 
 namespace App\Filament\Resources\Classes\RelationManagers;
 
+use App\Actions\FindSubjectTypeChangeWarningsAction;
 use App\Enums\SubjectType;
 use App\Models\ClassGroup;
+use App\Models\ClassGroupSubject;
 use App\Models\Group;
 use App\Models\Subject;
 use App\Support\ClassGroupSubjectDefinitions;
@@ -16,6 +18,7 @@ use Filament\Actions\DetachBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
+use Filament\Notifications\Notification;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
@@ -24,12 +27,21 @@ use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
+use Illuminate\Support\HtmlString;
 
 class SubjectsRelationManager extends RelationManager
 {
     protected static string $relationship = 'subjects';
+
+    /**
+     * Edit-এর আগের সিলেবাস সারির ধরন ও subject - সেভের পর সতর্কবার্তার জন্য একই request-এ লাগে।
+     *
+     * @var array{subject_type: SubjectType, subject_id: int}|null
+     */
+    private ?array $syllabusRowBeforeEdit = null;
 
     public function form(Schema $schema): Schema
     {
@@ -40,7 +52,8 @@ class SubjectsRelationManager extends RelationManager
                     ->options(fn () => Subject::active()->orderBy('name')->get()->pluck('display_name', 'id'))
                     ->searchable()
                     ->preload()
-                    ->required(),
+                    ->required()
+                    ->rule(self::duplicateSyllabusRowRule()),
 
                 self::subjectTypeSelect(),
 
@@ -70,6 +83,7 @@ class SubjectsRelationManager extends RelationManager
     public function table(Table $table): Table
     {
         return $table
+            ->allowDuplicates()
             ->recordTitleAttribute('name')
             ->defaultSort(fn (Builder $query): Builder => $this->orderByGroupThenName($query))
             ->columns([
@@ -85,21 +99,14 @@ class SubjectsRelationManager extends RelationManager
                     ->boolean(),
                 TextColumn::make('group_name')
                     ->label('Group')
-                    ->state(function ($record) {
-                        // $record এখানে 'Subject' মডেল, যার সাথে 'pivot' অবজেক্টটি আছে।
-                        $pivot = $record->pivot;
+                    ->state(function (Subject $record): ?string {
+                        $row = self::syllabusRow($record);
 
-                        // চেক করুন পিভোট ডাটা লোড হয়েছে কিনা
-                        if (! $pivot) {
-                            return '-';
+                        if ($row->group_id === null) {
+                            return $row->subject_type === SubjectType::Compulsory ? 'General' : 'Optional (All Groups)';
                         }
 
-                        // যদি group_id নাল হয়
-                        if (is_null($pivot->group_id)) {
-                            return $pivot->subject_type === SubjectType::Compulsory ? 'General' : 'Optional (All Groups)';
-                        }
-
-                        return $pivot->group?->name;
+                        return self::groupNames()->get($row->group_id);
                     })
                     ->badge()
                     ->color(fn ($state) => match ($state) {
@@ -109,7 +116,7 @@ class SubjectsRelationManager extends RelationManager
                     }),
                 TextColumn::make('subject_type')
                     ->label('Type')
-                    ->state(fn ($record): ?SubjectType => $record->pivot?->subject_type)
+                    ->state(fn (Subject $record): ?SubjectType => self::syllabusRow($record)->subject_type)
                     ->badge(),
                 TextColumn::make('created_at')
                     ->dateTime()
@@ -137,7 +144,8 @@ class SubjectsRelationManager extends RelationManager
                     ->schema(fn (AttachAction $action): array => [
                         $action->getRecordSelect() // Subject List Dropdown
                             ->label('Subject Name')
-                            ->hiddenLabel(false),
+                            ->hiddenLabel(false)
+                            ->rule(self::duplicateSyllabusRowRule()),
 
                         self::subjectTypeSelect(),
 
@@ -161,7 +169,12 @@ class SubjectsRelationManager extends RelationManager
             ->recordActions([
                 EditAction::make()
                     ->iconButton()
-                    ->modalWidth('md'),
+                    ->modalWidth('md')
+                    ->before(function (Subject $record): void {
+                        $row = self::syllabusRow($record);
+                        $this->syllabusRowBeforeEdit = ['subject_type' => $row->subject_type, 'subject_id' => (int) $row->subject_id];
+                    })
+                    ->after(fn (array $data) => $this->warnAboutSubjectTypeChange($data)),
                 DetachAction::make()
                     ->label('Remove')
                     ->modalHeading(fn (Subject $record): string => "Remove  {$record->name}")
@@ -172,7 +185,11 @@ class SubjectsRelationManager extends RelationManager
             ->toolbarActions([
                 BulkActionGroup::make([
                     DetachBulkAction::make()
-                        ->label('Remove'),
+                        ->label('Remove')
+                        ->action(function (DetachBulkAction $action, iterable $records): void {
+                            $this->removeSyllabusRows($records);
+                            $action->success();
+                        }),
                     // ForceDeleteBulkAction::make(),
                     // RestoreBulkAction::make(),
                 ]),
@@ -218,6 +235,110 @@ class SubjectsRelationManager extends RelationManager
                     }
                 }
             });
+    }
+
+    /**
+     * ধরন বদলের পর যে student-দের বাছাই ঠিক করে দিতে হবে, তাদের সংখ্যাসহ সতর্কবার্তা।
+     * সেভ আটকানো হয় না।
+     *
+     * @param  array<string, mixed>  $data
+     */
+    private function warnAboutSubjectTypeChange(array $data): void
+    {
+        $oldType = $this->syllabusRowBeforeEdit['subject_type'] ?? null;
+        $subject = Subject::withTrashed()->find($this->syllabusRowBeforeEdit['subject_id'] ?? null);
+        $newType = $data['subject_type'] instanceof SubjectType ? $data['subject_type'] : SubjectType::tryFrom((string) $data['subject_type']);
+
+        if ($oldType === null || $newType === null || $subject === null) {
+            return;
+        }
+
+        $groupId = filled($data['group_id'] ?? null) ? (int) $data['group_id'] : null;
+
+        $warnings = app(FindSubjectTypeChangeWarningsAction::class)
+            ->handle((int) $this->getOwnerRecord()->getKey(), $groupId, $subject, $oldType, $newType);
+
+        if ($warnings === []) {
+            return;
+        }
+
+        Notification::make()
+            ->warning()
+            ->title('শিক্ষার্থীদের বিষয় বাছাই ঠিক করে দিন')
+            ->body(new HtmlString(collect($warnings)->map(fn (string $warning): string => e($warning))->implode('<br><br>')))
+            ->persistent()
+            ->send();
+    }
+
+    /**
+     * Bulk Remove - Filament-এর নিজের bulk detach allowDuplicates()-এ pivot পায় না,
+     * তাই প্রতিটা সারির class + group + subject (একসাথে unique) দিয়ে row মোছা হয়।
+     *
+     * @param  iterable<Subject>  $records
+     */
+    private function removeSyllabusRows(iterable $records): void
+    {
+        foreach ($records as $record) {
+            ClassGroupSubject::query()
+                ->where('class_id', $this->getOwnerRecord()->getKey())
+                ->where('subject_id', $record->getAttribute('subject_id'))
+                ->where('group_id', $record->getAttribute('group_id'))
+                ->get()
+                ->each(fn (ClassGroupSubject $row) => $row->delete());
+        }
+    }
+
+    /**
+     * Table-এর একটা সারির সিলেবাস row। একই subject দুটো group-এ থাকতে পারে বলে
+     * table allowDuplicates() - তখন তালিকার সারিতে pivot relation থাকে না, pivot-এর
+     * কলামগুলো (id, group_id, subject_type) সরাসরি record-এ আসে। Edit / Remove-এর
+     * জন্য খোঁজা একক record-এ pivot থাকে।
+     */
+    private static function syllabusRow(Subject $record): ClassGroupSubject
+    {
+        $pivot = $record->getRelationValue('pivot');
+
+        if ($pivot instanceof ClassGroupSubject) {
+            return $pivot;
+        }
+
+        return (new ClassGroupSubject)->forceFill(Arr::only($record->getAttributes(), ['id', 'class_id', 'group_id', 'subject_id', 'subject_type']));
+    }
+
+    /**
+     * @return Collection<int, string>
+     */
+    private static function groupNames(): Collection
+    {
+        return once(fn (): Collection => Group::withTrashed()->pluck('name', 'id')->toBase());
+    }
+
+    /**
+     * একই ক্লাসে একই subject একই group-এ (বা দুবার All Groups হিসেবে) দুবার থাকতে
+     * পারে না। Assign Subject-এ (recordId) ও Edit-এ (subject_id, নিজের সারি বাদে) খাটে।
+     */
+    private static function duplicateSyllabusRowRule(): Closure
+    {
+        return fn (Get $get, RelationManager $livewire, ?Model $record): Closure => function (string $attribute, mixed $value, Closure $fail) use ($get, $livewire, $record): void {
+            $groupId = filled($get('group_id')) ? (int) $get('group_id') : null;
+            $ownRowId = $record instanceof Subject ? self::syllabusRow($record)->getKey() : null;
+
+            $existing = ClassGroupSubject::query()
+                ->where('class_id', $livewire->getOwnerRecord()->getKey())
+                ->whereIn('subject_id', array_filter(Arr::wrap($value)))
+                ->where('group_id', $groupId)
+                ->when($ownRowId, fn (Builder $query) => $query->whereKeyNot($ownRowId))
+                ->with('subject')
+                ->get();
+
+            if ($existing->isEmpty()) {
+                return;
+            }
+
+            $where = $groupId === null ? 'All Groups হিসেবে' : '"'.(self::groupNames()->get($groupId) ?? '-').'" group-এ';
+
+            $fail(sprintf('%s এই ক্লাসে %s আগেই যোগ করা আছে - সেই সারিটা Edit করুন।', $existing->map(fn (ClassGroupSubject $row): string => $row->subject?->display_name ?? '-')->implode(', '), $where));
+        };
     }
 
     /**

@@ -86,10 +86,10 @@ it('lists assigned subjects with General first, then Science, Commerce, Humaniti
     }
 
     Livewire::test(SubjectsRelationManager::class, ['ownerRecord' => $this->class, 'pageClass' => EditClasses::class])
-        ->assertCanSeeTableRecords([
+        ->assertCanSeeTableRecords(collect([
             $this->bangla, $this->english, $this->math,
             $chemistry, $physics,
             $accounting,
             $civics, $history,
-        ], inOrder: true);
+        ])->map(fn (Subject $subject): int => ClassGroupSubject::where('subject_id', $subject->id)->sole()->id)->all(), inOrder: true);
 });

@@ -139,7 +139,7 @@ class Classes extends Model
     {
         return $this->belongsToMany(Subject::class, 'class_group_subject', 'class_id', 'subject_id')
             ->using(ClassGroupSubject::class)
-            ->withPivot('group_id', 'subject_type')
+            ->withPivot('id', 'group_id', 'subject_type')
             ->withTimestamps();
     }
 
