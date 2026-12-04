@@ -2,14 +2,18 @@
 
 use App\Actions\CalculateExamRankings;
 use App\Actions\CopySubjectMergesToExamAction;
+use App\Actions\MoveOptionalPapersToMainSubjectAction;
 use App\Actions\ResolveEligibleStudentsForSubject;
 use App\Enums\Gender;
 use App\Enums\OptionalSubjectRole;
 use App\Enums\StudentStatus;
 use App\Enums\SubjectType;
 use App\Enums\UserType;
+use App\Filament\Resources\Classes\Pages\EditClasses;
+use App\Filament\Resources\Classes\RelationManagers\SubjectsRelationManager;
 use App\Filament\Resources\Exams\Pages\EditExam;
 use App\Filament\Resources\Exams\RelationManagers\SubjectConfigsRelationManager;
+use App\Filament\Resources\Subjects\Pages\EditSubject;
 use App\Models\Classes;
 use App\Models\ClassGroupSubject;
 use App\Models\Exam;
@@ -254,4 +258,74 @@ it('does not bring back a paper merge the admin deleted when other subjects chan
     $secondConfig->restore();
 
     expect($exam->subjectMerges()->sole()->name)->toBe('Biology');
+});
+
+it('does not let a paper be assigned to the syllabus as a main or 4th subject', function () {
+    test()->actingAs(grantSuperAdmin(User::factory()->create(['user_type' => UserType::Admin, 'is_active' => true])));
+    [$class, $science] = makeCollegePapersClass();
+    $biology = makeCollegePapersSubject('Biology');
+    $biologyFirst = makeCollegePapersSubject('Biology 1st Paper', $biology);
+
+    Livewire::test(SubjectsRelationManager::class, ['ownerRecord' => $class, 'pageClass' => EditClasses::class])
+        ->callAction(TestAction::make('attach')->table(), [
+            'recordId' => [$biologyFirst->id],
+            'subject_type' => SubjectType::Optional->value,
+            'group_id' => $science->id,
+        ])
+        ->assertHasActionErrors(['subject_type']);
+
+    expect($class->subjects()->whereKey($biologyFirst->id)->exists())->toBeFalse();
+
+    Livewire::test(SubjectsRelationManager::class, ['ownerRecord' => $class, 'pageClass' => EditClasses::class])
+        ->callAction(TestAction::make('attach')->table(), [
+            'recordId' => [$biologyFirst->id],
+            'subject_type' => SubjectType::Compulsory->value,
+            'group_id' => $science->id,
+        ])
+        ->assertHasNoActionErrors();
+
+    expect($class->subjects()->whereKey($biologyFirst->id)->exists())->toBeTrue();
+});
+
+it('does not let a main or 4th syllabus subject become another subject\'s paper', function () {
+    test()->actingAs(grantSuperAdmin(User::factory()->create(['user_type' => UserType::Admin, 'is_active' => true])));
+    [$class, $science] = makeCollegePapersClass();
+    $biology = makeCollegePapersSubject('Biology');
+    [$botany] = makeCollegePapersMainSubject($class, $science, 'Botany', SubjectType::Optional);
+
+    Livewire::test(EditSubject::class, ['record' => $botany->id])
+        ->fillForm(['parent_subject_id' => $biology->id])
+        ->call('save')
+        ->assertHasFormErrors(['parent_subject_id']);
+
+    expect($botany->fresh()->parent_subject_id)->toBeNull();
+});
+
+it('moves main and 4th papers in the syllabus and students\' paper choices to the main subject', function () {
+    [$class, $science] = makeCollegePapersClass();
+    $biology = makeCollegePapersSubject('Biology');
+    $biologyFirst = makeCollegePapersSubject('Biology 1st Paper', $biology);
+    $biologySecond = makeCollegePapersSubject('Biology 2nd Paper', $biology);
+    [, $physicsFirst] = makeCollegePapersMainSubject($class, $science, 'Physics', SubjectType::Compulsory);
+
+    // The old, wrong setup: both papers in the syllabus as main subjects, and a compulsory paper row.
+    foreach ([$biologyFirst, $biologySecond] as $paper) {
+        $paper->classes()->attach($class->id, ['group_id' => $science->id, 'subject_type' => SubjectType::MainOnly->value]);
+    }
+    $physicsFirst->classes()->attach($class->id, ['group_id' => $science->id, 'subject_type' => SubjectType::Compulsory->value]);
+
+    $student = makeCollegePapersStudent($class, $science);
+    chooseCollegePapersOptional($student, $biologyFirst, OptionalSubjectRole::MainOptional);
+    chooseCollegePapersOptional($student, $biologySecond, OptionalSubjectRole::MainOptional);
+
+    expect(ClassGroupSubject::mainOptionalSubjectOptions($class->id, $science->id)->values()->sort()->values()->all())
+        ->toBe(['Biology 1st Paper', 'Biology 2nd Paper']);
+
+    app(MoveOptionalPapersToMainSubjectAction::class)->handle();
+
+    expect(ClassGroupSubject::mainOptionalSubjectOptions($class->id, $science->id)->all())->toBe([$biology->id => 'Biology'])
+        ->and(ClassGroupSubject::where('subject_id', $physicsFirst->id)->exists())->toBeTrue()
+        ->and(StudentOptionalSubject::where('student_id', $student->id)->pluck('subject_id')->all())->toBe([$biology->id])
+        ->and(app(ResolveEligibleStudentsForSubject::class)->execute($class->id, $biologySecond->id)->pluck('id')->all())
+        ->toBe([$student->id]);
 });

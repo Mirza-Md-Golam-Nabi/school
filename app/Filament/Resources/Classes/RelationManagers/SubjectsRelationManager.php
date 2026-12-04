@@ -24,6 +24,7 @@ use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 
 class SubjectsRelationManager extends RelationManager
@@ -204,7 +205,39 @@ class SubjectsRelationManager extends RelationManager
                 if ($type === SubjectType::MainOnly && blank($get('group_id'))) {
                     $fail('"Main only" subject-এর জন্য একটা group বেছে নিন - All Groups subject শুধু 4th subject হিসেবে নেওয়া যায়।');
                 }
+
+                if ($type !== null && $type !== SubjectType::Compulsory) {
+                    $papers = Subject::query()
+                        ->whereKey(Arr::wrap($get('recordId') ?? $get('subject_id')))
+                        ->whereNotNull('parent_subject_id')
+                        ->with('parent')
+                        ->get();
+
+                    if ($papers->isNotEmpty()) {
+                        $fail(self::optionalPaperMessage($papers));
+                    }
+                }
             });
+    }
+
+    /**
+     * পত্রকে (Biology 1st Paper) Main/4th হিসেবে যোগ করা যায় না - student শুধু
+     * মূল বিষয় (Biology) বাছে, তার পত্রগুলো নিজে থেকেই পায়।
+     *
+     * @param  Collection<int, Subject>  $papers
+     */
+    private static function optionalPaperMessage(Collection $papers): string
+    {
+        $mainSubjects = $papers
+            ->map(fn (Subject $paper): string => $paper->parent?->display_name ?? '-')
+            ->unique()
+            ->implode(', ');
+
+        return sprintf(
+            '%s পত্র - পত্রকে শুধু Compulsory হিসেবে যোগ করা যায়। Main বা 4th subject হিসেবে মূল বিষয় (%s) যোগ করুন, তার পত্রগুলো নিজে থেকেই পাওয়া যাবে।',
+            $papers->map(fn (Subject $paper): string => $paper->display_name)->implode(', '),
+            $mainSubjects,
+        );
     }
 
     /**

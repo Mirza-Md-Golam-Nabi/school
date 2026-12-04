@@ -2,7 +2,10 @@
 
 namespace App\Filament\Resources\Subjects\Schemas;
 
+use App\Enums\SubjectType;
+use App\Models\ClassGroupSubject;
 use App\Models\Subject;
+use Closure;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
@@ -49,6 +52,24 @@ class SubjectForm
                                 ->pluck('label', 'id')
                                 ->all())
                             ->searchable()
+                            ->rule(fn (?Subject $record): Closure => function (string $attribute, mixed $value, Closure $fail) use ($record): void {
+                                if (blank($value) || ! $record) {
+                                    return;
+                                }
+
+                                $classNames = $record->classGroupSubjects()
+                                    ->where('subject_type', '!=', SubjectType::Compulsory)
+                                    ->with('schoolClass')
+                                    ->get()
+                                    ->map(fn (ClassGroupSubject $row): ?string => $row->schoolClass?->name)
+                                    ->filter()
+                                    ->unique()
+                                    ->implode(', ');
+
+                                if ($classNames !== '') {
+                                    $fail("এই বিষয়টা {$classNames}-এর সিলেবাসে Main/4th subject হিসেবে আছে, তাই পত্র বানানো যাবে না - student শুধু মূল বিষয় বাছে। আগে সিলেবাস থেকে সরিয়ে মূল বিষয়টা যোগ করুন, অথবা Compulsory করুন।");
+                                }
+                            })
                             ->disabled(fn (?Subject $record): bool => (bool) $record?->papers()->exists())
                             ->helperText(fn (?Subject $record): string => $record?->papers()->exists()
                                 ? 'এই বিষয়ের নিজেরই পত্র আছে, তাই এটা অন্য বিষয়ের পত্র হতে পারবে না।'
