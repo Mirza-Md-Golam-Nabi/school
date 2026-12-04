@@ -13,6 +13,20 @@
     // slip was paid; Current Due is what is left after it.
     ['total_due' => $totalDue, 'paid' => $totalPaid, 'current_due' => $currentDue] = FeePayment::slipTotals($payments);
 
+    // Printed in this order, two per row (left, right); a detail with no value is left out.
+    $studentDetailRows = collect([
+        'Student Name' => $student->user?->name,
+        'Student ID' => $student->idCardNumber(),
+        'Receipt No.' => $baseReceiptNo,
+        'Date' => $firstPayment->payment_date?->format('d M Y'),
+        'Class' => $student->class?->display_name,
+        'Roll No' => $student->roll_no !== null ? sprintf('%02d', $student->roll_no) : null,
+        'Group' => $student->group?->name,
+        'Section' => $student->section?->name,
+        'Guardian Mobile' => $student->guardian_phone,
+        'Payment By' => $firstPayment->payment_method?->getLabel(),
+    ])->filter(fn (?string $value): bool => filled($value))->chunk(2);
+
     $amountToWords = function (float $amount): string {
         $taka = (int) floor($amount);
         $poisha = (int) round(($amount - $taka) * 100);
@@ -284,54 +298,14 @@
     <div class="title">Payment Slip</div>
 
     <table class="info">
-        <tr>
-            <td class="label">Student Name</td>
-            <td>{{ $student->user?->name }}</td>
-            <td class="label">Student ID</td>
-            <td>{{ $student->idCardNumber() }}</td>
-        </tr>
-        <tr>
-            <td class="label">Receipt No.</td>
-            <td>{{ $baseReceiptNo }}</td>
-            <td class="label">Date</td>
-            <td>{{ $firstPayment->payment_date?->format('d M Y') }}</td>
-        </tr>
-        <tr>
-            <td class="label">Class</td>
-            <td>{{ $student->class?->display_name }}</td>
-            <td class="label">Roll No</td>
-            <td>{{ sprintf('%02d', $student->roll_no) }}</td>
-        </tr>
-        @if ($student->group && $student->section)
+        @foreach ($studentDetailRows as $detailRow)
             <tr>
-                <td class="label">Group</td>
-                <td>{{ $student->group?->name }}</td>
-                <td class="label">Section</td>
-                <td>{{ $student->section?->name }}</td>
+                @foreach ($detailRow as $label => $value)
+                    <td class="label">{{ $label }}</td>
+                    <td{!! $detailRow->count() === 1 ? ' colspan="3"' : '' !!}>{{ $value }}</td>
+                @endforeach
             </tr>
-        @elseif($student->group)
-            <tr>
-                <td class="label">Group</td>
-                <td colspan="3">{{ $student->group?->name }}</td>
-            </tr>
-        @elseif($student->section)
-            <tr>
-                <td class="label">Section</td>
-                <td colspan="3">{{ $student->section?->name }}</td>
-            </tr>
-        @endif
-        @if (filled($student->guardian_phone))
-            <tr>
-                <td class="label">Guardian Mobile</td>
-                <td colspan="3">{{ $student->guardian_phone }}</td>
-            </tr>
-        @endif
-        <tr>
-            <td class="label">Payment By</td>
-            <td>{{ $firstPayment->payment_method?->getLabel() }}</td>
-            <td class="label">Received By</td>
-            <td>{{ $firstPayment->receivedBy?->name }}</td>
-        </tr>
+        @endforeach
     </table>
 
     <table class="fees">

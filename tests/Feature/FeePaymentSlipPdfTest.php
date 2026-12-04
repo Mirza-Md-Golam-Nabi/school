@@ -241,7 +241,7 @@ it('prints the student id beside the student name and the receipt number below i
         ->toMatch('/<tr>\s*<td class="label">Student Name<\/td>\s*<td>[^<]*<\/td>\s*<td class="label">Student ID<\/td>\s*<td>[^<]*<\/td>\s*<\/tr>\s*<tr>\s*<td class="label">Receipt No\.<\/td>\s*<td>RCP-BESIDE<\/td>/');
 });
 
-it("prints the guardian's mobile number on the slip, and leaves the row out when there is none", function () {
+it('prints the student details two per row in a fixed order, leaving out the empty ones', function () {
     $student = createSlipTestStudent();
     $student->update(['guardian_phone' => '01712345678']);
     $invoice = createSlipTestInvoice($student, 300, month: 1);
@@ -255,12 +255,24 @@ it("prints the guardian's mobile number on the slip, and leaves the row out when
         'payment_date' => now()->toDateString(),
     ]);
 
-    expect(renderSlipHtml($payWith('RCP-MOBILE')))
-        ->toMatch('/<td class="label">Guardian Mobile<\/td>\s*<td colspan="3">01712345678<\/td>/');
+    // No class, group, section or receiver: the rest close up, so Roll No and
+    // Guardian Mobile share a row and Payment By is left alone on the last one.
+    $html = renderSlipHtml($payWith('RCP-MOBILE'));
+
+    expect($html)
+        ->toMatch('/<td class="label">Receipt No\.<\/td>\s*<td>RCP-MOBILE<\/td>\s*<td class="label">Date<\/td>/')
+        ->toMatch('/<tr>\s*<td class="label">Roll No<\/td>\s*<td>01<\/td>\s*<td class="label">Guardian Mobile<\/td>\s*<td>01712345678<\/td>\s*<\/tr>/')
+        ->toMatch('/<tr>\s*<td class="label">Payment By<\/td>\s*<td colspan="3">Cash<\/td>\s*<\/tr>/')
+        ->not->toContain('<td class="label">Class</td>')
+        ->not->toContain('<td class="label">Group</td>')
+        ->not->toContain('<td class="label">Section</td>')
+        ->not->toContain('<td class="label">Received By</td>');
 
     $student->update(['guardian_phone' => null]);
 
-    expect(renderSlipHtml($payWith('RCP-NO-MOBILE')))->not->toContain('Guardian Mobile');
+    expect(renderSlipHtml($payWith('RCP-NO-MOBILE')))
+        ->not->toContain('Guardian Mobile')
+        ->toMatch('/<tr>\s*<td class="label">Roll No<\/td>\s*<td>01<\/td>\s*<td class="label">Payment By<\/td>\s*<td>Cash<\/td>\s*<\/tr>/');
 });
 
 it('leaves out the due rows on a slip paid before the due was recorded', function () {
