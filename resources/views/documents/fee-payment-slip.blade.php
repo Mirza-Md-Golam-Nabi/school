@@ -320,6 +320,12 @@
                 <td colspan="3">{{ $student->section?->name }}</td>
             </tr>
         @endif
+        @if (filled($student->guardian_phone))
+            <tr>
+                <td class="label">Guardian Mobile</td>
+                <td colspan="3">{{ $student->guardian_phone }}</td>
+            </tr>
+        @endif
         <tr>
             <td class="label">Payment By</td>
             <td>{{ $firstPayment->payment_method?->getLabel() }}</td>

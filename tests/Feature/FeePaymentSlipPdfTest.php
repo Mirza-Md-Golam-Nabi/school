@@ -241,6 +241,28 @@ it('prints the student id beside the student name and the receipt number below i
         ->toMatch('/<tr>\s*<td class="label">Student Name<\/td>\s*<td>[^<]*<\/td>\s*<td class="label">Student ID<\/td>\s*<td>[^<]*<\/td>\s*<\/tr>\s*<tr>\s*<td class="label">Receipt No\.<\/td>\s*<td>RCP-BESIDE<\/td>/');
 });
 
+it("prints the guardian's mobile number on the slip, and leaves the row out when there is none", function () {
+    $student = createSlipTestStudent();
+    $student->update(['guardian_phone' => '01712345678']);
+    $invoice = createSlipTestInvoice($student, 300, month: 1);
+
+    $payWith = fn (string $receiptNo): FeePayment => app(ProcessFeePaymentAction::class)->handle([
+        'invoice_ids' => [$invoice->id],
+        'amount_paid' => 150,
+        'receipt_no' => $receiptNo,
+        'student_id' => $student->id,
+        'payment_method' => PaymentMethod::Cash,
+        'payment_date' => now()->toDateString(),
+    ]);
+
+    expect(renderSlipHtml($payWith('RCP-MOBILE')))
+        ->toMatch('/<td class="label">Guardian Mobile<\/td>\s*<td colspan="3">01712345678<\/td>/');
+
+    $student->update(['guardian_phone' => null]);
+
+    expect(renderSlipHtml($payWith('RCP-NO-MOBILE')))->not->toContain('Guardian Mobile');
+});
+
 it('leaves out the due rows on a slip paid before the due was recorded', function () {
     $student = createSlipTestStudent();
     $invoice = createSlipTestInvoice($student, 300, month: 1);
