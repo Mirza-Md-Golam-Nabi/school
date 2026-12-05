@@ -91,9 +91,9 @@ class SubjectsRelationManager extends RelationManager
                     ->searchable(),
                 TextColumn::make('code')
                     ->searchable(),
-                IconColumn::make('has_mcq')
-                    ->boolean(),
                 IconColumn::make('has_written')
+                    ->boolean(),
+                IconColumn::make('has_mcq')
                     ->boolean(),
                 IconColumn::make('has_practical')
                     ->boolean(),

@@ -11,6 +11,7 @@ class BuildStudentSubjectListAction
 {
     /**
      * ছাত্রের প্রোফাইল পেজের বিষয় তালিকা: আবশ্যিক, group-এর বিষয় ও অতিরিক্ত বিষয়।
+     * পত্র থাকা বিষয় (Biology) তার পত্রের নামে দেখায় (Subject::displayNamesWithPapers())।
      *
      * @return list<array{heading: string, subjects: Collection<int, string>, empty?: string, color: string, hideWhenEmpty: bool}>
      */
@@ -20,27 +21,24 @@ class BuildStudentSubjectListAction
         // and this student's own group's rows in one collection - group_id is what
         // tells them apart, not subject_type (a group's own compulsory subjects,
         // e.g. Humanities' History/Civics/Geography, are still group-specific).
-        $classGroupSubjects = $student->class?->subjectsForGroup($student->current_group_id) ?? collect();
+        $classGroupSubjects = $student->class?->subjectsForGroup($student->current_group_id)->load('subject.papers') ?? collect();
 
         $compulsorySubjects = $classGroupSubjects
             ->filter(fn ($classGroupSubject) => $classGroupSubject->group_id === null && $classGroupSubject->subject_type === SubjectType::Compulsory)
-            ->pluck('subject.display_name')
-            ->filter()
+            ->flatMap(fn ($classGroupSubject): Collection => $classGroupSubject->subject?->displayNamesWithPapers() ?? collect())
             ->unique()
             ->sort()
             ->values();
 
         $groupCompulsorySubjects = $classGroupSubjects
             ->filter(fn ($classGroupSubject) => $classGroupSubject->group_id !== null && $classGroupSubject->subject_type === SubjectType::Compulsory)
-            ->pluck('subject.display_name')
-            ->filter();
+            ->flatMap(fn ($classGroupSubject): Collection => $classGroupSubject->subject?->displayNamesWithPapers() ?? collect());
 
-        $optionalSelections = $student->optionalSubjects()->with('subject')->get();
+        $optionalSelections = $student->optionalSubjects()->with('subject.papers')->get();
 
         $mainOptionalSubjects = $optionalSelections
             ->where('role', OptionalSubjectRole::MainOptional)
-            ->pluck('subject.display_name')
-            ->filter();
+            ->flatMap(fn ($selection): Collection => $selection->subject?->displayNamesWithPapers() ?? collect());
 
         return [
             [
@@ -60,8 +58,7 @@ class BuildStudentSubjectListAction
                 'heading' => 'Additional Subject',
                 'subjects' => $optionalSelections
                     ->where('role', OptionalSubjectRole::ExtraOptional)
-                    ->pluck('subject.display_name')
-                    ->filter()
+                    ->flatMap(fn ($selection): Collection => $selection->subject?->displayNamesWithPapers() ?? collect())
                     ->values(),
                 'color' => 'success',
                 'hideWhenEmpty' => true,

@@ -30,6 +30,11 @@ class ExamSubjectMarksFields
     ];
 
     /**
+     * The order the parts' columns appear in the tables (the form keeps PARTS order).
+     */
+    private const TABLE_PART_ORDER = ['written', 'mcq', 'practical'];
+
+    /**
      * @param  bool|Closure  $contributesToTargetVisible  whether the exam type is a part (not the target) of the class's result rule
      * @return array<int, mixed>
      */
@@ -123,15 +128,14 @@ class ExamSubjectMarksFields
                 ->alignCenter(),
 
             ...array_map(
-                fn (string $part, array $settings): TextColumn => TextColumn::make("{$part}_total")
-                    ->label($settings[0])
+                fn (string $part): TextColumn => TextColumn::make("{$part}_total")
+                    ->label(self::PARTS[$part][0])
                     ->alignCenter()
                     ->placeholder('-')
                     ->description(fn (Model $record): ?string => $record->{"check_{$part}_pass"} && filled($record->{"{$part}_pass_mark"})
                         ? 'Pass '.$record->{"{$part}_pass_mark"}
                         : null),
-                array_keys(self::PARTS),
-                self::PARTS,
+                self::TABLE_PART_ORDER,
             ),
         ];
     }
@@ -144,12 +148,11 @@ class ExamSubjectMarksFields
     public static function partPassColumns(): array
     {
         return array_map(
-            fn (string $part, array $settings): IconColumn => IconColumn::make("check_{$part}_pass")
-                ->label("{$settings[0]} Pass?")
+            fn (string $part): IconColumn => IconColumn::make("check_{$part}_pass")
+                ->label(self::PARTS[$part][0].' Pass?')
                 ->boolean()
                 ->toggleable(isToggledHiddenByDefault: true),
-            array_keys(self::PARTS),
-            self::PARTS,
+            self::TABLE_PART_ORDER,
         );
     }
 
