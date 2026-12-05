@@ -127,6 +127,7 @@ Student তালিকা ও class পাতায় **Update (Excel)** actio
 - সেভ: `SaveStudentOptionalSubjectsAction` - ওই class-এর বাদ পড়া choice মোছে, একই subject main-এ থাকলে extra হিসেবে বাদ
 - `student_optional_subjects`-এ class অনুযায়ী সংরক্ষিত - promotion নতুন class-এর জন্য নতুন row, পুরনো ইতিহাস থাকে
 - Paper-এর ক্ষেত্রে student শুধু parent বেছে নেয়; paper role inherit করে
+- View পেজের **Subjects** ট্যাব (`BuildStudentSubjectListAction`): যে subject-এর paper আছে (`Subject::papers()`) তার জায়গায় paper-গুলোর নাম (`sort_order`, তারপর `id` ক্রমে - Biology 1st Paper, Biology 2nd Paper); paper না থাকলে subject-এর নিজের নাম
 
 ## ৩.৮ Status ও তার প্রভাব
 
