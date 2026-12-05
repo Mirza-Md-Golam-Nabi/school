@@ -329,3 +329,14 @@ it('moves main and 4th papers in the syllabus and students\' paper choices to th
         ->and(app(ResolveEligibleStudentsForSubject::class)->execute($class->id, $biologySecond->id)->pluck('id')->all())
         ->toBe([$student->id]);
 });
+
+it('lists a subject by its papers in subject order, or by its own name when it has none', function () {
+    $biology = Subject::create(['name' => 'Biology']);
+    $physics = Subject::create(['name' => 'Physics']);
+
+    Subject::create(['name' => 'Biology 2nd Paper', 'parent_subject_id' => $biology->id, 'sort_order' => 200]);
+    Subject::create(['name' => 'Biology 1st Paper', 'parent_subject_id' => $biology->id, 'sort_order' => 100]);
+
+    expect($biology->displayNamesWithPapers()->all())->toBe(['Biology 1st Paper', 'Biology 2nd Paper'])
+        ->and($physics->displayNamesWithPapers()->all())->toBe(['Physics']);
+});

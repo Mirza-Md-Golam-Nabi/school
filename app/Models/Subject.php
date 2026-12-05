@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Collection;
 use Spatie\Activitylog\LogOptions;
 use Spatie\Activitylog\Traits\LogsActivity;
 
@@ -48,16 +49,35 @@ class Subject extends Model
     }
 
     /**
-     * The papers of this main subject (Biology → Biology 1st / 2nd Paper).
+     * The papers of this main subject (Biology → Biology 1st / 2nd Paper),
+     * in the school-wide subject order.
      */
     public function papers(): HasMany
     {
-        return $this->hasMany(Subject::class, 'parent_subject_id');
+        return $this->hasMany(Subject::class, 'parent_subject_id')->ordered();
     }
 
     public function isPaper(): bool
     {
         return $this->parent_subject_id !== null;
+    }
+
+    /**
+     * The names a subject is listed by wherever a student's subjects are
+     * shown: its papers (Biology 1st Paper, Biology 2nd Paper), or its own
+     * name when it has none. Eager load `papers` when listing many subjects.
+     *
+     * @return Collection<int, string>
+     */
+    public function displayNamesWithPapers(): Collection
+    {
+        if ($this->papers->isEmpty()) {
+            return collect([$this->display_name]);
+        }
+
+        return $this->papers
+            ->map(fn (Subject $paper): string => $paper->display_name)
+            ->values();
     }
 
     /**

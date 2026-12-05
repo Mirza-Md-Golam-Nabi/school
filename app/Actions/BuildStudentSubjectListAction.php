@@ -5,14 +5,13 @@ namespace App\Actions;
 use App\Enums\OptionalSubjectRole;
 use App\Enums\SubjectType;
 use App\Models\StudentProfile;
-use App\Models\Subject;
 use Illuminate\Support\Collection;
 
 class BuildStudentSubjectListAction
 {
     /**
      * ছাত্রের প্রোফাইল পেজের বিষয় তালিকা: আবশ্যিক, group-এর বিষয় ও অতিরিক্ত বিষয়।
-     * পত্র থাকা বিষয় (Biology) তার পত্রের নামে দেখায় (Biology 1st Paper, Biology 2nd Paper)।
+     * পত্র থাকা বিষয় (Biology) তার পত্রের নামে দেখায় (Subject::displayNamesWithPapers())।
      *
      * @return list<array{heading: string, subjects: Collection<int, string>, empty?: string, color: string, hideWhenEmpty: bool}>
      */
@@ -26,20 +25,20 @@ class BuildStudentSubjectListAction
 
         $compulsorySubjects = $classGroupSubjects
             ->filter(fn ($classGroupSubject) => $classGroupSubject->group_id === null && $classGroupSubject->subject_type === SubjectType::Compulsory)
-            ->flatMap(fn ($classGroupSubject): Collection => $this->namesWithPapers($classGroupSubject->subject))
+            ->flatMap(fn ($classGroupSubject): Collection => $classGroupSubject->subject?->displayNamesWithPapers() ?? collect())
             ->unique()
             ->sort()
             ->values();
 
         $groupCompulsorySubjects = $classGroupSubjects
             ->filter(fn ($classGroupSubject) => $classGroupSubject->group_id !== null && $classGroupSubject->subject_type === SubjectType::Compulsory)
-            ->flatMap(fn ($classGroupSubject): Collection => $this->namesWithPapers($classGroupSubject->subject));
+            ->flatMap(fn ($classGroupSubject): Collection => $classGroupSubject->subject?->displayNamesWithPapers() ?? collect());
 
         $optionalSelections = $student->optionalSubjects()->with('subject.papers')->get();
 
         $mainOptionalSubjects = $optionalSelections
             ->where('role', OptionalSubjectRole::MainOptional)
-            ->flatMap(fn ($selection): Collection => $this->namesWithPapers($selection->subject));
+            ->flatMap(fn ($selection): Collection => $selection->subject?->displayNamesWithPapers() ?? collect());
 
         return [
             [
@@ -59,33 +58,11 @@ class BuildStudentSubjectListAction
                 'heading' => 'Additional Subject',
                 'subjects' => $optionalSelections
                     ->where('role', OptionalSubjectRole::ExtraOptional)
-                    ->flatMap(fn ($selection): Collection => $this->namesWithPapers($selection->subject))
+                    ->flatMap(fn ($selection): Collection => $selection->subject?->displayNamesWithPapers() ?? collect())
                     ->values(),
                 'color' => 'success',
                 'hideWhenEmpty' => true,
             ],
         ];
-    }
-
-    /**
-     * A subject's papers by name (Biology 1st Paper, Biology 2nd Paper), or
-     * the subject itself when it has none.
-     *
-     * @return Collection<int, string>
-     */
-    private function namesWithPapers(?Subject $subject): Collection
-    {
-        if (! $subject) {
-            return collect();
-        }
-
-        if ($subject->papers->isEmpty()) {
-            return collect([$subject->display_name]);
-        }
-
-        return $subject->papers
-            ->sortBy([['sort_order', 'asc'], ['id', 'asc']])
-            ->map(fn (Subject $paper): string => $paper->display_name)
-            ->values();
     }
 }
