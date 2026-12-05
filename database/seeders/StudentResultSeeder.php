@@ -48,7 +48,7 @@ class StudentResultSeeder extends Seeder
         // instead of assuming every student in the class takes every subject.
         $eligibleStudentsBySubject = $subjectConfigs->mapWithKeys(
             fn (ExamSubjectConfig $config): array => [
-                $config->subject_id => $this->resolveEligibleStudentsForSubject->execute((int) $exam->class_id, (int) $config->subject_id),
+                $config->subject_id => $this->resolveEligibleStudentsForSubject->execute((int) $exam->class_id, (int) $config->subject_id, (int) $exam->session_year),
             ]
         );
 
@@ -65,6 +65,7 @@ class StudentResultSeeder extends Seeder
         }
 
         $studentsWithSubjects = StudentProfile::where('current_class_id', $exam->class_id)
+            ->where('session_year', $exam->session_year)
             ->active()
             ->get()
             ->filter(fn (StudentProfile $student): bool => isset($eligibleSubjectIdsByStudent[$student->id]))
@@ -73,8 +74,7 @@ class StudentResultSeeder extends Seeder
         $configType = $exam->examType?->examTypeConfig?->type;
 
         $absentCount = match ($configType) {
-            ExamConfigType::Supporting => fake()->numberBetween(1, 2),
-            ExamConfigType::NotSupporting => fake()->numberBetween(1, 2),
+            ExamConfigType::General => fake()->numberBetween(1, 2),
             default => 0,
         };
 
@@ -139,38 +139,51 @@ class StudentResultSeeder extends Seeder
     }
 
     /**
+     * A passing student clears every part's own pass mark the exam checks
+     * (MCQ / written / practical) and the subject's pass mark; a failing one
+     * gets less than the pass share in every part, so the total is below the
+     * pass mark too.
+     *
      * @return array{0: ?int, 1: ?int, 2: ?int, 3: float}
      */
     private function randomMarks(ExamSubjectConfig $config, bool $shouldPass): array
     {
         $passMark = (int) $config->pass_mark;
-        $totalMarks = (int) $config->total_marks;
-
-        $target = $shouldPass
-            ? fake()->numberBetween($passMark, $totalMarks)
-            : fake()->numberBetween(0, max($passMark - 1, 0));
+        $totalMarks = max((int) $config->total_marks, 1);
 
         $components = [
-            'mcq' => $config->mcq_total !== null ? (int) $config->mcq_total : null,
-            'written' => $config->written_total !== null ? (int) $config->written_total : null,
-            'practical' => $config->practical_total !== null ? (int) $config->practical_total : null,
+            'mcq' => [$config->mcq_total, $config->check_mcq_pass ? $config->mcq_pass_mark : null],
+            'written' => [$config->written_total, $config->check_written_pass ? $config->written_pass_mark : null],
+            'practical' => [$config->practical_total, $config->check_practical_pass ? $config->practical_pass_mark : null],
         ];
 
         $marks = ['mcq' => null, 'written' => null, 'practical' => null];
-        $remainingTarget = $target;
-        $remainingTotals = array_sum(array_filter($components));
+        $componentTotals = [];
 
-        foreach ($components as $key => $componentTotal) {
+        foreach ($components as $key => [$componentTotal, $componentPassMark]) {
             if (! $componentTotal) {
                 continue;
             }
 
-            $remainingTotals -= $componentTotal;
-            $lower = max(0, $remainingTarget - $remainingTotals);
-            $upper = min($componentTotal, $remainingTarget);
+            $componentTotal = (int) $componentTotal;
+            $componentTotals[$key] = $componentTotal;
 
-            $marks[$key] = fake()->numberBetween($lower, $upper);
-            $remainingTarget -= $marks[$key];
+            $marks[$key] = $shouldPass
+                ? fake()->numberBetween(min((int) ceil((float) ($componentPassMark ?? 0)), $componentTotal), $componentTotal)
+                : fake()->numberBetween(0, max(0, (int) ceil($componentTotal * $passMark / $totalMarks) - 1));
+        }
+
+        // Parts that each pass can still add up to less than the subject's pass mark.
+        $deficit = $shouldPass ? $passMark - array_sum(array_filter($marks, fn (?int $value) => $value !== null)) : 0;
+
+        foreach ($componentTotals as $key => $componentTotal) {
+            if ($deficit <= 0) {
+                break;
+            }
+
+            $added = min($deficit, $componentTotal - $marks[$key]);
+            $marks[$key] += $added;
+            $deficit -= $added;
         }
 
         $total = array_sum(array_filter($marks, fn (?int $value) => $value !== null));
@@ -201,6 +214,9 @@ class StudentResultSeeder extends Seeder
             'practical_marks' => $practicalMarks,
             'total_marks' => $totalMarks,
             'is_absent' => $isAbsent,
+            // Absent in the whole subject means absent in both parts too (as StudentResult's saving hook sets it).
+            'is_theory_absent' => $isAbsent,
+            'is_practical_absent' => $isAbsent,
             'created_at' => now(),
             'updated_at' => now(),
         ];
@@ -219,7 +235,7 @@ class StudentResultSeeder extends Seeder
             fn (SupportCollection $chunk) => StudentResult::upsert(
                 $chunk->all(),
                 ['exam_id', 'subject_id', 'student_id'],
-                ['class_id', 'mcq_marks', 'written_marks', 'practical_marks', 'total_marks', 'is_absent', 'updated_at']
+                ['class_id', 'mcq_marks', 'written_marks', 'practical_marks', 'total_marks', 'is_absent', 'is_theory_absent', 'is_practical_absent', 'updated_at']
             )
         );
     }

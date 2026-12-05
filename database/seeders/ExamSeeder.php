@@ -2,6 +2,8 @@
 
 namespace Database\Seeders;
 
+use App\Actions\CopySubjectMergesToExamAction;
+use App\Enums\ClassLevel;
 use App\Models\Classes;
 use App\Models\ClassGroupSubject;
 use App\Models\Exam;
@@ -18,6 +20,10 @@ use Illuminate\Support\Facades\DB;
 
 class ExamSeeder extends Seeder
 {
+    public function __construct(
+        private readonly CopySubjectMergesToExamAction $copySubjectMergesToExam,
+    ) {}
+
     /**
      * Date ranges for each exam type in the given session year — the
      * anchor each exam's subject schedule starts walking from. The actual
@@ -51,18 +57,21 @@ class ExamSeeder extends Seeder
         AttendanceSeedHelper::ensureWeekendDaysConfigured();
 
         DB::transaction(function () {
-            $sessionYear = (int) now()->year;
-            $schedule = $this->examSchedule($sessionYear);
             $examTypes = ExamType::pluck('id', 'name');
-            $classes = Classes::whereNull('deleted_at')->get();
+            // College (Class 11-12) exams are seeded by their own seeder - their session
+            // runs July-June, so this January-December schedule does not fit them.
+            $classes = Classes::where('level', '!=', ClassLevel::College)->get();
             $calculator = new WorkingDaysCalculator;
 
-            // Half Yearly itself, and every Tutorial round held before it, are treated as
-            // already conducted and published; Annual and the later Tutorial rounds are
-            // still upcoming, so they stay unpublished.
-            $halfYearlyStart = $schedule['Half Yearly'][0]['start'] ?? null;
-
             foreach ($classes as $class) {
+                $sessionYear = $class->currentSessionYear();
+                $schedule = $this->examSchedule($sessionYear);
+
+                // Half Yearly itself, and every Tutorial round held before it, are treated as
+                // already conducted and published; Annual and the later Tutorial rounds are
+                // still upcoming, so they stay unpublished.
+                $halfYearlyStart = $schedule['Half Yearly'][0]['start'] ?? null;
+
                 // Every subject offered to this class — compulsory or optional, for a
                 // specific group or for all groups — must get its own exam schedule, so a
                 // Science-only subject like Physics is never left out of Class 9-10's exam.
@@ -113,6 +122,10 @@ class ExamSeeder extends Seeder
                         foreach ($subjects as $subject) {
                             $this->seedSubjectConfig($exam, $subject, $examTypeName);
                         }
+
+                        // Same as creating an exam in the app (CreateExamAction): the class's
+                        // default subject merges, plus paper merges, are copied onto the exam.
+                        $this->copySubjectMergesToExam->handle($exam);
 
                         $this->seedExamSchedule($exam, $subjects, Carbon::parse($dateRange['start']), $calculator);
                     }

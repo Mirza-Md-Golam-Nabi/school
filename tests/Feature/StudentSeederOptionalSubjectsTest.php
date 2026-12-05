@@ -12,6 +12,7 @@ use Database\Seeders\StudentSeeder;
 use Database\Seeders\SubjectSeeder;
 use Database\Seeders\TeacherSeeder;
 use Database\Seeders\UserSeeder;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Collection;
 
@@ -113,4 +114,33 @@ it('never assigns the same subject as both main and extra optional for the same 
         ->pluck('student_id');
 
     expect($withBoth)->toBeEmpty();
+});
+
+it('gives every seeded student a Student ID even with model events off, as DatabaseSeeder runs it', function () {
+    seedStudentSeederPrerequisites();
+
+    Model::withoutEvents(fn () => app(StudentSeeder::class)->run());
+
+    expect(StudentProfile::count())->toBeGreaterThan(0)
+        ->and(StudentProfile::whereNull('student_id_no')->count())->toBe(0);
+});
+
+it('does not add students to an already seeded class on a second run', function () {
+    seedStudentSeederPrerequisites();
+    test()->seed(StudentSeeder::class);
+
+    $countBefore = StudentProfile::count();
+
+    test()->seed(StudentSeeder::class);
+
+    expect(StudentProfile::count())->toBe($countBefore);
+});
+
+it('puts students of every group into Class 9 and 10', function () {
+    seedStudentSeederPrerequisites();
+    test()->seed(StudentSeeder::class);
+
+    foreach (['Science', 'Commerce', 'Humanities'] as $groupName) {
+        expect(studentsInGroup($groupName))->not->toBeEmpty();
+    }
 });

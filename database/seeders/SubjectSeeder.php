@@ -29,10 +29,13 @@ class SubjectSeeder extends Seeder
 
     public function run(): void
     {
-        foreach (self::subjects() as $subject) {
+        foreach (self::subjects() as $index => $subject) {
             Subject::firstOrCreate(
                 ['name' => $subject['name']],
                 [
+                    // Normally set by Subject's `creating` event, which DatabaseSeeder's
+                    // WithoutModelEvents switches off.
+                    'sort_order' => $index + 1,
                     'name_bn' => $subject['name_bn'] ?? null,
                     'code' => $subject['code'] ?? null,
                     'has_mcq' => $subject['has_mcq'] ?? true,

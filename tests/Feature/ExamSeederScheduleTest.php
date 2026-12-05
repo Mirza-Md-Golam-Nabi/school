@@ -80,7 +80,7 @@ it('is idempotent — running the seeder twice keeps the same schedule dates and
     $exam = class9HalfYearlyExam();
     $before = ExamSchedule::where('exam_id', $exam->id)->orderBy('subject_id')->pluck('exam_date', 'subject_id');
 
-    (new ExamSeeder)->run();
+    app(ExamSeeder::class)->run();
 
     $exam->refresh();
     $after = ExamSchedule::where('exam_id', $exam->id)->orderBy('subject_id')->pluck('exam_date', 'subject_id');

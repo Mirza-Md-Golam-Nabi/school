@@ -49,8 +49,8 @@ class LeaveApplicationSeeder extends Seeder
 
         $admin = User::findOrFail($adminId);
         $calculator = new WorkingDaysCalculator;
-        $approveAction = new ApproveLeaveApplicationAction($calculator);
-        $rejectAction = new RejectLeaveApplicationAction;
+        $approveAction = app(ApproveLeaveApplicationAction::class);
+        $rejectAction = app(RejectLeaveApplicationAction::class);
 
         $applicants = TeacherProfile::with('user')->active()->get()
             ->concat(StaffProfile::with('user')->active()->get());

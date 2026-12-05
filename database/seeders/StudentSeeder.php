@@ -2,12 +2,13 @@
 
 namespace Database\Seeders;
 
+use App\Actions\SaveStudentOptionalSubjectsAction;
 use App\Enums\AddressType;
 use App\Enums\Gender;
-use App\Enums\OptionalSubjectRole;
 use App\Enums\StudentStatus;
 use App\Enums\UserType;
 use App\Models\Classes;
+use App\Models\ClassGroup;
 use App\Models\ClassGroupSubject;
 use App\Models\StudentProfile;
 use App\Models\User;
@@ -19,6 +20,10 @@ use Illuminate\Support\Facades\Hash;
 class StudentSeeder extends Seeder
 {
     private string $hashedPassword;
+
+    public function __construct(
+        private readonly SaveStudentOptionalSubjectsAction $saveStudentOptionalSubjects,
+    ) {}
 
     /** @var array<int, string> */
     private array $maleNames = [
@@ -52,8 +57,6 @@ class StudentSeeder extends Seeder
         $this->hashedPassword = Hash::make('password');
 
         DB::transaction(function () {
-            $sessionYear = (int) now()->format('Y');
-
             $classes = Classes::with(['sections', 'groups'])
                 ->active()
                 ->orderBy('order')
@@ -67,7 +70,16 @@ class StudentSeeder extends Seeder
             }
 
             foreach ($classes as $class) {
+                // A class seeded on an earlier run keeps its students - otherwise a new random
+                // count would add more students (and change exam results) on every re-run.
+                if (User::where('email', 'like', sprintf('class_%02d_%%@school.com', $class->order))->exists()) {
+                    continue;
+                }
+
                 $studentCount = fake()->numberBetween(5, 10);
+
+                // College (Class 11-12) session starts mid-year, so it can differ from the school session.
+                $sessionYear = $class->currentSessionYear();
 
                 for ($rollNo = 1; $rollNo <= $studentCount; $rollNo++) {
                     $this->createStudent($class, $rollNo, $sessionYear);
@@ -84,12 +96,25 @@ class StudentSeeder extends Seeder
 
         $firstClass = Classes::active()->orderBy('order')->first();
 
-        $user->studentProfile()->create([
+        $profile = $user->studentProfile()->create([
             'roll_no' => 20,
             'current_class_id' => $firstClass?->id,
-            'session_year' => (int) now()->format('Y'),
+            'session_year' => $firstClass?->currentSessionYear() ?? (int) now()->format('Y'),
             'gender' => Gender::Male,
         ]);
+
+        $this->ensureStudentIdNo($profile);
+    }
+
+    /**
+     * The Student ID (used to log in) is normally set by StudentProfile's
+     * `created` event, which DatabaseSeeder's WithoutModelEvents switches off.
+     */
+    private function ensureStudentIdNo(StudentProfile $profile): void
+    {
+        if (blank($profile->student_id_no)) {
+            $profile->forceFill(['student_id_no' => StudentProfile::makeStudentIdNo($profile->id)])->saveQuietly();
+        }
     }
 
     private function createStudent(Classes $class, int $rollNo, int $sessionYear): void
@@ -124,13 +149,15 @@ class StudentSeeder extends Seeder
             'roll_no' => $rollNo,
             'current_class_id' => $class->id,
             'current_section_id' => $class->sections->isNotEmpty() ? $class->sections->random()->id : null,
-            'current_group_id' => $class->groups->isNotEmpty() ? $class->groups->random()->id : null,
+            // Groups in turn by roll (not at random), so every group of the class gets students.
+            'current_group_id' => $class->groups->isNotEmpty() ? $class->groups->values()->get(($rollNo - 1) % $class->groups->count())->id : null,
             'session_year' => $sessionYear,
             'gender' => $isMale ? Gender::Male : Gender::Female,
             'nationality' => 'Bangladeshi',
             'status' => StudentStatus::Active,
         ]);
 
+        $this->ensureStudentIdNo($profile);
         $this->assignOptionalSubjects($profile, $class);
 
         $isSameAddress = fake()->boolean(70);
@@ -151,56 +178,34 @@ class StudentSeeder extends Seeder
     }
 
     /**
-     * Class 9-10 students belong to a group (Science/Commerce/Humanities), so
-     * they pick one main_optional subject from that group's own optional
-     * pool, and one extra_optional subject from that same pool plus the
-     * "All Groups" optional pool — mirroring the exact rules the student
-     * profile form and promotion flow use (see ClassGroupSubject::
-     * optionalSubjectOptions()), so a Science-only subject never ends up
-     * attached to a Commerce/Humanities student, or vice versa.
+     * A grouped class's student (Class 9-12) picks as many main optional
+     * subjects as their class + group requires (Main Subject Count - e.g.
+     * HSC Humanities 3) from the group's main list, and one 4th subject from
+     * the 4th list - the same lists the student profile form, Excel import
+     * and promotion use, so a Science-only subject never ends up with a
+     * Commerce/Humanities student. A group with no main list (SSC Commerce/
+     * Humanities) only gets the 4th subject.
      */
     private function assignOptionalSubjects(StudentProfile $profile, Classes $class): void
     {
-        $groupId = $profile->current_group_id;
+        $groupId = $profile->current_group_id ? (int) $profile->current_group_id : null;
 
         if (! $groupId) {
             return;
         }
 
-        $mainOptions = ClassGroupSubject::optionalSubjectOptions($class->id, $groupId, includeAllGroups: false);
-        $mainSubjectId = null;
+        $mainOptions = ClassGroupSubject::mainOptionalSubjectOptions($class->id, $groupId)->keys();
+        $mainCount = min(ClassGroup::mainOptionalCount($class->id, $groupId), $mainOptions->count());
+        $mainSubjectIds = $mainCount > 0 ? $mainOptions->random($mainCount)->values()->all() : [];
 
-        // Science has its own optional pool (Biology/Higher Mathematics), so it gets a
-        // main_optional pick. Commerce/Humanities have no group-exclusive optional
-        // subject — only the "All Groups" pool — so they never get a main_optional,
-        // but still get an extra_optional (the 4th-subject pick) below.
-        if ($mainOptions->isNotEmpty()) {
-            $mainSubjectId = $mainOptions->keys()->random();
+        $extraOptions = ClassGroupSubject::extraOptionalSubjectOptions($class->id, $groupId)->keys()->diff($mainSubjectIds);
+        $extraSubjectId = $extraOptions->isNotEmpty() ? $extraOptions->random() : null;
 
-            $profile->optionalSubjects()->create([
-                'class_id' => $class->id,
-                'group_id' => $groupId,
-                'subject_id' => $mainSubjectId,
-                'role' => OptionalSubjectRole::MainOptional,
-            ]);
-        }
-
-        $extraOptions = ClassGroupSubject::optionalSubjectOptions($class->id, $groupId);
-
-        if ($mainSubjectId) {
-            $extraOptions = $extraOptions->forget($mainSubjectId);
-        }
-
-        if ($extraOptions->isEmpty()) {
+        if ($mainSubjectIds === [] && $extraSubjectId === null) {
             return;
         }
 
-        $profile->optionalSubjects()->create([
-            'class_id' => $class->id,
-            'group_id' => $groupId,
-            'subject_id' => $extraOptions->keys()->random(),
-            'role' => OptionalSubjectRole::ExtraOptional,
-        ]);
+        $this->saveStudentOptionalSubjects->handle($profile, $class->id, $groupId, $mainSubjectIds, $extraSubjectId);
     }
 
     private function randomAddress(): string

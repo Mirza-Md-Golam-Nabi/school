@@ -3,6 +3,7 @@
 namespace Database\Seeders\Helpers;
 
 use App\Models\SchoolSetting;
+use App\Support\SchoolSettingStore;
 use Illuminate\Support\Carbon;
 
 class AttendanceSeedHelper
@@ -25,6 +26,11 @@ class AttendanceSeedHelper
     {
         if (SchoolSetting::get('weekend_days') === null) {
             SchoolSetting::set('weekend_days', json_encode(['friday', 'saturday']));
+
+            // SchoolSetting's `saved` event clears the settings cache, but DatabaseSeeder's
+            // WithoutModelEvents switches it off - without this, the cached (empty) settings
+            // would make WorkingDaysCalculator fall back to Friday only.
+            app(SchoolSettingStore::class)->forget();
         }
     }
 }

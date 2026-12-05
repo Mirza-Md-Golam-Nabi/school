@@ -60,6 +60,9 @@ class FeePaymentSeeder extends Seeder
 
                 $rows[] = [
                     'receipt_no' => 'RCPT-'.str_pad((string) $invoice->id, 6, '0', STR_PAD_LEFT),
+                    // Normally set by FeePayment's `creating` event, which insert() skips -
+                    // the receipt's QR verification needs it.
+                    'verification_code' => FeePayment::newVerificationCode(),
                     'student_id' => $invoice->student_id,
                     'invoice_id' => $invoice->id,
                     'amount_paid' => $invoice->net_amount,

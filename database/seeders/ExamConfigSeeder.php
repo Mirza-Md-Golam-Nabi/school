@@ -4,22 +4,27 @@ namespace Database\Seeders;
 
 use App\Enums\CountMethod;
 use App\Enums\ExamConfigType;
+use App\Enums\ResultRounding;
 use App\Models\Classes;
-use App\Models\ExamContributeRule;
 use App\Models\ExamType;
 use App\Models\ExamTypeConfig;
+use App\Models\ResultRule;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Collection;
 
 class ExamConfigSeeder extends Seeder
 {
+    private const RESULT_RULE_NAME = 'Annual Result';
+
     /**
-     * name => ExamTypeConfig values
+     * name => ExamTypeConfig values. Main = result goes to Academic History
+     * and Promotion; General = result of its own only.
      *
-     * @var array<string, array{type: ExamConfigType, count_method: CountMethod|null, best_n_count: int|null}>
+     * @var array<string, array{type: ExamConfigType, count_method: CountMethod, best_n_count: int|null}>
      */
     private array $examTypes = [
         'Half Yearly' => [
-            'type' => ExamConfigType::NotSupporting,
+            'type' => ExamConfigType::General,
             'count_method' => CountMethod::All,
             'best_n_count' => null,
         ],
@@ -29,26 +34,25 @@ class ExamConfigSeeder extends Seeder
             'best_n_count' => null,
         ],
         'Tutorial' => [
-            'type' => ExamConfigType::Supporting,
+            'type' => ExamConfigType::General,
             'count_method' => CountMethod::BestN,
             'best_n_count' => 3,
         ],
     ];
 
     /**
-     * source => [target => contribution_percent]
+     * The Annual result: Tutorial (best 3 of the rounds) 20% + Annual 80%.
+     * exam type name => [weight_percent, must_pass]
      *
-     * @var array<string, array<string, int>>
+     * @var array<string, array{0: int, 1: bool}>
      */
-    private array $contributeRules = [
-        'Tutorial' => ['Half Yearly' => 20, 'Annual' => 20],
+    private array $resultRuleComponents = [
+        'Tutorial' => [20, false],
+        'Annual' => [80, true],
     ];
 
     public function run(): void
     {
-        $sessionYear = (int) now()->year;
-
-        // 1. ExamType + ExamTypeConfig
         $examTypes = collect();
 
         foreach ($this->examTypes as $name => $config) {
@@ -57,7 +61,7 @@ class ExamConfigSeeder extends Seeder
                 ['is_active' => true]
             );
 
-            ExamTypeConfig::firstOrCreate(
+            ExamTypeConfig::updateOrCreate(
                 ['exam_type_id' => $examType->id],
                 [
                     'type' => $config['type'],
@@ -69,27 +73,39 @@ class ExamConfigSeeder extends Seeder
             $examTypes->put($name, $examType);
         }
 
-        // 2. ExamContributeRule — per class
-        $classes = Classes::active()->get();
+        $this->seedResultRule($examTypes);
+    }
 
-        foreach ($classes as $class) {
-            foreach ($this->contributeRules as $sourceName => $targets) {
-                $source = $examTypes->get($sourceName);
+    /**
+     * One rule for every active class that no other rule covers yet - a
+     * class follows at most one rule.
+     *
+     * @param  Collection<string, ExamType>  $examTypes
+     */
+    private function seedResultRule(Collection $examTypes): void
+    {
+        $rule = ResultRule::firstOrCreate(
+            ['name' => self::RESULT_RULE_NAME],
+            [
+                'target_exam_type_id' => $examTypes->get('Annual')->id,
+                'full_marks' => null,
+                'rounding' => ResultRounding::Nearest,
+            ]
+        );
 
-                foreach ($targets as $targetName => $percent) {
-                    $target = $examTypes->get($targetName);
+        $sortOrder = 0;
 
-                    ExamContributeRule::firstOrCreate(
-                        [
-                            'class_id' => $class->id,
-                            'source_exam_type_id' => $source->id,
-                            'target_exam_type_id' => $target->id,
-                            'session_year' => $sessionYear,
-                        ],
-                        ['contribution_percent' => $percent]
-                    );
-                }
-            }
+        foreach ($this->resultRuleComponents as $examTypeName => [$weightPercent, $mustPass]) {
+            $rule->components()->updateOrCreate(
+                ['exam_type_id' => $examTypes->get($examTypeName)->id],
+                ['weight_percent' => $weightPercent, 'must_pass' => $mustPass, 'sort_order' => $sortOrder++]
+            );
         }
+
+        $classIds = Classes::active()
+            ->whereDoesntHave('resultRules', fn ($rules) => $rules->whereKeyNot($rule->id))
+            ->pluck('id');
+
+        $rule->classes()->syncWithoutDetaching($classIds);
     }
 }

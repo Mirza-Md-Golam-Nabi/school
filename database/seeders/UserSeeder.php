@@ -26,14 +26,21 @@ class UserSeeder extends Seeder
         foreach ($user_types as $user_type) {
             $is_super_admin = $user_type === UserType::SuperAdmin;
 
-            $user = User::factory()->create([
-                'email' => $user_type->value.'@school.com',
-                'user_type' => $user_type,
-                'is_super_admin' => $is_super_admin,
-                'is_active' => true,
-            ]);
+            $email = $user_type->value.'@school.com';
 
-            $user->assignRole($user_type->roleName());
+            $user = User::firstOrCreate(
+                ['email' => $email],
+                User::factory()->raw([
+                    'email' => $email,
+                    'user_type' => $user_type,
+                    'is_super_admin' => $is_super_admin,
+                    'is_active' => true,
+                ])
+            );
+
+            if (! $user->hasRole($user_type->roleName())) {
+                $user->assignRole($user_type->roleName());
+            }
         }
     }
 
