@@ -2,11 +2,13 @@
 
 namespace App\Filament\Resources\Exams\Schemas;
 
+use App\Actions\ResolveExamResultSources;
 use App\Enums\ClassLevel;
 use App\Enums\ExamNotificationChannel;
 use App\Models\Classes;
 use App\Models\Exam;
 use App\Models\ExamType;
+use App\Models\ResultRule;
 use App\Support\AcademicSession;
 use Closure;
 use Filament\Forms\Components\CheckboxList;
@@ -71,6 +73,8 @@ class ExamForm
                     ->required()
                     ->after('start_date'),
 
+                self::resultRuleSection(),
+
                 Section::make('Notification Settings')
                     ->description('এই পরীক্ষার মার্ক ও রেজাল্ট কোন মাধ্যমে ছাত্র/অভিভাবককে যাবে। SMS যায় অভিভাবকের নম্বরে, আর SMS Settings-এ সেই event চালু থাকতে হয়।')
                     ->collapsible()
@@ -89,6 +93,69 @@ class ExamForm
                             ->default(true)
                             ->columnSpanFull(),
                     ]),
+            ]);
+    }
+
+    /**
+     * For an exam whose result a rule makes (e.g. Half Yearly = Tutorial +
+     * Half Yearly + Attendance): which exams of the rule's parts count, and
+     * the dates whose attendance counts. Shown until the admin saves their
+     * own choice, the defaults are what the calculation would use anyway.
+     */
+    private static function resultRuleSection(): Section
+    {
+        $rule = fn (?Exam $record): ?ResultRule => $record ? ResultRule::forExam($record)?->load('components') : null;
+        $sources = app(ResolveExamResultSources::class);
+        $examTypeIds = fn (ResultRule $rule): array => $rule->components->pluck('exam_type_id')->filter()->all();
+
+        return Section::make(__('Result Rule'))
+            ->description(fn (?Exam $record): ?string => ($resultRule = $rule($record))
+                ? __("This exam's result is made by the rule \":rule\": :parts.", ['rule' => $resultRule->name, 'parts' => $resultRule->componentsSummary()])
+                : null)
+            ->visible(fn (?Exam $record, string $operation): bool => $operation === 'edit' && $rule($record) !== null)
+            ->collapsible()
+            ->columns(['default' => 1, 'md' => 2])
+            ->columnSpanFull()
+            ->schema([
+                CheckboxList::make('result_source_exam_ids')
+                    ->label(__('Exams that count in this result'))
+                    ->helperText(__("Tick the exams (e.g. which Tutorials) whose marks go into this result. At first, the exams held on or before this exam's start date are ticked."))
+                    ->options(fn (?Exam $record): array => ($resultRule = $rule($record)) ? $sources->options($record, $examTypeIds($resultRule)) : [])
+                    ->visible(fn (?Exam $record): bool => ($resultRule = $rule($record)) !== null && $sources->options($record, $examTypeIds($resultRule)) !== [])
+                    ->afterStateHydrated(function (CheckboxList $component, ?Exam $record) use ($rule, $sources, $examTypeIds): void {
+                        $resultRule = $rule($record);
+
+                        if ($resultRule && $record->result_source_exam_ids === null) {
+                            $component->state(array_map('strval', $sources->defaultExamIds($record, $examTypeIds($resultRule))));
+                        }
+                    })
+                    ->columns(['default' => 1, 'md' => 2])
+                    ->bulkToggleable()
+                    ->columnSpanFull(),
+
+                DatePicker::make('attendance_from')
+                    ->label(__('Attendance counted from'))
+                    ->helperText(__('First day whose attendance counts. At first: the first day of the session.'))
+                    ->visible(fn (?Exam $record): bool => (bool) $rule($record)?->hasAttendanceComponent())
+                    ->afterStateHydrated(function (DatePicker $component, ?Exam $record) use ($sources): void {
+                        if ($record && $record->attendance_from === null) {
+                            $component->state($sources->attendanceFrom($record)->toDateString());
+                        }
+                    })
+                    ->required(fn (?Exam $record): bool => (bool) $rule($record)?->hasAttendanceComponent())
+                    ->beforeOrEqual('attendance_to'),
+
+                DatePicker::make('attendance_to')
+                    ->label(__('Attendance counted to'))
+                    ->helperText(__('Last day whose attendance counts. At first: the day before the exam starts. A total written on the Attendance Totals page is used instead, where there is one.'))
+                    ->visible(fn (?Exam $record): bool => (bool) $rule($record)?->hasAttendanceComponent())
+                    ->afterStateHydrated(function (DatePicker $component, ?Exam $record) use ($sources): void {
+                        if ($record && $record->attendance_to === null) {
+                            $component->state($sources->attendanceTo($record)->toDateString());
+                        }
+                    })
+                    ->required(fn (?Exam $record): bool => (bool) $rule($record)?->hasAttendanceComponent())
+                    ->afterOrEqual('attendance_from'),
             ]);
     }
 

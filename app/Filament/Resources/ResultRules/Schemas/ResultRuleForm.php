@@ -2,14 +2,21 @@
 
 namespace App\Filament\Resources\ResultRules\Schemas;
 
+use App\Enums\AttendanceMarksMethod;
+use App\Enums\CountMethod;
+use App\Enums\ResultComponentSource;
 use App\Enums\ResultRounding;
 use App\Models\ExamType;
 use App\Models\ResultRule;
+use App\Models\ResultRuleComponent;
+use BackedEnum;
 use Closure;
+use Filament\Forms\Components\Checkbox;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
+use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
@@ -21,88 +28,75 @@ class ResultRuleForm
         return $schema
             ->columns(1)
             ->components([
-                Section::make('Rule')
-                    ->columns(2)
+                Section::make(__('Rule'))
+                    ->columns(['default' => 1, 'md' => 2])
                     ->schema([
                         TextInput::make('name')
-                            ->label('Rule Name')
-                            ->placeholder('যেমন: সেমিস্টার পদ্ধতি')
+                            ->label(__('Rule Name'))
+                            ->placeholder(__('e.g. Half Yearly with Tutorial and Attendance'))
                             ->required()
                             ->maxLength(255),
 
                         Select::make('classes')
-                            ->label('Classes')
-                            ->helperText('একটা ক্লাস একটাই নিয়মে থাকতে পারে')
+                            ->label(__('Classes'))
+                            ->helperText(__('A class can have one rule for each exam - e.g. one for Half Yearly and another for Yearly.'))
                             ->relationship('classes', 'name')
                             ->multiple()
                             ->preload()
                             ->required()
                             ->rules([
-                                fn (?ResultRule $record): Closure => function (string $attribute, mixed $value, Closure $fail) use ($record): void {
-                                    $taken = ResultRule::classesTakenByOtherRules((array) $value, $record?->id);
+                                fn (Get $get, ?ResultRule $record): Closure => function (string $attribute, mixed $value, Closure $fail) use ($get, $record): void {
+                                    $taken = ResultRule::classesTakenByOtherRules((array) $value, $get('target_exam_type_id'), $record?->id);
 
                                     if ($taken->isNotEmpty()) {
-                                        $fail('এই ক্লাসগুলো অন্য নিয়মে আছে: '.$taken->implode(', '));
+                                        $fail(__('These classes already have a rule for this exam: :classes', ['classes' => $taken->implode(', ')]));
                                     }
                                 },
                             ]),
 
                         Select::make('target_exam_type_id')
-                            ->label('Result Of')
-                            ->helperText('যে পরীক্ষার রেজাল্ট এই নিয়মে তৈরি হবে - নিচের অংশগুলোর একটা হিসেবেও এটা থাকতে হবে')
+                            ->label(__('Result Of'))
+                            ->helperText(__('The exam whose result this rule makes (e.g. Half Yearly). It must also be one of the parts below.'))
                             ->relationship('targetExamType', 'name')
                             ->searchable()
                             ->preload()
                             ->required(),
 
                         TextInput::make('full_marks')
-                            ->label('Full Marks')
-                            ->helperText('ফাঁকা রাখলে School Settings-এর পূর্ণমান')
+                            ->label(__('Full Marks'))
+                            ->helperText(__('The result is out of this many marks. Leave empty to use the School Settings full marks.'))
                             ->placeholder(fn (): string => (string) ResultRule::make()->resolvedFullMarks())
                             ->numeric()
-                            ->minValue(1),
+                            ->minValue(1)
+                            ->live(onBlur: true),
 
                         Select::make('rounding')
-                            ->label('Rounding')
-                            ->helperText('শুধু চূড়ান্ত মার্কে রাউন্ড হয়, প্রতিটা অংশে আলাদা করে না')
+                            ->label(__('Rounding'))
                             ->options(ResultRounding::class)
                             ->default(ResultRounding::Decimal)
-                            ->required()
-                            ->columnSpanFull(),
+                            ->required(),
+
+                        Toggle::make('round_each_component')
+                            ->label(__('Round each part too'))
+                            ->helperText(__('Off: only the final total is rounded. On: each part (e.g. Half Yearly 50.25) is rounded first, then added up.'))
+                            ->default(false),
                     ]),
 
-                Section::make('Components')
-                    ->description('কোন পরীক্ষার কত % রেজাল্টে যাবে - সব মিলে ১০০% হতে হবে')
+                Section::make(__('Parts'))
+                    ->description(__('What the result is made of and how much each part gives. All parts together must make 100%. With Full Marks 100, 15% = 15 marks.'))
                     ->schema([
                         Repeater::make('components')
                             ->relationship()
                             ->hiddenLabel()
                             ->orderColumn('sort_order')
-                            ->schema([
-                                Select::make('exam_type_id')
-                                    ->label('Exam Type')
-                                    ->options(fn () => ExamType::where('is_active', true)->pluck('name', 'id'))
-                                    ->searchable()
-                                    ->required()
-                                    ->disableOptionsWhenSelectedInSiblingRepeaterItems(),
-
-                                TextInput::make('weight_percent')
-                                    ->label('Share')
-                                    ->numeric()
-                                    ->minValue(0.01)
-                                    ->maxValue(100)
-                                    ->suffix('%')
-                                    ->required(),
-
-                                Toggle::make('must_pass')
-                                    ->label('আলাদা পাস লাগবে')
-                                    ->helperText('এই পরীক্ষায় বিষয়ের Pass Mark না পেলে বিষয়ে ফেল')
-                                    ->inline(false),
-                            ])
-                            ->columns(3)
+                            ->itemLabel(fn (array $state): string => self::itemLabel($state))
+                            ->schema(self::componentFields())
+                            ->columns(['default' => 1, 'md' => 3])
                             ->defaultItems(2)
                             ->minItems(1)
-                            ->addActionLabel('Add Exam Type')
+                            ->addActionLabel(__('Add Part'))
+                            ->mutateRelationshipDataBeforeCreateUsing(fn (array $data): array => ResultRuleComponent::normalizeFormData($data))
+                            ->mutateRelationshipDataBeforeSaveUsing(fn (array $data): array => ResultRuleComponent::normalizeFormData($data))
                             ->rules([
                                 fn (Get $get): Closure => function (string $attribute, mixed $value, Closure $fail) use ($get): void {
                                     $problem = ResultRule::componentsProblem((array) $value, $get('target_exam_type_id'));
@@ -113,6 +107,189 @@ class ResultRuleForm
                                 },
                             ]),
                     ]),
+
+                Section::make(__('Show each part\'s marks'))
+                    ->description(__('Print each part (e.g. Tutorial / Half Yearly / Attendance) in its own column, beside the total.'))
+                    ->columns(['default' => 1, 'md' => 3])
+                    ->schema([
+                        Toggle::make('show_on_marksheet')
+                            ->label(__('Marksheet'))
+                            ->helperText(__('A column for each part on the marksheet and the student\'s result page.'))
+                            ->default(true),
+
+                        Toggle::make('show_on_tabulation_sheet')
+                            ->label(__('Tabulation Sheet'))
+                            ->helperText(__('Each part\'s marks under every subject\'s total.'))
+                            ->default(false),
+
+                        Toggle::make('show_on_result_report')
+                            ->label(__('Result Report'))
+                            ->helperText(__('How many students failed in each part.'))
+                            ->default(false),
+                    ]),
             ]);
+    }
+
+    /**
+     * @return list<mixed>
+     */
+    private static function componentFields(): array
+    {
+        $isAttendance = fn (Get $get): bool => ResultRuleComponent::sourceOf(['source' => $get('source')]) === ResultComponentSource::Attendance;
+        $isExam = fn (Get $get): bool => ! $isAttendance($get);
+
+        return [
+            Select::make('source')
+                ->label(__('Marks From'))
+                ->options(ResultComponentSource::class)
+                ->default(ResultComponentSource::Exam->value)
+                ->selectablePlaceholder(false)
+                ->live(),
+
+            Select::make('exam_type_id')
+                ->label(__('Exam Type'))
+                ->options(fn () => ExamType::where('is_active', true)->pluck('name', 'id'))
+                ->searchable()
+                ->required($isExam)
+                ->visible($isExam)
+                ->disableOptionsWhenSelectedInSiblingRepeaterItems(),
+
+            TextInput::make('weight_percent')
+                ->label(__('Share'))
+                ->numeric()
+                ->minValue(0.01)
+                ->maxValue(100)
+                ->suffix('%')
+                ->live(onBlur: true)
+                ->helperText(fn (Get $get): ?string => self::shareInMarks($get))
+                ->required(),
+
+            Toggle::make('must_pass')
+                ->label(__('Must pass separately'))
+                ->helperText(fn (Get $get): string => $isAttendance($get)
+                    ? __('Below the pass marks in attendance, every subject fails.')
+                    : __('Below the subject\'s Pass Mark in this exam, the subject fails - however high the total.'))
+                ->live()
+                ->inline(false),
+
+            Select::make('count_method')
+                ->label(__('Several exams of this type'))
+                ->helperText(__('E.g. Tutorial-1 and Tutorial-2. Empty = as set on the Exam Type.'))
+                ->options([
+                    CountMethod::All->value => __('Average of all'),
+                    CountMethod::BestN->value => __('Average of the best few'),
+                ])
+                ->placeholder(__('As set on the Exam Type'))
+                ->visible($isExam)
+                ->live(),
+
+            TextInput::make('best_n_count')
+                ->label(__('How many of the best'))
+                ->numeric()
+                ->integer()
+                ->minValue(1)
+                ->maxValue(20)
+                ->visible(fn (Get $get): bool => $isExam($get) && self::enumValue($get('count_method')) === CountMethod::BestN->value)
+                ->required(fn (Get $get): bool => $isExam($get) && self::enumValue($get('count_method')) === CountMethod::BestN->value),
+
+            Select::make('attendance_method')
+                ->label(__('Attendance Marks'))
+                ->options(AttendanceMarksMethod::class)
+                ->default(AttendanceMarksMethod::Proportional->value)
+                ->selectablePlaceholder(false)
+                ->visible($isAttendance)
+                ->required($isAttendance)
+                ->live()
+                ->columnSpan(['default' => 1, 'md' => 2]),
+
+            TextInput::make('pass_marks')
+                ->label(__('Attendance Pass Marks'))
+                ->helperText(fn (Get $get): ?string => self::shareInMarks($get, __('Out of')))
+                ->numeric()
+                ->minValue(0)
+                ->visible(fn (Get $get): bool => $isAttendance($get) && (bool) $get('must_pass'))
+                ->required(fn (Get $get): bool => $isAttendance($get) && (bool) $get('must_pass')),
+
+            Grid::make(['default' => 1, 'md' => 2])
+                ->visible($isAttendance)
+                ->columnSpanFull()
+                ->schema([
+                    Checkbox::make('count_late_as_present')
+                        ->label(__('Count Late as present'))
+                        ->helperText(__('A day the student came late counts as a day present.'))
+                        ->default(true),
+
+                    Checkbox::make('count_leave_as_present')
+                        ->label(__('Count Leave as present'))
+                        ->helperText(__('A day on leave counts as a day present. Off: it counts as absent.'))
+                        ->default(false),
+                ]),
+
+            Repeater::make('attendance_slabs')
+                ->label(__('Attendance steps'))
+                ->helperText(__('The highest step reached gives the marks. E.g. 90% = 10 and 80% = 8: a student present 85% of days gets 8. Below every step gets 0.'))
+                ->schema([
+                    TextInput::make('min_percent')
+                        ->label(__('Present at least'))
+                        ->numeric()
+                        ->minValue(0)
+                        ->maxValue(100)
+                        ->suffix('%')
+                        ->required(),
+
+                    TextInput::make('marks')
+                        ->label(__('Marks'))
+                        ->numeric()
+                        ->minValue(0)
+                        ->required(),
+                ])
+                ->columns(2)
+                ->defaultItems(1)
+                ->minItems(1)
+                ->addActionLabel(__('Add Step'))
+                ->visible(fn (Get $get): bool => $isAttendance($get) && self::enumValue($get('attendance_method')) === AttendanceMarksMethod::Slab->value)
+                ->columnSpanFull(),
+        ];
+    }
+
+    /**
+     * "= 15 marks" under a part's share, from the rule's full marks.
+     */
+    private static function shareInMarks(Get $get, ?string $prefix = null): ?string
+    {
+        $share = (float) $get('weight_percent');
+
+        if ($share <= 0) {
+            return null;
+        }
+
+        $fullMarks = (float) ($get('../../full_marks') ?: ResultRule::make()->resolvedFullMarks());
+        $marks = round($share / 100 * $fullMarks, 2) + 0;
+
+        return $prefix
+            ? "{$prefix} {$marks}"
+            : __('= :marks marks out of :full', ['marks' => $marks, 'full' => $fullMarks + 0]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $state
+     */
+    private static function itemLabel(array $state): string
+    {
+        if (ResultRuleComponent::sourceOf($state) === ResultComponentSource::Attendance) {
+            return __('Attendance');
+        }
+
+        return filled($state['exam_type_id'] ?? null)
+            ? (string) ExamType::whereKey($state['exam_type_id'])->value('name')
+            : __('Exam marks');
+    }
+
+    /**
+     * A select's state as its string value - Get can hand back the enum.
+     */
+    private static function enumValue(mixed $state): ?string
+    {
+        return $state instanceof BackedEnum ? (string) $state->value : (filled($state) ? (string) $state : null);
     }
 }

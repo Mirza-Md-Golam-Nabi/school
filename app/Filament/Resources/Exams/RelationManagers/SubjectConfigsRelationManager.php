@@ -57,9 +57,14 @@ class SubjectConfigsRelationManager extends RelationManager
             ->pluck('display_name', 'id')
             ->toArray();
 
-        $resultRule = ResultRule::forClass($classId)->with('targetExamType', 'components.examType')->first();
-        $isResultTarget = $resultRule?->target_exam_type_id === $exam->exam_type_id;
-        $isResultComponent = $resultRule !== null && ! $isResultTarget && $resultRule->components->contains('exam_type_id', $exam->exam_type_id);
+        // The rule making this exam's result, and the rules (e.g. Half Yearly
+        // and Yearly) whose results this exam's marks feed.
+        $resultRule = ResultRule::forExam($exam)?->load('components.examType');
+        $fedResultNames = ResultRule::fedByExamType($classId, (int) $exam->exam_type_id)
+            ->map(fn (ResultRule $rule): ?string => $rule->targetExamType?->name)
+            ->filter()
+            ->unique()
+            ->implode(', ');
 
         return $schema
             ->columns(1)
@@ -85,8 +90,8 @@ class SubjectConfigsRelationManager extends RelationManager
                     ->afterStateUpdated(fn (Set $set, Get $get) => ExamSubjectMarksFields::turnOnSubjectParts($set, $get)),
 
                 ...ExamSubjectMarksFields::form(
-                    $isResultComponent,
-                    "এই subject-এর মার্কস কি {$resultRule?->targetExamType?->name}-এর রেজাল্টে যোগ হবে?",
+                    $fedResultNames !== '',
+                    "এই subject-এর মার্কস কি {$fedResultNames}-এর রেজাল্টে যোগ হবে?",
                 ),
 
                 TextEntry::make('result_rule_info')
@@ -94,7 +99,7 @@ class SubjectConfigsRelationManager extends RelationManager
                     ->state(fn (): string => $resultRule
                         ? "{$resultRule->resolvedFullMarks()} মার্কে: {$resultRule->componentsSummary()}"
                         : '')
-                    ->visible($isResultTarget),
+                    ->visible($resultRule !== null),
             ]);
     }
 

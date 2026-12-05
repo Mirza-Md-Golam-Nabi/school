@@ -5,8 +5,8 @@ namespace App\Enums;
 use Filament\Support\Contracts\HasLabel;
 
 /**
- * How a result rule rounds a subject's final (weighted) marks. Only the
- * final marks are rounded - never each component's share on its own.
+ * How a result rule rounds a subject's final (weighted) marks - and, where
+ * the rule says so, each part's marks before they are added up.
  */
 enum ResultRounding: string implements HasLabel
 {
@@ -18,10 +18,10 @@ enum ResultRounding: string implements HasLabel
     public function getLabel(): string
     {
         return match ($this) {
-            self::Decimal => 'Decimal - দশমিকের দুই ঘর (৮২.৫)',
-            self::Nearest => 'Nearest - কাছের পূর্ণসংখ্যা (৮২.৫ → ৮৩, ৮২.৪ → ৮২)',
-            self::Up => 'Up - সবসময় ওপরে (৮২.১ → ৮৩)',
-            self::Down => 'Down - সবসময় নিচে (৮২.৯ → ৮২)',
+            self::Decimal => __('Decimal - two decimal places (82.5)'),
+            self::Nearest => __('Nearest - nearest whole number (82.5 → 83, 82.4 → 82)'),
+            self::Up => __('Up - always up (82.1 → 83)'),
+            self::Down => __('Down - always down (82.9 → 82)'),
         };
     }
 

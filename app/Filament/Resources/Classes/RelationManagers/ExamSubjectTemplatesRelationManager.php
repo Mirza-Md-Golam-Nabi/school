@@ -54,10 +54,15 @@ class ExamSubjectTemplatesRelationManager extends RelationManager
             ->pluck('display_name', 'id')
             ->all();
 
-        $resultRule = ResultRule::forClass($class->id)->with('targetExamType', 'components')->first();
-        $isResultComponent = fn (Get $get): bool => $resultRule !== null
-            && (int) $get('exam_type_id') !== (int) $resultRule->target_exam_type_id
-            && $resultRule->components->contains('exam_type_id', (int) $get('exam_type_id'));
+        // The class's rules whose results an exam type's marks feed (e.g. a
+        // Tutorial feeding both Half Yearly and Yearly), by name.
+        $fedResultNames = fn (Get $get): string => filled($get('exam_type_id'))
+            ? ResultRule::fedByExamType($class->id, (int) $get('exam_type_id'))
+                ->map(fn (ResultRule $rule): ?string => $rule->targetExamType?->name)
+                ->filter()
+                ->unique()
+                ->implode(', ')
+            : '';
 
         return $schema
             ->columns(1)
@@ -99,8 +104,8 @@ class ExamSubjectTemplatesRelationManager extends RelationManager
                     ->afterStateUpdated(fn (Set $set, Get $get) => ExamSubjectMarksFields::turnOnSubjectParts($set, $get)),
 
                 ...ExamSubjectMarksFields::form(
-                    $isResultComponent,
-                    "এই subject-এর মার্কস কি {$resultRule?->targetExamType?->name}-এর রেজাল্টে যোগ হবে?",
+                    fn (Get $get): bool => $fedResultNames($get) !== '',
+                    fn (Get $get): string => "এই subject-এর মার্কস কি {$fedResultNames($get)}-এর রেজাল্টে যোগ হবে?",
                 ),
             ]);
     }

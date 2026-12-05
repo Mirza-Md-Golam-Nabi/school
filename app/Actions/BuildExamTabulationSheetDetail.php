@@ -65,7 +65,12 @@ class BuildExamTabulationSheetDetail
             'subjectConfigs' => $subjectConfigs,
             'gradeScales' => $gradeScales,
             'subjectTypeRecords' => ClassGroupSubject::recordsBySubjectForClass($exam->class_id),
+            // part name → short label, where the result rule's parts print under each subject
+            'partLabels' => $exam->showsResultBreakdownOn('tabulation_sheet') ? self::partLabels($exam) : [],
         ];
+        $partLegend = collect($mergeContext['partLabels'])
+            ->map(fn (string $short, string $name): string => $short === __($name) ? $short : "{$short} = ".__($name))
+            ->implode(', ');
 
         $class = $exam->class;
 
@@ -77,6 +82,7 @@ class BuildExamTabulationSheetDetail
                 'orientation' => 'L',
                 'isEmpty' => false,
                 'hasMerges' => $merges->isNotEmpty(),
+                'partLegend' => $partLegend,
                 'blocks' => $this->buildGroupBlocks($exam, $rankings, $resultsByStudent, $gradeScales, $hasSections, $mergeContext),
             ];
         }
@@ -93,6 +99,7 @@ class BuildExamTabulationSheetDetail
             'isEmpty' => false,
             'subjects' => $subjects,
             'hasMerges' => $merges->isNotEmpty(),
+            'partLegend' => $partLegend,
             'columns' => $this->columnGroups($subjects, $merges, $subjectConfigs),
             'rows' => $rankings->map(
                 fn (StudentMeritRanking $ranking): array => $this->buildRow($ranking, $subjects, $resultsByStudent, $gradeScales, $hasSections, $mergeContext)
@@ -104,7 +111,7 @@ class BuildExamTabulationSheetDetail
      * @param  Collection<int, StudentMeritRanking>  $rankings
      * @param  Collection<int, Collection<int, StudentResult>>  $resultsByStudent
      * @param  Collection<int, GradeScale>  $gradeScales
-     * @param  array{merges: Collection<int, ExamSubjectMerge>, subjectConfigs: Collection, gradeScales: Collection, subjectTypeRecords: Collection}  $mergeContext
+     * @param  array{merges: Collection<int, ExamSubjectMerge>, subjectConfigs: Collection, gradeScales: Collection, subjectTypeRecords: Collection, partLabels: array<string, string>}  $mergeContext
      * @return array<int, array<string, mixed>>
      */
     private function buildGroupBlocks(
@@ -160,7 +167,7 @@ class BuildExamTabulationSheetDetail
      * @param  Collection<int, Subject>  $subjects
      * @param  Collection<int, Collection<int, StudentResult>>  $resultsByStudent
      * @param  Collection<int, GradeScale>  $gradeScales
-     * @param  array{merges: Collection<int, ExamSubjectMerge>, subjectConfigs: Collection, gradeScales: Collection, subjectTypeRecords: Collection}  $mergeContext
+     * @param  array{merges: Collection<int, ExamSubjectMerge>, subjectConfigs: Collection, gradeScales: Collection, subjectTypeRecords: Collection, partLabels: array<string, string>}  $mergeContext
      * @return array<string, mixed>
      */
     private function buildRow(
@@ -173,7 +180,7 @@ class BuildExamTabulationSheetDetail
     ): array {
         $studentResults = $resultsByStudent->get($ranking->student_id) ?? collect();
 
-        $marks = $subjects->mapWithKeys(function (Subject $subject) use ($studentResults): array {
+        $marks = $subjects->mapWithKeys(function (Subject $subject) use ($studentResults, $mergeContext): array {
             $result = $studentResults->get($subject->id);
             // A result-rule result has marks even when this exam itself was missed.
             $isAbsent = $result !== null && $result->is_absent && ! $result->hasWeightedResult();
@@ -181,6 +188,7 @@ class BuildExamTabulationSheetDetail
             return [$subject->id => [
                 'value' => ($result && ! $isAbsent) ? $result->effective_marks : null,
                 'is_absent' => $isAbsent,
+                'parts' => $result ? self::partLines($result, $mergeContext['partLabels']) : [],
             ]];
         });
 
@@ -266,5 +274,50 @@ class BuildExamTabulationSheetDetail
         }
 
         return $columns;
+    }
+
+    /**
+     * A short label for each of the result rule's parts - the first letter
+     * of each word (Half Yearly → HY, Tutorial → T); a part whose short label
+     * another part shares keeps its full name.
+     *
+     * @return array<string, string> part name → short label
+     */
+    private static function partLabels(Exam $exam): array
+    {
+        $names = collect($exam->result_rule_snapshot['components'] ?? [])->pluck('name')->filter()->unique()->values();
+
+        $shortLabels = $names->mapWithKeys(fn (string $name): array => [
+            $name => collect(preg_split('/\s+/u', trim(__($name))) ?: [])
+                ->filter()
+                ->map(fn (string $word): string => mb_strtoupper(mb_substr($word, 0, 1)))
+                ->implode(''),
+        ]);
+
+        $shared = $shortLabels->duplicates()->values();
+
+        return $shortLabels
+            ->map(fn (string $short, string $name): string => $short === '' || $shared->contains($short) ? __($name) : $short)
+            ->all();
+    }
+
+    /**
+     * "T 12", "HY 60", "A 9" - what each part gave a result, for the cell
+     * under its total.
+     *
+     * @param  array<string, string>  $partLabels
+     * @return list<string>
+     */
+    private static function partLines(StudentResult $result, array $partLabels): array
+    {
+        if ($partLabels === [] || ! $result->hasWeightedResult()) {
+            return [];
+        }
+
+        return collect($result->result_breakdown ?? [])
+            ->where('held', true)
+            ->map(fn (array $part): string => ($partLabels[$part['name']] ?? __($part['name'])).' '.($part['is_absent'] ? 'Ab' : rtrim(rtrim(number_format((float) $part['marks'], 2), '0'), '.')))
+            ->values()
+            ->all();
     }
 }

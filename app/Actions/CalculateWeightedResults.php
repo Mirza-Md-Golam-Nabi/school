@@ -2,29 +2,42 @@
 
 namespace App\Actions;
 
+use App\Actions\Attendance\ResolveResultAttendanceDays;
+use App\Enums\AttendanceMarksMethod;
 use App\Enums\CountMethod;
+use App\Enums\ResultComponentSource;
 use App\Enums\ResultRounding;
 use App\Models\Exam;
 use App\Models\ExamSubjectConfig;
 use App\Models\ResultRule;
 use App\Models\StudentResult;
+use App\Models\Subject;
 use Illuminate\Support\Collection;
 
 class CalculateWeightedResults
 {
+    public function __construct(
+        private readonly ResolveExamResultSources $resolveExamResultSources,
+        private readonly ResolveResultAttendanceDays $resolveResultAttendanceDays,
+    ) {}
+
     /**
-     * Builds this exam's result from several exams wherever a ResultRule
-     * makes the exam's type its target for the exam's class - e.g. "1st
-     * Semester 25% + 2nd Semester 25% + Final 50%, out of 100". The only
-     * place that does this arithmetic.
+     * Builds this exam's result from several parts wherever a ResultRule
+     * makes the exam's type its target for the exam's class - e.g. "Tutorial
+     * 15% + Half Yearly 75% + Attendance 10%, out of 100". The only place
+     * that does this arithmetic.
      *
-     * Per student and subject, each component is the student's percentage in
-     * that exam type (several exams of the type - CT-1, CT-2… - averaged by
-     * its count method; absent counts as 0). A component in which the subject
-     * was not examined at all (or is switched off with `contributes_to_target`)
-     * gives its share to the others in proportion. The weighted sum, out of
-     * the rule's full marks and rounded only at the end, is saved as the
-     * result's `final_marks`, with every component in `result_breakdown`.
+     * Per student and subject, an exam part is the student's percentage in
+     * the exams of that type chosen on this exam (several - CT-1, CT-2… -
+     * averaged, or the best few, as the part says; absent counts as 0), so a
+     * 100-mark and a 75-mark Half Yearly both scale to the part's share. An
+     * exam held on the main subject (Physics) counts for each of its papers
+     * (Physics 1st / 2nd Paper) and the other way round. The attendance part
+     * turns the days present into marks. A part the subject was not examined
+     * in at all (or switched off with `contributes_to_target`) gives its
+     * share to the others in proportion. The weighted sum, out of the rule's
+     * full marks, is saved as the result's `final_marks`, with every part in
+     * `result_breakdown`.
      *
      * Every run starts from scratch, so marks or rules changed since the last
      * run never leave an old weighted result behind. Once the exam is
@@ -71,17 +84,16 @@ class CalculateWeightedResults
      */
     private function apply(Exam $exam, array $snapshot): void
     {
-        $components = collect($snapshot['components']);
+        // A copy saved before attendance parts existed has only exam parts.
+        $components = collect($snapshot['components'])
+            ->map(fn (array $component): array => $component + ['source' => ResultComponentSource::Exam->value]);
+
+        $examTypeIds = $components->where('source', ResultComponentSource::Exam->value)->pluck('exam_type_id')->all();
 
         // exam_type_id → the exams of that type this result draws on. The
         // target's own share always comes from this exam alone.
-        $examIdsByType = Exam::where('class_id', $exam->class_id)
-            ->where('session_year', $exam->session_year)
-            ->whereIn('exam_type_id', $components->pluck('exam_type_id'))
-            ->whereKeyNot($exam->id)
-            ->get(['id', 'exam_type_id'])
-            ->groupBy('exam_type_id')
-            ->map(fn (Collection $exams): array => $exams->pluck('id')->all())
+        $examIdsByType = $this->resolveExamResultSources
+            ->selectedExamIdsByType($exam, $examTypeIds)
             ->put($exam->exam_type_id, [$exam->id]);
 
         $examIds = $examIdsByType->flatten()->unique()->values();
@@ -97,24 +109,41 @@ class CalculateWeightedResults
             ->get()
             ->keyBy(fn (StudentResult $result): string => "{$result->exam_id}-{$result->student_id}-{$result->subject_id}");
 
+        $targetResults = StudentResult::where('exam_id', $exam->id)->get();
+
+        $parentOf = $this->parentSubjectIds($configs->flatten(1)->pluck('subject_id')->merge($targetResults->pluck('subject_id')));
+
+        $attendanceComponent = $components->firstWhere('source', ResultComponentSource::Attendance->value);
+        $attendanceTally = $attendanceComponent
+            ? $this->resolveResultAttendanceDays->tally(
+                $exam,
+                $this->resolveExamResultSources->attendanceFrom($exam),
+                $this->resolveExamResultSources->attendanceTo($exam),
+                (bool) ($attendanceComponent['count_late_as_present'] ?? true),
+                (bool) ($attendanceComponent['count_leave_as_present'] ?? false),
+            )
+            : null;
+
         $fullMarks = (float) $snapshot['full_marks'];
         $rounding = ResultRounding::tryFrom($snapshot['rounding']) ?? ResultRounding::Decimal;
-
-        $targetResults = StudentResult::where('exam_id', $exam->id)->get();
+        $roundEachComponent = (bool) ($snapshot['round_each_component'] ?? false);
 
         foreach ($targetResults as $targetResult) {
             if (! $configs->get($exam->id)?->has($targetResult->subject_id)) {
                 continue;
             }
 
-            $parts = $components->map(fn (array $component): array => $this->componentPart(
-                $component,
-                $examIdsByType->get($component['exam_type_id'], []),
-                $exam,
-                $targetResult,
-                $configs,
-                $otherResults,
-            ));
+            $parts = $components->map(fn (array $component): array => $component['source'] === ResultComponentSource::Attendance->value
+                ? $this->attendancePart($component, $targetResult, $attendanceTally, $parentOf, $fullMarks)
+                : $this->examPart(
+                    $component,
+                    $examIdsByType->get($component['exam_type_id'], []),
+                    $exam,
+                    $targetResult,
+                    $configs,
+                    $otherResults,
+                    $parentOf,
+                ));
 
             $heldWeight = $parts->where('held', true)->sum('weight_percent');
 
@@ -122,16 +151,17 @@ class CalculateWeightedResults
                 continue;
             }
 
-            $parts = $parts->map(function (array $part) use ($heldWeight, $fullMarks): array {
+            $parts = $parts->map(function (array $part) use ($heldWeight, $fullMarks, $rounding, $roundEachComponent): array {
                 if (! $part['held']) {
                     return $part + ['effective_weight' => 0.0, 'marks' => 0.0];
                 }
 
                 $effectiveWeight = $part['weight_percent'] / $heldWeight * 100;
+                $marks = $part['percentage'] / 100 * $effectiveWeight / 100 * $fullMarks;
 
                 return $part + [
                     'effective_weight' => round($effectiveWeight, 2),
-                    'marks' => $part['percentage'] / 100 * $effectiveWeight / 100 * $fullMarks,
+                    'marks' => $roundEachComponent ? $rounding->apply($marks) : $marks,
                 ];
             });
 
@@ -150,26 +180,45 @@ class CalculateWeightedResults
     }
 
     /**
-     * One component of one student's subject: the percentage the student
+     * subject_id → its main subject's id, for every paper among the
+     * subjects (and the papers of every main subject among them).
+     *
+     * @param  Collection<int, mixed>  $subjectIds
+     * @return Collection<int, int>
+     */
+    private function parentSubjectIds(Collection $subjectIds): Collection
+    {
+        $subjectIds = $subjectIds->map(fn (mixed $id): int => (int) $id)->unique()->values();
+
+        return Subject::withTrashed()
+            ->where(fn ($query) => $query->whereIn('id', $subjectIds)->orWhereIn('parent_subject_id', $subjectIds))
+            ->whereNotNull('parent_subject_id')
+            ->pluck('parent_subject_id', 'id')
+            ->map(fn (mixed $parentId): int => (int) $parentId);
+    }
+
+    /**
+     * One exam part of one student's subject: the percentage the student
      * scored in it, and - where it must be passed on its own - whether they did.
      *
      * @param  array<string, mixed>  $component
      * @param  array<int, int>  $examIds
      * @param  Collection<int, Collection<int, ExamSubjectConfig>>  $configs
      * @param  Collection<string, StudentResult>  $otherResults
+     * @param  Collection<int, int>  $parentOf
      * @return array<string, mixed>
      */
-    private function componentPart(
+    private function examPart(
         array $component,
         array $examIds,
         Exam $targetExam,
         StudentResult $targetResult,
         Collection $configs,
         Collection $otherResults,
+        Collection $parentOf,
     ): array {
-        $subjectId = $targetResult->subject_id;
-
         $part = [
+            'source' => ResultComponentSource::Exam->value,
             'exam_type_id' => $component['exam_type_id'],
             'name' => $component['name'],
             'weight_percent' => (float) $component['weight_percent'],
@@ -177,29 +226,9 @@ class CalculateWeightedResults
         ];
 
         $scored = collect($examIds)
-            ->map(function (int $examId) use ($targetExam, $targetResult, $configs, $otherResults, $subjectId): ?array {
-                $config = $configs->get($examId)?->get($subjectId);
-                $isTarget = $examId === $targetExam->id;
-
-                // Not examined in this subject, or kept out of the result on purpose.
-                if (! $config || (float) $config->total_marks <= 0 || (! $isTarget && ! $config->contributes_to_target)) {
-                    return null;
-                }
-
-                $result = $isTarget ? $targetResult : $otherResults->get("{$examId}-{$targetResult->student_id}-{$subjectId}");
-                $isAbsent = ! $result || $result->is_absent;
-                $marks = $isAbsent ? 0.0 : (float) $result->total_marks;
-
-                return [
-                    'exam_id' => $examId,
-                    'marks' => $marks,
-                    'total_marks' => (float) $config->total_marks,
-                    'is_absent' => $isAbsent,
-                    'percentage' => $marks / (float) $config->total_marks * 100,
-                    'pass_percentage' => $config->passPercentage(),
-                    'passed' => $result !== null && $config->isPassedBy($result),
-                ];
-            })
+            ->map(fn (int $examId): ?array => $examId === $targetExam->id
+                ? $this->scoredInTarget($targetResult, $configs->get($examId)?->get($targetResult->subject_id))
+                : $this->scoredInOtherExam($examId, $targetResult, $configs->get($examId) ?? collect(), $otherResults, $parentOf))
             ->filter()
             ->values();
 
@@ -234,6 +263,131 @@ class CalculateWeightedResults
                 'total_marks' => $exam['total_marks'],
                 'is_absent' => $exam['is_absent'],
             ])->all(),
+        ];
+    }
+
+    /**
+     * The result's own exam, in its own subject.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function scoredInTarget(StudentResult $result, ?ExamSubjectConfig $config): ?array
+    {
+        if (! $config || (float) $config->total_marks <= 0) {
+            return null;
+        }
+
+        return $this->scored($result->exam_id, [[$config, $result]]);
+    }
+
+    /**
+     * Another exam of the part, in the same subject - else, for a paper, in
+     * its main subject; for a main subject, in its papers taken together.
+     *
+     * @param  Collection<int, ExamSubjectConfig>  $examConfigs
+     * @param  Collection<string, StudentResult>  $otherResults
+     * @param  Collection<int, int>  $parentOf
+     * @return array<string, mixed>|null
+     */
+    private function scoredInOtherExam(int $examId, StudentResult $targetResult, Collection $examConfigs, Collection $otherResults, Collection $parentOf): ?array
+    {
+        $subjectId = (int) $targetResult->subject_id;
+        $parentId = $parentOf->get($subjectId);
+
+        $subjectIds = match (true) {
+            $examConfigs->has($subjectId) => [$subjectId],
+            $parentId !== null && $examConfigs->has($parentId) => [$parentId],
+            default => $examConfigs->keys()
+                ->filter(fn (int|string $configSubjectId): bool => $parentOf->get((int) $configSubjectId) === $subjectId)
+                ->map(fn (int|string $configSubjectId): int => (int) $configSubjectId)
+                ->values()
+                ->all(),
+        };
+
+        // Not examined in this subject, or kept out of the result on purpose.
+        $papers = collect($subjectIds)
+            ->map(fn (int $id): ExamSubjectConfig => $examConfigs->get($id))
+            ->filter(fn (ExamSubjectConfig $config): bool => (float) $config->total_marks > 0 && $config->contributes_to_target)
+            ->map(fn (ExamSubjectConfig $config): array => [$config, $otherResults->get("{$examId}-{$targetResult->student_id}-{$config->subject_id}")])
+            ->values()
+            ->all();
+
+        return $papers === [] ? null : $this->scored($examId, $papers);
+    }
+
+    /**
+     * What a student scored in one exam - several papers added together.
+     *
+     * @param  list<array{0: ExamSubjectConfig, 1: ?StudentResult}>  $papers
+     * @return array<string, mixed>
+     */
+    private function scored(int $examId, array $papers): array
+    {
+        $papers = collect($papers);
+
+        $totalMarks = (float) $papers->sum(fn (array $paper): float => (float) $paper[0]->total_marks);
+        $marks = (float) $papers->sum(fn (array $paper): float => ! $paper[1] || $paper[1]->is_absent ? 0.0 : (float) $paper[1]->total_marks);
+        $passMarks = (float) $papers->sum(fn (array $paper): float => (float) $paper[0]->pass_mark);
+
+        return [
+            'exam_id' => $examId,
+            'marks' => $marks,
+            'total_marks' => $totalMarks,
+            'is_absent' => $papers->every(fn (array $paper): bool => ! $paper[1] || $paper[1]->is_absent),
+            'percentage' => $marks / $totalMarks * 100,
+            'pass_percentage' => $passMarks / $totalMarks * 100,
+            'passed' => $papers->every(fn (array $paper): bool => $paper[1] !== null && $paper[0]->isPassedBy($paper[1])),
+        ];
+    }
+
+    /**
+     * The attendance part of one student's subject: days present out of
+     * working days, turned into marks out of the part's share of the full
+     * marks - in proportion or by the step table.
+     *
+     * @param  array<string, mixed>  $component
+     * @param  array<string, mixed>|null  $tally
+     * @param  Collection<int, int>  $parentOf
+     * @return array<string, mixed>
+     */
+    private function attendancePart(array $component, StudentResult $targetResult, ?array $tally, Collection $parentOf, float $fullMarks): array
+    {
+        $part = [
+            'source' => ResultComponentSource::Attendance->value,
+            'exam_type_id' => null,
+            'name' => $component['name'],
+            'weight_percent' => (float) $component['weight_percent'],
+            'must_pass' => (bool) $component['must_pass'],
+        ];
+
+        $subjectId = (int) $targetResult->subject_id;
+        $subjectIds = $parentOf
+            ->filter(fn (int $parentId, int $paperId): bool => $paperId === $subjectId || $parentId === $subjectId)
+            ->flatMap(fn (int $parentId, int $paperId): array => [$paperId, $parentId])
+            ->push($subjectId)
+            ->unique()
+            ->values()
+            ->all();
+
+        $days = $tally ? $this->resolveResultAttendanceDays->daysFor($tally, (int) $targetResult->student_id, $subjectIds) : null;
+
+        if (! $days || $days['working_days'] <= 0) {
+            return $part + ['held' => false, 'percentage' => 0.0, 'is_absent' => false, 'passed' => null, 'working_days' => 0, 'present_days' => 0];
+        }
+
+        $partMarks = (float) $component['weight_percent'] / 100 * $fullMarks;
+        $presentPercent = $days['present_days'] / $days['working_days'] * 100;
+        $method = AttendanceMarksMethod::tryFrom((string) ($component['attendance_method'] ?? '')) ?? AttendanceMarksMethod::Proportional;
+        $marks = $method->marksFor($presentPercent, $partMarks, $component['attendance_slabs'] ?? []);
+
+        return $part + [
+            'held' => true,
+            'percentage' => $partMarks > 0 ? $marks / $partMarks * 100 : 0.0,
+            'is_absent' => false,
+            'passed' => $component['must_pass'] ? round($marks, 2) >= (float) ($component['pass_marks'] ?? 0) : null,
+            'working_days' => $days['working_days'],
+            'present_days' => $days['present_days'],
+            'present_percent' => round($presentPercent, 2),
         ];
     }
 }

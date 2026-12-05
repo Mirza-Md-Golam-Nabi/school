@@ -2,10 +2,11 @@
 
 namespace App\Models;
 
-use App\Enums\CountMethod;
+use App\Enums\ResultComponentSource;
 use App\Enums\ResultRounding;
 use Database\Factories\ResultRuleFactory;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -14,12 +15,13 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Collection;
 
 /**
- * How one exam's result is made from several exams: the target exam type
- * (e.g. "Final") plus its components - each an exam type with its share of
- * the result (the target is one of them; all shares add up to 100) and
- * whether it must be passed on its own. Applies to the classes attached to
- * it; a class follows at most one rule. Nothing in code names an exam -
- * the school names and weighs them all here.
+ * How one exam's result is made from several parts: the target exam type
+ * (e.g. "Half Yearly") plus its components - each an exam type or the
+ * student's attendance, with its share of the result (the target is one of
+ * them; all shares add up to 100) and whether it must be passed on its own.
+ * Applies to the classes attached to it; a class follows one rule per
+ * target exam type (Half Yearly, Yearly, Test... each its own). Nothing in
+ * code names an exam - the school names and weighs them all here.
  */
 class ResultRule extends Model
 {
@@ -38,12 +40,40 @@ class ResultRule extends Model
         'target_exam_type_id',
         'full_marks',
         'rounding',
+        'round_each_component',
+        'show_on_marksheet',
+        'show_on_tabulation_sheet',
+        'show_on_result_report',
     ];
 
     protected $casts = [
         'full_marks' => 'float',
         'rounding' => ResultRounding::class,
+        'round_each_component' => 'boolean',
+        'show_on_marksheet' => 'boolean',
+        'show_on_tabulation_sheet' => 'boolean',
+        'show_on_result_report' => 'boolean',
     ];
+
+    /**
+     * Mirrors the column defaults.
+     *
+     * @var array<string, mixed>
+     */
+    protected $attributes = [
+        'round_each_component' => false,
+        'show_on_marksheet' => true,
+        'show_on_tabulation_sheet' => false,
+        'show_on_result_report' => false,
+    ];
+
+    /**
+     * The papers a rule's part breakdown can be shown on, keyed by the
+     * `show_on_*` column that switches it.
+     *
+     * @var list<string>
+     */
+    public const DOCUMENTS = ['marksheet', 'tabulation_sheet', 'result_report'];
 
     protected static function booted(): void
     {
@@ -72,44 +102,60 @@ class ResultRule extends Model
 
     /**
      * Why these components cannot make a result, or null when they can:
-     * every exam type once, shares adding up to exactly 100%, and the
-     * target exam type among them.
+     * every exam type once, at most one attendance part, shares adding up to
+     * exactly 100%, and the target exam type among them.
      *
-     * @param  array<array-key, array{exam_type_id?: mixed, weight_percent?: mixed}>  $components
+     * @param  array<array-key, array{source?: mixed, exam_type_id?: mixed, weight_percent?: mixed}>  $components
      */
     public static function componentsProblem(array $components, mixed $targetExamTypeId): ?string
     {
         $components = collect($components);
-        $examTypeIds = $components->pluck('exam_type_id')->filter()->map(fn (mixed $id): int => (int) $id);
+        $isAttendance = fn (array $component): bool => ResultRuleComponent::sourceOf($component) === ResultComponentSource::Attendance;
+
+        $examTypeIds = $components
+            ->reject($isAttendance)
+            ->pluck('exam_type_id')
+            ->filter()
+            ->map(fn (mixed $id): int => (int) $id);
 
         if ($examTypeIds->duplicates()->isNotEmpty()) {
-            return 'একই পরীক্ষা দুইবার দেওয়া যাবে না।';
+            return __('The same exam type cannot be added twice.');
+        }
+
+        if ($components->filter($isAttendance)->count() > 1) {
+            return __('Only one attendance part can be added.');
         }
 
         $total = round($components->sum(fn (array $component): float => (float) ($component['weight_percent'] ?? 0)), 2);
 
         if ($total !== 100.0) {
-            return "সব অংশ মিলে ১০০% হতে হবে - এখন {$total}%।";
+            return __('All parts together must make 100% - now :total%.', ['total' => $total + 0]);
         }
 
         if (filled($targetExamTypeId) && ! $examTypeIds->contains((int) $targetExamTypeId)) {
-            return 'যে পরীক্ষার রেজাল্ট তৈরি হবে, সেটাও একটা অংশ হিসেবে থাকতে হবে।';
+            return __('The exam whose result this rule makes must also be one of its parts.');
         }
 
         return null;
     }
 
     /**
-     * Names of the given classes that another rule already covers - a class
-     * follows one rule only.
+     * Names of the given classes that another rule already covers for the
+     * same exam - a class follows one rule per exam type.
      *
      * @param  array<array-key, mixed>  $classIds
      * @return Collection<int, string>
      */
-    public static function classesTakenByOtherRules(array $classIds, ?int $exceptRuleId = null): Collection
+    public static function classesTakenByOtherRules(array $classIds, mixed $targetExamTypeId, ?int $exceptRuleId = null): Collection
     {
+        if (blank($targetExamTypeId)) {
+            return collect();
+        }
+
         return Classes::whereIn('id', $classIds)
-            ->whereHas('resultRules', fn (Builder $rules) => $rules->when($exceptRuleId, fn (Builder $rules) => $rules->whereKeyNot($exceptRuleId)))
+            ->whereHas('resultRules', fn (Builder $rules) => $rules
+                ->where('target_exam_type_id', (int) $targetExamTypeId)
+                ->when($exceptRuleId, fn (Builder $rules) => $rules->whereKeyNot($exceptRuleId)))
             ->pluck('name');
     }
 
@@ -141,6 +187,30 @@ class ResultRule extends Model
     }
 
     /**
+     * The rules of a class whose result an exam of this type feeds (it is a
+     * part of them but not their own exam) - e.g. a Tutorial feeding both the
+     * Half Yearly and the Yearly rules.
+     *
+     * @return EloquentCollection<int, self>
+     */
+    public static function fedByExamType(int $classId, int $examTypeId): EloquentCollection
+    {
+        return self::forClass($classId)
+            ->where('target_exam_type_id', '!=', $examTypeId)
+            ->whereHas('components', fn (Builder $components) => $components->where('exam_type_id', $examTypeId))
+            ->with('targetExamType')
+            ->get();
+    }
+
+    /**
+     * Whether one of the rule's parts is the student's attendance.
+     */
+    public function hasAttendanceComponent(): bool
+    {
+        return $this->components->contains(fn (ResultRuleComponent $component): bool => $component->isAttendance());
+    }
+
+    /**
      * @param  Builder<self>  $query
      * @return Builder<self>
      */
@@ -160,7 +230,7 @@ class ResultRule extends Model
      * result never changes when the rule or an exam type's count method
      * is edited later.
      *
-     * @return array{rule_id: int, name: string, full_marks: float, rounding: string, target_exam_type_id: int, components: list<array{exam_type_id: int, name: string, weight_percent: float, must_pass: bool, count_method: string, best_n_count: ?int}>}
+     * @return array{rule_id: int, name: string, full_marks: float, rounding: string, round_each_component: bool, target_exam_type_id: int, display: array<string, bool>, components: list<array<string, mixed>>}
      */
     public function snapshot(): array
     {
@@ -171,16 +241,36 @@ class ResultRule extends Model
             'name' => $this->name,
             'full_marks' => $this->resolvedFullMarks(),
             'rounding' => ($this->rounding ?? ResultRounding::Decimal)->value,
+            'round_each_component' => (bool) $this->round_each_component,
             'target_exam_type_id' => $this->target_exam_type_id,
+            'display' => $this->displaySettings(),
             'components' => $this->components->map(fn (ResultRuleComponent $component): array => [
+                'source' => $component->source->value,
                 'exam_type_id' => $component->exam_type_id,
-                'name' => $component->examType?->name ?? "Exam type #{$component->exam_type_id}",
+                'name' => $component->displayName(),
                 'weight_percent' => (float) $component->weight_percent,
                 'must_pass' => (bool) $component->must_pass,
-                'count_method' => ($component->examType?->examTypeConfig?->count_method ?? CountMethod::All)->value,
-                'best_n_count' => $component->examType?->examTypeConfig?->best_n_count,
+                'count_method' => $component->resolvedCountMethod()->value,
+                'best_n_count' => $component->resolvedBestNCount(),
+                'attendance_method' => $component->attendance_method?->value,
+                'attendance_slabs' => $component->attendance_slabs ?? [],
+                'count_late_as_present' => (bool) $component->count_late_as_present,
+                'count_leave_as_present' => (bool) $component->count_leave_as_present,
+                'pass_marks' => $component->pass_marks,
             ])->values()->all(),
         ];
+    }
+
+    /**
+     * Which papers show the result's part-by-part marks.
+     *
+     * @return array<string, bool>
+     */
+    public function displaySettings(): array
+    {
+        return collect(self::DOCUMENTS)
+            ->mapWithKeys(fn (string $document): array => [$document => (bool) $this->{"show_on_{$document}"}])
+            ->all();
     }
 
     /**
@@ -191,7 +281,7 @@ class ResultRule extends Model
         $this->loadMissing('components.examType');
 
         return $this->components
-            ->map(fn (ResultRuleComponent $component): string => "{$component->examType?->name} ".((float) $component->weight_percent + 0).'%')
+            ->map(fn (ResultRuleComponent $component): string => __($component->displayName()).' '.((float) $component->weight_percent + 0).'%')
             ->implode(' + ');
     }
 
@@ -210,10 +300,12 @@ class ResultRule extends Model
             'target_exam_type_id_label' => $this->targetExamType?->name,
             'full_marks' => $this->full_marks,
             'rounding' => $this->rounding?->value,
+            'round_each_component' => (bool) $this->round_each_component,
+            'display' => $this->displaySettings(),
             'class_id' => $this->classes->pluck('id')->all(),
             'class_id_label' => $this->classes->pluck('name')->all(),
             'components' => $this->components
-                ->map(fn (ResultRuleComponent $component): string => "{$component->examType?->name} {$component->weight_percent}%".($component->must_pass ? ' (must pass)' : ''))
+                ->map(fn (ResultRuleComponent $component): string => "{$component->displayName()} {$component->weight_percent}%".($component->must_pass ? ' (must pass)' : ''))
                 ->all(),
         ];
     }

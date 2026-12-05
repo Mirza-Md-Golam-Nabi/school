@@ -5,6 +5,7 @@
         ['title' => 'GPA Summary', 'labelHeading' => 'Result', 'rows' => $gradeRows, 'summaryRows' => [$totalRow, $absentRow, $examineeRow, $passedRow, $failedRow]],
         ['title' => 'Failed Students by Number of Subjects', 'labelHeading' => 'Result', 'rows' => $failRows, 'summaryRows' => [$failedRow]],
         ['title' => 'Subject-wise Failed Students', 'labelHeading' => 'Subject', 'rows' => $subjectRows, 'summaryRows' => [['label' => 'Total Failed Students'] + $failedRow]],
+        ...(empty($partRows) ? [] : [['title' => __('Part-wise Failed Students'), 'labelHeading' => __('Part'), 'rows' => $partRows, 'summaryRows' => [['label' => 'Total Failed Students'] + $failedRow]]]),
     ];
     $showSectionRank = $breakdownLabel === 'Section';
 

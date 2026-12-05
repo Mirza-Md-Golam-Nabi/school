@@ -2,14 +2,22 @@
 
 namespace App\Models;
 
+use App\Enums\AttendanceMarksMethod;
+use App\Enums\CountMethod;
+use App\Enums\ResultComponentSource;
 use Database\Factories\ResultRuleComponentFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * One part of a ResultRule: an exam type, its share of the result (%), and
- * whether a student must pass it on its own.
+ * One part of a ResultRule: an exam type or the student's attendance, its
+ * share of the result (%), and whether a student must pass it on its own.
+ *
+ * An exam part may average all its exams or only the best few (null = the
+ * exam type's own count method). An attendance part turns the share of days
+ * present into marks - in proportion or by a step table - with Late and
+ * Leave counted as present where the admin ticks them.
  */
 class ResultRuleComponent extends Model
 {
@@ -18,16 +26,43 @@ class ResultRuleComponent extends Model
 
     protected $fillable = [
         'result_rule_id',
+        'source',
         'exam_type_id',
         'weight_percent',
         'must_pass',
+        'count_method',
+        'best_n_count',
+        'attendance_method',
+        'attendance_slabs',
+        'count_late_as_present',
+        'count_leave_as_present',
+        'pass_marks',
         'sort_order',
     ];
 
     protected $casts = [
+        'source' => ResultComponentSource::class,
         'weight_percent' => 'float',
         'must_pass' => 'boolean',
+        'count_method' => CountMethod::class,
+        'best_n_count' => 'integer',
+        'attendance_method' => AttendanceMarksMethod::class,
+        'attendance_slabs' => 'array',
+        'count_late_as_present' => 'boolean',
+        'count_leave_as_present' => 'boolean',
+        'pass_marks' => 'float',
         'sort_order' => 'integer',
+    ];
+
+    /**
+     * Mirrors the column defaults, so a part made in code is an exam part.
+     *
+     * @var array<string, mixed>
+     */
+    protected $attributes = [
+        'source' => 'exam',
+        'count_late_as_present' => true,
+        'count_leave_as_present' => false,
     ];
 
     public function resultRule(): BelongsTo
@@ -38,5 +73,95 @@ class ResultRuleComponent extends Model
     public function examType(): BelongsTo
     {
         return $this->belongsTo(ExamType::class);
+    }
+
+    /**
+     * The source of a part as the rule form holds it (enum, string or
+     * missing - an exam part).
+     *
+     * @param  array<string, mixed>  $component
+     */
+    public static function sourceOf(array $component): ResultComponentSource
+    {
+        $source = $component['source'] ?? null;
+
+        return $source instanceof ResultComponentSource
+            ? $source
+            : (ResultComponentSource::tryFrom((string) $source) ?? ResultComponentSource::Exam);
+    }
+
+    /**
+     * A part from the rule form as it is saved: an exam part keeps nothing of
+     * attendance, an attendance part no exam type or count method.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    public static function normalizeFormData(array $data): array
+    {
+        $source = self::sourceOf($data);
+        $data['source'] = $source->value;
+
+        if ($source === ResultComponentSource::Attendance) {
+            $isSlab = ($data['attendance_method'] ?? null) instanceof AttendanceMarksMethod
+                ? $data['attendance_method'] === AttendanceMarksMethod::Slab
+                : ($data['attendance_method'] ?? null) === AttendanceMarksMethod::Slab->value;
+
+            return [
+                ...$data,
+                'exam_type_id' => null,
+                'count_method' => null,
+                'best_n_count' => null,
+                'attendance_method' => $data['attendance_method'] ?? AttendanceMarksMethod::Proportional->value,
+                'attendance_slabs' => $isSlab ? array_values($data['attendance_slabs'] ?? []) : null,
+                'count_late_as_present' => (bool) ($data['count_late_as_present'] ?? false),
+                'count_leave_as_present' => (bool) ($data['count_leave_as_present'] ?? false),
+                'pass_marks' => ($data['must_pass'] ?? false) ? ($data['pass_marks'] ?? null) : null,
+            ];
+        }
+
+        $countMethod = $data['count_method'] ?? null;
+        $isBestN = $countMethod instanceof CountMethod ? $countMethod === CountMethod::BestN : $countMethod === CountMethod::BestN->value;
+
+        return [
+            ...$data,
+            'count_method' => filled($countMethod) ? $countMethod : null,
+            'best_n_count' => $isBestN ? ($data['best_n_count'] ?? null) : null,
+            'attendance_method' => null,
+            'attendance_slabs' => null,
+            'count_late_as_present' => true,
+            'count_leave_as_present' => false,
+            'pass_marks' => null,
+        ];
+    }
+
+    public function isAttendance(): bool
+    {
+        return $this->source === ResultComponentSource::Attendance;
+    }
+
+    /**
+     * The part's name on the rule's summary and the result's breakdown.
+     */
+    public function displayName(): string
+    {
+        return $this->isAttendance()
+            ? 'Attendance'
+            : ($this->examType?->name ?? "Exam type #{$this->exam_type_id}");
+    }
+
+    /**
+     * How the part's exams are counted: its own choice, else the exam type's.
+     */
+    public function resolvedCountMethod(): CountMethod
+    {
+        return $this->count_method ?? $this->examType?->examTypeConfig?->count_method ?? CountMethod::All;
+    }
+
+    public function resolvedBestNCount(): ?int
+    {
+        return $this->count_method !== null
+            ? $this->best_n_count
+            : $this->examType?->examTypeConfig?->best_n_count;
     }
 }
