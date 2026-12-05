@@ -89,7 +89,7 @@ class NoticeInfolist
                 ->get()
                 ->pluck('targetable.name')
                 ->filter()
-                ->implode(', ') ?: '—',
+                ->implode(', ') ?: '-',
         };
     }
 }

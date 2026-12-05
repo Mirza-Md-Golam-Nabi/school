@@ -180,7 +180,7 @@ it('warns instead of offering fees when the target class has no fee structure fo
     $toClass = Classes::create(['name' => 'Fee Promote Class 6', 'order' => 6]);
     $year = now()->year;
     $student = makePromotionFeeTestStudent($fromClass, $year);
-    // Current session's structure must not count — fees belong to the new session.
+    // Current session's structure must not count - fees belong to the new session.
     makePromotionFeeTestStructure($toClass, $year, 'Session Charge', false, 1000);
 
     Livewire::test(PromoteStudentsForClass::class, ['classId' => $fromClass->id, 'year' => $year])

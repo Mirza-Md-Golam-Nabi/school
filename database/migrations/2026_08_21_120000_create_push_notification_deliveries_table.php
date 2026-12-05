@@ -11,7 +11,7 @@ return new class extends Migration
         Schema::create('push_notification_deliveries', function (Blueprint $table) {
             $table->id();
             $table->string('token_hash', 64)->unique();
-            // One row per device subscription, not per notifiable — so one
+            // One row per device subscription, not per notifiable - so one
             // device acknowledging receipt doesn't stop retries for the
             // notifiable's other devices. Deleting a subscription (expired
             // per the push service) takes its unresolved deliveries with it,

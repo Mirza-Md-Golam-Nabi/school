@@ -12,7 +12,7 @@
                 <p class="truncate text-xs font-bold tracking-tight text-gray-900 dark:text-white sm:text-lg">
                     {{ $isToday ? __("Today's Attendance") : __('Last Attendance') }}
                 </p>
-                <p class="text-xs text-gray-500 dark:text-gray-400 sm:text-sm">{{ $date ?? '—' }}</p>
+                <p class="text-xs text-gray-500 dark:text-gray-400 sm:text-sm">{{ $date ?? '-' }}</p>
             </div>
         </div>
 
@@ -22,7 +22,7 @@
                     {{ $status->getLabel() }}
                 </x-filament::badge>
 
-                <span class="text-xs font-bold text-gray-900 dark:text-white sm:text-2xl">{{ $time ?? '—' }}</span>
+                <span class="text-xs font-bold text-gray-900 dark:text-white sm:text-2xl">{{ $time ?? '-' }}</span>
             @else
                 <x-filament::badge color="gray">{{ __('No attendance recorded yet') }}</x-filament::badge>
             @endif

@@ -17,7 +17,7 @@ uses(RefreshDatabase::class);
 
 /**
  * Regression test: the `due_day` column was NOT NULL with no default, but the
- * form field has never had ->required() — so submitting the form without a
+ * form field has never had ->required() - so submitting the form without a
  * due day (which the UI allows) crashed with a SQLite/MySQL NOT NULL
  * constraint violation instead of saving.
  */

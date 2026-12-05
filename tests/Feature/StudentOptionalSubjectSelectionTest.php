@@ -19,7 +19,7 @@ uses(RefreshDatabase::class);
 
 /**
  * class_group_subject only lists a group's optional subject *pool* now
- * (compulsory/optional) — which subject becomes a student's main_optional vs
+ * (compulsory/optional) - which subject becomes a student's main_optional vs
  * extra_optional is chosen per student on the student profile form, and
  * persisted to student_optional_subjects.
  */
@@ -48,12 +48,13 @@ it('saves the student-chosen main and extra optional subjects on create', functi
 
     Livewire::test(CreateStudentProfile::class)
         ->fillForm([
+            'name_bn' => 'অপশনাল স্টুডেন্ট',
             'name' => 'Optional Subject Student',
             'roll_no' => 11,
             'session_year' => now()->year,
             'current_class_id' => $class->id,
             'current_group_id' => $group->id,
-            'main_optional_subject_id' => $biology->id,
+            'main_optional_subject_ids' => [$biology->id],
             'extra_optional_subject_id' => $higherMath->id,
             'gender' => 'male',
             'nationality' => 'Bangladeshi',
@@ -85,12 +86,13 @@ it('rejects picking the same subject for both main and extra optional', function
 
     Livewire::test(CreateStudentProfile::class)
         ->fillForm([
+            'name_bn' => 'বাংলা নাম',
             'name' => 'Duplicate Optional Student',
             'roll_no' => 12,
             'session_year' => now()->year,
             'current_class_id' => $class->id,
             'current_group_id' => $group->id,
-            'main_optional_subject_id' => $biology->id,
+            'main_optional_subject_ids' => [$biology->id],
             'extra_optional_subject_id' => $biology->id,
             'gender' => 'male',
             'nationality' => 'Bangladeshi',
@@ -111,6 +113,7 @@ it('prefills main/extra optional subjects when editing, and updates the choice o
     $user = User::factory()->create(['user_type' => UserType::Student, 'is_active' => true]);
     $profile = StudentProfile::create([
         'user_id' => $user->id,
+        'name_bn' => 'বাংলা নাম',
         'roll_no' => 13,
         'current_class_id' => $class->id,
         'current_group_id' => $group->id,
@@ -128,9 +131,9 @@ it('prefills main/extra optional subjects when editing, and updates the choice o
     ]);
 
     Livewire::test(EditStudentProfile::class, ['record' => $profile->id])
-        ->assertFormSet(['main_optional_subject_id' => $biology->id])
+        ->assertFormSet(['main_optional_subject_ids' => [$biology->id]])
         ->fillForm([
-            'main_optional_subject_id' => $higherMath->id,
+            'main_optional_subject_ids' => [$higherMath->id],
             'extra_optional_subject_id' => $biology->id,
         ])
         ->call('save')

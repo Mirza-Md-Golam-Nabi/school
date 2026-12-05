@@ -1,9 +1,10 @@
 @php
     use App\Models\SchoolSetting;
+    use App\Support\PdfImage;
     use App\Support\BengaliNumber;
-    use Illuminate\Support\Facades\Storage;
 
     $schoolName = SchoolSetting::get('school_name', '');
+    $schoolEiinLine = SchoolSetting::eiinLine();
     $schoolAddress = SchoolSetting::get('school_address', '');
     $schoolEstablishedYear = SchoolSetting::get('school_established_year', '');
     $schoolAddressLine = collect([
@@ -11,24 +12,10 @@
         $schoolEstablishedYear ? "Established: {$schoolEstablishedYear}" : null,
     ])->filter()->implode(' | ');
 
-    $toDataUri = function (?string $path): ?string {
-        if (!$path) {
-            return null;
-        }
+    $imageSrc = fn (?string $path): ?string => PdfImage::path($path);
 
-        $disk = Storage::disk('public');
-
-        if (!$disk->exists($path)) {
-            return null;
-        }
-
-        $mime = $disk->mimeType($path) ?: 'image/png';
-
-        return 'data:' . $mime . ';base64,' . base64_encode($disk->get($path));
-    };
-
-    $sealDataUri = $toDataUri(SchoolSetting::get('school_seal'));
-    $signatureDataUri = $toDataUri(SchoolSetting::get('principal_signature'));
+    $sealSrc = $imageSrc(SchoolSetting::get('school_seal'));
+    $signatureSrc = $imageSrc(SchoolSetting::get('principal_signature'));
 @endphp
 <!DOCTYPE html>
 <html>
@@ -133,13 +120,16 @@
 <body>
     <div class="header">
         <div class="school-name">{{ $schoolName }}</div>
+        @if ($schoolEiinLine)
+            <div class="school-address">{{ $schoolEiinLine }}</div>
+        @endif
         @if ($schoolAddressLine)
             <div class="school-address">{{ $schoolAddressLine }}</div>
         @endif
     </div>
     <div class="exam-info">
         <div class="title">{{ __('Exam Schedule') }}</div>
-        <div class="subtitle">{{ $exam->examType?->name }} - {{ $exam->class?->display_name }} ({{ BengaliNumber::localize((string) $exam->session_year) }})</div>
+        <div class="subtitle">{{ $exam->examType?->name }} - {{ $exam->class?->display_name }} ({{ BengaliNumber::localize($exam->session_label) }})</div>
     </div>
 
     <table class="schedule">
@@ -153,7 +143,7 @@
         <tbody>
             @foreach ($schedules as $schedule)
                 <tr>
-                    <td>{{ $schedule->subject?->display_name }}</td>
+                    <td>{{ $exam->subjectDisplayName($schedule->subject) }}</td>
                     <td class="date-col">{{ BengaliNumber::localize($schedule->exam_date->translatedFormat('d F Y')) }}</td>
                     <td class="day-col">{{ $schedule->exam_date->translatedFormat('l') }}</td>
                 </tr>
@@ -168,20 +158,20 @@
                 {{ __('Class Teacher') }}
             </td>
             <td>
-                @if ($sealDataUri)
-                    <img src="{{ $sealDataUri }}" alt="Seal" width="50px"><br><br>
+                @if ($sealSrc)
+                    <img src="{{ $sealSrc }}" alt="Seal" width="50px"><br><br>
                 @else
                     <br><br>
                 @endif
                 {{ __('School Seal') }}
             </td>
             <td>
-                @if ($signatureDataUri)
-                    <img src="{{ $signatureDataUri }}" alt="Signature" width="80px"><br><br>
+                @if ($signatureSrc)
+                    <img src="{{ $signatureSrc }}" alt="Signature" width="80px"><br><br>
                 @else
                     <br><br>
                 @endif
-                {{ __("Principal's Signature") }}
+                {{ SchoolSetting::headSignatoryTitle() }}
             </td>
         </tr>
     </table>

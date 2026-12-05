@@ -1,8 +1,9 @@
 @php
     use App\Models\SchoolSetting;
-    use Illuminate\Support\Facades\Storage;
+    use App\Support\PdfImage;
 
     $schoolName = SchoolSetting::get('school_name', '');
+    $schoolEiinLine = SchoolSetting::eiinLine();
     $schoolAddress = SchoolSetting::get('school_address', '');
     $schoolEstablishedYear = SchoolSetting::get('school_established_year', '');
     $schoolAddressLine = collect([
@@ -12,29 +13,16 @@
 
     $formatMark = fn (?float $mark): string => $mark === null ? '-' : rtrim(rtrim(number_format($mark, 2), '0'), '.');
 
-    $toDataUri = function (?string $path): ?string {
-        if (!$path) {
-            return null;
-        }
+    $imageSrc = fn (?string $path): ?string => PdfImage::path($path);
 
-        $disk = Storage::disk('public');
-
-        if (!$disk->exists($path)) {
-            return null;
-        }
-
-        $mime = $disk->mimeType($path) ?: 'image/png';
-
-        return 'data:' . $mime . ';base64,' . base64_encode($disk->get($path));
-    };
-
-    $sealDataUri = $toDataUri(SchoolSetting::get('school_seal'));
-    $signatureDataUri = $toDataUri(SchoolSetting::get('principal_signature'));
+    $sealSrc = $imageSrc(SchoolSetting::get('school_seal'));
+    $signatureSrc = $imageSrc(SchoolSetting::get('principal_signature'));
+    $classTeacherSignatureSrc = $imageSrc($exam->class?->classTeacher?->signature);
 
     // Fixed-width columns (roll/name/total/gpa/grade/rank, + section/sec-rank
     // when the class has sections) are reserved first; whatever percentage is
     // left is split evenly across however many subjects that group's own
-    // block actually has — each group can offer a different subject count.
+    // block actually has - each group can offer a different subject count.
     $reservedColumnsPercent = 4 + ($hasSections ? 6 + 6 : 0) + 6 + 5 + 5 + 5 + 12;
     $subjectColumnWidth = fn (int $subjectCount): float => max((100 - $reservedColumnsPercent) / max($subjectCount, 1), 4);
 @endphp
@@ -44,8 +32,15 @@
 <head>
     <meta charset="utf-8">
     <style>
+        /* The signatures live in the page footer, pinned to the bottom of
+           every page; margin-bottom leaves room for it below the table. */
         @page {
-            margin: 10mm 8mm;
+            margin-top: 10mm;
+            margin-left: 8mm;
+            margin-right: 8mm;
+            margin-bottom: 32mm;
+            margin-footer: 6mm;
+            footer: html_tabulationFooter;
         }
 
         body {
@@ -162,7 +157,6 @@
         }
 
         .signatures {
-            margin-top: 18px;
             width: 100%;
             table-layout: fixed;
             border-collapse: collapse;
@@ -178,42 +172,96 @@
 </head>
 
 <body>
+    <htmlpagefooter name="tabulationFooter">
+        <table class="signatures">
+            <tr>
+                <td>
+                    @if ($classTeacherSignatureSrc)
+                        <img src="{{ $classTeacherSignatureSrc }}" alt="Class Teacher Signature" width="80px"><br><br>
+                    @else
+                        <br><br><br>
+                    @endif
+                    Class Teacher
+                </td>
+                <td>
+                    @if ($sealSrc)
+                        <img src="{{ $sealSrc }}" alt="Seal" width="50px"><br><br>
+                    @else
+                        <br><br>
+                    @endif
+                    School Seal
+                </td>
+                <td>
+                    @if ($signatureSrc)
+                        <img src="{{ $signatureSrc }}" alt="Signature" width="80px"><br><br>
+                    @else
+                        <br><br>
+                    @endif
+                    {{ SchoolSetting::headSignatoryTitle() }}
+                </td>
+            </tr>
+        </table>
+    </htmlpagefooter>
+
     @foreach ($blocks as $index => $block)
         <div class="group-block {{ $index > 0 ? 'with-page-break' : '' }}">
             <div class="header">
                 <div class="school-name">{{ $schoolName }}</div>
+                @if ($schoolEiinLine)
+                    <div class="school-address">{{ $schoolEiinLine }}</div>
+                @endif
                 @if ($schoolAddressLine)
                     <div class="school-address">{{ $schoolAddressLine }}</div>
                 @endif
             </div>
             <div class="exam-info">
                 <div class="title">Tabulation Sheet</div>
-                <div class="subtitle">{{ $exam->examType?->name }} - {{ $exam->class?->display_name }} ({{ $exam->session_year }})</div>
+                <div class="subtitle">{{ $exam->examType?->name }} - {{ $exam->class?->display_name }} ({{ $exam->session_label }})</div>
             </div>
 
             <div class="group-heading">{{ $block['group']->display_name }} {{ __('Group') }}</div>
 
-            @php $blockSubjectWidth = $subjectColumnWidth($block['subjects']->count()); @endphp
+            @php
+                // A merged subject (e.g. Bangla 1st + 2nd paper) takes three columns: 1st | 2nd | merged.
+                $blockHasMerges = $block['columns']->contains(fn (array $column): bool => count($column['papers']) === 2);
+                $headRows = $blockHasMerges ? 2 : 1;
+                $blockSubjectWidth = $subjectColumnWidth($block['columns']->sum(fn (array $column): int => count($column['papers']) === 2 ? 3 : 1));
+            @endphp
 
             <table class="tabulation">
                 <thead>
                     <tr>
-                        <th class="roll-col">Roll</th>
-                        <th class="name-col">Name</th>
+                        <th class="roll-col" rowspan="{{ $headRows }}">Roll</th>
+                        <th class="name-col" rowspan="{{ $headRows }}">Name</th>
                         @if ($hasSections)
-                            <th class="section-col">Section</th>
+                            <th class="section-col" rowspan="{{ $headRows }}">Section</th>
                         @endif
-                        @foreach ($block['subjects'] as $subject)
-                            <th class="subject-col" style="width: {{ $blockSubjectWidth }}%">{{ $subject->display_name }}</th>
+                        @foreach ($block['columns'] as $column)
+                            @if (count($column['papers']) === 2)
+                                <th class="subject-col" colspan="3">{{ $column['label'] }}</th>
+                            @else
+                                <th class="subject-col" rowspan="{{ $headRows }}" style="width: {{ $blockSubjectWidth }}%">{{ $column['label'] }}</th>
+                            @endif
                         @endforeach
-                        <th class="total-col">Total</th>
-                        <th class="gpa-col">GPA</th>
-                        <th class="grade-col">Grade</th>
-                        <th class="rank-col">Rank</th>
+                        <th class="total-col" rowspan="{{ $headRows }}">Total</th>
+                        <th class="gpa-col" rowspan="{{ $headRows }}">GPA</th>
+                        <th class="grade-col" rowspan="{{ $headRows }}">Grade</th>
+                        <th class="rank-col" rowspan="{{ $headRows }}">Rank</th>
                         @if ($hasSections)
-                            <th class="sec-rank-col">Sec. Rank</th>
+                            <th class="sec-rank-col" rowspan="{{ $headRows }}">Sec. Rank</th>
                         @endif
                     </tr>
+                    @if ($blockHasMerges)
+                        <tr>
+                            @foreach ($block['columns'] as $column)
+                                @if (count($column['papers']) === 2)
+                                    <th class="subject-col" style="width: {{ $blockSubjectWidth }}%">1st</th>
+                                    <th class="subject-col" style="width: {{ $blockSubjectWidth }}%">2nd</th>
+                                    <th class="subject-col" style="width: {{ $blockSubjectWidth }}%">Total</th>
+                                @endif
+                            @endforeach
+                        </tr>
+                    @endif
                 </thead>
                 <tbody>
                     @foreach ($block['rows'] as $row)
@@ -223,14 +271,16 @@
                             @if ($hasSections)
                                 <td class="section-col">{{ $row['section_name'] ?? '-' }}</td>
                             @endif
-                            @foreach ($block['subjects'] as $subject)
-                                <td class="subject-col" style="width: {{ $blockSubjectWidth }}%">
-                                    @if ($row['marks'][$subject->id]['is_absent'] ?? false)
-                                        Absent
-                                    @else
-                                        {{ $formatMark($row['marks'][$subject->id]['value'] ?? null) }}
-                                    @endif
-                                </td>
+                            @foreach ($block['columns'] as $column)
+                                @foreach (count($column['papers']) === 2 ? [...$column['papers'], $column['key']] : $column['papers'] as $cellKey)
+                                    <td class="subject-col" style="width: {{ $blockSubjectWidth }}%">
+                                        @if ($row['marks'][$cellKey]['is_absent'] ?? false)
+                                            Absent
+                                        @else
+                                            {{ $formatMark($row['marks'][$cellKey]['value'] ?? null) }}
+                                        @endif
+                                    </td>
+                                @endforeach
                             @endforeach
                             <td class="total-col">{{ $formatMark($row['total_marks']) }}</td>
                             <td class="gpa-col">{{ number_format($row['gpa'], 2) }}</td>
@@ -242,31 +292,6 @@
                         </tr>
                     @endforeach
                 </tbody>
-            </table>
-
-            <table class="signatures">
-                <tr>
-                    <td>
-                        <br><br><br>
-                        Class Teacher
-                    </td>
-                    <td>
-                        @if ($sealDataUri)
-                            <img src="{{ $sealDataUri }}" alt="Seal" width="50px"><br><br>
-                        @else
-                            <br><br>
-                        @endif
-                        School Seal
-                    </td>
-                    <td>
-                        @if ($signatureDataUri)
-                            <img src="{{ $signatureDataUri }}" alt="Signature" width="80px"><br><br>
-                        @else
-                            <br><br>
-                        @endif
-                        Principal's Signature
-                    </td>
-                </tr>
             </table>
         </div>
     @endforeach

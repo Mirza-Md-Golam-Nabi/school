@@ -33,8 +33,8 @@ enum StudentIdCardValidity: string implements HasLabel
     public static function descriptions(): array
     {
         return [
-            self::IssueDate->value => 'স্থায়ী কার্ড — কার্ডে শুধু ইস্যুর তারিখ থাকে, মেয়াদ শেষের তারিখ থাকে না।',
-            self::SessionEnd->value => 'বাৎসরিক কার্ড — প্রতি বছর নতুন করে বানাতে হয়।',
+            self::IssueDate->value => 'স্থায়ী কার্ড - কার্ডে শুধু ইস্যুর তারিখ থাকে, মেয়াদ শেষের তারিখ থাকে না।',
+            self::SessionEnd->value => 'বাৎসরিক কার্ড - প্রতি বছর নতুন করে বানাতে হয়।',
         ];
     }
 }

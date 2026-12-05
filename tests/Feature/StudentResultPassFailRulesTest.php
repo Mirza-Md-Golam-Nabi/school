@@ -29,7 +29,7 @@ uses(RefreshDatabase::class);
  * - Class 9-10 style curriculum: subjects can be compulsory, main_optional, or
  *   extra_optional (per student choice). Failing a compulsory or main_optional
  *   subject fails the student overall. Failing an extra_optional subject has
- *   no effect on the overall result — no fail mark, excluded from GPA.
+ *   no effect on the overall result - no fail mark, excluded from GPA.
  */
 function makeResultRulesTestCompulsoryOnlyClass(): Classes
 {
@@ -146,7 +146,7 @@ it('fails the student overall when any single compulsory subject fails (class 3-
 
     StudentResult::create(['exam_id' => $exam->id, 'subject_id' => $bangla->id, 'class_id' => $class->id, 'student_id' => $student->id, 'written_marks' => 80]);
     StudentResult::create(['exam_id' => $exam->id, 'subject_id' => $english->id, 'class_id' => $class->id, 'student_id' => $student->id, 'written_marks' => 80]);
-    // Fails Math (20% < 33% pass mark) — one compulsory failure must fail the whole result.
+    // Fails Math (20% < 33% pass mark) - one compulsory failure must fail the whole result.
     StudentResult::create(['exam_id' => $exam->id, 'subject_id' => $math->id, 'class_id' => $class->id, 'student_id' => $student->id, 'written_marks' => 20]);
 
     app(CalculateExamRankings::class)->execute($exam);
@@ -206,7 +206,7 @@ it('passes the student overall when only the extra_optional subject fails (class
 
     StudentResult::create(['exam_id' => $exam->id, 'subject_id' => $bangla->id, 'class_id' => $class->id, 'student_id' => $student->id, 'written_marks' => 80]);
     StudentResult::create(['exam_id' => $exam->id, 'subject_id' => $biology->id, 'class_id' => $class->id, 'student_id' => $student->id, 'written_marks' => 80]);
-    // Fails the extra_optional subject — must not cause an overall fail or a fail mark.
+    // Fails the extra_optional subject - must not cause an overall fail or a fail mark.
     StudentResult::create(['exam_id' => $exam->id, 'subject_id' => $higherMath->id, 'class_id' => $class->id, 'student_id' => $student->id, 'written_marks' => 10]);
 
     app(CalculateExamRankings::class)->execute($exam);
@@ -234,7 +234,7 @@ it('fails the student overall when the main_optional subject fails, even with a 
     StudentOptionalSubject::create(['student_id' => $student->id, 'class_id' => $class->id, 'group_id' => $group->id, 'subject_id' => $higherMath->id, 'role' => OptionalSubjectRole::ExtraOptional]);
 
     StudentResult::create(['exam_id' => $exam->id, 'subject_id' => $bangla->id, 'class_id' => $class->id, 'student_id' => $student->id, 'written_marks' => 80]);
-    // Fails the main_optional subject — must fail the whole result, just like a compulsory failure.
+    // Fails the main_optional subject - must fail the whole result, just like a compulsory failure.
     StudentResult::create(['exam_id' => $exam->id, 'subject_id' => $biology->id, 'class_id' => $class->id, 'student_id' => $student->id, 'written_marks' => 10]);
     StudentResult::create(['exam_id' => $exam->id, 'subject_id' => $higherMath->id, 'class_id' => $class->id, 'student_id' => $student->id, 'written_marks' => 80]);
 

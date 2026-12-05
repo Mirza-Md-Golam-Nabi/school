@@ -6,7 +6,7 @@
     @endphp
 
     <div class="grid grid-cols-1 gap-4 sm:grid-cols-3" style="gap: 1rem;">
-        {{-- Attendance — informational only, not clickable --}}
+        {{-- Attendance - informational only, not clickable --}}
         <div class="rounded-lg bg-white p-4 shadow-sm ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10">
             <div class="mb-2 flex items-center gap-x-2">
                 <x-heroicon-o-calendar-days class="h-5 w-5 text-gray-400" />
@@ -27,7 +27,7 @@
             </div>
         </div>
 
-        {{-- School Fee — clickable --}}
+        {{-- School Fee - clickable --}}
         <a href="{{ $fee['url'] }}"
             class="group rounded-lg bg-white p-4 shadow-sm ring-1 ring-gray-950/5 transition-all duration-150 hover:shadow-md dark:bg-gray-900 dark:ring-white/10">
             <div class="mb-2 flex items-center gap-x-2">
@@ -40,7 +40,7 @@
             <p class="text-xs text-gray-500 dark:text-gray-400">Total Paid</p>
         </a>
 
-        {{-- Exam Result — clickable --}}
+        {{-- Exam Result - clickable --}}
         @if ($exam)
             <a href="{{ $exam['url'] }}"
                 class="group rounded-lg bg-white p-4 shadow-sm ring-1 ring-gray-950/5 transition-all duration-150 hover:shadow-md dark:bg-gray-900 dark:ring-white/10">

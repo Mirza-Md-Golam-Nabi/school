@@ -10,7 +10,7 @@ class EnrollPersonOnDevicesAction
 {
     /**
      * Gives an active student/teacher/staff profile the next free enroll ID on every
-     * active device they aren't on yet — including as a removed enrollment, which is
+     * active device they aren't on yet - including as a removed enrollment, which is
      * restored elsewhere so the person keeps their original ID.
      *
      * @return int Number of new enrollments created.

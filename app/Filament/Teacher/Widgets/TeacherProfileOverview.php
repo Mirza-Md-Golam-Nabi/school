@@ -26,7 +26,7 @@ class TeacherProfileOverview extends StatsOverviewWidget
 
         return [
             'name' => $user->name,
-            'designation' => $profile?->designation ?? '—',
+            'designation' => $profile?->designation ?? '-',
             'department' => $profile?->department,
             'status' => $profile?->status,
             'url' => MyProfile::getUrl(panel: 'teacher'),

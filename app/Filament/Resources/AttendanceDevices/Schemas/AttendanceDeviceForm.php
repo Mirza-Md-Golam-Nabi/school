@@ -29,7 +29,7 @@ class AttendanceDeviceForm
                             ->label('Serial Number')
                             ->unique(ignoreRecord: true)
                             ->maxLength(100)
-                            ->helperText(__('Optional — printed on the device label or shown in its System Info menu.')),
+                            ->helperText(__('Optional - printed on the device label or shown in its System Info menu.')),
 
                         Select::make('driver')
                             ->options(AttendanceDeviceDriver::class)

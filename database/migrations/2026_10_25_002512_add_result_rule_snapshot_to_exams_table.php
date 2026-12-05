@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration
 {
     /**
-     * রেজাল্ট হিসাবের মুহূর্তে রেজাল্টের নিয়মের কপি — প্রকাশের পর নিয়ম বদলালেও
+     * রেজাল্ট হিসাবের মুহূর্তে রেজাল্টের নিয়মের কপি - প্রকাশের পর নিয়ম বদলালেও
      * এই পরীক্ষার রেজাল্ট বদলায় না।
      */
     public function up(): void

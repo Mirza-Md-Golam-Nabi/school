@@ -112,7 +112,7 @@ it('acting admin can pass gate check during active period for a permission grant
     expect(Gate::allows('view_leave_applications'))->toBeTrue();
 });
 
-it('acting admin cannot edit school settings — Gate::before no longer blanket-bypasses acting admins', function () {
+it('acting admin cannot edit school settings - Gate::before no longer blanket-bypasses acting admins', function () {
     $superAdmin = User::factory()->create();
     $actingUser = User::factory()->create();
 
@@ -236,7 +236,7 @@ it('acting_admin role permissions mirror the admin role and stay in sync when ad
 
     expect($actingAdminRole->hasPermissionTo('view_notices'))->toBeTrue();
 
-    // Now widen the admin role and re-sync — acting_admin must follow.
+    // Now widen the admin role and re-sync - acting_admin must follow.
     Permission::firstOrCreate(['name' => 'create_notices', 'guard_name' => 'web']);
     $adminRole->syncPermissions(['view_notices', 'create_notices']);
     app(SyncActingAdminRolePermissionsAction::class)->handle();

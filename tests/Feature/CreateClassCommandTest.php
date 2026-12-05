@@ -122,7 +122,7 @@ it('orders K.G right before class 1 when both are created together', function ()
     expect($kg->order)->toBeLessThan($classOne->order);
 });
 
-it('is idempotent — running the same options twice creates no extra rows', function () {
+it('is idempotent - running the same options twice creates no extra rows', function () {
     $this->artisan('create:class', ['--pre-primary' => true, '--primary' => true, '--secondary' => true, '--college' => true])
         ->assertExitCode(0);
 

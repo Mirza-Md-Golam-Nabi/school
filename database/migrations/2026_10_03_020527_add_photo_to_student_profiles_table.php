@@ -12,7 +12,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('student_profiles', function (Blueprint $table) {
-            // অফিসিয়াল ছবি — admin আপলোড করে; ID card, admit card ইত্যাদিতে ছাপা হয়।
+            // অফিসিয়াল ছবি - admin আপলোড করে; ID card, admit card ইত্যাদিতে ছাপা হয়।
             // student নিজে যে ছবি দেয় (users.avatar) সেটা আলাদা, শুধু তার নিজের জন্য।
             $table->string('photo')->nullable()->after('user_id');
         });

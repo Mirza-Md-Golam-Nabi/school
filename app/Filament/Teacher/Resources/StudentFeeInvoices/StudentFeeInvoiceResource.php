@@ -71,7 +71,7 @@ class StudentFeeInvoiceResource extends Resource
                 TextColumn::make('month')
                     ->formatStateUsing(fn (?int $state): string => $state
                         ? Carbon::create()->month($state)->format('M')
-                        : '—')
+                        : '-')
                     ->alignCenter(),
                 TextColumn::make('year')
                     ->alignCenter()
@@ -93,7 +93,7 @@ class StudentFeeInvoiceResource extends Resource
                 ViewAction::make()
                     ->iconButton()
                     ->modalWidth('4xl')
-                    ->modalHeading(fn (StudentFeeInvoice $record) => ($record->feeType?->name ?? 'Invoice').' — Details')
+                    ->modalHeading(fn (StudentFeeInvoice $record) => ($record->feeType?->name ?? 'Invoice').' - Details')
                     ->schema([
                         Section::make('Student Info')
                             ->schema([

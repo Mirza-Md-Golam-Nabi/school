@@ -26,8 +26,8 @@ class StudentProfileOverview extends StatsOverviewWidget
 
         return [
             'name' => $user->name,
-            'roll_no' => $profile?->roll_no ?? '—',
-            'class' => $profile?->class?->name ?? '—',
+            'roll_no' => $profile?->roll_no ?? '-',
+            'class' => $profile?->class?->name ?? '-',
             'section' => $profile?->section?->name ?? null,
             'group' => $profile?->group?->name ?? null,
             'url' => MyProfile::getUrl(panel: 'student'),

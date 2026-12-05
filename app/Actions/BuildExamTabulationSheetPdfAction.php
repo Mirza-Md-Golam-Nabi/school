@@ -19,15 +19,15 @@ class BuildExamTabulationSheetPdfAction
     private const ORIENTATIONS = ['P', 'L'];
 
     /**
-     * Build this exam's tabulation sheet PDF — one flat table for Primary/Class
-     * 6-8, or one table per group for Class 9-10 — from the already-calculated
+     * Build this exam's tabulation sheet PDF - one flat table for Primary/Class
+     * 6-8, or one table per group for Class 9-10 - from the already-calculated
      * StudentMeritRanking rows.
      *
      * $pageSize/$orientation come from the user's download-modal choice; an
      * unrecognized/omitted $orientation falls back to the layout's own
      * auto-detected orientation (portrait for Primary, landscape otherwise).
      * $subjectLanguage controls only the subject names printed on the PDF
-     * (via Subject::display_name) — independent of the admin's own UI locale.
+     * (via Subject::display_name) - independent of the admin's own UI locale.
      */
     public function handle(Exam $exam, string $pageSize = 'A4', ?string $orientation = null, string $subjectLanguage = 'en'): string
     {

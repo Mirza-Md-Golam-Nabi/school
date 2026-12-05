@@ -22,7 +22,7 @@ class ClassGroupSubject extends Pivot
      * The class_group_subject table has its own auto-incrementing `id`
      * primary key (not just the class_id/group_id/subject_id composite).
      * Pivot defaults this to false, which skips capturing the generated id
-     * after insert — breaking any later re-select by key (e.g. Activitylog's
+     * after insert - breaking any later re-select by key (e.g. Activitylog's
      * fresh() call after a "created" event) when this model is queried
      * directly (firstOrCreate/create) rather than through the belongsToMany
      * relationship that would otherwise set the pivot keys for us.
@@ -71,34 +71,85 @@ class ClassGroupSubject extends Pivot
 
     public function isOptional(): bool
     {
-        return $this->subject_type === SubjectType::Optional;
-    }
-
-    public static function dropdownOptionsByClass(int $classId): Collection
-    {
-        return static::query()
-            ->where('class_id', $classId)
-            ->with('subject')
-            ->get()
-            ->pluck('subject.display_name', 'subject_id')
-            ->unique()
-            ->filter();
+        return $this->subject_type->isChosenByStudent();
     }
 
     /**
-     * A class+group's optional subject pool (subject_type = optional) — the
-     * list a student picks their main_optional/extra_optional from. Shared by
-     * the student profile form and the promotion pages so both resolve the
-     * same pool the same way.
-     *
-     * main_optional শুধু ওই group-এর নিজস্ব optional subject থেকে বাছা যায়
-     * ($includeAllGroups = false), কিন্তু extra_optional-এর জন্য group-specific
-     * subject-এর পাশাপাশি "All Groups" (group_id = null) optional subject-ও
-     * দেখানো হয় ($includeAllGroups = true, ডিফল্ট)।
+     * Subjects taught in the class - the syllabus subjects plus their papers
+     * (a teacher can be given just Biology 1st Paper), sorted by English name.
      *
      * @return Collection<int, string>
      */
-    public static function optionalSubjectOptions(?int $classId, ?int $groupId, bool $includeAllGroups = true): Collection
+    public static function dropdownOptionsByClass(int $classId): Collection
+    {
+        return Subject::query()
+            ->taughtInClass($classId)
+            ->orderBy('name')
+            ->get()
+            ->pluck('display_name', 'id');
+    }
+
+    /**
+     * Whether a student of the given group takes the subject, by its syllabus
+     * records (from recordsBySubjectForClass): a record for every student
+     * (no group) or for that group. A subject with no records in the class
+     * counts as taken, so a subject added to an exam outside the syllabus
+     * behaves as before.
+     *
+     * @param  ?Collection<int, ClassGroupSubject>  $records
+     */
+    public static function isTakenByGroup(?Collection $records, ?int $groupId): bool
+    {
+        if ($records === null || $records->isEmpty()) {
+            return true;
+        }
+
+        return $records->contains(fn (ClassGroupSubject $record): bool => $record->group_id === null
+            || ($groupId !== null && (int) $record->group_id === $groupId));
+    }
+
+    /**
+     * subject_id → the class's records for that subject. A paper the syllabus
+     * does not list itself (Biology 1st Paper) gets its main subject's records
+     * (Biology), so it shares the main subject's group and compulsory /
+     * optional type - and their subject_id points at the main subject, the
+     * one a student's optional choice is stored against.
+     *
+     * @return Collection<int, Collection<int, ClassGroupSubject>>
+     */
+    public static function recordsBySubjectForClass(int $classId): Collection
+    {
+        $recordsBySubject = static::query()
+            ->where('class_id', $classId)
+            ->get()
+            ->groupBy('subject_id')
+            ->toBase();
+
+        if ($recordsBySubject->isEmpty()) {
+            return $recordsBySubject;
+        }
+
+        Subject::withTrashed()
+            ->whereIn('parent_subject_id', $recordsBySubject->keys())
+            ->pluck('parent_subject_id', 'id')
+            ->each(function (int|string $parentId, int|string $paperId) use ($recordsBySubject): void {
+                if (! $recordsBySubject->has((int) $paperId)) {
+                    $recordsBySubject->put((int) $paperId, $recordsBySubject->get((int) $parentId));
+                }
+            });
+
+        return $recordsBySubject;
+    }
+
+    /**
+     * Student-এর main optional তালিকা: শুধু ওই group-এর নিজস্ব "Main or 4th"
+     * ও "Main only" subject। "All Groups" (group_id = null) subject কখনো main
+     * হয় না - তাহলে সেটা সব group-এর main তালিকায় চলে আসত। Student profile
+     * form, promotion পেজ ও Excel import - সবাই এই তালিকাই ব্যবহার করে।
+     *
+     * @return Collection<int, string>
+     */
+    public static function mainOptionalSubjectOptions(?int $classId, ?int $groupId): Collection
     {
         if (! $classId || ! $groupId) {
             return collect();
@@ -106,16 +157,40 @@ class ClassGroupSubject extends Pivot
 
         return static::query()
             ->where('class_id', $classId)
-            ->where('subject_type', SubjectType::Optional)
-            ->where(function ($query) use ($groupId, $includeAllGroups) {
-                $query->where('group_id', $groupId);
-
-                if ($includeAllGroups) {
-                    $query->orWhereNull('group_id');
-                }
-            })
+            ->where('group_id', $groupId)
+            ->whereIn('subject_type', SubjectType::mainTypes())
             ->with('subject')
             ->get()
+            ->pluck('subject.display_name', 'subject_id');
+    }
+
+    /**
+     * Student-এর 4th (additional) subject তালিকা: ওই group-এর "Main or 4th" ও
+     * "4th only" subject, সাথে "All Groups"-এর optional subject। একই subject-এর
+     * group-এর নিজস্ব সারি থাকলে সেটাই অগ্রাধিকার পায় - যেমন group-এ "Main only"
+     * হলে All Groups সারি থাকলেও ওই group-এর 4th তালিকায় আসে না।
+     *
+     * @return Collection<int, string>
+     */
+    public static function extraOptionalSubjectOptions(?int $classId, ?int $groupId): Collection
+    {
+        if (! $classId || ! $groupId) {
+            return collect();
+        }
+
+        $records = static::query()
+            ->where('class_id', $classId)
+            ->where(fn ($query) => $query->where('group_id', $groupId)->orWhereNull('group_id'))
+            ->where('subject_type', '!=', SubjectType::Compulsory)
+            ->with('subject')
+            ->get();
+
+        $groupSubjectIds = $records->whereNotNull('group_id')->pluck('subject_id')->all();
+
+        return $records
+            ->filter(fn (ClassGroupSubject $record): bool => $record->group_id !== null
+                ? $record->subject_type->canBeExtra()
+                : ! in_array($record->subject_id, $groupSubjectIds, true))
             ->pluck('subject.display_name', 'subject_id');
     }
 

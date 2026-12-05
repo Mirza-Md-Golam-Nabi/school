@@ -35,7 +35,7 @@ class SalaryPaymentsTable
                     ->label('Period')
                     ->state(fn (SalaryPayment $record): string => $record->invoice
                         ? Carbon::create()->month($record->invoice->month)->format('M').' '.$record->invoice->year
-                        : '—')
+                        : '-')
                     ->extraAttributes(['class' => ResponsiveText::CLASSES]),
                 TextColumn::make('amount_paid')
                     ->label('Amount Paid')

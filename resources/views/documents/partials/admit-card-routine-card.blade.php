@@ -1,28 +1,49 @@
 @php
     /**
      * One admit card with the exam routine below it (Exam → Exam Schedule:
-     * date and subject, numbered, half on the left and the rest on the right).
+     * date and subject, numbered, in two columns - three for a long routine).
      * Shared by the single-card PDF and the class sheet.
+     *
+     * The student details (with the card's title) are in the card's
+     * student_info_language and the routine in its routine_language.
      *
      * @var \App\Models\AdmitCard $admitCard
      * @var \App\Support\AdmitCardBranding $branding
      */
     use App\Support\AdmitCardBranding;
+    use App\Support\BengaliNumber;
+    use App\Support\DocumentLocale;
+    use Illuminate\Support\Str;
 
     $student = $admitCard->student;
     $exam = $admitCard->exam;
-    $photoDataUri = AdmitCardBranding::dataUri($student->photo);
-    [$leftRoutine, $rightRoutine] = $exam->admitCardRoutineColumns();
+    $photoSrc = AdmitCardBranding::imagePath($student->photo);
 
-    $details = collect([
-        ['Student Name', $student->user?->name],
-        ['Class', $student->class?->display_name],
-        ['Roll No', sprintf('%02d', $student->roll_no)],
-        ['Section', $student->section?->name],
-        ['Group', $student->group?->name],
-        ['Reg. No', $student->registration_no],
-        ['Academic Year', $exam->session_year],
-    ])->filter(fn (array $detail): bool => filled($detail[1]))->values();
+    $info = DocumentLocale::using($admitCard->student_info_language, fn (): array => [
+        'title' => Str::upper(__('Admit Card')),
+        'examName' => $exam->examType?->name.' ('.BengaliNumber::localize($exam->session_label).')',
+        'details' => collect([
+            [__('Student Name'), $student->user?->name],
+            [__('Student ID'), BengaliNumber::localize((string) $student->idCardNumber())],
+            [__('Class'), $student->class?->display_name],
+            [__('Roll No'), BengaliNumber::localize(sprintf('%02d', $student->roll_no))],
+            [__('Section'), $student->section?->name],
+            [__('Group'), $student->group?->display_name],
+            [__('Reg. No'), BengaliNumber::localize((string) $student->registration_no)],
+            [__('Academic Year'), BengaliNumber::localize($exam->session_label)],
+        ])->filter(fn (array $detail): bool => filled($detail[1]))->values(),
+    ]);
+    $details = $info['details'];
+
+    $routine = DocumentLocale::using($admitCard->routine_language, fn (): array => [
+        'title' => Str::upper(__('Examination Routine')),
+        'dateHeading' => Str::upper(__('Date')),
+        'subjectHeading' => Str::upper(__('Subject')),
+        'columns' => array_map(
+            fn (array $column): array => array_map(fn (array $row): array => [...$row, 'serial' => BengaliNumber::localize(sprintf('%02d', $row['serial']))], $column),
+            $exam->admitCardRoutineColumns($student),
+        ),
+    ]);
 @endphp
 
 <div class="arc-card">
@@ -38,12 +59,15 @@
     <table class="arc-head">
         <tr>
             <td class="arc-logo-cell">
-                @if ($branding->logoDataUri)
-                    <img src="{{ $branding->logoDataUri }}" alt="Logo" width="48" height="48" style="width: 48px; height: 48px;">
+                @if ($branding->logoSrc)
+                    <img src="{{ $branding->logoSrc }}" alt="Logo" width="40" height="40" style="width: 40px; height: 40px;">
                 @endif
             </td>
             <td style="text-align: center;">
                 <div class="arc-school-name">{{ $branding->schoolName }}</div>
+                @if ($branding->eiinLine)
+                    <div class="arc-school-address">{{ $branding->eiinLine }}</div>
+                @endif
                 @if ($branding->addressLine)
                     <div class="arc-school-address">{{ $branding->addressLine }}</div>
                 @endif
@@ -54,9 +78,9 @@
 
     {{-- Plain divs, not a table cell: mPDF rounds corners only outside tables. --}}
     <div class="arc-title">
-        <div class="arc-pill">ADMIT CARD</div>
-        {{-- SolaimanLipi has no dash glyphs, so no "—" here. --}}
-        <div class="arc-exam-name">{{ $exam->examType?->name }} ({{ $exam->session_year }})</div>
+        <div class="arc-pill">{{ $info['title'] }}</div>
+        {{-- SolaimanLipi has no dash glyphs, so no "-" here. --}}
+        <div class="arc-exam-name">{{ $info['examName'] }}</div>
     </div>
 
     <table class="arc-body">
@@ -78,13 +102,13 @@
                 </table>
             </td>
             <td class="arc-photo-cell">
-                @if ($photoDataUri)
-                    <img class="arc-photo" src="{{ $photoDataUri }}" alt="Photo" width="74" height="88" style="width: 74px; height: 88px;">
+                @if ($photoSrc)
+                    <img class="arc-photo" src="{{ $photoSrc }}" alt="Photo" width="66" height="78" style="width: 66px; height: 78px;">
                 @else
                     {{-- A table cell, not a div: mPDF ignores a div's size inside a table. --}}
                     <table class="arc-photo-placeholder" align="right">
                         <tr>
-                            <td style="width: 74px; height: 88px;">Photo</td>
+                            <td style="width: 66px; height: 78px;">Photo</td>
                         </tr>
                     </table>
                 @endif
@@ -92,22 +116,22 @@
         </tr>
     </table>
 
-    <div class="arc-section-title">EXAMINATION ROUTINE</div>
+    <div class="arc-section-title">{{ $routine['title'] }}</div>
 
     <table class="arc-routine-wrap">
         <tr>
-            @foreach ([$leftRoutine, $rightRoutine] as $column)
-                <td class="arc-routine-col">
+            @foreach ($routine['columns'] as $column)
+                <td class="arc-routine-col" style="width: {{ round(100 / count($routine['columns']), 2) }}%;">
                     @if ($column)
                         <table class="arc-routine">
                             <tr>
                                 <th>#</th>
-                                <th>DATE</th>
-                                <th>SUBJECT</th>
+                                <th>{{ $routine['dateHeading'] }}</th>
+                                <th>{{ $routine['subjectHeading'] }}</th>
                             </tr>
                             @foreach ($column as $row)
                                 <tr @class(['arc-even' => $loop->even])>
-                                    <td class="arc-serial">{{ sprintf('%02d', $row['serial']) }}</td>
+                                    <td class="arc-serial">{{ $row['serial'] }}</td>
                                     <td class="arc-date">{{ $row['date'] }}</td>
                                     <td>{{ $row['subject'] }}</td>
                                 </tr>
@@ -122,16 +146,19 @@
     <table class="arc-signatures">
         <tr>
             <td>
-                @if ($branding->sealDataUri)
-                    <img src="{{ $branding->sealDataUri }}" alt="Seal" width="34" height="34" style="width: 34px; height: 34px;"><br>
+                @if ($branding->sealSrc)
+                    <img src="{{ $branding->sealSrc }}" alt="Seal" width="28" height="28" style="width: 28px; height: 28px;"><br>
                 @endif
                 <div class="arc-sign-line">School Seal</div>
             </td>
             <td>
-                @if ($branding->signatureDataUri)
-                    <img src="{{ $branding->signatureDataUri }}" alt="Signature" width="70" height="26" style="width: 70px; height: 26px;"><br>
+                @include('documents.partials.admit-card-qr', ['admitCard' => $admitCard, 'size' => 0.7, 'captionSize' => '8px'])
+            </td>
+            <td>
+                @if ($branding->signatureSrc)
+                    <img src="{{ $branding->signatureSrc }}" alt="Signature" width="70" height="26" style="width: 70px; height: 26px;"><br>
                 @endif
-                <div class="arc-sign-line">Principal's Signature</div>
+                <div class="arc-sign-line">{{ \App\Models\SchoolSetting::headSignatoryTitle() }}</div>
             </td>
         </tr>
     </table>

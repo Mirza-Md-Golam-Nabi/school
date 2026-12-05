@@ -2,14 +2,13 @@
 
 namespace App\Filament\Widgets;
 
+use App\Actions\CalculateFeeDuesAction;
 use App\Enums\LeaveApplicationStatus;
 use App\Filament\Resources\Exams\ExamResource;
 use App\Filament\Resources\LeaveApplications\LeaveApplicationResource;
 use App\Filament\Resources\StudentFeeInvoices\StudentFeeInvoiceResource;
 use App\Models\Exam;
-use App\Models\FeePayment;
 use App\Models\LeaveApplication;
-use App\Models\StudentFeeInvoice;
 use Filament\Widgets\Widget;
 
 class PendingAlertsWidget extends Widget
@@ -25,12 +24,14 @@ class PendingAlertsWidget extends Widget
     protected static bool $isLazy = false;
 
     /**
+     * Each alert links to a page, so it only shows to users who may open that page.
+     *
      * @return array<string, mixed>
      */
     public function getViewData(): array
     {
         $unpublishedExams = Exam::query()
-            ->where('session_year', now()->year)
+            ->inCurrentSessionOrCarriedOver()
             ->where('is_published', false)
             ->where('end_date', '<', today()->addDay()->toDateString())
             ->count();
@@ -39,16 +40,13 @@ class PendingAlertsWidget extends Widget
             ->where('status', LeaveApplicationStatus::Pending)
             ->count();
 
-        $overdueInvoices = StudentFeeInvoice::payable()->count();
-        $netDue = (float) StudentFeeInvoice::payable()->sum('net_amount');
-        $paid = (float) FeePayment::query()
-            ->whereIn('invoice_id', StudentFeeInvoice::payable()->select('id'))
-            ->sum('amount_paid');
-        $totalDue = max(0, $netDue - $paid);
+        $dues = app(CalculateFeeDuesAction::class)->handle();
+        $overdueInvoices = $dues['payable_count'];
+        $totalDue = $dues['total_due'];
 
         $alerts = [];
 
-        if ($unpublishedExams > 0) {
+        if ($unpublishedExams > 0 && ExamResource::canViewAny()) {
             $alerts[] = [
                 'label' => __('Exam Finished, Result Not Published'),
                 'count' => $this->formatCount($unpublishedExams),
@@ -58,7 +56,7 @@ class PendingAlertsWidget extends Widget
             ];
         }
 
-        if ($pendingLeaves > 0) {
+        if ($pendingLeaves > 0 && LeaveApplicationResource::canViewAny()) {
             $alerts[] = [
                 'label' => __('Leave Application Pending'),
                 'count' => $this->formatCount($pendingLeaves),
@@ -68,7 +66,7 @@ class PendingAlertsWidget extends Widget
             ];
         }
 
-        if ($overdueInvoices > 0) {
+        if ($overdueInvoices > 0 && StudentFeeInvoiceResource::canViewAny()) {
             $alerts[] = [
                 'label' => __('Due Fee (:count invoices)', ['count' => $this->localizeNumber($overdueInvoices)]),
                 'count' => '৳ '.number_format($totalDue),

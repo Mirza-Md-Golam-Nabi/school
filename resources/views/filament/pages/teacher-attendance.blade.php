@@ -29,7 +29,7 @@
             @if ($date !== now()->toDateString())
                 <div class="border-t border-gray-100 px-3 py-1.5 dark:border-gray-800">
                     <x-filament::badge color="warning" icon="heroicon-o-exclamation-triangle">
-                        {{ $date < now()->toDateString() ? 'Past Date' : 'Future Date' }} — Admin will be notified
+                        {{ $date < now()->toDateString() ? 'Past Date' : 'Future Date' }} - Admin will be notified
                     </x-filament::badge>
                 </div>
             @endif
@@ -61,6 +61,7 @@
 
                 {{-- Teacher Checkboxes: 2 cols mobile, 3 tablet, 4 laptop --}}
                 @php $yesterdayAttendance = $this->getYesterdayAttendance(); @endphp
+                @php $manualEntryLabels = $this->getManualEntryLabels(); @endphp
                 <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
                     @foreach ($teachers as $teacher)
                         @php $yesterdayStatus = $yesterdayAttendance->get($teacher->id); @endphp
@@ -73,13 +74,20 @@
                                     class="h-4 w-4 shrink-0 rounded border-gray-300 text-primary-600 focus:ring-primary-500 dark:border-gray-600"
                                 >
                                 <p class="min-w-0 flex-1 break-words text-xs sm:text-sm font-medium text-gray-900 dark:text-white" title="{{ $teacher->user?->name }}">
-                                    {{ $teacher->user?->name ?? '—' }}
+                                    {{ $teacher->user?->name ?? '-' }}
                                 </p>
                             </div>
 
                             <div class="flex items-center justify-between pl-6">
-                                <span class="truncate text-xs text-gray-500 dark:text-gray-400">
-                                    {{ $teacher->designation }}
+                                <span class="flex min-w-0 flex-col">
+                                    <span class="truncate text-xs text-gray-500 dark:text-gray-400">
+                                        {{ $teacher->designation }}
+                                    </span>
+                                    @if ($manualEntryLabels->has($teacher->id))
+                                        <span class="truncate text-xs text-warning-600 dark:text-warning-400">
+                                            {{ $manualEntryLabels->get($teacher->id) }}
+                                        </span>
+                                    @endif
                                 </span>
 
                                 <div class="flex items-center gap-x-2">

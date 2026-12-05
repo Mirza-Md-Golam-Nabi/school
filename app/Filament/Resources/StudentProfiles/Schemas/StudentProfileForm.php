@@ -7,9 +7,11 @@ use App\Enums\Gender;
 use App\Enums\Religion;
 use App\Enums\StudentStatus;
 use App\Models\Classes;
+use App\Models\ClassGroup;
 use App\Models\ClassGroupSubject;
 use App\Models\Section as SectionModel;
 use App\Models\StudentProfile;
+use App\Support\AcademicSession;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
@@ -35,18 +37,24 @@ class StudentProfileForm
                     ->columnSpanFull()
                     ->schema([
                         Grid::make(3)->schema([
-                            TextInput::make('email')
-                                ->label('Email')
+                            TextInput::make('student_id_no')
+                                ->label('Student ID')
                                 ->disabled()
                                 ->dehydrated(false)
-                                ->hidden(fn (string $operation, Get $get): bool => $operation === 'create' && blank($get('email')))
-                                ->helperText(fn (string $operation, Get $get): string => ($operation === 'create' && filled($get('email')))
-                                    ? 'এই Birth Certificate No. আগে থেকেই নিবন্ধিত — নতুন account তৈরি না করে এই বিদ্যমান email-এ তথ্য আপডেট হবে এবং password রিসেট হয়ে যাবে'
-                                    : 'এই ইমেইল সিস্টেম কর্তৃক স্বয়ংক্রিয়ভাবে তৈরি — পরিবর্তনযোগ্য নয়'),
+                                ->hidden(fn (string $operation, Get $get): bool => $operation === 'create' && blank($get('student_id_no')))
+                                ->helperText(fn (string $operation, Get $get): string => ($operation === 'create' && filled($get('student_id_no')))
+                                    ? 'এই Birth Certificate No. আগে থেকেই নিবন্ধিত - নতুন account তৈরি না করে এই বিদ্যমান Student ID-তে তথ্য আপডেট হবে এবং password রিসেট হয়ে যাবে'
+                                    : 'এই Student ID সিস্টেম কর্তৃক স্বয়ংক্রিয়ভাবে তৈরি - এটা দিয়েই student লগইন করবে, পরিবর্তনযোগ্য নয়'),
+
+                            TextInput::make('name_bn')
+                                ->label('Name (Bangla)')
+                                ->required()
+                                ->maxLength(255),
 
                             TextInput::make('name')
-                                ->label('Full Name')
-                                ->required(),
+                                ->label('Name (English)')
+                                ->maxLength(255)
+                                ->helperText('ঐচ্ছিক - খালি রাখলে বাংলা নামটাই সব জায়গায় দেখানো হবে।'),
 
                             FileUpload::make('photo')
                                 ->label('Student Photo (Official)')
@@ -55,7 +63,10 @@ class StudentProfileForm
                                 ->directory('student-profiles/photos')
                                 ->visibility('public')
                                 ->imageEditor()
-                                ->helperText('অফিসিয়াল ছবি — ID card, admit card ইত্যাদিতে এই ছবিই ছাপা হয়।'),
+                                ->automaticallyResizeImagesMode('contain')
+                                ->automaticallyResizeImagesToWidth('600')
+                                ->automaticallyResizeImagesToHeight('600')
+                                ->helperText('অফিসিয়াল ছবি - ID card, admit card ইত্যাদিতে এই ছবিই ছাপা হয়।'),
                         ]),
                     ]),
 
@@ -73,12 +84,13 @@ class StudentProfileForm
                             TextInput::make('registration_no')
                                 ->label('Registration No')
                                 ->integer()
-                                ->minValue(1),
+                                ->minValue(1)
+                                ->rule('max_digits:15'),
 
                             Select::make('session_year')
                                 ->label('Session Year')
-                                ->options(sessionYear())
-                                ->default(now()->year)
+                                ->options(fn (Get $get): array => AcademicSession::optionsFor(Classes::find($get('current_class_id'))))
+                                ->default(fn (): int => AcademicSession::currentYearFor())
                                 ->required(),
 
                             Select::make('current_class_id')
@@ -87,10 +99,14 @@ class StudentProfileForm
                                 ->searchable()
                                 ->live()
                                 ->required()
-                                ->afterStateUpdated(function (Set $set) {
+                                ->afterStateUpdated(function (Set $set, mixed $state, string $operation) {
+                                    if ($operation === 'create') {
+                                        $set('session_year', AcademicSession::currentYearFor(Classes::find($state)));
+                                    }
+
                                     $set('current_section_id', null);
                                     $set('current_group_id', null);
-                                    $set('main_optional_subject_id', null);
+                                    $set('main_optional_subject_ids', []);
                                     $set('extra_optional_subject_id', null);
                                 }),
 
@@ -120,17 +136,25 @@ class StudentProfileForm
                                 ->placeholder('No group')
                                 ->live()
                                 ->afterStateUpdated(function (Set $set) {
-                                    $set('main_optional_subject_id', null);
+                                    $set('main_optional_subject_ids', []);
                                     $set('extra_optional_subject_id', null);
                                 }),
 
-                            Select::make('main_optional_subject_id')
-                                ->label('Main Optional Subject')
+                            Select::make('main_optional_subject_ids')
+                                ->label('Main Optional Subjects')
+                                ->multiple()
                                 ->options(fn (Get $get) => self::mainOptionalSubjectOptions($get))
-                                ->visible(fn (Get $get): bool => self::mainOptionalSubjectOptions($get)->isNotEmpty())
+                                ->visible(fn (Get $get): bool => self::mainOptionalSubjectCount($get) > 0
+                                    && self::mainOptionalSubjectOptions($get)->isNotEmpty())
+                                ->maxItems(fn (Get $get): int => max(1, self::mainOptionalSubjectCount($get)))
                                 ->searchable()
                                 ->live()
-                                ->placeholder('Select main optional subject'),
+                                ->placeholder('Select main optional subjects')
+                                ->helperText(fn (Get $get): ?string => ClassGroup::mainOptionalCountWarning(
+                                    $get('current_class_id') ? (int) $get('current_class_id') : null,
+                                    $get('current_group_id') ? (int) $get('current_group_id') : null,
+                                    count(array_filter((array) $get('main_optional_subject_ids'))),
+                                )),
 
                             Select::make('extra_optional_subject_id')
                                 ->label('Extra Optional Subject')
@@ -138,9 +162,9 @@ class StudentProfileForm
                                 ->visible(fn (Get $get): bool => self::extraOptionalSubjectOptions($get)->isNotEmpty())
                                 ->searchable()
                                 ->placeholder('Select extra optional subject')
-                                ->rules(fn (Get $get): array => [Rule::notIn(array_filter([$get('main_optional_subject_id')]))])
+                                ->rules(fn (Get $get): array => [Rule::notIn(array_filter((array) $get('main_optional_subject_ids')))])
                                 ->validationMessages([
-                                    'not_in' => 'Extra optional subject must be different from the main optional subject.',
+                                    'not_in' => 'Extra optional subject must be different from the main optional subjects.',
                                 ]),
 
                             DatePicker::make('admission_date')
@@ -180,13 +204,13 @@ class StudentProfileForm
                                         return;
                                     }
 
-                                    $set('email', filled($state)
-                                        ? StudentProfile::where('birth_certificate_no', $state)->first()?->user?->email
+                                    $set('student_id_no', filled($state)
+                                        ? StudentProfile::where('birth_certificate_no', $state)->first()?->idCardNumber()
                                         : null);
                                 })
                                 // On edit, a genuine duplicate against a DIFFERENT profile is still an
                                 // error. On create, a match is handled specially (see afterStateUpdated
-                                // above and CreateStudentProfileAction) rather than rejected — so no
+                                // above and CreateStudentProfileAction) rather than rejected - so no
                                 // uniqueness rule applies there.
                                 ->rules(fn (string $operation, $record): array => $operation === 'edit'
                                     ? [Rule::unique('student_profiles', 'birth_certificate_no')->ignore($record?->id)]
@@ -295,13 +319,24 @@ class StudentProfileForm
     /**
      * main_optional শুধু নির্বাচিত group-এর নিজস্ব optional subject থেকে বাছা
      * যায় (যেমন Science সিলেক্ট করলে শুধু Science-এর optional subject-ই এখানে
-     * আসবে) — "All Groups" optional subject এখানে দেখানো হয় না।
+     * আসবে) - "All Groups" optional subject এখানে দেখানো হয় না।
      *
      * @return Collection<int, string>
      */
     private static function mainOptionalSubjectOptions(Get $get): Collection
     {
-        return ClassGroupSubject::optionalSubjectOptions($get('current_class_id'), $get('current_group_id'), includeAllGroups: false);
+        return ClassGroupSubject::mainOptionalSubjectOptions($get('current_class_id'), $get('current_group_id'));
+    }
+
+    /**
+     * নির্বাচিত class + group-এ কয়টা main optional subject বাছাই করতে হবে।
+     */
+    private static function mainOptionalSubjectCount(Get $get): int
+    {
+        return ClassGroup::mainOptionalCount(
+            $get('current_class_id') ? (int) $get('current_class_id') : null,
+            $get('current_group_id') ? (int) $get('current_group_id') : null,
+        );
     }
 
     /**
@@ -312,6 +347,6 @@ class StudentProfileForm
      */
     private static function extraOptionalSubjectOptions(Get $get): Collection
     {
-        return ClassGroupSubject::optionalSubjectOptions($get('current_class_id'), $get('current_group_id'), includeAllGroups: true);
+        return ClassGroupSubject::extraOptionalSubjectOptions($get('current_class_id'), $get('current_group_id'));
     }
 }

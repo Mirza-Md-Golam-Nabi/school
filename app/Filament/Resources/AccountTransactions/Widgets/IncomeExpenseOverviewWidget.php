@@ -40,7 +40,7 @@ class IncomeExpenseOverviewWidget extends Widget
     public function getViewData(): array
     {
         // Once a single type has been picked, the breakdown widget below takes over
-        // — this overview (both types side by side) has nothing left to add.
+        // - this overview (both types side by side) has nothing left to add.
         if (filled($this->type)) {
             return ['isVisible' => false];
         }

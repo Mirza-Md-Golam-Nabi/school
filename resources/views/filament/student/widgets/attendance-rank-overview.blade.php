@@ -20,7 +20,7 @@
                 <span class="text-xs text-gray-500 dark:text-gray-400 sm:text-sm">{{ __('Your Rank') }}</span>
             </div>
             <span class="text-xs font-bold text-primary-600 dark:text-primary-400 sm:text-2xl">
-                {{ $rank ? '#'.$rank : '—' }}
+                {{ $rank ? '#'.$rank : '-' }}
             </span>
         </div>
 

@@ -4,8 +4,9 @@ namespace App\Providers\Filament;
 
 use App\Filament\Admin\Pages\Auth\EditProfile;
 use App\Filament\Admin\Pages\Auth\Login;
-use App\Filament\Admin\Pages\Auth\Register;
+use App\Filament\Admin\Pages\Auth\RequestPasswordReset;
 use App\Filament\Admin\Pages\Dashboard;
+use App\Filament\Plugins\PwaInstallPlugin;
 use App\Http\Middleware\SetLocale;
 use App\Support\QuestionBankConnection;
 use Filament\Actions\Action;
@@ -37,8 +38,7 @@ class AdminPanelProvider extends PanelProvider
             ->databaseNotifications()
             ->globalSearch(false)
             ->login(Login::class)
-            ->registration(Register::class)
-            ->passwordReset()
+            ->passwordReset(RequestPasswordReset::class)
             ->emailVerification()
             ->emailChangeVerification()
             ->profile(EditProfile::class, isSimple: false)
@@ -53,6 +53,7 @@ class AdminPanelProvider extends PanelProvider
                 PanelsRenderHook::HEAD_END,
                 fn (): string => '<link rel="manifest" href="/manifest/admin.json">',
             )
+            ->plugin(PwaInstallPlugin::make())
             ->renderHook(
                 PanelsRenderHook::BODY_END,
                 fn (): string => auth()->check() ? view('filament.shared.webpush-subscribe')->render() : '',
@@ -67,6 +68,7 @@ class AdminPanelProvider extends PanelProvider
                 'User Profile',
                 'Fee & Finance',
                 'Communication',
+                'SMS',
                 'Document Management',
                 'HR & Staff Management',
                 'Salary Management',

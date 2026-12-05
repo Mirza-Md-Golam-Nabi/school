@@ -2,6 +2,7 @@
     use App\Models\SchoolSetting;
 
     $schoolName = SchoolSetting::get('school_name', '');
+    $schoolEiinLine = SchoolSetting::eiinLine();
     $schoolAddress = SchoolSetting::get('school_address', '');
     $schoolEstablishedYear = SchoolSetting::get('school_established_year', '');
     $schoolAddressLine = collect([
@@ -88,20 +89,25 @@
 <body>
     <div class="header">
         <div class="school-name">{{ $schoolName }}</div>
+        @if ($schoolEiinLine)
+            <div class="school-address">{{ $schoolEiinLine }}</div>
+        @endif
         @if ($schoolAddressLine)
             <div class="school-address">{{ $schoolAddressLine }}</div>
         @endif
     </div>
     <div class="list-info">
         <div class="title">Student List</div>
-        <div class="subtitle">{{ $class->display_name }} - Session: {{ $sessionYear }}</div>
+        <div class="subtitle">{{ $class->display_name }} - Session: {{ $class->sessionLabel($sessionYear) }}</div>
     </div>
 
     <table class="list">
         <thead>
             <tr>
                 <th class="roll">Roll</th>
-                <th>Name</th>
+                @foreach ($nameHeaders as $nameHeader)
+                    <th>{{ $nameHeader }}</th>
+                @endforeach
                 @foreach ($columns as $column)
                     <th>{{ $column->getLabel() }}</th>
                 @endforeach
@@ -111,7 +117,9 @@
             @foreach ($rows as $row)
                 <tr>
                     <td class="roll">{{ $row['roll'] }}</td>
-                    <td>{{ $row['name'] }}</td>
+                    @foreach ($row['names'] as $name)
+                        <td>{{ $name }}</td>
+                    @endforeach
                     @foreach ($row['values'] as $value)
                         <td>{{ $value }}</td>
                     @endforeach

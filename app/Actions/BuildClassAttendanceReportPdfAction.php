@@ -15,7 +15,7 @@ class BuildClassAttendanceReportPdfAction
 
     /**
      * Build a monthly attendance report PDF for every active student in this
-     * class — roll, name, and a P/A cell for each day of the given month.
+     * class - roll, name, and a P/A cell for each day of the given month.
      */
     public function handle(Classes $class, int $year, int $month): string
     {

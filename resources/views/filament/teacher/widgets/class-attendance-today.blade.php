@@ -2,7 +2,7 @@
     <div class="rounded-xl bg-white p-3 shadow-sm ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10 sm:p-4">
         <h2 class="mb-3 flex items-center gap-x-1.5 text-sm font-semibold text-gray-900 dark:text-white sm:text-base">
             <x-heroicon-o-clipboard-document-check class="h-4 w-4 text-primary-500 sm:h-5 sm:w-5" />
-            {{ __("Today's Attendance — My Classes") }}
+            {{ __("Today's Attendance - My Classes") }}
         </h2>
 
         <div class="flex flex-col gap-2">

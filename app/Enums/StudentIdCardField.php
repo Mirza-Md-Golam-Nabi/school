@@ -2,6 +2,7 @@
 
 namespace App\Enums;
 
+use App\Actions\BuildStudentIdCardSubjectsAction;
 use App\Models\StudentProfile;
 use Filament\Support\Contracts\HasLabel;
 
@@ -25,11 +26,12 @@ enum StudentIdCardField: string implements HasLabel
     case GuardianName = 'guardian_name';
     case EmergencyContact = 'emergency_contact';
     case Address = 'address';
+    case Subjects = 'subjects';
 
     public function getLabel(): string
     {
         return match ($this) {
-            self::IdNo => 'ID No',
+            self::IdNo => 'Student ID',
             self::ClassName => 'Class',
             self::RollNo => 'Roll No',
             self::Section => 'Section',
@@ -47,6 +49,7 @@ enum StudentIdCardField: string implements HasLabel
             self::GuardianName => "Guardian's Name",
             self::EmergencyContact => 'Emergency Contact',
             self::Address => 'Address',
+            self::Subjects => 'Subjects',
         };
     }
 
@@ -57,6 +60,7 @@ enum StudentIdCardField: string implements HasLabel
     public function shortLabel(): string
     {
         return match ($this) {
+            self::IdNo => 'ID NO',
             self::BloodGroup => 'BLOOD',
             self::DateOfBirth => 'BIRTH DATE',
             self::BirthCertificateNo => 'BIRTH REG.',
@@ -70,12 +74,12 @@ enum StudentIdCardField: string implements HasLabel
     }
 
     /**
-     * Whether this value changes when the student is promoted — a card
+     * Whether this value changes when the student is promoted - a card
      * printing it has to be reissued every year.
      */
     public function changesYearly(): bool
     {
-        return in_array($this, [self::ClassName, self::RollNo, self::Section, self::Group, self::Session], true);
+        return in_array($this, [self::ClassName, self::RollNo, self::Section, self::Group, self::Session, self::Subjects], true);
     }
 
     /**
@@ -90,7 +94,7 @@ enum StudentIdCardField: string implements HasLabel
             self::RollNo => sprintf('%02d', $student->roll_no),
             self::Section => $student->section?->name,
             self::Group => $student->group?->name,
-            self::Session => (string) $student->session_year,
+            self::Session => $student->session_label,
             self::BloodGroup => $student->blood_group?->value,
             self::DateOfBirth => $student->date_of_birth?->format('d M Y'),
             self::Gender => $student->gender?->getLabel(),
@@ -104,6 +108,7 @@ enum StudentIdCardField: string implements HasLabel
             self::EmergencyContact => $student->guardian_phone ?: $student->user?->phone,
             self::Address => ($student->addresses->firstWhere('type', AddressType::Present)
                 ?? $student->addresses->first())?->address,
+            self::Subjects => app(BuildStudentIdCardSubjectsAction::class)->handle($student),
         };
 
         return filled($value) ? (string) $value : null;
@@ -141,12 +146,13 @@ enum StudentIdCardField: string implements HasLabel
     }
 
     /**
-     * Back of a card meant to last the student's whole time at the school.
+     * Back of the card - the permanent guardian details plus the group
+     * subjects, which only students with a group get printed.
      *
      * @return array<int, self>
      */
     public static function defaultBack(): array
     {
-        return [self::FatherName, self::MotherName, self::EmergencyContact, self::Address];
+        return [self::FatherName, self::MotherName, self::EmergencyContact, self::Address, self::Subjects];
     }
 }

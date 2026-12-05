@@ -7,12 +7,12 @@ use App\Enums\ClassLevel;
 /**
  * Centralized default class list per level (pre-primary/primary/secondary/
  * college), shared by the `create:class` artisan command and any seeder that
- * needs the same data — so the two never drift out of sync.
+ * needs the same data - so the two never drift out of sync.
  */
 class ClassDefinitions
 {
     /**
-     * Pre-primary / kindergarten level — Play, Nursery and K.G. Government
+     * Pre-primary / kindergarten level - Play, Nursery and K.G. Government
      * schools don't have these. Ordered before Class 1 (negative/zero order)
      * so they sort correctly ahead of it, with no section or group.
      *
@@ -29,7 +29,7 @@ class ClassDefinitions
 
     /**
      * Bengali ordinal class names ("প্রথম শ্রেণি", "দ্বিতীয় শ্রেণি", ...) used across
-     * primary/secondary/college, keyed by class order — matches the naming
+     * primary/secondary/college, keyed by class order - matches the naming
      * convention on Bangladeshi report cards/marksheets.
      *
      * @var array<int, string>
@@ -41,7 +41,7 @@ class ClassDefinitions
     ];
 
     /**
-     * Primary level — Class 1 through Class 5, no section or group.
+     * Primary level - Class 1 through Class 5, no section or group.
      *
      * @return array<int, array<string, mixed>>
      */
@@ -58,7 +58,7 @@ class ClassDefinitions
     }
 
     /**
-     * Secondary level — Class 6 through Class 10. All of them have sections,
+     * Secondary level - Class 6 through Class 10. All of them have sections,
      * but groups (Science/Arts/Commerce) only start from Class 9 onward.
      *
      * @return array<int, array<string, mixed>>
@@ -78,7 +78,7 @@ class ClassDefinitions
     }
 
     /**
-     * College level — Class 11 and Class 12 (HSC 1st and 2nd year),
+     * College level - Class 11 and Class 12 (HSC 1st and 2nd year),
      * groups (Science/Arts/Commerce) are required here.
      *
      * @return array<int, array<string, mixed>>

@@ -15,10 +15,10 @@ use Illuminate\Support\Collection;
 
 /**
  * How one exam's result is made from several exams: the target exam type
- * (e.g. "Final") plus its components — each an exam type with its share of
+ * (e.g. "Final") plus its components - each an exam type with its share of
  * the result (the target is one of them; all shares add up to 100) and
  * whether it must be passed on its own. Applies to the classes attached to
- * it; a class follows at most one rule. Nothing in code names an exam —
+ * it; a class follows at most one rule. Nothing in code names an exam -
  * the school names and weighs them all here.
  */
 class ResultRule extends Model
@@ -89,7 +89,7 @@ class ResultRule extends Model
         $total = round($components->sum(fn (array $component): float => (float) ($component['weight_percent'] ?? 0)), 2);
 
         if ($total !== 100.0) {
-            return "সব অংশ মিলে ১০০% হতে হবে — এখন {$total}%।";
+            return "সব অংশ মিলে ১০০% হতে হবে - এখন {$total}%।";
         }
 
         if (filled($targetExamTypeId) && ! $examTypeIds->contains((int) $targetExamTypeId)) {
@@ -100,7 +100,7 @@ class ResultRule extends Model
     }
 
     /**
-     * Names of the given classes that another rule already covers — a class
+     * Names of the given classes that another rule already covers - a class
      * follows one rule only.
      *
      * @param  array<array-key, mixed>  $classIds
@@ -156,7 +156,7 @@ class ResultRule extends Model
 
     /**
      * Everything the result calculation needs from this rule, frozen as
-     * plain data — kept on the exam (`result_rule_snapshot`), so a published
+     * plain data - kept on the exam (`result_rule_snapshot`), so a published
      * result never changes when the rule or an exam type's count method
      * is edited later.
      *
@@ -184,7 +184,7 @@ class ResultRule extends Model
     }
 
     /**
-     * "1st Semester 25% + 2nd Semester 25% + Final 50%" — how the result is made, in one line.
+     * "1st Semester 25% + 2nd Semester 25% + Final 50%" - how the result is made, in one line.
      */
     public function componentsSummary(): string
     {
@@ -196,7 +196,7 @@ class ResultRule extends Model
     }
 
     /**
-     * What the activity log keeps of the rule — its classes and components by name.
+     * What the activity log keeps of the rule - its classes and components by name.
      *
      * @return array<string, mixed>
      */

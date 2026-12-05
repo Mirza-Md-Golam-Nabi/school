@@ -19,7 +19,7 @@ class CollectPromotionFeesAction
 
     /**
      * Available structures per "class-session", remembered for the lifetime
-     * of this instance — the promotion form asks for them many times per render.
+     * of this instance - the promotion form asks for them many times per render.
      *
      * @var array<string, Collection<int, FeeStructure>>
      */
@@ -28,7 +28,7 @@ class CollectPromotionFeesAction
     public function __construct(private ProcessFeePaymentAction $processFeePayment) {}
 
     /**
-     * Target ক্লাস ও নতুন সেশনের সব active fee structure — promote মডালের
+     * Target ক্লাস ও নতুন সেশনের সব active fee structure - promote মডালের
      * ড্রপডাউন আর handle() দুটোই এখান থেকে নেয়, যাতে অন্য ক্লাস/সেশনের
      * structure id পাঠিয়ে ইনভয়েস তৈরি করা না যায়।
      *
@@ -45,13 +45,12 @@ class CollectPromotionFeesAction
             ->where('session_year', $sessionYear)
             ->where('is_active', true)
             ->whereIn('fee_type_id', FeeType::where('is_active', true)->select('id'))
-            ->get()
-            ->sortBy(fn (FeeStructure $structure): string => $structure->feeType->name)
-            ->values();
+            ->orderedByFeeTypeName()
+            ->get();
     }
 
     /**
-     * নির্বাচিত ফি-গুলোর মোট বকেয়া — discount বাদ দিয়ে, আর আগে থেকে থাকা
+     * নির্বাচিত ফি-গুলোর মোট বকেয়া - discount বাদ দিয়ে, আর আগে থেকে থাকা
      * ইনভয়েসে যা পরিশোধ হয়েছে সেটাও বাদ দিয়ে।
      *
      * @param  array<int, int|string>  $feeStructureIds
@@ -155,7 +154,7 @@ class CollectPromotionFeesAction
                 $invoice = $existingInvoices->get($structure->fee_type_id.'-'.($month ?? 0));
 
                 if ($invoice) {
-                    $due = $invoice->status === InvoiceStatus::Waived
+                    $due = in_array($invoice->status, [InvoiceStatus::Waived, InvoiceStatus::Defaulted], true)
                         ? 0.0
                         : max(0, (float) $invoice->net_amount - (float) $invoice->payments->sum('amount_paid'));
 

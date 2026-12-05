@@ -18,7 +18,7 @@ class GenerateMarksheetPdfJob implements ShouldQueue
 
     /**
      * $subjectLanguage controls the marksheet's document language (subject
-     * names, labels, and numerals) — independent of whoever's admin UI
+     * names, labels, and numerals) - independent of whoever's admin UI
      * locale triggered the generation, since this is baked into the stored PDF.
      */
     public function __construct(public int $marksheetId, public string $subjectLanguage = 'en')

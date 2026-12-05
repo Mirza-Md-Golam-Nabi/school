@@ -16,7 +16,7 @@ beforeEach(function () {
     $this->askAsQuestionBank = function (string $secret = 'the-school-secret', string $code = 'QB-ABCDEFGHIJ', ?int $at = null) {
         $timestamp = (string) ($at ?? now()->timestamp);
 
-        // A plain GET with no body — getJson() would send "[]" as one.
+        // A plain GET with no body - getJson() would send "[]" as one.
         return $this->withHeaders([
             'Accept' => 'application/json',
             'X-School-Code' => $code,

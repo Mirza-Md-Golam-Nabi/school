@@ -18,7 +18,7 @@ class CreateManualSalaryInvoiceAction
      * Manually create a single salary invoice with a flat, admin-entered net amount.
      * Used for cases the automatic monthly generation doesn't cover (mid-month
      * joiners, resigned/inactive staff, corrections, etc). No component breakdown
-     * is recorded — this is a flat amount, not structure-derived.
+     * is recorded - this is a flat amount, not structure-derived.
      */
     public function handle(string $profileableType, int $profileableId, int $month, int $year, float $netAmount, ?int $createdBy = null): SalaryInvoice
     {
@@ -73,7 +73,7 @@ class CreateManualSalaryInvoiceAction
                     'net_amount' => $invoice->net_amount,
                 ],
             ])
-            ->log("Manually created salary invoice {$invoice->invoice_no} for \"{$personLabel}\" ({$periodLabel}) — ৳{$amountLabel}.");
+            ->log("Manually created salary invoice {$invoice->invoice_no} for \"{$personLabel}\" ({$periodLabel}) - ৳{$amountLabel}.");
     }
 
     private function resolveProfileableLabel(SalaryInvoice $invoice): string

@@ -7,9 +7,11 @@ use App\Enums\Gender;
 use App\Enums\Religion;
 use App\Enums\StudentStatus;
 use App\Models\Classes;
+use App\Models\ClassGroup;
 use App\Models\ClassGroupSubject;
 use App\Models\Section;
 use App\Models\StudentProfile;
+use App\Support\AcademicSession;
 use BackedEnum;
 use Carbon\Carbon;
 use DateTimeInterface;
@@ -25,18 +27,40 @@ class ImportStudentsFromSpreadsheetAction
     public const MAX_ROWS = 1000;
 
     /**
-     * Excel ফাইলের কলাম — ডেমো ফাইল (BuildStudentImportTemplateAction) আর import দুটোই
+     * অনেকে খালি ঘরে অভ্যাসবশত এগুলো লেখে - এগুলো খালি (null) ধরা হয়, ছোট-বড় হাতের পার্থক্য ছাড়া।
+     *
+     * @var array<int, string>
+     */
+    public const EMPTY_PLACEHOLDERS = ['null', 'n/a', 'na', '-', '--'];
+
+    /**
+     * ডেমো ফাইলের প্রথম student রো-তে এই কলামগুলো আগে থেকে লেখা থাকে। শুধু এগুলো থাকা রো
+     * খালি ধরা হয়, যাতে student-এর তথ্য না লেখা রো import না হয়।
+     *
+     * @return array<string, string|int>
+     */
+    public static function prefilledValues(?Classes $class = null): array
+    {
+        return [
+            'session_year' => AcademicSession::currentYearFor($class),
+            'nationality' => 'Bangladeshi',
+        ];
+    }
+
+    /**
+     * Excel ফাইলের কলাম - ডেমো ফাইল (BuildStudentImportTemplateAction) আর import দুটোই
      * এই একটা তালিকা থেকে চলে, যাতে কলামের নাম কখনো আলাদা না হয়ে যায়।
      *
      * @var array<string, array{required: bool, note: string, example: string}>
      */
     public const COLUMNS = [
-        'name' => ['required' => true, 'note' => 'Student-এর পূর্ণ নাম', 'example' => 'Abdur Rahman'],
         'roll_no' => ['required' => true, 'note' => 'শুধু সংখ্যা', 'example' => '1'],
+        'name_bn' => ['required' => true, 'note' => 'Student-এর বাংলা নাম', 'example' => 'আব্দুর রহমান'],
+        'name' => ['required' => false, 'note' => 'Student-এর ইংরেজি নাম। খালি রাখলে বাংলা নামটাই দেখানো হবে', 'example' => 'Abdur Rahman'],
         'class' => ['required' => true, 'note' => 'সিস্টেমে থাকা ক্লাসের নাম হুবহু। ক্লাসের পেজ থেকে আপলোড করলে খালি রাখা যায়', 'example' => 'Class 6'],
         'section' => ['required' => false, 'note' => 'ওই ক্লাসের section-এর নাম', 'example' => 'A'],
         'group' => ['required' => false, 'note' => 'ওই ক্লাসের group-এর নাম (যেমন Science)', 'example' => ''],
-        'session_year' => ['required' => false, 'note' => 'খালি রাখলে চলতি বছর ধরা হবে', 'example' => '2026'],
+        'session_year' => ['required' => false, 'note' => 'খালি রাখলে ক্লাসের চলতি সেশন ধরা হবে। কলেজে (একাদশ-দ্বাদশ) সেশন শুরুর বছর লিখুন, যেমন 2026-27 সেশনের জন্য 2026', 'example' => '2026'],
         'gender' => ['required' => true, 'note' => 'male / female / other', 'example' => 'male'],
         'registration_no' => ['required' => false, 'note' => 'শুধু সংখ্যা', 'example' => ''],
         'admission_date' => ['required' => false, 'note' => 'YYYY-MM-DD অথবা DD/MM/YYYY', 'example' => '2026-01-05'],
@@ -55,9 +79,65 @@ class ImportStudentsFromSpreadsheetAction
         'guardian_phone' => ['required' => false, 'note' => 'সর্বোচ্চ ১৫ সংখ্যা। কলামটা Text ফরম্যাটে রাখুন, নইলে শুরুর 0 হারিয়ে যায়', 'example' => '01712345678'],
         'present_address' => ['required' => false, 'note' => '', 'example' => 'Mirpur, Dhaka'],
         'permanent_address' => ['required' => false, 'note' => 'খালি রাখলে শুধু present address সেভ হবে', 'example' => 'Cumilla'],
-        'main_optional_subject' => ['required' => false, 'note' => 'শুধু group থাকলে — ওই group-এর optional subject-এর নাম', 'example' => ''],
-        'extra_optional_subject' => ['required' => false, 'note' => 'শুধু group থাকলে — main optional থেকে আলাদা হতে হবে', 'example' => ''],
+        'extra_optional_subject' => ['required' => false, 'note' => 'শুধু group থাকলে - ওই group-এর 4th subject; main subject থেকে আলাদা হতে হবে', 'example' => ''],
     ];
+
+    /**
+     * Main optional subject-এর কলাম: main_optional_subject_1, _2, ... - প্রতি ঘরে
+     * একটা subject, প্রতিটা আলাদা dropdown। কয়টা কলাম তা columns()-এ ঠিক হয়।
+     */
+    public const MAIN_OPTIONAL_COLUMN_PREFIX = 'main_optional_subject_';
+
+    /**
+     * আগের ফাইলের একটা-কলামের নাম (কমা দিয়ে লেখা) - এই কলামসহ ফাইল আর নেওয়া হয় না।
+     */
+    public const LEGACY_MAIN_OPTIONAL_COLUMN = 'main_optional_subject';
+
+    /**
+     * ফাইলের সব কলাম: COLUMNS-এর সাথে extra_optional_subject-এর ঠিক আগে
+     * main_optional_subject_1..N। N না দিলে সব class + group-এর সবচেয়ে বড়
+     * main optional count (কমপক্ষে ১)।
+     *
+     * @return array<string, array{required: bool, note: string, example: string}>
+     */
+    public static function columns(?int $mainOptionalSlots = null): array
+    {
+        $columns = [];
+
+        foreach (self::COLUMNS as $name => $column) {
+            if ($name === 'extra_optional_subject') {
+                foreach (self::mainOptionalColumns($mainOptionalSlots ?? self::mainOptionalSlotCount()) as $mainColumn) {
+                    $columns[$mainColumn] = ['required' => false, 'note' => 'শুধু group থাকলে - ওই group-এর একটা main subject (প্রতি ঘরে একটা, কমা দেওয়া যাবে না)', 'example' => ''];
+                }
+            }
+
+            $columns[$name] = $column;
+        }
+
+        return $columns;
+    }
+
+    /**
+     * @return list<string>
+     */
+    public static function mainOptionalColumns(int $slots): array
+    {
+        return array_map(fn (int $slot): string => self::MAIN_OPTIONAL_COLUMN_PREFIX.$slot, range(1, max(1, $slots)));
+    }
+
+    /**
+     * সব class + group-এর মধ্যে সবচেয়ে বড় main optional count - ফাইলে ততগুলো
+     * main subject কলাম থাকে (কমপক্ষে ১)।
+     */
+    public static function mainOptionalSlotCount(): int
+    {
+        return max(1, (int) ClassGroup::query()->max('main_optional_count'));
+    }
+
+    private static function isMainOptionalColumn(string $name): bool
+    {
+        return (bool) preg_match('/^'.self::MAIN_OPTIONAL_COLUMN_PREFIX.'\d+$/', $name);
+    }
 
     /**
      * @var Collection<int, Classes>|null
@@ -86,17 +166,17 @@ class ImportStudentsFromSpreadsheetAction
 
     /**
      * Excel ফাইলের প্রতিটা রো থেকে একজন করে student তৈরি করে। আগে পুরো ফাইল যাচাই হয়;
-     * একটা রো-তেও ভুল থাকলে কিছুই import হয় না — নইলে ফাইল ঠিক করে আবার আপলোড করলে
+     * একটা রো-তেও ভুল থাকলে কিছুই import হয় না - নইলে ফাইল ঠিক করে আবার আপলোড করলে
      * আগের সফল রো-গুলো দ্বিতীয়বার তৈরি হয়ে যেত।
      *
-     * @return array{imported: int, errors: array<int, string>}
+     * @return array{imported: int, errors: array<int, string>, warnings?: array<int, string>}
      */
     public function handle(string $path, ?int $defaultClassId = null): array
     {
         try {
             $rows = $this->readRows($path);
         } catch (Throwable) {
-            return ['imported' => 0, 'errors' => ['ফাইলটা পড়া যায়নি — ডেমো ফাইলের মতো একটা .xlsx ফাইল আপলোড করুন।']];
+            return ['imported' => 0, 'errors' => ['ফাইলটা পড়া যায়নি - ডেমো ফাইলের মতো একটা .xlsx ফাইল আপলোড করুন।']];
         }
 
         if (isset($rows['error'])) {
@@ -112,23 +192,40 @@ class ImportStudentsFromSpreadsheetAction
         }
 
         $errors = [];
+        $warnings = [];
         $students = [];
         $seenRolls = [];
 
         foreach ($rows as $rowNumber => $row) {
             $rowErrors = [];
-            $student = $this->resolveStudentData($row, $defaultClassId, $rowErrors);
+            $rowWarnings = [];
+            $student = $this->resolveStudentData($row, $defaultClassId, $rowErrors, $rowWarnings);
+
+            foreach ($rowWarnings as $rowWarning) {
+                $warnings[] = "Row {$rowNumber}: {$rowWarning}";
+            }
 
             if ($rowErrors === []) {
                 $rollKey = implode('-', [$student['current_class_id'], $student['current_section_id'] ?? 0, $student['session_year'], $student['roll_no']]);
+                $rollHolder = $this->rollHolder($student);
 
+                // একই রোল আর একই নাম = একই student দুবার (একই ফাইল আবার আপলোড) - আটকানো হয়।
+                // নাম আলাদা হলে একই রোল চলতে পারে (যেমন কলেজে repeat করা student), শুধু সতর্ক করা হয়।
                 if (isset($seenRolls[$rollKey])) {
-                    $rowErrors[] = "roll_no {$student['roll_no']} এই ফাইলের Row {$seenRolls[$rollKey]}-এও একই ক্লাস/section-এ আছে";
-                } elseif ($this->rollIsTaken($student)) {
-                    $rowErrors[] = "roll_no {$student['roll_no']} এই ক্লাস/section ও সেশনে আগে থেকেই একজন student-এর আছে";
+                    if ($this->isSameStudentName($student, $seenRolls[$rollKey]['student'])) {
+                        $rowErrors[] = "এই student (roll_no {$student['roll_no']}) এই ফাইলের Row {$seenRolls[$rollKey]['row']}-এও আছে";
+                    } else {
+                        $warnings[] = "Row {$rowNumber}: roll_no {$student['roll_no']} এই ফাইলের Row {$seenRolls[$rollKey]['row']}-এও একই ক্লাস/section-এ আছে";
+                    }
+                } elseif ($rollHolder) {
+                    if ($this->isSameStudentName($student, ['name' => $rollHolder->user?->name, 'name_bn' => $rollHolder->name_bn])) {
+                        $rowErrors[] = "roll_no {$student['roll_no']}-এর এই student এই ক্লাস/section ও সেশনে আগে থেকেই আছে";
+                    } else {
+                        $warnings[] = "Row {$rowNumber}: roll_no {$student['roll_no']} এই ক্লাস/section ও সেশনে আগে থেকেই {$rollHolder->user?->name}-এর আছে";
+                    }
                 }
 
-                $seenRolls[$rollKey] ??= $rowNumber;
+                $seenRolls[$rollKey] ??= ['row' => $rowNumber, 'student' => $student];
             }
 
             foreach ($rowErrors as $rowError) {
@@ -148,7 +245,9 @@ class ImportStudentsFromSpreadsheetAction
             }
         });
 
-        return ['imported' => count($students), 'errors' => []];
+        $result = ['imported' => count($students), 'errors' => []];
+
+        return $warnings === [] ? $result : [...$result, 'warnings' => $warnings];
     }
 
     /**
@@ -157,7 +256,7 @@ class ImportStudentsFromSpreadsheetAction
      *
      * @return array<int, array<string, mixed>>|array{error: string}
      */
-    private function readRows(string $path): array
+    public function readRows(string $path): array
     {
         $reader = new Reader;
         $reader->open($path);
@@ -178,12 +277,12 @@ class ImportStudentsFromSpreadsheetAction
                 $record = [];
 
                 foreach ($headers as $index => $header) {
-                    if ($header !== '' && array_key_exists($header, self::COLUMNS)) {
+                    if ($header !== '' && (array_key_exists($header, self::COLUMNS) || self::isMainOptionalColumn($header))) {
                         $record[$header] = $this->normalizeValue($values[$index] ?? null);
                     }
                 }
 
-                if (array_filter($record, fn (mixed $value): bool => $value !== null) !== []) {
+                if (array_filter(array_diff_key($record, self::prefilledValues()), fn (mixed $value): bool => $value !== null) !== []) {
                     $rows[$rowNumber] = $record;
                 }
             }
@@ -192,6 +291,10 @@ class ImportStudentsFromSpreadsheetAction
         }
 
         $reader->close();
+
+        if (in_array(self::LEGACY_MAIN_OPTIONAL_COLUMN, $headers ?? [], true)) {
+            return ['error' => 'ফাইলটা পুরনো - এতে main_optional_subject কলাম আছে। নতুন ডেমো ফাইল ডাউনলোড করুন: সেখানে প্রতিটা main subject-এর আলাদা কলাম (main_optional_subject_1, _2 ...) আছে।'];
+        }
 
         $requiredHeaders = array_keys(array_filter(self::COLUMNS, fn (array $column): bool => $column['required']));
         $missingHeaders = array_diff($requiredHeaders, $headers ?? []);
@@ -209,8 +312,8 @@ class ImportStudentsFromSpreadsheetAction
     }
 
     /**
-     * Excel সংখ্যার ঘরকে int/float আর তারিখের ঘরকে DateTime হিসেবে দেয় — সবকিছুকে
-     * trim করা string-এ (খালি হলে null) আনা হয়, যাতে পরের যাচাই একরকম থাকে।
+     * Excel সংখ্যার ঘরকে int/float আর তারিখের ঘরকে DateTime হিসেবে দেয় - সবকিছুকে
+     * trim করা string-এ (খালি বা NULL/N/A/- হলে null) আনা হয়, যাতে পরের যাচাই একরকম থাকে।
      */
     private function normalizeValue(mixed $value): ?string
     {
@@ -228,27 +331,29 @@ class ImportStudentsFromSpreadsheetAction
 
         $value = trim((string) $value);
 
-        return $value === '' ? null : $value;
+        return $value === '' || in_array(Str::lower($value), self::EMPTY_PLACEHOLDERS, true) ? null : $value;
     }
 
     /**
      * একটা রো-কে CreateStudentProfileAction-এর data shape-এ রূপান্তর করে; ভুলগুলো
-     * $errors-এ জমা হয়।
+     * $errors-এ, আর import আটকায় না এমন সতর্কবার্তা $warnings-এ জমা হয়।
      *
      * @param  array<string, ?string>  $row
      * @param  array<int, string>  $errors
+     * @param  array<int, string>  $warnings
      * @return array<string, mixed>
      */
-    private function resolveStudentData(array $row, ?int $defaultClassId, array &$errors): array
+    public function resolveStudentData(array $row, ?int $defaultClassId, array &$errors, array &$warnings = []): array
     {
         $row += array_fill_keys(array_keys(self::COLUMNS), null);
 
         $validator = Validator::make($row, [
-            'name' => ['required', 'string', 'max:255'],
+            'name_bn' => ['required', 'string', 'max:255'],
+            'name' => ['nullable', 'string', 'max:255'],
             'roll_no' => ['required', 'integer', 'min:1'],
             'session_year' => ['nullable', 'integer', 'between:2000,2100'],
             'gender' => ['required'],
-            'registration_no' => ['nullable', 'integer', 'min:1'],
+            'registration_no' => ['nullable', 'integer', 'min:1', 'max_digits:15'],
             'birth_certificate_no' => ['nullable', 'digits_between:1,20'],
             'guardian_phone' => ['nullable', 'max:15'],
         ], [
@@ -266,29 +371,60 @@ class ImportStudentsFromSpreadsheetAction
         $sectionId = $class ? $this->resolveByName($row['section'], $this->sectionsOf($class), 'section', $class->name, $errors) : null;
         $groupId = $class ? $this->resolveByName($row['group'], $this->groupsOf($class), 'group', $class->name, $errors) : null;
 
-        $mainOptionalSubjectId = null;
+        $mainOptionalNames = collect($row)
+            ->filter(fn (?string $value, string $column): bool => self::isMainOptionalColumn($column) && $value !== null)
+            ->sortKeys(SORT_NATURAL);
+
+        $mainOptionalSubjectIds = [];
         $extraOptionalSubjectId = null;
 
         if ($class && $groupId) {
-            $mainOptionalSubjectId = $this->resolveByName(
-                $row['main_optional_subject'],
-                $this->optionalSubjectsOf($class->id, $groupId, includeAllGroups: false),
-                'main_optional_subject',
-                $class->name,
-                $errors,
-            );
+            foreach ($mainOptionalNames as $column => $subjectName) {
+                if (preg_match('/[,،]/u', $subjectName)) {
+                    $errors[] = "{$column}-এ একটাই subject দিন - কমা দিয়ে একাধিক লেখা যাবে না, পরের subject পরের কলামে দিন";
+
+                    continue;
+                }
+
+                $subjectId = $this->resolveByName(
+                    $subjectName,
+                    $this->optionalSubjectsOf($class->id, $groupId, forExtra: false),
+                    $column,
+                    "{$class->name} ({$this->groupsOf($class)->get($groupId)})",
+                    $errors,
+                );
+
+                if ($subjectId === null) {
+                    continue;
+                }
+
+                if (in_array($subjectId, $mainOptionalSubjectIds, true)) {
+                    $errors[] = "{$column}: \"{$subjectName}\" আগের main subject কলামেও আছে";
+
+                    continue;
+                }
+
+                $mainOptionalSubjectIds[] = $subjectId;
+            }
+
             $extraOptionalSubjectId = $this->resolveByName(
                 $row['extra_optional_subject'],
-                $this->optionalSubjectsOf($class->id, $groupId, includeAllGroups: true),
+                $this->optionalSubjectsOf($class->id, $groupId, forExtra: true),
                 'extra_optional_subject',
-                $class->name,
+                "{$class->name} ({$this->groupsOf($class)->get($groupId)})",
                 $errors,
             );
 
-            if ($mainOptionalSubjectId && $mainOptionalSubjectId === $extraOptionalSubjectId) {
-                $errors[] = 'extra_optional_subject অবশ্যই main_optional_subject থেকে আলাদা হতে হবে';
+            if ($extraOptionalSubjectId && in_array($extraOptionalSubjectId, $mainOptionalSubjectIds, true)) {
+                $errors[] = 'extra_optional_subject অবশ্যই main subject থেকে আলাদা হতে হবে';
             }
-        } elseif (filled($row['main_optional_subject']) || filled($row['extra_optional_subject'])) {
+
+            $countWarning = ClassGroup::mainOptionalCountWarning($class->id, $groupId, count($mainOptionalSubjectIds));
+
+            if ($countWarning !== null) {
+                $warnings[] = $countWarning;
+            }
+        } elseif ($mainOptionalNames->isNotEmpty() || filled($row['extra_optional_subject'])) {
             $errors[] = 'optional subject দিতে হলে group দিতে হবে';
         }
 
@@ -300,6 +436,7 @@ class ImportStudentsFromSpreadsheetAction
         }
 
         return [
+            'name_bn' => $row['name_bn'],
             'name' => $row['name'],
             'roll_no' => (int) $row['roll_no'],
             'registration_no' => $row['registration_no'] !== null ? (int) $row['registration_no'] : null,
@@ -307,7 +444,7 @@ class ImportStudentsFromSpreadsheetAction
             'current_class_id' => $class?->id,
             'current_section_id' => $sectionId,
             'current_group_id' => $groupId,
-            'session_year' => (int) ($row['session_year'] ?? now()->year),
+            'session_year' => (int) ($row['session_year'] ?? AcademicSession::currentYearFor($class)),
             'gender' => $this->resolveEnum(Gender::class, $row['gender'], 'gender', $errors),
             'date_of_birth' => $this->resolveDate($row['date_of_birth'], 'date_of_birth', $errors),
             'blood_group' => $this->resolveEnum(BloodGroup::class, $row['blood_group'], 'blood_group', $errors),
@@ -326,7 +463,7 @@ class ImportStudentsFromSpreadsheetAction
             'present_address' => $row['present_address'],
             'permanent_address' => $row['permanent_address'],
             'same_address' => false,
-            'main_optional_subject_id' => $mainOptionalSubjectId,
+            'main_optional_subject_ids' => $mainOptionalSubjectIds,
             'extra_optional_subject_id' => $extraOptionalSubjectId,
         ];
     }
@@ -368,14 +505,16 @@ class ImportStudentsFromSpreadsheetAction
     /**
      * @return Collection<int, string>
      */
-    private function optionalSubjectsOf(int $classId, int $groupId, bool $includeAllGroups): Collection
+    private function optionalSubjectsOf(int $classId, int $groupId, bool $forExtra): Collection
     {
-        return $this->optionalSubjectsByClassGroup["{$classId}-{$groupId}-".(int) $includeAllGroups]
-            ??= ClassGroupSubject::optionalSubjectOptions($classId, $groupId, $includeAllGroups);
+        return $this->optionalSubjectsByClassGroup["{$classId}-{$groupId}-".(int) $forExtra]
+            ??= ($forExtra
+                ? ClassGroupSubject::extraOptionalSubjectOptions($classId, $groupId)
+                : ClassGroupSubject::mainOptionalSubjectOptions($classId, $groupId));
     }
 
     /**
-     * Groups of a class, keyed by ID — loaded once per class.
+     * Groups of a class, keyed by ID - loaded once per class.
      */
     private function groupsOf(Classes $class): Collection
     {
@@ -404,7 +543,7 @@ class ImportStudentsFromSpreadsheetAction
     }
 
     /**
-     * Enum-এর value (male) বা label (Male) — যেকোনোটা দিয়ে মেলে, ছোট-বড় হাতের পার্থক্য ছাড়া।
+     * Enum-এর value (male) বা label (Male) - যেকোনোটা দিয়ে মেলে, ছোট-বড় হাতের পার্থক্য ছাড়া।
      *
      * @param  class-string<BackedEnum>  $enumClass
      * @param  array<int, string>  $errors
@@ -422,7 +561,7 @@ class ImportStudentsFromSpreadsheetAction
         }
 
         $allowed = implode(' / ', array_map(fn (BackedEnum $case): string => (string) $case->value, $enumClass::cases()));
-        $errors[] = "{$column} \"{$value}\" সঠিক নয় — {$allowed}-এর একটা দিন";
+        $errors[] = "{$column} \"{$value}\" সঠিক নয় - {$allowed}-এর একটা দিন";
 
         return null;
     }
@@ -442,21 +581,21 @@ class ImportStudentsFromSpreadsheetAction
             }
         }
 
-        $errors[] = "{$column} \"{$value}\" সঠিক তারিখ নয় — YYYY-MM-DD অথবা DD/MM/YYYY লিখুন";
+        $errors[] = "{$column} \"{$value}\" সঠিক তারিখ নয় - YYYY-MM-DD অথবা DD/MM/YYYY লিখুন";
 
         return null;
     }
 
     /**
-     * একই ক্লাস/section ও সেশনে ওই roll আগে থেকেই থাকলে ধরা হয় — একই ফাইল দুবার আপলোড
-     * হলে ডুপ্লিকেট student তৈরি হওয়া ঠেকায়। Birth certificate মিলে গেলে সেটা বিদ্যমান
-     * student-এর আপডেট, তাই তখন বাধা দেওয়া হয় না।
+     * একই ক্লাস/section ও সেশনে ওই roll যে student-এর আগে থেকেই আছে। Birth
+     * certificate মিলে গেলে সেটা বিদ্যমান student-এর আপডেট, তাই তখন ধরা হয় না।
      *
      * @param  array<string, mixed>  $student
      */
-    private function rollIsTaken(array $student): bool
+    private function rollHolder(array $student): ?StudentProfile
     {
         return StudentProfile::query()
+            ->with('user:id,name')
             ->active()
             ->where('current_class_id', $student['current_class_id'])
             ->where('current_section_id', $student['current_section_id'])
@@ -468,7 +607,25 @@ class ImportStudentsFromSpreadsheetAction
                     ->whereNull('birth_certificate_no')
                     ->orWhere('birth_certificate_no', '!=', $student['birth_certificate_no'])),
             )
-            ->exists();
+            ->first();
+    }
+
+    /**
+     * Whether two rows name the same student - the English name, or the Bangla
+     * name when the English one is missing on either side.
+     *
+     * @param  array<string, mixed>  $student
+     * @param  array<string, mixed>  $other
+     */
+    private function isSameStudentName(array $student, array $other): bool
+    {
+        foreach (['name', 'name_bn'] as $column) {
+            if (filled($student[$column] ?? null) && filled($other[$column] ?? null)) {
+                return $this->sameName((string) $student[$column], (string) $other[$column]);
+            }
+        }
+
+        return false;
     }
 
     private function sameName(string $first, string $second): bool

@@ -34,7 +34,7 @@ class ResendUnacknowledgedPushNotificationsAction
             $subscription = $delivery->pushSubscription;
 
             // The device's subscription is gone (e.g. the push service
-            // already reported it expired) — nothing left to retry.
+            // already reported it expired) - nothing left to retry.
             if (! $subscription) {
                 continue;
             }

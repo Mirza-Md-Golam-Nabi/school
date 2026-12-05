@@ -3,12 +3,14 @@
 namespace App\Actions;
 
 use App\Actions\Concerns\ResolvesFeeDiscount;
+use App\Actions\Sms\SendFeeInvoiceSmsAction;
 use App\Enums\InvoiceStatus;
 use App\Models\Classes;
 use App\Models\FeeStructure;
 use App\Models\StudentFeeInvoice;
 use App\Models\StudentProfile;
 use App\Notifications\Concerns\NotifiesStudentFeeInvoice;
+use App\Support\AcademicSession;
 use Carbon\Carbon;
 
 class GenerateMonthlyFeeInvoicesAction
@@ -16,9 +18,15 @@ class GenerateMonthlyFeeInvoicesAction
     use NotifiesStudentFeeInvoice;
     use ResolvesFeeDiscount;
 
+    public function __construct(private SendFeeInvoiceSmsAction $sendFeeInvoiceSms) {}
+
     /**
      * Generate monthly fee invoices for active students based on their class fee structures.
      * Existing invoices for the same student/fee type/month/year are skipped.
+     *
+     * The month/year is a calendar month; the fee structure and discounts are
+     * looked up by the session that month falls in for each class - e.g.
+     * March 2027 is session 2026 (2026-27) for a college class.
      *
      * @return array{generated: int, skipped: int}
      */
@@ -30,14 +38,18 @@ class GenerateMonthlyFeeInvoicesAction
             $classesQuery->where('id', $classId);
         }
 
-        $classes = $classesQuery->get(['id']);
+        $classes = $classesQuery->get(['id', 'level']);
+        $firstDayOfMonth = Carbon::create($year, $month, 1);
 
         $generated = 0;
         $skipped = 0;
+        $newInvoices = [];
 
         foreach ($classes as $class) {
+            $sessionYear = AcademicSession::yearForDate($firstDayOfMonth, $class);
+
             $structures = FeeStructure::where('class_id', $class->id)
-                ->where('session_year', $year)
+                ->where('session_year', $sessionYear)
                 ->where('is_active', true)
                 ->whereHas('feeType', fn ($q) => $q->where('is_monthly', true)->where('is_active', true))
                 ->get(['fee_type_id', 'amount']);
@@ -53,7 +65,7 @@ class GenerateMonthlyFeeInvoicesAction
             ])
                 ->active()
                 ->where('current_class_id', $class->id)
-                ->get(['id', 'user_id']);
+                ->get(['id', 'user_id', 'name_bn', 'student_id_no', 'guardian_phone', 'current_class_id']);
 
             if ($students->isEmpty()) {
                 continue;
@@ -76,7 +88,7 @@ class GenerateMonthlyFeeInvoicesAction
                         continue;
                     }
 
-                    $discountAmount = $this->resolveDiscount($student, $structure->fee_type_id, (float) $structure->amount, $year);
+                    $discountAmount = $this->resolveDiscount($student, $structure->fee_type_id, (float) $structure->amount, $sessionYear);
                     $netAmount = max(0, $structure->amount - $discountAmount);
 
                     $invoice = StudentFeeInvoice::create([
@@ -95,6 +107,8 @@ class GenerateMonthlyFeeInvoicesAction
                     $generated++;
 
                     $this->notifyFeeInvoiceGenerated($invoice, $student->user);
+
+                    $newInvoices[] = $invoice->setRelation('student', $student);
                 }
             }
 
@@ -102,6 +116,8 @@ class GenerateMonthlyFeeInvoicesAction
         }
 
         $this->logGeneration($month, $year, $classId, $generated, $skipped);
+
+        $this->sendFeeInvoiceSms->handle($newInvoices);
 
         return ['generated' => $generated, 'skipped' => $skipped];
     }
@@ -126,6 +142,6 @@ class GenerateMonthlyFeeInvoicesAction
                     'skipped_count' => $skipped,
                 ],
             ])
-            ->log("Generated {$generated} monthly fee invoice(s) for {$scopeLabel} ({$periodLabel}) — {$skipped} skipped (already invoiced).");
+            ->log("Generated {$generated} monthly fee invoice(s) for {$scopeLabel} ({$periodLabel}) - {$skipped} skipped (already invoiced).");
     }
 }

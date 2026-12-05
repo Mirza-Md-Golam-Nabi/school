@@ -42,13 +42,13 @@ class TabulationSheetRelationManager extends RelationManager
                 TextColumn::make('student.group.name')
                     ->label('Group')
                     ->alignCenter()
-                    ->placeholder('—')
+                    ->placeholder('-')
                     ->visible($hasGroup),
 
                 TextColumn::make('section.name')
                     ->label('Section')
                     ->alignCenter()
-                    ->placeholder('—')
+                    ->placeholder('-')
                     ->visible($hasSections),
 
                 TextColumn::make('total_marks')
@@ -68,7 +68,7 @@ class TabulationSheetRelationManager extends RelationManager
                     ->label('Grade')
                     ->alignCenter()
                     ->badge()
-                    ->state(fn (StudentMeritRanking $record): string => GradeScale::fromGpa((float) $record->gpa)?->letter_grade ?? '—')
+                    ->state(fn (StudentMeritRanking $record): string => GradeScale::fromGpa((float) $record->gpa)?->letter_grade ?? '-')
                     ->color(fn (StudentMeritRanking $record): string => GradeScale::fromGpa((float) $record->gpa)?->color ?? 'gray'),
 
                 TextColumn::make('class_rank')
@@ -76,6 +76,7 @@ class TabulationSheetRelationManager extends RelationManager
                     ->alignCenter()
                     ->sortable()
                     ->badge()
+                    ->placeholder('Absent')
                     ->color('primary'),
             ])
             ->headerActions([

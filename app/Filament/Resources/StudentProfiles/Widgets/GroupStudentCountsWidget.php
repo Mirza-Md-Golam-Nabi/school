@@ -15,6 +15,8 @@ class GroupStudentCountsWidget extends StatsOverviewWidget
 
     protected static bool $isLazy = false;
 
+    protected ?string $pollingInterval = null;
+
     protected int|array|null $columns = [
         'default' => 2,
         'lg' => 3,
@@ -26,7 +28,7 @@ class GroupStudentCountsWidget extends StatsOverviewWidget
 
         $countsByGroupId = StudentProfile::query()
             ->where('current_class_id', $this->classId)
-            ->where('session_year', now()->year)
+            ->inCurrentSession()
             ->where('status', StudentStatus::Active)
             ->whereIn('current_group_id', $groupIds->values())
             ->selectRaw('current_group_id, count(*) as total')
@@ -35,7 +37,7 @@ class GroupStudentCountsWidget extends StatsOverviewWidget
 
         $countFor = fn (string $groupName): int => (int) ($countsByGroupId[$groupIds[$groupName] ?? 0] ?? 0);
 
-        // Keeps the cards short on both mobile and laptop — Filament's default
+        // Keeps the cards short on both mobile and laptop - Filament's default
         // stat padding is too tall for a 2-3-up compact summary row.
         $compactClass = '!py-2.5 !px-3 sm:!py-3 sm:!px-4';
 

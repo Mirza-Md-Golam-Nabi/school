@@ -13,7 +13,7 @@ use Illuminate\Console\Command;
     {--secondary : Create the secondary level subjects (Class 6-10 / SSC)}
     {--college : Create the college level subjects (Class 11-12 / HSC)}'
 )]
-#[Description('Creates the default subject list for each level (primary/secondary/college) using firstOrCreate — existing subjects are never recreated.')]
+#[Description('Creates the default subject list for each level (primary/secondary/college) using firstOrCreate - existing subjects are never recreated.')]
 class CreateSubject extends Command
 {
     /**
@@ -59,7 +59,7 @@ class CreateSubject extends Command
         }
 
         $this->newLine();
-        $this->info("Done — {$created} created, {$skipped} already existed.");
+        $this->info("Done - {$created} created, {$skipped} already existed.");
 
         return self::SUCCESS;
     }

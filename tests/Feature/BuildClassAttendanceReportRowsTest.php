@@ -85,11 +85,11 @@ it('only counts attendance from the requested class, month, and year', function 
     $student = makeAttendanceReportTestStudent($class->id, 1);
 
     markAttendanceReportTestDay($student, $class->id, '2026-03-05', AttendanceStatus::Present);
-    // Same day, different class — must not leak into this report.
+    // Same day, different class - must not leak into this report.
     markAttendanceReportTestDay($student, $otherClass->id, '2026-03-05', AttendanceStatus::Absent);
-    // Same day-of-month, different month — must not count.
+    // Same day-of-month, different month - must not count.
     markAttendanceReportTestDay($student, $class->id, '2026-04-05', AttendanceStatus::Present);
-    // Same month/day, previous year — must not count.
+    // Same month/day, previous year - must not count.
     markAttendanceReportTestDay($student, $class->id, '2025-03-05', AttendanceStatus::Present);
 
     ['rows' => $rows] = app(BuildClassAttendanceReportRows::class)->handle($class, 2026, 3);

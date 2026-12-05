@@ -86,7 +86,7 @@ class LeaveApplication extends Model
 
     /**
      * Once approved, attendance logs have already been generated off the current
-     * dates/leave type — editing afterward would desync them from the application.
+     * dates/leave type - editing afterward would desync them from the application.
      */
     public function isEditable(): bool
     {

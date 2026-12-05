@@ -18,6 +18,7 @@ enum SalaryPermission: string
     case CREATE_SALARY_INVOICES = 'create_salary_invoices';
     case EDIT_SALARY_INVOICES = 'edit_salary_invoices';
     case DELETE_SALARY_INVOICES = 'delete_salary_invoices';
+    case MANAGE_SALARY_DEDUCTIONS = 'manage_salary_deductions';
 
     case VIEW_SALARY_PAYMENTS = 'view_salary_payments';
     case CREATE_SALARY_PAYMENTS = 'create_salary_payments';

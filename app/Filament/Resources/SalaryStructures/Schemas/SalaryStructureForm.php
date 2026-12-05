@@ -35,7 +35,7 @@ class SalaryStructureForm
                             ->extraAttributes(['class' => ResponsiveText::CLASSES]),
                         DatePicker::make('effective_to')
                             ->label('Effective To')
-                            ->helperText('বেতন পরিবর্তন হলে খালি রাখুন — নতুন structure তৈরি করুন')
+                            ->helperText('বেতন পরিবর্তন হলে খালি রাখুন - নতুন structure তৈরি করুন')
                             ->native(false)
                             ->extraAttributes(['class' => ResponsiveText::CLASSES]),
                     ]),

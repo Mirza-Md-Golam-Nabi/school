@@ -58,7 +58,7 @@ it('logs a single summary entry when one-time invoices are generated manually', 
 
     expect($activity->causer_id)->toBe($admin->id)
         ->and($activity->subject_id)->toBe($structure->id)
-        ->and($activity->description)->toBe('Generated 2 one-time "Admission Fee" invoice(s) for Class 6 (2026) — 0 skipped (already invoiced).');
+        ->and($activity->description)->toBe('Generated 2 one-time "Admission Fee" invoice(s) for Class 6 (2026) - 0 skipped (already invoiced).');
 
     expect($activity->properties->get('attributes'))
         ->toMatchArray([
@@ -99,7 +99,7 @@ it('logs a single summary entry when monthly invoices are generated manually for
     $activity = $activities->first();
 
     expect($activity->causer_id)->toBe($admin->id)
-        ->and($activity->description)->toBe('Generated 1 monthly fee invoice(s) for All Classes (August 2026) — 0 skipped (already invoiced).');
+        ->and($activity->description)->toBe('Generated 1 monthly fee invoice(s) for All Classes (August 2026) - 0 skipped (already invoiced).');
 
     expect($activity->properties->get('attributes'))
         ->toMatchArray([
@@ -134,5 +134,5 @@ it('shows the specific class in the description when monthly invoices are genera
     $activity = Activity::where('log_name', 'fee_invoice_generation')->where('event', 'generated')->first();
 
     expect($activity)->not->toBeNull()
-        ->description->toBe('Generated 1 monthly fee invoice(s) for Class 8 (August 2026) — 0 skipped (already invoiced).');
+        ->description->toBe('Generated 1 monthly fee invoice(s) for Class 8 (August 2026) - 0 skipped (already invoiced).');
 });

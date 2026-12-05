@@ -1,0 +1,145 @@
+# ৭. Document Management ও QR যাচাই - Developer Reference
+
+ব্যবহারকারী নির্দেশিকা: [../../user-guide/features/07-document-management.md](../../user-guide/features/07-document-management.md)
+
+## সূচিপত্র
+
+- [৭.১ কোড ফাইল](#৭১-কোড-ফাইল)
+- [৭.২ Database টেবিল](#৭২-database-টেবিল)
+- [৭.৩ Permission](#৭৩-permission)
+- [৭.৪ Admit card](#৭৪-admit-card)
+- [৭.৫ Marksheet](#৭৫-marksheet)
+- [৭.৬ Bundle (combined PDF)](#৭৬-bundle-combined-pdf)
+- [৭.৭ ID card](#৭৭-id-card)
+- [৭.৮ Seat plan ও attendance report](#৭৮-seat-plan-ও-attendance-report)
+- [৭.৮ক Transfer Certificate (TC)](#৭৮ক-transfer-certificate-tc)
+- [৭.৯ QR ও public verification](#৭৯-qr-ও-public-verification)
+- [৭.১০ PDF rendering (mPDF)](#৭১০-pdf-rendering-mpdf)
+- [৭.১১ School settings key](#৭১১-school-settings-key)
+- [৭.১২ টেস্ট](#৭১২-টেস্ট)
+- [৭.১৩ জানা সমস্যা ও সতর্কতা](#৭১৩-জানা-সমস্যা-ও-সতর্কতা)
+
+---
+
+## ৭.১ কোড ফাইল
+
+| অংশ | ফাইল |
+|---|---|
+| Admit card | `app/Filament/Resources/AdmitCards/` - `ListAdmitCards` (exam type অনুযায়ী সব class), `ManageClassAdmitCards` (class, Download All bundle), `Schemas/AdmitCardDesignRadio`, `AdmitCardLanguageRadios`, `AdmitCardInfolist`, `Tables/AdmitCardsTable` |
+| Marksheet | `app/Filament/Resources/Marksheets/` - `ListMarksheets`, `ManageClassMarksheets` (download pattern), `MarksheetsTable`, `MarksheetInfolist` |
+| Pages | `app/Filament/Pages/SeatPlan`, `StudentIdCards`, `TeacherIdCards`, `StaffIdCards`, `StudentAttendanceReport` |
+| Concerns | `PicksIdCardDesign`, `ConfiguresIdCardFields`, `ReissuesIdCardQr`, `ScansStudentIdCard` |
+| Actions | `GenerateAdmitCardsForExamAction`, `GenerateAdmitCardsForExamTypeAction`, `BuildCombinedClassAdmitCardsPdfAction`, `GenerateMarksheetsForExamAction`, `GenerateMarksheetsForExamTypeAction`, `BuildCombinedClassMarksheetPdfAction`, `BuildStudentMarksDetail`, `BuildMarksheetVerificationAction`, `BuildClassSeatPlanPdfAction`, `BuildClassStudentIdCardsPdfAction`, `BuildStudentIdCardSubjectsAction`, `BuildTeacherIdCardsPdfAction`, `BuildStaffIdCardsPdfAction`, `BuildClassAttendanceReportPdfAction`, `BuildEmployeeAttendanceReportPdfAction`, `BuildTeacherAttendanceSheetPdfAction` |
+| Jobs | `GenerateAdmitCardPdfJob`, `GenerateAdmitCardBundlePdfJob`, `GenerateMarksheetPdfJob`, `GenerateMarksheetBundlePdfJob` |
+| Controllers | `AdmitCardPdfController`, `AdmitCardSamplePdfController`, `ClassAdmitCardsPdfController`, `MarksheetPdfController`, `ClassMarksheetsPdfController`, `ClassSeatPlanPdfController`, `ClassStudentIdCardsPdfController`, `TeacherIdCardsPdfController`, `StaffIdCardsPdfController`, `ClassAttendanceReportPdfController`, `EmployeeAttendanceReportPdfController`, `TeacherAttendanceSheetPdfController`, `Verify{AdmitCard,Marksheet,IdCard,FeeReceipt,Document}Controller` |
+| Support | `PdfImage` (thumbnail cache), `QrCodeImage`, `IdCardLogo`, `IdCardPhotoRenderer`, `IdCardPhotoPosition`, `StudentIdCardLayout`, `TeacherIdCardLayout`, `StaffIdCardLayout`, `AdmitCardBranding`, `AdmitCardSample`, `DocumentLocale`, `BengaliNumber`, `ClassAccentColor` |
+| Trait | `HasIdCardToken` |
+| Views | `resources/views/documents/*` (`admit-card-compact`, `admit-card-compact-sheet`, `partials/admit-card-compact-card`, `admit-card`, `admit-card-sheet`, `admit-card-routine`, marksheet, id card…), `resources/views/verify-*.blade.php` |
+| Enums | `AdmitCardDesign`, `MarksheetBundleType`, `StudentIdCardField`, `TeacherIdCardField`, `StaffIdCardField`, `StudentIdCardTemplate`, `StudentIdCardValidity`, `CardAccentColor` |
+| Command | `PrunePdfThumbnails` (রবিবার ০২:৩০) |
+| Models | `AdmitCard`, `AdmitCardBundle`, `Marksheet`, `MarksheetBundle` |
+
+## ৭.২ Database টেবিল
+
+| টেবিল | নোট |
+|---|---|
+| `admit_cards` | `student_id`, `exam_id`, `verification_token` (৩২, unique, অনুমানযোগ্য নয়), `file_path`, `is_generated`, `file_generated_at`, design / language |
+| `admit_card_bundles` | class + exam-এর combined PDF; `is_generated`, stale হলে পুনর্গঠন |
+| `marksheets` | `student_id`, `exam_id`, `verification_code` (১৬, unique - QR ও হাতে টাইপ), `file_path`, `is_generated`, `file_generated_at` |
+| `marksheet_bundles` | class + exam + `MarksheetBundleType` (all / passed / failed) + language |
+| profile tables | `id_card_token` (Student / Teacher / Staff) - reissue-এ নতুন |
+| `transfer_certificates` | `student_id`, `tc_no` (`TC-{year}-0001`), `verification_code` (১০ অক্ষর - marksheet / receipt-এর ৮ অক্ষরের সাথে মেলে না), `issue_date`, `leaving_date`, `reason` + `reason_note`, `conduct`, দেওয়ার সময়ের snapshot (`class_id`, `section_id`, `group_id`, `roll_no`, `session_year`, `last_exam`, `last_gpa`, `dues_amount`), `status` (issued / cancelled), `previous_student_status`, `issued_by`, `cancelled_*` |
+| `school_settings` | document settings ও ID card layout key |
+
+## ৭.৩ Permission
+
+`DocumentPermission`: admit cards ও marksheets-এর view / create / edit / delete - দুই resource `HasEntityPermissions` ব্যবহার করে। Transfer certificate: `view_transfer_certificates` (list + PDF route), `issue_transfer_certificates`, `cancel_transfer_certificates`।
+
+**ঠিক করা হয়েছে:** Document page-গুলো `App\Filament\Concerns\RequiresPermission` দিয়ে গেট করা - `SeatPlan` `view_admit_cards`, `StudentIdCards` `view_student_profiles`, `TeacherIdCards` `view_teacher_profiles`, `StaffIdCards` `view_staff_profiles`, `StudentAttendanceReport` `view_attendance` (একই permission যা তাদের PDF route চায়)।
+
+**PDF route-এর অনুমতি (ঠিক করা হয়েছে):** `routes/web.php`-এ প্রতিটা PDF route `auth` + `can:` middleware-এর পেছনে - admit card ও seat plan `view_admit_cards`; marksheet `view_marksheets`; class student list ও student ID card `view_student_profiles`; teacher list ও teacher ID card `view_teacher_profiles`; staff ID card `view_staff_profiles`; subject list ও exam schedule / tabulation / result report `view_academic`; attendance report `view_attendance`; fee slip `view_fee_payments`। ব্যতিক্রম `teacher-id-cards.teacher.view`: শিক্ষক নিজের কার্ড সবসময় পান, অন্যের কার্ডে admin panel + `view_teacher_profiles` লাগে (`PdfRouteAuthorizationTest`)। বাকি: teacher-এর `view_fee_payments` থাকলে যেকোনো batch-এর fee slip খুলতে পারে (নিজের class-এ সীমাবদ্ধ নয়)।
+
+## ৭.৪ Admit card
+
+- `ManageClassAdmitCards` → Generate: exam (class-এর), page size A4 / A5, design, routine language, student info language
+- Design (`AdmitCardDesign`, `AdmitCardDesignRadio` - ডিফল্ট **Compact**):
+  - `Compact` → `documents.admit-card-compact` (`partials/admit-card-compact-card`) - A4-এর সমান চওড়া, রুটিন ছাড়া, এক পেজে ৩টা (কার্ড ৮৭mm উঁচু)। ডানে QR ও ছবি; বামে নাম, Class, Roll, Group; ডানে Section, Student ID, Session, Registration No (খালি হলেও লাইন থাকে), Mobile No (অভিভাবকের ফোন)। বাকি খালি field বাদ।
+  - `Simple` → `documents.admit-card` - ছোট কার্ড; ভবিষ্যতে মুছে ফেলার পরিকল্পনা ([docs/planned-deletions.md](../../../planned-deletions.md))
+  - `WithRoutine` → `documents.admit-card-routine`
+- কার্ডের লেবেল (Photo, School Seal ইত্যাদি) student info language অনুযায়ী অনুবাদ হয় (`lang/bn.json`)
+- `WithRoutine` + `exam_schedules` খালি → সতর্কবার্তা
+- `ListAdmitCards` → exam type বাছাই, যেসব class-এ সেই type-এর **published** exam আছে
+- `GenerateAdmitCardPdfJob` per student (queue); design বদলালে পুরনো কার্ড আবার তৈরি
+- Sample PDF: `/admit-cards/sample/{design}`
+
+## ৭.৫ Marksheet
+
+- শুধু active student, যার ওই exam-এ `student_merit_rankings` আছে
+- Generate-এর সাথে all / passed / failed তিনটা bundle
+- Download pattern: bundle type অথবা `PATTERN_FAILED_BY_SUBJECT_COUNT` (from / to) - শেষেরটা `CalculateExamRankings::summarizeStudents()`-এর `failed_subject_count` দিয়ে filter
+- ✓ চিহ্ন = bundle ready; নইলে on-demand build
+- Layout (`BuildStudentMarksDetail` + marksheet view): লোগো বামে, student photo (না থাকলে gender placeholder), merged subject rowspan, Practical column শুধু কোনো subject-এ practical marks থাকলে, attendance summary (exam totals থাকলে সেটি), signatory (class teacher signature, principal signature, seal - `DocumentSignatoryTest`), optional watermark
+- Per-exam subject name override সব document-এ
+
+## ৭.৬ Bundle (combined PDF)
+
+`AdmitCardBundle` / `MarksheetBundle` - `is_generated` এবং stale চেক (সদস্য কার্ড বদলালে)। Status text: তৈরি হয়নি / তৈরি হচ্ছে / পুরনো। Download-এ ready থাকলে সাথে সাথে, না হলে sync build (সময় লাগে)। Admit card bundle (`BuildCombinedClassAdmitCardsPdfAction`): A4; প্রতিটা design নিজের পেজ থেকে শুরু - Simple কার্ড দুই কলামে, পেজে যতগুলো row আঁটে (সাধারণত ৪ row = ৮টা; সবচেয়ে উঁচু row মেপে পরের row নতুন পেজে যায়), তারপর Compact ৩টা করে, তারপর রুটিনসহ ২টা করে।
+
+## ৭.৭ ID card
+
+- Design: `StudentIdCardTemplate` - Royal, Emerald, Sunset, Ocean, Midnight; logo recolour (`#RRGGBB` regex); `PicksIdCardDesign` - preview draft, Submit-এ save; submit না করলে class card দেখায় না
+- Fields: `ConfiguresIdCardFields` - front / back CheckboxList + order Repeater; `*IdCardLayout::MAX_FIELDS_PER_SIDE`; validity (`issue_date` / `session_end`), issue date, QR toggle
+- সবসময় থাকে: photo, নাম, স্কুল তথ্য, ID, স্বাক্ষর; খালি field বাদ
+- Student কার্ডের `Subjects` field (`StudentIdCardField::Subjects`, পেছনের দিকের default তালিকায়) - `BuildStudentIdCardSubjectsAction`: group-এর compulsory subject, তারপর student-এর main optional, শেষে 4th subject `(+)` চিহ্নসহ, কমা দিয়ে এক লাইনে; paper-এর বদলে মূল subject একবার। Group না থাকলে field ছাপা হয় না।
+- Teacher photo position: `teacher_profiles.id_card_photo_position` (`IdCardPhotoPosition`)
+- Reissue: `ReissuesIdCardQr` → নতুন `id_card_token`, পুরনো QR invalid
+- Fee counter: কার্ডের QR (verify URL) USB scanner বা ক্যামেরায় পড়ে student বাছাই (`FindStudentByScannedCardAction`)
+- **QR থেকে লগইন:** `HasIdCardToken::idCardLoginUrl()` - verify পেজে "লগইন করুন" বাটন, যা holder-এর প্যানেলের login URL-এ `?card={id_card_token}` যোগ করে (login ID নয়, token যায় - তাই reissue করলে পুরনো লিংকও বাতিল)। Login page `loginIdentifierForIdCardToken()` দিয়ে Student ID (student) বা ইমেইল (teacher / staff) বসিয়ে দেয়। প্রতিটা profile `idCardLoginPanelId()` / `idCardLoginIdentifier()` দেয়: Student → `student`, Teacher → `teacher`, Staff → `admin` শুধু যদি Staff ID Cards-এর **Show Login Button on QR Scan** চালু থাকে (`StaffIdCardLayout::showsLoginButton()`, key `staff_id_card_show_login_button`, ডিফল্ট বন্ধ)। কার্ড বাতিল / trashed / account inactive হলে বাটন নেই। বাটন থাকলে কার্ডের QR caption "Scan to verify this card and log in"।
+
+## ৭.৮ Seat plan ও attendance report
+
+- Seat plan: class card, language toggle, `seat-plan.class.download?language=`
+- Attendance report: (ক) class(es) + month + year → `attendance-report.class.download`; (খ) teachers & staff নির্বাচিত + month + year → `attendance-report.employees.download` (`DownloadEmployeeAttendanceReportRequest`); (গ) সব শিক্ষক sheet → `attendance-report.teachers.download`
+
+## ৭.৮ক Transfer Certificate (TC)
+
+- দেওয়া হয় Student **View** পেজের **Issue TC** থেকে (`HasTransferCertificateActions`) - শুধু Active শিক্ষার্থী, বৈধ TC না থাকলে, `issue_transfer_certificates` থাকলে
+- `IssueTransferCertificateAction`: একজনের একটাই বৈধ TC; "অন্যান্য" কারণে `reason_note` বাধ্যতামূলক; class / roll / শেষ প্রকাশিত পরীক্ষার GPA (`StudentMeritRanking` + `exam.is_published`) / বকেয়া (`BuildStudentFeeSummaryAction`) snapshot; বকেয়া **আটকায় না** - শূন্য হলেই PDF-এ "সকল পাওনা পরিশোধিত" ছাপে; student `status = Transferred`, `user.is_active = false` (লগইন বন্ধ)
+- `CancelTransferCertificateAction`: কারণ বাধ্যতামূলক; `status = cancelled`; student এখনো Transferred থাকলে `previous_student_status`-এ ফেরে ও লগইন চালু হয়; এরপর নতুন TC দেওয়া যায়
+- PDF: `BuildTransferCertificatePdfAction::handle($certificate, 'bn'|'en')` → `documents.transfer-certificate` (A4, বাংলা বা English - action locale বদলে render করে, শেষে আগের locale ফেরায়; স্কুল / class / group-এর নাম locale অনুযায়ী, English-এ শিক্ষার্থীর নাম `user.name`, বাংলায় `name_bn`; কারণ / আচরণের ইংরেজি লেবেল `getEnglishLabel()`; QR, পুরো পেজ জুড়ে বর্ডার (absolute `.page-border`, marksheet-এর মতো); QR, সিল ও প্রধান শিক্ষকের স্বাক্ষর `htmlpagefooter` (`tcFooter`)-এ পেজের নিচে - ছবির মাপ marksheet-এর সমান; সিল ও স্বাক্ষর `school_settings` থেকে; বাতিল হলে "বাতিলকৃত" ছাপ); route `transfer-certificates.download` (`can:view_transfer_certificates`, `?lang=en` হলে English, না হলে বাংলা; `?download=1` হলে `attachment`, না হলে `inline`); UI-তে একটাই **TC** মেনু - `TransferCertificatesTable::pdfActionGroup()` (View / Download × বাংলা / English), প্রোফাইল পেজ ও তালিকা দুই জায়গায়
+- Admin: Document Management → **Transfer Certificates** (`TransferCertificateResource`, শুধু list) - Download, Cancel; create / delete নেই
+- Activity log `transfer_certificate` (`TransferCertificateTest`)
+
+## ৭.৯ QR ও public verification
+
+| Route | Lookup | দেখায় |
+|---|---|---|
+| `/verify/admit-card/{token}` | `admit_cards.verification_token` | student তথ্য, exam, সময়; "বৈধ প্রবেশপত্র" / student inactive / exam শেষ |
+| `/verify/marksheet/{code}` | `marksheets.verification_code` | student তথ্য + বর্তমান DB-র result (`BuildMarksheetVerificationAction`) |
+| `/verify/id-card/{token}` | profile `id_card_token` | role, নাম, ID; active হলে class/roll ইত্যাদি ও "লগইন করুন" বাটন (৭.৭); inactive / trashed নোট |
+| `/verify/receipt/{code}`, `/r/{code}` | fee payment receipt | payment তথ্য; Total Due, Total Paid, Current Due (`FeePayment::slipTotals()`, পুরনো slip-এ due নেই) |
+| `/verify/tc/{code}` | `transfer_certificates.verification_code` | বৈধ / বাতিল, TC নং, নাম, পিতার নাম, ID, শেষ class, roll, session, তারিখ - বকেয়া বা যোগাযোগ নয় |
+| `/verify?code=` | marksheet, receipt বা TC code | ফর্ম; না পেলে notFound |
+
+সব `throttle:30,1`, token regex `[A-Za-z0-9]{1,32}`, code `[A-Za-z0-9-]{1,20}`। Bengali digit `BengaliNumber`।
+
+## ৭.১০ PDF rendering (mPDF)
+
+- mPDF: table cell-এ `border-radius` কাজ করে না, `rowspan` height ছড়িয়ে দেয় → floated div; hardcoded height নয়
+- Image: `PdfImage` resize ও thumbnail cache (`storage`), প্রতি ব্যবহারে touch; ৩০ দিন অব্যবহৃত হলে `PrunePdfThumbnails` মোছে
+- QR: `mpdf/qrcode` → `QrCodeImage`
+- Bangla font ও digit: `DocumentLocale`, `BengaliNumber`
+
+## ৭.১১ School settings key
+
+`DocumentSettingsSeeder`: `school_logo`, `school_address`, `school_established_year`, `school_seal`, `principal_signature`, `admit_card_footer_text`, `marksheet_use_watermark` ইত্যাদি। ID card layout / design key-ও `school_settings`-এ। বিস্তারিত [School Settings](13-school-settings.md)।
+
+## ৭.১২ টেস্ট
+
+`AdmitCardBundleTest`, `AdmitCardRoutineTest`, `GenerateAdmitCardPdfJobTest`, `GenerateAdmitCardsForExamActionTest`, `GenerateAdmitCardsForExamTypeActionTest`, `ManageClassAdmitCardsDownloadTest`, `VerifyAdmitCardTest`, `GenerateMarksheetBundlePdfJobTest`, `GenerateMarksheetPdfJobTest`, `GenerateMarksheetsForExamActionTest`, `GenerateMarksheetsForExamTypeActionTest`, `ManageClassMarksheetsDownloadTest`, `MarksheetFilamentPagesSmokeTest`, `MarksheetHeaderAndPhotoTest`, `VerifyMarksheetTest`, `DocumentSignatoryTest`, `BuildCombinedClassAdmitCardsPdfActionTest`, `BuildCombinedClassMarksheetPdfActionTest`, `BuildClassSeatPlanPdfActionTest`, `BuildClassStudentIdCardsPdfActionTest`, `IdCardQrTest`, `AdmitCardCompactTest`, `StaffIdCardTest`, `TeacherIdCardTest`, `PdfImageTest`, `ActivityLogAdmitCardGenerationTest`, `ActivityLogMarksheetGenerationTest`, `TransferCertificateTest`।
+
+## ৭.১৩ জানা সমস্যা ও সতর্কতা
+
+1. ~~Document page ও PDF route-এ authorization নেই~~ - দুটোই ঠিক করা হয়েছে (৭.৩)।
+2. ~~Transfer Certificate (TC) বাস্তবায়িত নয়~~ - তৈরি হয়েছে (৭.৮ক)। CLAUDE.md-র `document_settings` টেবিল নেই; document settings `school_settings`-এ রাখা হয়।
+3. বাকি QR পরিকল্পনা `docs/qr-code-plan.md`-এ।

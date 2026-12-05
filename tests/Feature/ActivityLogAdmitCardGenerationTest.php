@@ -66,7 +66,7 @@ it('logs a single summary entry with a readable exam label when admit cards are 
 
     expect($activity->causer_id)->toBe($admin->id)
         ->and($activity->subject_id)->toBe($exam->id)
-        ->and($activity->description)->toBe("Generated 2 admit card(s) for \"{$examLabel}\" — 0 skipped (already exists).");
+        ->and($activity->description)->toBe("Generated 2 admit card(s) for \"{$examLabel}\" - 0 skipped (already exists).");
 
     expect($activity->properties->get('attributes'))
         ->toMatchArray([
@@ -118,5 +118,5 @@ it('logs a clear summary when switching exam types wipes admit cards from the pr
         ->first();
 
     expect($generatedActivity)->not->toBeNull()
-        ->description->toBe('Generated 1 admit card(s) for "'.$secondExam->displayLabel().'" — 0 skipped (already exists).');
+        ->description->toBe('Generated 1 admit card(s) for "'.$secondExam->displayLabel().'" - 0 skipped (already exists).');
 });

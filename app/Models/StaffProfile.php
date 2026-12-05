@@ -6,7 +6,10 @@ use App\Enums\BloodGroup;
 use App\Enums\EmploymentStatus;
 use App\Enums\Gender;
 use App\Enums\Religion;
+use App\Support\StaffIdCardLayout;
+use App\Traits\HasIdCardToken;
 use App\Traits\LogsRelationLabels;
+use App\Traits\OrdersByUserName;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -20,8 +23,10 @@ use Spatie\Activitylog\Traits\LogsActivity;
 class StaffProfile extends Model
 {
     use HasFactory;
+    use HasIdCardToken;
     use LogsActivity;
     use LogsRelationLabels;
+    use OrdersByUserName;
     use SoftDeletes;
 
     protected $fillable = [
@@ -102,6 +107,29 @@ class StaffProfile extends Model
     public function salaryInvoices(): MorphMany
     {
         return $this->morphMany(SalaryInvoice::class, 'profileable');
+    }
+
+    /**
+     * Staff log in to the admin panel with their email - but their card only
+     * offers the login button once the school switches it on.
+     */
+    public function idCardLoginPanelId(): ?string
+    {
+        return StaffIdCardLayout::showsLoginButton() ? 'admin' : null;
+    }
+
+    public function idCardLoginIdentifier(): ?string
+    {
+        return $this->user?->email;
+    }
+
+    /**
+     * The number printed on the staff member's ID card. The "S" prefix keeps
+     * it from ever colliding with a student's or teacher's ID number.
+     */
+    public function idCardNumber(): string
+    {
+        return sprintf('S%03d%04d', SchoolSetting::schoolCode(), (int) $this->id);
     }
 
     #[Scope]

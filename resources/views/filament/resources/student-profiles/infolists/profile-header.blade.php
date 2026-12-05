@@ -1,7 +1,7 @@
 @php
     $student = $getRecord();
     $user = $student->user;
-    // The official photo the school uploaded — never the avatar the student
+    // The official photo the school uploaded - never the avatar the student
     // set on their own account, which stays private to the student.
     $avatarUrl = $student->photoUrl();
     $initial = $user?->name ? mb_strtoupper(mb_substr($user->name, 0, 1)) : '?';
@@ -35,6 +35,8 @@
         <div class="flex-1 text-center sm:text-left">
             <div class="text-lg font-bold sm:text-2xl">{{ $user?->name ?? 'Unknown Student' }}</div>
 
+            <div class="mt-0.5 text-xs text-white/80 sm:text-sm">Student ID: {{ $student->idCardNumber() }}</div>
+
             @if ($student->registration_no)
                 <div class="mt-0.5 text-xs text-white/80 sm:text-sm">Reg: {{ $student->registration_no }}</div>
             @endif
@@ -54,7 +56,7 @@
                     <x-filament::badge class="!bg-white/20 !text-white">{{ $student->group->name }}</x-filament::badge>
                 @endif
 
-                <x-filament::badge class="!bg-white/20 !text-white">Session: {{ $student->session_year }}</x-filament::badge>
+                <x-filament::badge class="!bg-white/20 !text-white">Session: {{ $student->session_label }}</x-filament::badge>
 
                 <x-filament::badge :color="$student->status->getColor()">{{ $student->status->getLabel() }}</x-filament::badge>
             </div>

@@ -49,7 +49,7 @@ class ResultRuleForm
 
                         Select::make('target_exam_type_id')
                             ->label('Result Of')
-                            ->helperText('যে পরীক্ষার রেজাল্ট এই নিয়মে তৈরি হবে — নিচের অংশগুলোর একটা হিসেবেও এটা থাকতে হবে')
+                            ->helperText('যে পরীক্ষার রেজাল্ট এই নিয়মে তৈরি হবে - নিচের অংশগুলোর একটা হিসেবেও এটা থাকতে হবে')
                             ->relationship('targetExamType', 'name')
                             ->searchable()
                             ->preload()
@@ -72,7 +72,7 @@ class ResultRuleForm
                     ]),
 
                 Section::make('Components')
-                    ->description('কোন পরীক্ষার কত % রেজাল্টে যাবে — সব মিলে ১০০% হতে হবে')
+                    ->description('কোন পরীক্ষার কত % রেজাল্টে যাবে - সব মিলে ১০০% হতে হবে')
                     ->schema([
                         Repeater::make('components')
                             ->relationship()

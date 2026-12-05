@@ -120,7 +120,7 @@ it('logs a single summary entry when monthly salary invoices are generated', fun
 
     expect($activities->first())
         ->causer_id->toBe($admin->id)
-        ->description->toBe('Generated 1 monthly salary invoice(s) for July 2026 — 0 skipped (already invoiced), 0 skipped (no salary structure).');
+        ->description->toBe('Generated 1 monthly salary invoice(s) for July 2026 - 0 skipped (already invoiced), 0 skipped (no salary structure).');
 });
 
 it('logs manual salary invoice creation with a resolved person label', function () {
@@ -137,7 +137,7 @@ it('logs manual salary invoice creation with a resolved person label', function 
     expect($activity)->not->toBeNull()
         ->causer_id->toBe($admin->id)
         ->subject_id->toBe($invoice->id)
-        ->description->toBe("Manually created salary invoice {$invoice->invoice_no} for \"Mr. Manual Invoice\" (July 2026) — ৳8,000.00.");
+        ->description->toBe("Manually created salary invoice {$invoice->invoice_no} for \"Mr. Manual Invoice\" (July 2026) - ৳8,000.00.");
 });
 
 it('logs a salary payment with a resolved invoice label', function () {

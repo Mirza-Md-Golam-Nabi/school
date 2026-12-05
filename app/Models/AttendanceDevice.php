@@ -54,7 +54,7 @@ class AttendanceDevice extends Model
     ];
 
     /**
-     * Enroll IDs are numeric and only ever count up — removed enrollments still count,
+     * Enroll IDs are numeric and only ever count up - removed enrollments still count,
      * so an ID is never handed to a second person.
      */
     public function nextFreeEnrollId(): int
@@ -130,7 +130,7 @@ class AttendanceDevice extends Model
             return null;
         }
 
-        return $parts->implode(' · ').' — reported '.$this->sizes_reported_at?->diffForHumans();
+        return $parts->implode(' · ').' - reported '.$this->sizes_reported_at?->diffForHumans();
     }
 
     public function deviceUsers(): HasMany
@@ -158,7 +158,7 @@ class AttendanceDevice extends Model
 
     /**
      * Issues a fresh API token, stores only its hash and returns the plain
-     * token — it can never be retrieved again, so the caller must show it once.
+     * token - it can never be retrieved again, so the caller must show it once.
      */
     public function rotateToken(): string
     {

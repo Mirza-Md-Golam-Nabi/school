@@ -3,16 +3,15 @@
 namespace App\Actions;
 
 use App\Enums\AddressType;
-use App\Enums\OptionalSubjectRole;
 use App\Models\StudentProfile;
 
 class UpdateStudentProfileAction
 {
     public function handle(StudentProfile $profile, array $data): StudentProfile
     {
-        // Email is system-generated and read-only — never accept updates to it here.
+        // Email is system-generated and read-only - never accept updates to it here.
         $userData = [
-            'name' => $data['name'],
+            'name' => CreateStudentProfileAction::displayName($data),
         ];
 
         if (filled($data['password'] ?? null)) {
@@ -22,6 +21,7 @@ class UpdateStudentProfileAction
         $profile->user->update($userData);
 
         $profile->update([
+            'name_bn' => $data['name_bn'] ?? null,
             'photo' => $data['photo'] ?? null,
             'roll_no' => $data['roll_no'] ?? null,
             'registration_no' => $data['registration_no'] ?? null,
@@ -76,7 +76,7 @@ class UpdateStudentProfileAction
     }
 
     /**
-     * Persist this student's main/extra optional subject choice for their
+     * Persist this student's main (one or more) / extra optional subject choices for their
      * current class. Group ছাড়া বা group সিলেক্ট না থাকলে আগের কোনো
      * selection থাকলে মুছে ফেলা হয় (আর প্রযোজ্য নয়)।
      */
@@ -94,25 +94,12 @@ class UpdateStudentProfileAction
         // অন্য কোনো (আগের) ক্লাসের জন্য নয়, শুধু বর্তমান ক্লাসের selection রাখা হবে
         $profile->optionalSubjects()->where('class_id', '!=', $classId)->delete();
 
-        $roleSubjects = [
-            OptionalSubjectRole::MainOptional->value => $data['main_optional_subject_id'] ?? null,
-            OptionalSubjectRole::ExtraOptional->value => $data['extra_optional_subject_id'] ?? null,
-        ];
-
-        foreach ($roleSubjects as $role => $subjectId) {
-            if (! $subjectId) {
-                $profile->optionalSubjects()
-                    ->where('class_id', $classId)
-                    ->where('role', $role)
-                    ->delete();
-
-                continue;
-            }
-
-            $profile->optionalSubjects()->updateOrCreate(
-                ['class_id' => $classId, 'role' => $role],
-                ['group_id' => $groupId, 'subject_id' => $subjectId]
-            );
-        }
+        app(SaveStudentOptionalSubjectsAction::class)->handle(
+            $profile,
+            (int) $classId,
+            (int) $groupId,
+            $data['main_optional_subject_ids'] ?? null,
+            $data['extra_optional_subject_id'] ?? null,
+        );
     }
 }

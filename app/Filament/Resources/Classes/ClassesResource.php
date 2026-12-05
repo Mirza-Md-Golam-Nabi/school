@@ -5,13 +5,16 @@ namespace App\Filament\Resources\Classes;
 use App\Filament\Resources\Classes\Pages\CreateClasses;
 use App\Filament\Resources\Classes\Pages\EditClasses;
 use App\Filament\Resources\Classes\Pages\ListClasses;
+use App\Filament\Resources\Classes\RelationManagers\ExamSubjectTemplatesRelationManager;
 use App\Filament\Resources\Classes\RelationManagers\GroupsRelationManager;
 use App\Filament\Resources\Classes\RelationManagers\SectionsRelationManager;
+use App\Filament\Resources\Classes\RelationManagers\SubjectMergesRelationManager;
 use App\Filament\Resources\Classes\RelationManagers\SubjectsRelationManager;
 use App\Filament\Resources\Classes\RelationManagers\TeacherSubjectsRelationManager;
 use App\Filament\Resources\Classes\Schemas\ClassesForm;
 use App\Filament\Resources\Classes\Tables\ClassesTable;
 use App\Models\Classes;
+use App\Traits\Permissions\HasAcademicPermissions;
 use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
@@ -23,6 +26,8 @@ use UnitEnum;
 
 class ClassesResource extends Resource
 {
+    use HasAcademicPermissions;
+
     protected static ?string $model = Classes::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedAcademicCap;
@@ -49,6 +54,8 @@ class ClassesResource extends Resource
             SectionsRelationManager::class,
             GroupsRelationManager::class,
             SubjectsRelationManager::class,
+            SubjectMergesRelationManager::class,
+            ExamSubjectTemplatesRelationManager::class,
             TeacherSubjectsRelationManager::class,
         ];
     }

@@ -10,7 +10,7 @@
                     </div>
                     <div class="min-w-0 flex-1">
                         <p class="truncate text-base font-semibold text-gray-900 dark:text-white">
-                            {{ $teacher->user?->name ?? '—' }}
+                            {{ $teacher->user?->name ?? '-' }}
                         </p>
                         <div class="mt-1 flex flex-wrap gap-1.5">
                             @if ($teacher->designation)
@@ -124,6 +124,10 @@
                         >
                             {{ $record->status->getLabel() }}
                         </x-filament::badge>
+
+                        @if ($label = $record->manualEntryLabel($teacher?->user_id))
+                            <p class="text-xs text-warning-600 dark:text-warning-400">{{ $label }}</p>
+                        @endif
                     </div>
                 @endforeach
             </div>

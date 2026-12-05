@@ -25,8 +25,8 @@ return new class extends Migration
         });
 
         // Seed the default grading scale here (instead of the old hardcoded
-        // App\Enums\Grade) so every environment — including fresh test
-        // databases via RefreshDatabase — has a working scale out of the box.
+        // App\Enums\Grade) so every environment - including fresh test
+        // databases via RefreshDatabase - has a working scale out of the box.
         DB::table('grade_scales')->insert([
             ['letter_grade' => 'A+', 'min_mark' => 80, 'max_mark' => 100, 'grade_point' => 5.00, 'color' => 'success', 'created_at' => now(), 'updated_at' => now()],
             ['letter_grade' => 'A', 'min_mark' => 70, 'max_mark' => 79, 'grade_point' => 4.00, 'color' => 'success', 'created_at' => now(), 'updated_at' => now()],

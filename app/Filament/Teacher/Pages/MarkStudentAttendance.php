@@ -30,7 +30,7 @@ class MarkStudentAttendance extends Page
 
     public function getTitle(): string|Htmlable
     {
-        return 'Mark Attendance — '.($this->resolveClass()?->name ?? 'Class');
+        return 'Mark Attendance - '.($this->resolveClass()?->name ?? 'Class');
     }
 
     public function getBreadcrumbs(): array

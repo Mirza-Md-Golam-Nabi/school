@@ -1,0 +1,228 @@
+<?php
+
+namespace App\Filament\Resources\Concerns;
+
+use App\Models\Subject;
+use Closure;
+use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
+use Filament\Schemas\Components\Grid;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
+use Filament\Tables\Columns\IconColumn;
+use Filament\Tables\Columns\TextColumn;
+use Illuminate\Database\Eloquent\Model;
+
+/**
+ * The marks fields and columns shared by an exam's subject configs (Exams →
+ * Subject Configs) and a class's defaults for them (Classes → Default
+ * Subject Configs): name on the exam's papers, MCQ / Written / Practical
+ * with their own pass marks, share in the result rule, total and pass mark.
+ * The form expects a `subject_id` field before it.
+ */
+class ExamSubjectMarksFields
+{
+    private const PARTS = [
+        'mcq' => ['MCQ', 'has_mcq'],
+        'written' => ['Written', 'has_written'],
+        'practical' => ['Practical', 'has_practical'],
+    ];
+
+    /**
+     * @param  bool|Closure  $contributesToTargetVisible  whether the exam type is a part (not the target) of the class's result rule
+     * @return array<int, mixed>
+     */
+    public static function form(bool|Closure $contributesToTargetVisible, string|Closure|null $contributesToTargetLabel): array
+    {
+        return [
+            Grid::make(['default' => 1, 'md' => 2])
+                ->schema([
+                    TextInput::make('subject_name')
+                        ->label('Name In This Exam')
+                        ->placeholder('ফাঁকা = সাবজেক্টের আসল নাম')
+                        ->helperText('শুধু এই পরীক্ষার marksheet, tabulation sheet, result report, admit card ও routine-এ ছাপা হবে।')
+                        ->maxLength(255),
+                    TextInput::make('subject_name_bn')
+                        ->label('Name In This Exam (Bangla)')
+                        ->placeholder('ফাঁকা = উপরের নাম / আসল নাম')
+                        ->maxLength(255),
+                ]),
+
+            ...array_map(
+                fn (string $part): Section => self::partSection($part),
+                array_keys(self::PARTS),
+            ),
+
+            Toggle::make('contributes_to_target')
+                ->label($contributesToTargetLabel)
+                ->helperText('বন্ধ করলে এই পরীক্ষার ভাগ রেজাল্টের বাকি অংশগুলোর মধ্যে ভাগ হয়ে যাবে')
+                ->default(true)
+                ->visible($contributesToTargetVisible),
+
+            Grid::make(2)
+                ->schema([
+                    TextInput::make('total_marks')
+                        ->label('Total Marks')
+                        ->live(onBlur: true)
+                        ->numeric()
+                        ->minValue(0)
+                        ->helperText('MCQ + Written + Practical স্বয়ংক্রিয়ভাবে হিসাব হয়')
+                        ->required(),
+
+                    TextInput::make('pass_mark')
+                        ->label('Pass Mark')
+                        ->numeric()
+                        ->minValue(0)
+                        ->required(),
+                ]),
+        ];
+    }
+
+    /**
+     * For the subject select's afterStateUpdated: a newly picked subject
+     * turns on the parts (MCQ / Written / Practical) it has.
+     */
+    public static function turnOnSubjectParts(Set $set, Get $get): void
+    {
+        foreach (self::PARTS as $part => [, $subjectAttribute]) {
+            $set("{$part}_applicable", self::subjectHas($get, $subjectAttribute));
+        }
+    }
+
+    /**
+     * For an edit form's fill: a part is on when it has a total.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    public static function fillPartsApplicable(array $data): array
+    {
+        foreach (array_keys(self::PARTS) as $part) {
+            $data["{$part}_applicable"] = filled($data["{$part}_total"] ?? null);
+        }
+
+        return $data;
+    }
+
+    /**
+     * Total, pass mark, each part's total, and (hidden at first) whether
+     * each part is passed on its own.
+     *
+     * @return array<int, mixed>
+     */
+    public static function columns(): array
+    {
+        return [
+            TextColumn::make('total_marks')
+                ->label('Total')
+                ->alignCenter(),
+
+            TextColumn::make('pass_mark')
+                ->label('Pass')
+                ->alignCenter(),
+
+            ...array_map(
+                fn (string $part, array $settings): TextColumn => TextColumn::make("{$part}_total")
+                    ->label($settings[0])
+                    ->alignCenter()
+                    ->placeholder('-')
+                    ->description(fn (Model $record): ?string => $record->{"check_{$part}_pass"} && filled($record->{"{$part}_pass_mark"})
+                        ? 'Pass '.$record->{"{$part}_pass_mark"}
+                        : null),
+                array_keys(self::PARTS),
+                self::PARTS,
+            ),
+        ];
+    }
+
+    /**
+     * Whether each part is passed on its own - columns hidden at first.
+     *
+     * @return array<int, IconColumn>
+     */
+    public static function partPassColumns(): array
+    {
+        return array_map(
+            fn (string $part, array $settings): IconColumn => IconColumn::make("check_{$part}_pass")
+                ->label("{$settings[0]} Pass?")
+                ->boolean()
+                ->toggleable(isToggledHiddenByDefault: true),
+            array_keys(self::PARTS),
+            self::PARTS,
+        );
+    }
+
+    private static function partSection(string $part): Section
+    {
+        [$label, $subjectAttribute] = self::PARTS[$part];
+
+        return Section::make($label)
+            ->schema([
+                Grid::make(2)
+                    ->schema([
+                        Toggle::make("{$part}_applicable")
+                            ->label("এই পরীক্ষায় {$label} Exam নেয়া হবে?")
+                            ->live()
+                            ->dehydrated(false)
+                            ->default(fn (Get $get): bool => self::subjectHas($get, $subjectAttribute))
+                            ->afterStateUpdated(function (Set $set, Get $get, bool $state) use ($part): void {
+                                if (! $state) {
+                                    $set("{$part}_total", null);
+                                    $set("{$part}_pass_mark", null);
+                                    $set("check_{$part}_pass", false);
+                                }
+
+                                self::recalculateTotalMarks($get, $set);
+                            })
+                            ->columnSpanFull(),
+
+                        Toggle::make("check_{$part}_pass")
+                            ->label("{$label} আলাদা pass করতে হবে?")
+                            ->default(false)
+                            ->live()
+                            ->visible(fn (Get $get): bool => (bool) $get("{$part}_applicable"))
+                            ->columnSpanFull(),
+
+                        TextInput::make("{$part}_total")
+                            ->label("{$label} Total")
+                            ->numeric()
+                            ->minValue(0)
+                            ->live(onBlur: true)
+                            ->visible(fn (Get $get): bool => (bool) $get("{$part}_applicable"))
+                            ->required(fn (Get $get): bool => (bool) $get("{$part}_applicable"))
+                            ->afterStateUpdated(fn (Get $get, Set $set) => self::recalculateTotalMarks($get, $set)),
+
+                        TextInput::make("{$part}_pass_mark")
+                            ->label("{$label} Pass Mark")
+                            ->numeric()
+                            ->minValue(0)
+                            ->visible(fn (Get $get): bool => (bool) $get("{$part}_applicable") && (bool) $get("check_{$part}_pass"))
+                            ->required(fn (Get $get): bool => (bool) $get("{$part}_applicable") && (bool) $get("check_{$part}_pass")),
+                    ]),
+            ])
+            ->visible(fn (Get $get): bool => self::subjectHas($get, $subjectAttribute));
+    }
+
+    private static function subjectHas(Get $get, string $attribute): bool
+    {
+        $subjectId = $get('subject_id');
+
+        if (! $subjectId) {
+            return false;
+        }
+
+        return (bool) Subject::find($subjectId)?->{$attribute};
+    }
+
+    private static function recalculateTotalMarks(Get $get, Set $set): void
+    {
+        $total = (int) ($get('mcq_total') ?? 0)
+            + (int) ($get('written_total') ?? 0)
+            + (int) ($get('practical_total') ?? 0);
+
+        if ($total > 0) {
+            $set('total_marks', $total);
+        }
+    }
+}

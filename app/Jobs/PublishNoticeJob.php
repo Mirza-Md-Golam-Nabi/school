@@ -23,7 +23,7 @@ class PublishNoticeJob implements ShouldQueue
         }
 
         // The notice was rescheduled to a later time (or its schedule was
-        // cleared) after this delayed job was queued — a fresh job for the
+        // cleared) after this delayed job was queued - a fresh job for the
         // new time already exists, so this stale run has nothing to do.
         if (! $notice->isPublished()) {
             return;

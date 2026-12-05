@@ -11,7 +11,7 @@ class RenderAdmitCardPdfAction
     use BuildsMpdfDocuments;
 
     /**
-     * One admit card as a PDF, in its design and page size — the only place
+     * One admit card as a PDF, in its design and page size - the only place
      * a single card is rendered, so a student's card and the sample the admin
      * looks at before choosing a design are always the same.
      */
@@ -19,9 +19,10 @@ class RenderAdmitCardPdfAction
     {
         $design = $admitCard->design ?? AdmitCardDesign::Simple;
 
-        // The routine card is wide (two routine columns side by side): on A5
-        // it fills a landscape page, on A4 it sits on the top half.
-        $orientation = $design === AdmitCardDesign::WithRoutine && $admitCard->page_size === 'A5' ? 'L' : 'P';
+        // The routine and compact cards are wide (the compact one as wide as
+        // A4): on A5 they fill a landscape page, on A4 they sit at the top.
+        $isWideDesign = in_array($design, [AdmitCardDesign::WithRoutine, AdmitCardDesign::Compact], true);
+        $orientation = $isWideDesign && $admitCard->page_size === 'A5' ? 'L' : 'P';
 
         $mpdf = $this->makeMpdf($admitCard->page_size ?? 'A4', $orientation);
         $mpdf->WriteHTML(view($design->view(), ['admitCard' => $admitCard])->render());

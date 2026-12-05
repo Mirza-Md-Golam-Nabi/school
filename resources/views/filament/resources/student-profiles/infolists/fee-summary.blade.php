@@ -1,24 +1,3 @@
-@php
-    use App\Enums\InvoiceStatus;
-
-    $student = $getRecord();
-
-    $pendingInvoices = $student->feeInvoices()
-        ->whereIn('status', [InvoiceStatus::Unpaid, InvoiceStatus::Partial])
-        ->with('payments')
-        ->get();
-
-    $totalDue = $pendingInvoices->sum(fn ($invoice) => max(0, (float) $invoice->net_amount - $invoice->payments->sum('amount_paid')));
-
-    $totalPaid = (float) $student->feePayments()->sum('amount_paid');
-
-    $recentPayments = $student->feePayments()
-        ->with('invoice.feeType')
-        ->latest('payment_date')
-        ->take(5)
-        ->get();
-@endphp
-
 <div class="space-y-4">
     <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <div class="rounded-lg border border-gray-100 p-3 dark:border-white/10 sm:p-4">
@@ -42,7 +21,7 @@
         <div class="rounded-lg border border-gray-100 p-3 dark:border-white/10 sm:p-4">
             <div class="text-[11px] font-medium text-gray-500 dark:text-gray-400 sm:text-xs">Pending Invoices</div>
             <div class="mt-1 text-base font-bold text-gray-800 dark:text-gray-200 sm:text-lg">
-                {{ $pendingInvoices->count() }}
+                {{ $pendingInvoiceCount }}
             </div>
         </div>
     </div>
@@ -67,7 +46,7 @@
                         @foreach ($recentPayments as $payment)
                             <tr class="border-b border-gray-100 last:border-0 dark:border-white/10">
                                 <td class="py-2 pr-2 text-gray-800 dark:text-gray-200 sm:pr-4">{{ $payment->receipt_no }}</td>
-                                <td class="py-2 pr-2 text-gray-600 dark:text-gray-400 sm:pr-4">{{ $payment->invoice?->feeType?->name ?? '—' }}</td>
+                                <td class="py-2 pr-2 text-gray-600 dark:text-gray-400 sm:pr-4">{{ $payment->invoice?->feeType?->name ?? '-' }}</td>
                                 <td class="py-2 pr-2 text-right font-semibold whitespace-nowrap text-gray-900 dark:text-white sm:pr-4">৳{{ number_format((float) $payment->amount_paid, 2) }}</td>
                                 <td class="py-2 text-right whitespace-nowrap text-gray-600 dark:text-gray-400">{{ $payment->payment_date?->format('d M Y') }}</td>
                             </tr>

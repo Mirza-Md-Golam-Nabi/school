@@ -101,7 +101,7 @@ class SalaryPaymentForm
                             ->numeric()
                             ->minValue(1)
                             ->prefix('৳')
-                            ->helperText('পুরো due amount না মিললেও partial payment হিসেবে জমা হবে — oldest invoice আগে পূর্ণ হবে।')
+                            ->helperText('পুরো due amount না মিললেও partial payment হিসেবে জমা হবে - oldest invoice আগে পূর্ণ হবে।')
                             ->extraAttributes(['class' => ResponsiveText::CLASSES]),
                         Select::make('school_account_id')
                             ->label('Account')

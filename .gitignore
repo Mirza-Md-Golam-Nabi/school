@@ -3,6 +3,8 @@
 .env
 .env.backup
 .env.production
+/.htaccess
+/composer.phar
 .phpactor.json
 .phpunit.result.cache
 /.codex
@@ -15,6 +17,7 @@
 /auth.json
 /node_modules
 /public/build
+/public/build.zip
 /public/fonts-manifest.dev.json
 /public/hot
 /public/storage

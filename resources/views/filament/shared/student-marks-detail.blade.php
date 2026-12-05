@@ -24,6 +24,14 @@
                                 <span class="block whitespace-normal break-words">
                                     {{ $row['subject_name'] }}
                                 </span>
+                                {{-- A merged subject (e.g. Bangla 1st + 2nd paper): each paper's marks. --}}
+                                @if ($row['papers'] ?? null)
+                                    <span class="mt-0.5 block text-[9px] font-normal text-gray-500 dark:text-gray-400 sm:text-[11px]">
+                                        @foreach ($row['papers'] as $paper)
+                                            <span class="whitespace-nowrap">{{ $paper['paper_label'] }}: {{ $paper['is_absent'] ? 'Absent' : ($paper['total_marks'] === null ? '-' : $paper['total_marks'] + 0) }}</span>@if (! $loop->last) · @endif
+                                        @endforeach
+                                    </span>
+                                @endif
                                 {{-- A result made by a result rule: what each exam gave. --}}
                                 @if ($row['components'])
                                     <span class="mt-0.5 block text-[9px] font-normal text-gray-500 dark:text-gray-400 sm:text-[11px]">
@@ -44,6 +52,11 @@
                                     <span class="{{ $row['is_top_scorer'] ? 'font-bold text-yellow-700 dark:text-yellow-400' : 'text-gray-700 dark:text-gray-300' }}">
                                         {{ $row['total_marks'] }}
                                     </span>
+                                    @if ($row['is_theory_absent'] ?? false)
+                                        <span class="block text-[9px] text-red-600 dark:text-red-400 sm:text-[11px]">লিখিত Absent</span>
+                                    @elseif ($row['is_practical_absent'] ?? false)
+                                        <span class="block text-[9px] text-red-600 dark:text-red-400 sm:text-[11px]">Practical Absent</span>
+                                    @endif
                                 @endif
                             </td>
 
@@ -59,13 +72,13 @@
                                         {{ $row['grade_label'] }}
                                     </span>
                                 @else
-                                    <span class="text-gray-400">—</span>
+                                    <span class="text-gray-400">-</span>
                                 @endif
                             </td>
 
                             {{-- Best Marks --}}
                             <td class="px-2 py-1.5 text-center font-semibold text-gray-800 dark:text-gray-200 sm:px-3 sm:py-2">
-                                {{ $row['best_marks'] ?? '—' }}
+                                {{ $row['best_marks'] ?? '-' }}
                             </td>
 
                             {{-- Best Student --}}
@@ -75,7 +88,7 @@
                                         {{ $row['best_students'] }}
                                     </span>
                                 @else
-                                    <span class="text-gray-400">—</span>
+                                    <span class="text-gray-400">-</span>
                                 @endif
                             </td>
                         </tr>
@@ -89,7 +102,7 @@
             <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] text-gray-600 dark:text-gray-400 sm:text-xs">
                 <span>Total: <strong class="text-gray-800 dark:text-gray-200">{{ $summary['total_marks'] }}</strong></span>
                 <span class="text-gray-300 dark:text-gray-600">|</span>
-                <span>Class Rank: <strong class="text-gray-800 dark:text-gray-200">#{{ $summary['class_rank'] }}</strong></span>
+                <span>Class Rank: <strong class="text-gray-800 dark:text-gray-200">{{ $summary['class_rank'] ? '#'.$summary['class_rank'] : 'Absent' }}</strong></span>
                 @if ($summary['section_rank'])
                     <span class="text-gray-300 dark:text-gray-600">|</span>
                     <span>Section Rank: <strong class="text-gray-800 dark:text-gray-200">#{{ $summary['section_rank'] }}</strong></span>
@@ -101,7 +114,7 @@
                 {{ $oc === 'info'    ? 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400' : '' }}
                 {{ $oc === 'warning' ? 'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400' : '' }}
                 {{ $oc === 'danger'  ? 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400' : '' }}">
-                GPA {{ $summary['gpa'] }} — {{ $summary['overall_grade_label'] }}
+                GPA {{ $summary['gpa'] }} - {{ $summary['overall_grade_label'] }}
             </span>
         </div>
 

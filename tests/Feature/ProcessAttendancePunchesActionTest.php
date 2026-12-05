@@ -22,6 +22,7 @@ use App\Notifications\StudentDevicePunchNotification;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
+use Spatie\Activitylog\Models\Activity;
 
 uses(RefreshDatabase::class);
 
@@ -283,7 +284,28 @@ it('never rewrites a manual attendance row but fills in its missing exit time', 
         ->and($manual->exit_time)->toBe('13:50:00');
 });
 
-it('never overwrites an approved leave', function () {
+it('never overwrites a leave entered by hand', function () {
+    Notification::fake();
+    $device = AttendanceDevice::factory()->create();
+    $teacher = TeacherProfile::factory()->create();
+    punchRuleEnroll($device, $teacher);
+
+    $leave = Attendance::create([
+        'attendable_type' => $teacher->getMorphClass(),
+        'attendable_id' => $teacher->id,
+        'date' => '2026-09-28',
+        'status' => AttendanceStatus::Leave,
+        'source' => AttendanceSource::Manual,
+    ]);
+
+    punchRulePunch($device, '2026-09-28 09:00:00');
+    punchRuleProcess($device);
+
+    expect($leave->fresh()->status)->toBe(AttendanceStatus::Leave)
+        ->and($leave->fresh()->entry_time)->toBeNull();
+});
+
+it('turns a system-written leave day into present when the person punches in', function () {
     Notification::fake();
     $device = AttendanceDevice::factory()->create();
     $teacher = TeacherProfile::factory()->create();
@@ -297,11 +319,11 @@ it('never overwrites an approved leave', function () {
         'source' => AttendanceSource::Device,
     ]);
 
-    punchRulePunch($device, '2026-09-28 09:00:00');
+    punchRulePunch($device, '2026-09-28 08:05:00');
     punchRuleProcess($device);
 
-    expect($leave->fresh()->status)->toBe(AttendanceStatus::Leave)
-        ->and($leave->fresh()->entry_time)->toBeNull();
+    expect($leave->fresh()->status)->toBe(AttendanceStatus::Present)
+        ->and($leave->fresh()->entry_time)->toBe('08:05:00');
 });
 
 it('replaces a device-created absent row when the person turns up later', function () {
@@ -398,4 +420,24 @@ it('does not send student notifications for teachers', function () {
     punchRuleProcess($device);
 
     Notification::assertNothingSent();
+});
+
+it('names every punching teacher and staff member in the activity log without loading them one by one', function () {
+    $device = AttendanceDevice::factory()->create();
+    $people = TeacherProfile::factory()->count(2)->create()->concat(StaffProfile::factory()->count(2)->create());
+
+    $people->each(function (Model $person, int $i) use ($device): void {
+        punchRuleEnroll($device, $person, (string) (5000 + $i));
+        punchRulePunch($device, '2026-09-28 07:45:00', (string) (5000 + $i));
+    });
+
+    $lookups = singleRowLookupsDuring(
+        ['users', 'teacher_profiles', 'staff_profiles'],
+        fn () => punchRuleProcess($device),
+    );
+
+    expect($lookups)->toBe([])
+        ->and(Attendance::count())->toBe(4)
+        ->and(Activity::where('subject_type', Attendance::class)->latest('id')->first()->description)
+        ->toContain($people->last()->user->name);
 });

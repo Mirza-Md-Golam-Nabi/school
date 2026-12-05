@@ -17,8 +17,8 @@ class CreateAttendanceDevice extends CreateRecord
     protected static string $resource = AttendanceDeviceResource::class;
 
     /**
-     * The plain token exists only for the duration of this request — only its
-     * hash is stored — so it is shown to the admin once, right after creation.
+     * The plain token exists only for the duration of this request - only its
+     * hash is stored - so it is shown to the admin once, right after creation.
      */
     private string $plainToken = '';
 
@@ -34,7 +34,7 @@ class CreateAttendanceDevice extends CreateRecord
     protected function afterCreate(): void
     {
         Notification::make()
-            ->title('Device created — copy its API token now')
+            ->title('Device created - copy its API token now')
             ->body($this->plainToken)
             ->actions([static::copyToClipboardAction('copyToken', $this->plainToken)])
             ->success()

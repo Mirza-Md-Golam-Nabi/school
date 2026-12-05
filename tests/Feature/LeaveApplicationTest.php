@@ -85,7 +85,7 @@ it('does not create attendance logs when leave is skipped over weekends', functi
     $teacher = TeacherProfile::factory()->create();
     $leaveType = LeaveType::factory()->create();
 
-    // Friday to Saturday — both are weekends
+    // Friday to Saturday - both are weekends
     $application = LeaveApplication::factory()->create([
         'applicant_type' => TeacherProfile::class,
         'applicant_id' => $teacher->id,
@@ -121,7 +121,7 @@ it('updates leave attendance log to joined when attendance is marked present dur
     // Approve creates on_leave logs for each working day
     app(ApproveLeaveApplicationAction::class)->handle($application, $admin);
 
-    // Mark attendance as present on day 1 — observer should update the log to "joined"
+    // Mark attendance as present on day 1 - observer should update the log to "joined"
     Attendance::create([
         'attendable_type' => TeacherProfile::class,
         'attendable_id' => $teacher->id,

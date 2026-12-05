@@ -5,6 +5,7 @@ use App\Models\Classes;
 use App\Models\ClassGroupSubject;
 use App\Models\Group;
 use App\Models\Subject;
+use App\Support\ClassGroupSubjectDefinitions;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
@@ -53,6 +54,32 @@ it('creates the science, commerce, and humanities groups and links them to class
     // Class 6-8 have no groups and must not be linked to any group.
     $class6 = Classes::where('name', 'Class 6')->first();
     expect($class6->groups()->count())->toBe(0);
+});
+
+it('creates the groups with their bengali names', function () {
+    $this->artisan('create:class', ['--secondary' => true])->assertExitCode(0);
+    $this->artisan('create:subject', ['--secondary' => true])->assertExitCode(0);
+
+    $this->artisan('attach:subject', ['--secondary' => true])
+        ->assertExitCode(0);
+
+    expect(Group::pluck('name_bn', 'name')->all())
+        ->toEqual(ClassGroupSubjectDefinitions::SECONDARY_GROUP_NAMES_BN);
+});
+
+it('fills a blank bengali name on an existing group but keeps a set one', function () {
+    $this->artisan('create:class', ['--secondary' => true])->assertExitCode(0);
+    $this->artisan('create:subject', ['--secondary' => true])->assertExitCode(0);
+
+    Group::create(['name' => 'Science', 'is_active' => true]);
+    Group::create(['name' => 'Commerce', 'name_bn' => 'Custom Commerce', 'is_active' => true]);
+
+    $this->artisan('attach:subject', ['--secondary' => true])
+        ->assertExitCode(0);
+
+    expect(Group::where('name', 'Science')->value('name_bn'))
+        ->toBe(ClassGroupSubjectDefinitions::SECONDARY_GROUP_NAMES_BN['Science'])
+        ->and(Group::where('name', 'Commerce')->value('name_bn'))->toBe('Custom Commerce');
 });
 
 it('attaches all-student compulsory and optional subjects with a null group', function () {
@@ -120,7 +147,7 @@ it('attaches group-specific compulsory and optional subjects to the correct grou
         ->and($forHumanities->subject_type)->toBe(SubjectType::Compulsory);
 });
 
-it('is idempotent — running the command twice creates no extra rows', function () {
+it('is idempotent - running the command twice creates no extra rows', function () {
     $this->artisan('create:class', ['--secondary' => true])->assertExitCode(0);
     $this->artisan('create:subject', ['--secondary' => true])->assertExitCode(0);
 

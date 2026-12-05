@@ -30,7 +30,7 @@ class ManageClassFeeStructures extends ListRecords
     public function getTitle(): string|Htmlable
     {
         if ($this->classId) {
-            return (Classes::query()->find($this->classId)?->name ?? 'Class').' — Fee Structures';
+            return (Classes::query()->find($this->classId)?->name ?? 'Class').' - Fee Structures';
         }
 
         return 'Fee Structures';
@@ -71,7 +71,7 @@ class ManageClassFeeStructures extends ListRecords
                         ->default(now()->year)
                         ->required(),
                 ])
-                ->modalHeading(fn (): string => 'Generate Monthly Invoices — '.(Classes::query()->find($this->classId)?->name ?? 'Class'))
+                ->modalHeading(fn (): string => 'Generate Monthly Invoices - '.(Classes::query()->find($this->classId)?->name ?? 'Class'))
                 ->modalSubmitActionLabel('Generate')
                 ->action(function (array $data): void {
                     $result = app(GenerateMonthlyFeeInvoicesAction::class)
@@ -110,7 +110,7 @@ class ManageClassFeeStructures extends ListRecords
                         ->different('from_year')
                         ->required(),
                 ])
-                ->modalHeading(fn (): string => 'Copy to New Session — '.(Classes::query()->find($this->classId)?->name ?? 'Class'))
+                ->modalHeading(fn (): string => 'Copy to New Session - '.(Classes::query()->find($this->classId)?->name ?? 'Class'))
                 ->modalDescription('এই ক্লাসের নির্বাচিত সেশনের সব active fee structure নতুন সেশনে কপি হবে। পুরনো সেশনের structure যেমন আছে তেমনই থাকবে।')
                 ->modalSubmitActionLabel('Copy')
                 ->action(function (array $data): void {

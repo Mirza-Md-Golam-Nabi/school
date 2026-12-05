@@ -2,18 +2,16 @@
 
 namespace App\Actions;
 
-use App\Enums\OptionalSubjectRole;
 use App\Enums\PromotionStatus;
 use App\Enums\StudentStatus;
 use App\Models\StudentClassHistory;
-use App\Models\StudentOptionalSubject;
 use App\Models\StudentProfile;
 use Illuminate\Support\Facades\DB;
 
 class PromoteStudentsAction
 {
     /**
-     * @param  array<int, array<string, mixed>>  $promotions  keyed by student_id => ['status', 'class_id', 'section_id', 'group_id', 'roll_no', 'remarks', 'main_optional_subject_id', 'extra_optional_subject_id']
+     * @param  array<int, array<string, mixed>>  $promotions  keyed by student_id => ['status', 'class_id', 'section_id', 'group_id', 'roll_no', 'remarks', 'main_optional_subject_ids', 'extra_optional_subject_id']
      */
     public function handle(array $promotions, ?int $promotedBy): int
     {
@@ -54,13 +52,17 @@ class PromoteStudentsAction
                         'session_year' => $student->session_year + 1,
                     ]);
 
-                    $this->saveOptionalSubjects(
-                        $student,
-                        $data['class_id'] ? (int) $data['class_id'] : null,
-                        $data['group_id'] ? (int) $data['group_id'] : null,
-                        $data['main_optional_subject_id'] ?? null,
-                        $data['extra_optional_subject_id'] ?? null,
-                    );
+                    // আগের ক্লাসের selection ইতিহাস হিসেবে অক্ষত থাকে; group ছাড়া
+                    // promotion হলে (non-group ক্লাসে) কিছু সেভ হয় না।
+                    if ($data['class_id'] && $data['group_id']) {
+                        app(SaveStudentOptionalSubjectsAction::class)->handle(
+                            $student,
+                            (int) $data['class_id'],
+                            (int) $data['group_id'],
+                            $data['main_optional_subject_ids'] ?? null,
+                            $data['extra_optional_subject_id'] ?? null,
+                        );
+                    }
                 } else {
                     $student->update([
                         'status' => match ($status) {
@@ -74,43 +76,5 @@ class PromoteStudentsAction
         });
 
         return count($promotions);
-    }
-
-    /**
-     * নতুন (target) ক্লাসের জন্য main/extra optional subject সেভ করে — আগের
-     * ক্লাসের selection ইতিহাস হিসেবে অক্ষত থাকে, মোছা হয় না। Group ছাড়া
-     * promotion হলে (যেমন non-group ক্লাসে) কিছু সেভ হয় না।
-     */
-    private function saveOptionalSubjects(
-        StudentProfile $student,
-        ?int $classId,
-        ?int $groupId,
-        ?int $mainOptionalSubjectId,
-        ?int $extraOptionalSubjectId,
-    ): void {
-        if (! $classId || ! $groupId) {
-            return;
-        }
-
-        $roleSubjects = [
-            OptionalSubjectRole::MainOptional->value => $mainOptionalSubjectId,
-            OptionalSubjectRole::ExtraOptional->value => $extraOptionalSubjectId,
-        ];
-
-        foreach ($roleSubjects as $role => $subjectId) {
-            if (! $subjectId) {
-                StudentOptionalSubject::where('student_id', $student->id)
-                    ->where('class_id', $classId)
-                    ->where('role', $role)
-                    ->delete();
-
-                continue;
-            }
-
-            StudentOptionalSubject::updateOrCreate(
-                ['student_id' => $student->id, 'class_id' => $classId, 'role' => $role],
-                ['group_id' => $groupId, 'subject_id' => $subjectId]
-            );
-        }
     }
 }

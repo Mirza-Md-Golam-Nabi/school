@@ -4,7 +4,7 @@ return [
 
     /*
      * Base URL of the central app that collects each school's student count,
-     * e.g. https://central.example.com — the monthly report is POSTed to
+     * e.g. https://central.example.com - the monthly report is POSTed to
      * {url}{report_path}. Leave empty to switch reporting off for this school.
      */
     'url' => rtrim((string) env('CENTRAL_URL', ''), '/'),
@@ -20,7 +20,7 @@ return [
 
     /*
      * Shared secret between this installation and the central app. It never
-     * travels over the wire — it only signs requests (HMAC-SHA256), in both
+     * travels over the wire - it only signs requests (HMAC-SHA256), in both
      * directions: reports this school pushes, and pull requests the central
      * app makes to this school.
      */
@@ -28,7 +28,7 @@ return [
 
     /*
      * How old a signed pull request from the central app may be, in seconds,
-     * before it is rejected — limits how long a captured request can be replayed.
+     * before it is rejected - limits how long a captured request can be replayed.
      */
     'signature_tolerance_seconds' => (int) env('CENTRAL_SIGNATURE_TOLERANCE_SECONDS', 300),
 

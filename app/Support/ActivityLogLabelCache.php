@@ -24,7 +24,7 @@ use Closure;
  * Request-scoped memo for the human-readable labels written into the activity
  * log. Bulk writes (marks entry, invoice generation, class attendance) log one
  * activity per row, and every row used to re-query the same class / subject /
- * exam / student name — this keeps each lookup to one query per request.
+ * exam / student name - this keeps each lookup to one query per request.
  *
  * Bound as a scoped singleton (see AppServiceProvider), so it never outlives
  * a request, queued job or test. It is also flushed whenever one of the

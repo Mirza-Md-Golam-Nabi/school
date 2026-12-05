@@ -30,6 +30,10 @@ class StudentIdCardLayout
 
     private const TEMPLATE_KEY = 'student_id_card_template';
 
+    private const LOGO_COLOUR_KEY = 'student_id_card_logo_colour';
+
+    private const SHOW_QR_KEY = 'student_id_card_show_qr';
+
     /**
      * @return array<int, StudentIdCardField>
      */
@@ -53,7 +57,7 @@ class StudentIdCardLayout
     }
 
     /**
-     * The issue date printed on the card — today until the school has set one.
+     * The issue date printed on the card - today until the school has set one.
      */
     public static function issueDate(): CarbonInterface
     {
@@ -63,7 +67,7 @@ class StudentIdCardLayout
     }
 
     /**
-     * The card design the school picked — the original design until it picks one.
+     * The card design the school picked - the original design until it picks one.
      */
     public static function template(): StudentIdCardTemplate
     {
@@ -74,6 +78,49 @@ class StudentIdCardLayout
     public static function saveTemplate(StudentIdCardTemplate $template): void
     {
         SchoolSetting::set(self::TEMPLATE_KEY, $template->value);
+    }
+
+    /**
+     * Whether the school has submitted a design yet - cards are made only after it has.
+     */
+    public static function hasSubmittedDesign(): bool
+    {
+        return StudentIdCardTemplate::tryFrom((string) SchoolSetting::get(self::TEMPLATE_KEY)) !== null;
+    }
+
+    /**
+     * The single #rrggbb colour the school logo is printed in, or null to
+     * print the logo exactly as uploaded.
+     */
+    public static function logoColour(): ?string
+    {
+        $stored = SchoolSetting::get(self::LOGO_COLOUR_KEY);
+
+        return IdCardLogo::isValidColour($stored) ? strtolower($stored) : null;
+    }
+
+    /**
+     * Save the finalised design and logo colour - cards are printed in them from now on.
+     */
+    public static function submitDesign(StudentIdCardTemplate $template, ?string $logoColour): void
+    {
+        self::saveTemplate($template);
+
+        SchoolSetting::set(self::LOGO_COLOUR_KEY, IdCardLogo::isValidColour($logoColour) ? strtolower($logoColour) : '');
+    }
+
+    /**
+     * Whether the verification QR code is printed on the back of the card -
+     * on until the school turns it off.
+     */
+    public static function showsQrCode(): bool
+    {
+        return (bool) SchoolSetting::get(self::SHOW_QR_KEY, '1');
+    }
+
+    public static function saveShowsQrCode(bool $show): void
+    {
+        SchoolSetting::set(self::SHOW_QR_KEY, $show ? '1' : '0');
     }
 
     /**
@@ -95,7 +142,7 @@ class StudentIdCardLayout
 
     /**
      * The saved selection in the order the school arranged it, or null when the
-     * school has never saved one — an empty saved selection is respected as-is.
+     * school has never saved one - an empty saved selection is respected as-is.
      *
      * @return array<int, StudentIdCardField>|null
      */

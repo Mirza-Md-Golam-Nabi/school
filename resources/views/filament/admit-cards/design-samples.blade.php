@@ -1,6 +1,6 @@
 @php
     /**
-     * A sample of each admit card design, side by side — the real PDF with a
+     * A sample of each admit card design, side by side - the real PDF with a
      * made-up student and routine (AdmitCardSample), so it always matches
      * what will be generated.
      *

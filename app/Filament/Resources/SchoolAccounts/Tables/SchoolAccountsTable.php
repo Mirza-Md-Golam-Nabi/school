@@ -117,7 +117,7 @@ class SchoolAccountsTable
                             ->orderBy('name')
                             ->get()
                             ->mapWithKeys(fn (FeeType $feeType) => [
-                                $feeType->id => "{$feeType->name} — {$feeType->schoolAccount->name}",
+                                $feeType->id => "{$feeType->name} - {$feeType->schoolAccount->name}",
                             ]);
 
                         return [

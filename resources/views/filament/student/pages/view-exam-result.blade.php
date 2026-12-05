@@ -23,7 +23,7 @@
                         </span>
                         <span class="hidden sm:inline">
                             <span class="font-medium text-gray-700 dark:text-gray-300">Session:</span>
-                            {{ $record->session_year }}
+                            {{ $record->session_label }}
                         </span>
                         @if ($record->start_date)
                             <span>
@@ -91,7 +91,7 @@
                                     $isMe = (int) $ranking->student_id === (int) $myStudentId;
                                     $grade = \App\Models\GradeScale::fromGpa((float) $ranking->gpa, $gradeScales ??= \App\Models\GradeScale::cached());
                                     $gradeColor = $grade?->color ?? 'gray';
-                                    $rankLabel = match ((int) $ranking->class_rank) {
+                                    $rankLabel = $ranking->class_rank === null ? 'Absent' : match ((int) $ranking->class_rank) {
                                         1 => '🥇 1st',
                                         2 => '🥈 2nd',
                                         3 => '🥉 3rd',
@@ -128,7 +128,7 @@
                                     @if ($hasSections)
                                         <td
                                             class="hidden px-2 py-2.5 text-center text-gray-600 dark:text-gray-400 sm:table-cell sm:px-3 sm:py-3">
-                                            {{ $ranking->section_rank ?? '—' }}
+                                            {{ $ranking->section_rank ?? '-' }}
                                         </td>
                                     @endif
 
@@ -149,7 +149,7 @@
                                     @if ($hasSections)
                                         <td
                                             class="hidden px-2 py-2.5 text-center text-gray-600 dark:text-gray-400 md:table-cell md:px-4 md:py-3">
-                                            {{ $ranking->section?->name ?? '—' }}
+                                            {{ $ranking->section?->name ?? '-' }}
                                         </td>
                                     @endif
 
@@ -171,7 +171,7 @@
                                     <td class="px-2 py-2.5 text-center sm:px-4 sm:py-3">
                                         <span
                                             class="inline-flex items-center rounded-full px-1.5 py-0.5 text-[10px] font-medium sm:text-xs sm:px-2 {{ $badgeClass }}">
-                                            {{ $grade?->letter_grade ?? '—' }}
+                                            {{ $grade?->letter_grade ?? '-' }}
                                         </span>
                                     </td>
 

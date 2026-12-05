@@ -31,7 +31,7 @@ class FakePushServiceClient implements ClientInterface
 }
 
 /**
- * A structurally valid P-256 point + 16-byte auth secret — encryption runs
+ * A structurally valid P-256 point + 16-byte auth secret - encryption runs
  * for real during flush(), so garbage keys would throw before the fake HTTP
  * client is ever reached.
  */

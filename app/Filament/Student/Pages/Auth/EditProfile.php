@@ -58,8 +58,9 @@ class EditProfile extends BaseEditProfile
 
     protected function getEmailFormComponent(): Component
     {
-        return TextInput::make('email')
-            ->label(__('filament-panels::auth/pages/edit-profile.form.email.label'))
+        return TextInput::make('student_id')
+            ->label('Student ID')
+            ->formatStateUsing(fn (): ?string => $this->getUser()->studentProfile?->student_id_no)
             ->disabled()
             ->dehydrated(false);
     }
@@ -74,9 +75,8 @@ class EditProfile extends BaseEditProfile
             ->rules(['digits:4'])
             ->same('pinConfirmation')
             ->autocomplete('off')
-            ->required(fn (): bool => (bool) auth()->user()->must_change_password)
             ->dehydrated(fn (?string $state): bool => filled($state))
-            ->helperText('Password ভুলে গেলে এই PIN দিয়ে recovery করা যাবে — কাউকে জানাবেন না');
+            ->helperText('Password ভুলে গেলে এই PIN দিয়ে recovery করা যাবে - কাউকে জানাবেন না');
     }
 
     protected function getPinConfirmationFormComponent(): Component
@@ -87,7 +87,6 @@ class EditProfile extends BaseEditProfile
             ->revealable()
             ->maxLength(4)
             ->autocomplete('off')
-            ->required(fn (): bool => (bool) auth()->user()->must_change_password)
             ->dehydrated(false);
     }
 }

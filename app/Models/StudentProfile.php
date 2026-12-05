@@ -6,6 +6,8 @@ use App\Enums\BloodGroup;
 use App\Enums\Gender;
 use App\Enums\Religion;
 use App\Enums\StudentStatus;
+use App\Traits\HasAcademicSession;
+use App\Traits\HasIdCardToken;
 use App\Traits\LogsRelationLabels;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -19,12 +21,15 @@ use Spatie\Activitylog\Traits\LogsActivity;
 
 class StudentProfile extends Model
 {
+    use HasAcademicSession;
+    use HasIdCardToken;
     use LogsActivity;
     use LogsRelationLabels;
     use SoftDeletes;
 
     protected $fillable = [
         'user_id',
+        'name_bn',
         'photo',
         'roll_no',
         'registration_no',
@@ -63,6 +68,26 @@ class StudentProfile extends Model
         'session_year' => 'integer',
     ];
 
+    protected static function booted(): void
+    {
+        // The Student ID embeds the primary key, so it can only be set once the row exists.
+        static::created(function (StudentProfile $profile): void {
+            if (blank($profile->student_id_no)) {
+                $profile->forceFill(['student_id_no' => static::makeStudentIdNo($profile->id)])->saveQuietly();
+            }
+        });
+    }
+
+    /**
+     * The 8-digit Student ID the student logs in with and that is printed on
+     * every document: the 3-digit school code followed by the 5-digit profile id
+     * (school 101, profile 25 → 10100025).
+     */
+    public static function makeStudentIdNo(int $profileId): string
+    {
+        return sprintf('%03d%05d', SchoolSetting::schoolCode(), $profileId);
+    }
+
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
@@ -71,6 +96,11 @@ class StudentProfile extends Model
     public function class(): BelongsTo
     {
         return $this->belongsTo(Classes::class, 'current_class_id');
+    }
+
+    public function academicSessionClassColumn(): string
+    {
+        return 'current_class_id';
     }
 
     public function section(): BelongsTo
@@ -106,9 +136,22 @@ class StudentProfile extends Model
         return $this->hasMany(StudentFeeDiscount::class, 'student_id');
     }
 
+    public function transferCertificates(): HasMany
+    {
+        return $this->hasMany(TransferCertificate::class, 'student_id');
+    }
+
     public function feeInvoices(): HasMany
     {
         return $this->hasMany(StudentFeeInvoice::class, 'student_id');
+    }
+
+    /**
+     * Default (অনাদায়ী) ঘোষিত মোট বকেয়া - ভর্তি/promotion/marksheet-এ সতর্কবার্তার জন্য।
+     */
+    public function defaultedDueAmount(): float
+    {
+        return (float) $this->feeInvoices()->defaulted()->sum('default_amount');
     }
 
     public function feePayments(): HasMany
@@ -127,7 +170,7 @@ class StudentProfile extends Model
     }
 
     /**
-     * Public URL of the official photo the school uploaded for this student —
+     * Public URL of the official photo the school uploaded for this student -
      * not the avatar the student may have set on their own account.
      */
     public function photoUrl(): ?string
@@ -140,18 +183,38 @@ class StudentProfile extends Model
     }
 
     /**
-     * The number printed and barcoded on the student's ID card: their
-     * registration number, or — when none is recorded — the year they joined
-     * plus their profile id. Unlike session_year, neither changes on promotion,
-     * so a card stays valid for the student's whole time at the school.
+     * Local path of the stand-in silhouette printed when the student has no
+     * photo: a girl's for a female student, a boy's for everyone else.
+     */
+    public function placeholderPhotoPath(): string
+    {
+        return public_path($this->gender === Gender::Female
+            ? 'images/placeholders/student-female.svg'
+            : 'images/placeholders/student-male.svg');
+    }
+
+    /**
+     * Students log in to the student panel with their Student ID.
+     */
+    public function idCardLoginPanelId(): ?string
+    {
+        return 'student';
+    }
+
+    public function idCardLoginIdentifier(): ?string
+    {
+        return $this->student_id_no;
+    }
+
+    /**
+     * The number printed and barcoded on the student's ID card: their Student
+     * ID. Unlike session_year or roll no it never changes on promotion, so a
+     * card stays valid for the student's whole time at the school.
      */
     public function idCardNumber(): string
     {
-        if (filled($this->registration_no)) {
-            return (string) $this->registration_no;
-        }
-
-        return sprintf('%d%04d', ($this->admission_date ?? $this->created_at)->year, $this->id);
+        // Unsaved sample students (design previews) have no id yet.
+        return (string) ($this->student_id_no ?? static::makeStudentIdNo((int) $this->id));
     }
 
     public function scopeActive(Builder $query): void
@@ -159,9 +222,22 @@ class StudentProfile extends Model
         $query->where('status', StudentStatus::Active);
     }
 
+    /**
+     * The students who sit an exam: those in the exam's class for the exam's
+     * session. An exam that runs past its session's end (an SSC test running
+     * Dec-Mar) keeps its own batch, and the next batch promoted into the
+     * class in January stays out of its marks sheets and results.
+     */
+    public function scopeSittingExam(Builder $query, Exam $exam): void
+    {
+        $query->where('current_class_id', $exam->class_id)
+            ->where('session_year', $exam->session_year);
+    }
+
     public function scopeFormer(Builder $query): void
     {
         $query->whereIn('status', [
+            StudentStatus::Inactive,
             StudentStatus::Transferred,
             StudentStatus::Dropped,
             StudentStatus::Graduated,

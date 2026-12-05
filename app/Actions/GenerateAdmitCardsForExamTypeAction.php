@@ -4,6 +4,7 @@ namespace App\Actions;
 
 use App\Enums\AdmitCardDesign;
 use App\Models\AdmitCard;
+use App\Models\AdmitCardBundle;
 use App\Models\Exam;
 use App\Models\ExamType;
 use Illuminate\Support\Collection;
@@ -12,7 +13,7 @@ use Illuminate\Support\Facades\Storage;
 class GenerateAdmitCardsForExamTypeAction
 {
     /**
-     * Generate admit cards for every exam of this type, across all classes —
+     * Generate admit cards for every exam of this type, across all classes -
      * i.e. picking just an exam name (e.g. "Half Yearly") generates cards for
      * every class's instance of that exam, not one class at a time.
      *
@@ -24,10 +25,19 @@ class GenerateAdmitCardsForExamTypeAction
      * With the routine design, a class whose exam has no Exam Schedule gets
      * no cards; its name is listed in `classes_without_routine`.
      *
+     * $routineLanguage and $studentInfoLanguage ('en' / 'bn') set the language
+     * of the card's exam routine and of its student details, each on its own.
+     *
      * @return array{created: int, updated: int, skipped: int, classes_without_routine: list<string>}
      */
-    public function handle(ExamType $examType, ?int $generatedBy = null, string $pageSize = 'A4', AdmitCardDesign $design = AdmitCardDesign::Simple): array
-    {
+    public function handle(
+        ExamType $examType,
+        ?int $generatedBy = null,
+        string $pageSize = 'A4',
+        AdmitCardDesign $design = AdmitCardDesign::Simple,
+        string $routineLanguage = 'en',
+        string $studentInfoLanguage = 'en',
+    ): array {
         $this->clearAdmitCardsForOtherExamTypes($examType);
 
         $created = 0;
@@ -35,10 +45,11 @@ class GenerateAdmitCardsForExamTypeAction
         $skipped = 0;
         $classesWithoutRoutine = [];
 
-        $exams = Exam::where('exam_type_id', $examType->id)->with('class:id,name')->get();
+        $exams = Exam::where('exam_type_id', $examType->id)->with('class:id,name')->get()
+            ->each(fn (Exam $exam) => $exam->setRelation('examType', $examType));
 
         foreach ($exams as $exam) {
-            $result = app(GenerateAdmitCardsForExamAction::class)->handle($exam, $generatedBy, $pageSize, $design);
+            $result = app(GenerateAdmitCardsForExamAction::class)->handle($exam, $generatedBy, $pageSize, $design, $routineLanguage, $studentInfoLanguage);
 
             $created += $result['created'];
             $updated += $result['updated'];
@@ -54,6 +65,13 @@ class GenerateAdmitCardsForExamTypeAction
 
     protected function clearAdmitCardsForOtherExamTypes(ExamType $examType): void
     {
+        AdmitCardBundle::whereIn('exam_id', Exam::where('exam_type_id', '!=', $examType->id)->select('id'))
+            ->get()
+            ->each(function (AdmitCardBundle $bundle): void {
+                $bundle->deleteStoredFile();
+                $bundle->delete();
+            });
+
         $clearedCount = 0;
 
         AdmitCard::whereIn('exam_id', Exam::where('exam_type_id', '!=', $examType->id)->select('id'))

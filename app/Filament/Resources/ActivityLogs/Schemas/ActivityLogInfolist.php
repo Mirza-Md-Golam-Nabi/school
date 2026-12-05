@@ -27,7 +27,7 @@ class ActivityLogInfolist
                         TextEntry::make('event')
                             ->label('Event')
                             ->badge()
-                            ->formatStateUsing(fn (?string $state): string => ActivityLogEvent::tryFrom($state ?? '')?->getLabel() ?? ($state ?? '—'))
+                            ->formatStateUsing(fn (?string $state): string => ActivityLogEvent::tryFrom($state ?? '')?->getLabel() ?? ($state ?? '-'))
                             ->color(fn (?string $state): string => ActivityLogEvent::tryFrom($state ?? '')?->getColor() ?? 'gray'),
 
                         TextEntry::make('log_name')
@@ -36,11 +36,11 @@ class ActivityLogInfolist
 
                         TextEntry::make('subject_type')
                             ->label('Subject Type')
-                            ->formatStateUsing(fn (?string $state): string => $state ? class_basename($state) : '—'),
+                            ->formatStateUsing(fn (?string $state): string => $state ? class_basename($state) : '-'),
 
                         TextEntry::make('subject_id')
                             ->label('Subject ID')
-                            ->default('—'),
+                            ->default('-'),
 
                         TextEntry::make('created_at')
                             ->label('Time')
@@ -97,7 +97,7 @@ class ActivityLogInfolist
                     $isFlat = collect($value)->every(fn (mixed $item): bool => is_scalar($item) || is_null($item));
 
                     return $isFlat
-                        ? implode(', ', array_map(fn (mixed $item): string => $item === null ? '—' : (string) $item, $value))
+                        ? implode(', ', array_map(fn (mixed $item): string => $item === null ? '-' : (string) $item, $value))
                         : json_encode($value);
                 }
 
@@ -105,7 +105,7 @@ class ActivityLogInfolist
                     return $value ? 'Yes' : 'No';
                 }
 
-                return $value === null ? '—' : (string) $value;
+                return $value === null ? '-' : (string) $value;
             })
             ->all();
     }

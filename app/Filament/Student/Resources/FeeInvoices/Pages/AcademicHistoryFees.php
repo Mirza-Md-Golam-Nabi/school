@@ -21,7 +21,7 @@ class AcademicHistoryFees extends ListRecords
 
     public function getTitle(): string|Htmlable
     {
-        return "Fee Invoices — {$this->year}";
+        return "Fee Invoices - {$this->year}";
     }
 
     public function getBreadcrumbs(): array

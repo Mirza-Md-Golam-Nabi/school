@@ -6,7 +6,7 @@ use Filament\Support\Contracts\HasLabel;
 
 /**
  * The ready-made student ID card designs a school can choose between. Every
- * design shares the same card size and field positions — what differs is the
+ * design shares the same card size and field positions - what differs is the
  * background artwork, the colour palette and the ring around the portrait.
  */
 enum StudentIdCardTemplate: string implements HasLabel

@@ -41,7 +41,7 @@ class FundTransactionsTable
                     ->extraAttributes(['class' => ResponsiveText::CLASSES]),
                 TextColumn::make('party_name')
                     ->label('Vendor / Donor')
-                    ->placeholder('—')
+                    ->placeholder('-')
                     ->toggleable(isToggledHiddenByDefault: true)
                     ->extraAttributes(['class' => ResponsiveText::CLASSES]),
                 TextColumn::make('transaction_date')

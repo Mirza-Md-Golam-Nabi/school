@@ -17,7 +17,7 @@ class DownloadEmployeeAttendanceReportRequest extends FormRequest
 
     /**
      * Teacher and staff attendance is only for people who can use the admin panel,
-     * where the report page lives — not for any logged-in student or teacher.
+     * where the report page lives - not for any logged-in student or teacher.
      */
     public function authorize(): bool
     {
@@ -60,8 +60,8 @@ class DownloadEmployeeAttendanceReportRequest extends FormRequest
             ->map(fn (string $key): int => (int) substr($key, strlen($kind) + 1))
             ->all();
 
-        $teachers = TeacherProfile::with('user')->whereKey($idsOf('teacher'))->get()->sortBy('user.name');
-        $staff = StaffProfile::with('user')->whereKey($idsOf('staff'))->get()->sortBy('user.name');
+        $teachers = TeacherProfile::with('user')->whereKey($idsOf('teacher'))->orderedByUserName()->get();
+        $staff = StaffProfile::with('user')->whereKey($idsOf('staff'))->orderedByUserName()->get();
 
         return collect([...$teachers, ...$staff]);
     }

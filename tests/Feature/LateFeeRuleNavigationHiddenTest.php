@@ -13,7 +13,7 @@ it('hides late fee rules from the admin sidebar, without removing the page itsel
 
     expect(LateFeeRuleResource::shouldRegisterNavigation())->toBeFalse();
 
-    // The page itself still works — only the sidebar link is hidden.
+    // The page itself still works - only the sidebar link is hidden.
     test()->get(LateFeeRuleResource::getUrl('index'))->assertOk();
 
     // The dashboard's sidebar must not link to it.

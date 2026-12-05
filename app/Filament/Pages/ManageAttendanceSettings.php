@@ -106,6 +106,25 @@ class ManageAttendanceSettings extends Page
                                     ->required(),
                             ]),
                         ]),
+
+                    Section::make(__('Teacher Late Time'))
+                        ->description(__('A teacher who arrives after this time is marked Late Present (LP). Leave it empty to use the same rule as students: Entry Time plus the Late Threshold.'))
+                        ->icon('heroicon-o-academic-cap')
+                        ->schema([
+                            Grid::make(['default' => 1, 'md' => 2])->schema([
+                                TimePicker::make('teacher_late_after')
+                                    ->label(__('Teachers Are Late After'))
+                                    ->seconds(false),
+                            ]),
+                        ]),
+
+                    Section::make(__('Teacher Self Attendance'))
+                        ->description(__('Teachers can always mark themselves Present from their own panel, and a device record can never be changed there. Tick this to also let them mark themselves Absent or Leave.'))
+                        ->icon('heroicon-o-user-circle')
+                        ->schema([
+                            Checkbox::make('teachers_may_self_mark_absence')
+                                ->label(__('Teachers may mark themselves Absent or Leave')),
+                        ]),
                 ])->livewireSubmitHandler('save')
                     ->footer([
                         Actions::make([

@@ -65,7 +65,7 @@ class SalaryPaymentReceivedNotification extends Notification implements ShouldQu
     /**
      * The teacher who was actually paid only has access to the teacher panel, where
      * their own salary is shown on the My Salary page. Everyone else who's notified
-     * (admins, super-admins, and staff who were paid — all sharing the admin panel)
+     * (admins, super-admins, and staff who were paid - all sharing the admin panel)
      * gets a deep link straight to the invoice's view modal. Matched against the
      * invoice's own profileable rather than the notifiable's user_type, since the
      * same notification is fanned out to recipients in different roles.

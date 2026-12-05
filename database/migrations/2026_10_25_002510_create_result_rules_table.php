@@ -28,7 +28,7 @@ return new class extends Migration
             $table->id();
             $table->foreignId('result_rule_id')->constrained()->cascadeOnDelete();
             $table->foreignId('exam_type_id')->constrained('exam_types')->cascadeOnDelete();
-            // রেজাল্টে এই অংশের ভাগ (%) — একটা নিয়মের সব অংশ মিলে ১০০
+            // রেজাল্টে এই অংশের ভাগ (%) - একটা নিয়মের সব অংশ মিলে ১০০
             $table->decimal('weight_percent', 5, 2);
             // এই অংশে আলাদাভাবে পাস করা লাগবে কি না
             $table->boolean('must_pass')->default(false);

@@ -33,7 +33,7 @@ class MySalary extends Page
         $invoices = SalaryInvoice::query()
             ->where('profileable_type', TeacherProfile::class)
             ->where('profileable_id', $profile->id)
-            ->with('payments')
+            ->with(['payments', 'deductions'])
             ->orderByDesc('year')
             ->orderByDesc('month')
             ->get();

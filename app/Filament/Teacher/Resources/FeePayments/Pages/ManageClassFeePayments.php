@@ -22,7 +22,7 @@ class ManageClassFeePayments extends ListRecords
     public function getTitle(): string|Htmlable
     {
         if ($this->classId) {
-            return (Classes::query()->find($this->classId)?->name ?? 'Class').' — Fee Payments';
+            return (Classes::query()->find($this->classId)?->name ?? 'Class').' - Fee Payments';
         }
 
         return 'Fee Payments';

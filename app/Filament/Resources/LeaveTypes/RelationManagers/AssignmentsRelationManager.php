@@ -68,7 +68,7 @@ class AssignmentsRelationManager extends RelationManager
                     ->badge(),
                 TextColumn::make('assignedBy.name')
                     ->label('Assigned By')
-                    ->placeholder('—'),
+                    ->placeholder('-'),
                 TextColumn::make('assigned_at')
                     ->label('Assigned At')
                     ->dateTime(),

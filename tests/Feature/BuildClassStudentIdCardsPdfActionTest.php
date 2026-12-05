@@ -4,18 +4,23 @@ use App\Actions\BuildClassStudentIdCardsPdfAction;
 use App\Enums\AddressType;
 use App\Enums\BloodGroup;
 use App\Enums\Gender;
+use App\Enums\OptionalSubjectRole;
 use App\Enums\StudentIdCardField;
 use App\Enums\StudentIdCardTemplate;
 use App\Enums\StudentIdCardValidity;
 use App\Enums\StudentStatus;
+use App\Enums\SubjectType;
 use App\Enums\UserType;
 use App\Filament\Pages\StudentIdCards;
 use App\Models\Classes;
+use App\Models\ClassGroupSubject;
 use App\Models\Group;
 use App\Models\SchoolSetting;
 use App\Models\Section;
 use App\Models\StudentProfile;
+use App\Models\Subject;
 use App\Models\User;
+use App\Support\IdCardLogo;
 use App\Support\IdCardPhotoRenderer;
 use App\Support\StudentIdCardLayout;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -170,6 +175,7 @@ it('renders the student id card page listing active classes with view and downlo
     $emptyClass = Classes::create(['name' => 'ID Card Empty Page Class', 'order' => 2, 'is_active' => true]);
 
     makeIdCardTestStudent($class->id, 1);
+    StudentIdCardLayout::submitDesign(StudentIdCardTemplate::Royal, null);
 
     $this->actingAs($admin)->get(StudentIdCards::getUrl())
         ->assertOk()
@@ -204,11 +210,11 @@ function renderIdCardSheetFor(StudentProfile $student): string
     ])->render();
 }
 
-it('defaults to a permanent card layout with no yearly-changing fields', function () {
+it('defaults to a permanent card layout whose only yearly-changing field is the group subject list', function () {
     expect(StudentIdCardLayout::frontFields())->toBe([StudentIdCardField::IdNo, StudentIdCardField::BloodGroup, StudentIdCardField::DateOfBirth])
-        ->and(StudentIdCardLayout::backFields())->toBe([StudentIdCardField::FatherName, StudentIdCardField::MotherName, StudentIdCardField::EmergencyContact, StudentIdCardField::Address])
+        ->and(StudentIdCardLayout::backFields())->toBe([StudentIdCardField::FatherName, StudentIdCardField::MotherName, StudentIdCardField::EmergencyContact, StudentIdCardField::Address, StudentIdCardField::Subjects])
         ->and(StudentIdCardLayout::validity())->toBe(StudentIdCardValidity::IssueDate)
-        ->and(collect([...StudentIdCardLayout::frontFields(), ...StudentIdCardLayout::backFields()])->contains(fn (StudentIdCardField $field) => $field->changesYearly()))->toBeFalse();
+        ->and(collect([...StudentIdCardLayout::frontFields(), ...StudentIdCardLayout::backFields()])->filter(fn (StudentIdCardField $field) => $field->changesYearly())->values()->all())->toBe([StudentIdCardField::Subjects]);
 });
 
 it('prints only the default permanent fields on the card until the layout is changed', function () {
@@ -247,7 +253,7 @@ it('prints the fields saved for each side and leaves out the ones the student ha
         ->not->toContain('ID NO', 'Abdul Karim', 'BLOOD', 'ISSUE DATE');
 });
 
-it('keeps the id card number stable when the student is promoted to a new session', function () {
+it('prints the student id as the id card number and keeps it stable on promotion', function () {
     $class = Classes::create(['name' => 'ID Number Class', 'order' => 1]);
     $student = makeIdCardTestStudent($class->id, 1, StudentStatus::Active, ['admission_date' => '2022-01-05']);
 
@@ -255,7 +261,8 @@ it('keeps the id card number stable when the student is promoted to a new sessio
 
     $student->update(['session_year' => $student->session_year + 1]);
 
-    expect($numberBeforePromotion)->toBe(sprintf('2022%04d', $student->id))
+    expect($numberBeforePromotion)->toBe(StudentProfile::makeStudentIdNo($student->id))
+        ->and($numberBeforePromotion)->toBe($student->fresh()->student_id_no)
         ->and($student->fresh()->idCardNumber())->toBe($numberBeforePromotion);
 });
 
@@ -296,7 +303,7 @@ it('prints the fields in the serial arranged in the card fields modal', function
         ->assertHasNoActionErrors();
 
     expect(StudentIdCardLayout::frontFields())->toBe([StudentIdCardField::DateOfBirth, StudentIdCardField::IdNo, StudentIdCardField::BloodGroup])
-        ->and(StudentIdCardLayout::backFields())->toBe([StudentIdCardField::MotherName, StudentIdCardField::FatherName, StudentIdCardField::Address, StudentIdCardField::EmergencyContact]);
+        ->and(StudentIdCardLayout::backFields())->toBe([StudentIdCardField::MotherName, StudentIdCardField::FatherName, StudentIdCardField::Address, StudentIdCardField::EmergencyContact, StudentIdCardField::Subjects]);
 
     $class = Classes::create(['name' => 'Serial Class', 'order' => 1]);
     $html = renderIdCardSheetFor(makeIdCardTestStudent($class->id, 1, StudentStatus::Active, [
@@ -335,7 +342,7 @@ it('prefills the card fields modal with the default layout', function () {
         ->mountAction('configureCardFields')
         ->assertActionDataSet([
             'front_fields' => ['id_no', 'blood_group', 'date_of_birth'],
-            'back_fields' => ['father_name', 'mother_name', 'emergency_contact', 'address'],
+            'back_fields' => ['father_name', 'mother_name', 'emergency_contact', 'address', 'subjects'],
             'validity' => 'issue_date',
             'issue_date' => today()->toDateString(),
         ]);
@@ -387,6 +394,136 @@ it('rejects more fields on one side than the card has room for', function () {
         ->assertHasActionErrors(['front_fields']);
 
     expect(StudentIdCardLayout::frontFields())->toBe(StudentIdCardField::defaultFront());
+});
+
+/**
+ * A subject placed in the school-wide order by creation.
+ */
+function makeIdCardTestSubject(string $name, ?Subject $parent = null): Subject
+{
+    return Subject::create([
+        'name' => $name,
+        'parent_subject_id' => $parent?->id,
+        'has_mcq' => true,
+        'has_written' => true,
+        'has_practical' => false,
+        'is_active' => true,
+    ]);
+}
+
+function attachIdCardTestSubject(Classes $class, ?Group $group, Subject $subject, SubjectType $type): void
+{
+    ClassGroupSubject::create([
+        'class_id' => $class->id,
+        'group_id' => $group?->id,
+        'subject_id' => $subject->id,
+        'subject_type' => $type,
+    ]);
+}
+
+function chooseIdCardTestOptional(StudentProfile $student, Subject $subject, OptionalSubjectRole $role): void
+{
+    $student->optionalSubjects()->create([
+        'class_id' => $student->current_class_id,
+        'group_id' => $student->current_group_id,
+        'subject_id' => $subject->id,
+        'role' => $role,
+    ]);
+}
+
+it('lists only the group subjects the student takes, with the additional subject last marked (+)', function () {
+    $class = Classes::create(['name' => 'Class 9', 'order' => 9]);
+    $science = Group::create(['name' => 'Science']);
+    $commerce = Group::create(['name' => 'Commerce']);
+
+    $bangla = makeIdCardTestSubject('Bangla');
+    $physics = makeIdCardTestSubject('Physics');
+    $chemistry = makeIdCardTestSubject('Chemistry');
+    $bgs = makeIdCardTestSubject('Bangladesh and Global Studies');
+    $biology = makeIdCardTestSubject('Biology');
+    $higherMath = makeIdCardTestSubject('Higher Mathematics');
+    $accounting = makeIdCardTestSubject('Accounting');
+    $agriculture = makeIdCardTestSubject('Agricultural Education');
+
+    attachIdCardTestSubject($class, null, $bangla, SubjectType::Compulsory);
+    attachIdCardTestSubject($class, $science, $physics, SubjectType::Compulsory);
+    attachIdCardTestSubject($class, $science, $chemistry, SubjectType::Compulsory);
+    attachIdCardTestSubject($class, $science, $bgs, SubjectType::Compulsory);
+    attachIdCardTestSubject($class, $science, $biology, SubjectType::Optional);
+    attachIdCardTestSubject($class, $science, $higherMath, SubjectType::Optional);
+    attachIdCardTestSubject($class, $commerce, $accounting, SubjectType::Compulsory);
+    attachIdCardTestSubject($class, null, $agriculture, SubjectType::Optional);
+
+    $scienceStudent = makeIdCardTestStudent($class->id, 1, StudentStatus::Active, ['current_group_id' => $science->id]);
+    chooseIdCardTestOptional($scienceStudent, $higherMath, OptionalSubjectRole::MainOptional);
+    chooseIdCardTestOptional($scienceStudent, $biology, OptionalSubjectRole::ExtraOptional);
+
+    $commerceStudent = makeIdCardTestStudent($class->id, 2, StudentStatus::Active, ['current_group_id' => $commerce->id]);
+    chooseIdCardTestOptional($commerceStudent, $agriculture, OptionalSubjectRole::ExtraOptional);
+
+    $undecidedStudent = makeIdCardTestStudent($class->id, 3, StudentStatus::Active, ['current_group_id' => $science->id]);
+    $groupLessStudent = makeIdCardTestStudent($class->id, 4);
+
+    expect(StudentIdCardField::Subjects->valueFor($scienceStudent))->toBe('Physics, Chemistry, Bangladesh and Global Studies, Higher Mathematics, Biology(+)')
+        ->and(StudentIdCardField::Subjects->valueFor($commerceStudent))->toBe('Accounting, Agricultural Education(+)')
+        ->and(StudentIdCardField::Subjects->valueFor($undecidedStudent))->toBe('Physics, Chemistry, Bangladesh and Global Studies')
+        ->and(StudentIdCardField::Subjects->valueFor($groupLessStudent))->toBeNull();
+});
+
+it('prints a college student\'s papers once under their main subject name', function () {
+    $class = Classes::create(['name' => 'Class 11', 'order' => 11]);
+    $science = Group::create(['name' => 'Science']);
+
+    $chemistry = makeIdCardTestSubject('Chemistry');
+    $chemistryFirst = makeIdCardTestSubject('Chemistry 1st Paper', $chemistry);
+    $chemistrySecond = makeIdCardTestSubject('Chemistry 2nd Paper', $chemistry);
+    $biology = makeIdCardTestSubject('Biology');
+    $biologyFirst = makeIdCardTestSubject('Biology 1st Paper', $biology);
+    $higherMath = makeIdCardTestSubject('Higher Mathematics');
+
+    attachIdCardTestSubject($class, $science, $chemistryFirst, SubjectType::Compulsory);
+    attachIdCardTestSubject($class, $science, $chemistrySecond, SubjectType::Compulsory);
+    attachIdCardTestSubject($class, $science, $biology, SubjectType::Optional);
+    attachIdCardTestSubject($class, $science, $higherMath, SubjectType::Optional);
+
+    $student = makeIdCardTestStudent($class->id, 1, StudentStatus::Active, ['current_group_id' => $science->id]);
+    chooseIdCardTestOptional($student, $biologyFirst, OptionalSubjectRole::MainOptional);
+    chooseIdCardTestOptional($student, $higherMath, OptionalSubjectRole::ExtraOptional);
+
+    expect(StudentIdCardField::Subjects->valueFor($student))->toBe('Chemistry, Biology, Higher Mathematics(+)');
+});
+
+it('prints the subject list on the back of the card only for students with a group', function () {
+    $class = Classes::create(['name' => 'Subject Card Class', 'order' => 9]);
+    $science = Group::create(['name' => 'Science']);
+    $physics = makeIdCardTestSubject('Physics');
+    attachIdCardTestSubject($class, $science, $physics, SubjectType::Compulsory);
+
+    $withGroup = renderIdCardSheetFor(makeIdCardTestStudent($class->id, 1, StudentStatus::Active, ['current_group_id' => $science->id]));
+    $withoutGroup = renderIdCardSheetFor(makeIdCardTestStudent($class->id, 2));
+
+    expect($withGroup)->toContain('SUBJECTS', 'Physics')
+        ->and($withoutGroup)->not->toContain('SUBJECTS');
+
+    StudentIdCardLayout::save([StudentIdCardField::IdNo->value], [StudentIdCardField::FatherName->value], StudentIdCardValidity::IssueDate);
+
+    expect(renderIdCardSheetFor(makeIdCardTestStudent($class->id, 3, StudentStatus::Active, ['current_group_id' => $science->id])))
+        ->not->toContain('SUBJECTS');
+});
+
+it('builds the id card pdf with the subject list for a grouped class', function () {
+    $class = Classes::create(['name' => 'Subject Pdf Class', 'order' => 9]);
+    $science = Group::create(['name' => 'Science']);
+    $physics = makeIdCardTestSubject('Physics');
+    $biology = makeIdCardTestSubject('Biology');
+    attachIdCardTestSubject($class, $science, $physics, SubjectType::Compulsory);
+    attachIdCardTestSubject($class, $science, $biology, SubjectType::Optional);
+
+    $student = makeIdCardTestStudent($class->id, 1, StudentStatus::Active, ['current_group_id' => $science->id]);
+    chooseIdCardTestOptional($student, $biology, OptionalSubjectRole::ExtraOptional);
+    makeIdCardTestStudent($class->id, 2);
+
+    expect(app(BuildClassStudentIdCardsPdfAction::class)->handle($class))->toStartWith('%PDF');
 });
 
 it('uses the original design until the school picks another one', function () {
@@ -443,7 +580,7 @@ it('gives every design its own artwork for both sides and its own palette', func
         ->and(array_unique($themes))->toHaveCount(5);
 });
 
-it('shows all five designs on the id card page and saves the one that is clicked', function () {
+it('shows all five designs and saves the clicked one only when it is submitted', function () {
     $this->actingAs(grantSuperAdmin(User::factory()->create(['user_type' => UserType::Admin, 'is_active' => true])));
 
     $component = Livewire::test(StudentIdCards::class);
@@ -453,11 +590,62 @@ it('shows all five designs on the id card page and saves the one that is clicked
             ->assertSeeHtml("selectTemplate('{$template->value}')");
     }
 
-    $component->call('selectTemplate', 'sunset')->assertNotified();
+    $component->call('selectTemplate', 'sunset')
+        ->assertSet('draftTemplate', 'sunset')
+        ->assertNotNotified();
+
+    expect(StudentIdCardLayout::hasSubmittedDesign())->toBeFalse();
+
+    $component->call('submitDesign')->assertNotified();
+
+    expect(StudentIdCardLayout::template())->toBe(StudentIdCardTemplate::Sunset)
+        ->and(StudentIdCardLayout::hasSubmittedDesign())->toBeTrue();
+
+    $component->call('selectTemplate', 'not-a-design')->call('submitDesign');
 
     expect(StudentIdCardLayout::template())->toBe(StudentIdCardTemplate::Sunset);
+});
 
-    $component->call('selectTemplate', 'not-a-design');
+it('hides the class card links until a design is submitted', function () {
+    $this->actingAs(grantSuperAdmin(User::factory()->create(['user_type' => UserType::Admin, 'is_active' => true])));
+    $class = Classes::create(['name' => 'Unsubmitted Design Class', 'order' => 1, 'is_active' => true]);
+    makeIdCardTestStudent($class->id, 1);
 
-    expect(StudentIdCardLayout::template())->toBe(StudentIdCardTemplate::Sunset);
+    Livewire::test(StudentIdCards::class)
+        ->assertDontSee(route('student-id-cards.class.view', ['class' => $class->id]), false)
+        ->call('submitDesign')
+        ->assertSee(route('student-id-cards.class.view', ['class' => $class->id]), false);
+});
+
+it('saves the logo colour with the design and prints the logo recoloured', function () {
+    Storage::fake('public');
+    Storage::fake('local');
+
+    $logo = imagecreatetruecolor(20, 20);
+    imagefill($logo, 0, 0, imagecolorallocate($logo, 255, 255, 255));
+    imagefilledrectangle($logo, 5, 5, 14, 14, imagecolorallocate($logo, 0, 0, 0));
+    ob_start();
+    imagepng($logo);
+    Storage::disk('public')->put('logo.png', (string) ob_get_clean());
+    SchoolSetting::set('school_logo', 'logo.png');
+
+    $this->actingAs(grantSuperAdmin(User::factory()->create(['user_type' => UserType::Admin, 'is_active' => true])));
+
+    Livewire::test(StudentIdCards::class)
+        ->set('recolourLogo', true)
+        ->set('draftLogoColour', 'not-a-colour')
+        ->call('submitDesign')
+        ->assertHasErrors(['draftLogoColour' => 'regex'])
+        ->set('draftLogoColour', '#DC2626')
+        ->call('submitDesign')
+        ->assertHasNoErrors();
+
+    expect(StudentIdCardLayout::logoColour())->toBe('#dc2626');
+
+    $recoloured = imagecreatefrompng(IdCardLogo::path('#dc2626'));
+    $ink = imagecolorsforindex($recoloured, imagecolorat($recoloured, 10, 10));
+    $background = imagecolorsforindex($recoloured, imagecolorat($recoloured, 0, 0));
+
+    expect([$ink['red'], $ink['green'], $ink['blue'], $ink['alpha']])->toBe([220, 38, 38, 0])
+        ->and($background['alpha'])->toBe(127);
 });

@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Http\Responses\LogoutResponse;
 use App\Models\ActingAdmin;
 use App\Models\Attendance;
 use App\Models\StaffProfile;
@@ -12,6 +13,8 @@ use App\Observers\AttendanceObserver;
 use App\Observers\DeviceEnrollmentObserver;
 use App\Support\ActivityLogLabelCache;
 use App\Support\SchoolSettingStore;
+use Filament\Auth\Http\Responses\Contracts\LogoutResponse as LogoutResponseContract;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
@@ -22,11 +25,13 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->app->scoped(ActivityLogLabelCache::class);
         $this->app->scoped(SchoolSettingStore::class);
+
+        $this->app->bind(LogoutResponseContract::class, LogoutResponse::class);
     }
 
     public function boot(): void
     {
-        // Acting admins are intentionally NOT bypassed here — they get panel
+        // Acting admins are intentionally NOT bypassed here - they get panel
         // access via the super_admin_acting role (see User::canAccessPanel())
         // and their actual permissions come from that role's synced
         // permissions (see ActingAdminRoleSeeder), so the boundary can be
@@ -37,6 +42,10 @@ class AppServiceProvider extends ServiceProvider
             }
         });
 
+        // A lazy-loaded relation inside a loop is an N+1 query. Outside
+        // production it throws, so it is caught in development and tests.
+        Model::preventLazyLoading(! $this->app->isProduction());
+
         Attendance::observe(AttendanceObserver::class);
         ActingAdmin::observe(ActingAdminObserver::class);
 
@@ -45,7 +54,7 @@ class AppServiceProvider extends ServiceProvider
         StaffProfile::observe(DeviceEnrollmentObserver::class);
 
         // A renamed/removed record must not keep being logged under its old
-        // label for the rest of the request — see ActivityLogLabelCache.
+        // label for the rest of the request - see ActivityLogLabelCache.
         foreach (ActivityLogLabelCache::SOURCE_MODELS as $sourceModel) {
             Event::listen(
                 ["eloquent.updated: {$sourceModel}", "eloquent.deleted: {$sourceModel}", "eloquent.restored: {$sourceModel}"],
@@ -55,6 +64,6 @@ class AppServiceProvider extends ServiceProvider
 
         // Login/Logout/Failed-login activity logging is handled by
         // App\Listeners\Log*Login/Logout, auto-discovered from app/Listeners
-        // — do not also register them here, or events fire twice.
+        // - do not also register them here, or events fire twice.
     }
 }

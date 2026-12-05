@@ -2,6 +2,7 @@
 
 namespace App\Filament\Teacher\Resources\StudentFeeInvoices\Pages;
 
+use App\Actions\Sms\SendFeeInvoiceSmsAction;
 use App\Filament\Teacher\Concerns\ScopesToClassTeacherStudents;
 use App\Filament\Teacher\Resources\StudentFeeInvoices\StudentFeeInvoiceResource;
 use App\Models\StudentProfile;
@@ -21,7 +22,7 @@ class CreateStudentFeeInvoice extends CreateRecord
 
     /**
      * Defends against a tampered request submitting a student_id outside the
-     * teacher's own class-teacher classes — the form's Select options already
+     * teacher's own class-teacher classes - the form's Select options already
      * restrict this in the UI, but that alone isn't a server-side guarantee.
      */
     protected function handleRecordCreation(array $data): Model
@@ -63,5 +64,7 @@ class CreateStudentFeeInvoice extends CreateRecord
     protected function afterCreate(): void
     {
         $this->notifyFeeInvoiceGenerated($this->getRecord());
+
+        app(SendFeeInvoiceSmsAction::class)->handle([$this->getRecord()]);
     }
 }

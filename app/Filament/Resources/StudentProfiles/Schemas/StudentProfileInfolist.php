@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\StudentProfiles\Schemas;
 
+use App\Actions\BuildStudentFeeSummaryAction;
+use App\Actions\BuildStudentSubjectListAction;
 use App\Models\StudentProfile;
 use Filament\Infolists\Components\ImageEntry;
 use Filament\Infolists\Components\TextEntry;
@@ -11,6 +13,7 @@ use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Database\Eloquent\Model;
 
 class StudentProfileInfolist
 {
@@ -63,26 +66,26 @@ class StudentProfileInfolist
         return [
             Section::make('Academic')
                 ->schema([
+                    TextEntry::make('student_id_no')->label('Student ID')->placeholder('-')->copyable(),
                     TextEntry::make('roll_no')->label('Roll No'),
-                    TextEntry::make('registration_no')->label('Registration No')->placeholder('—'),
-                    TextEntry::make('session_year')->label('Session Year'),
-                    TextEntry::make('class.name')->label('Class')->placeholder('—'),
-                    TextEntry::make('section.name')->label('Section')->placeholder('—'),
-                    TextEntry::make('group.name')->label('Group')->placeholder('—'),
-                    TextEntry::make('admission_date')->label('Admission Date')->date('d M Y')->placeholder('—'),
+                    TextEntry::make('registration_no')->label('Registration No')->placeholder('-'),
+                    TextEntry::make('session_year')->label('Session Year')->formatStateUsing(fn (Model $record): string => $record->session_label),
+                    TextEntry::make('class.name')->label('Class')->placeholder('-'),
+                    TextEntry::make('section.name')->label('Section')->placeholder('-'),
+                    TextEntry::make('group.name')->label('Group')->placeholder('-'),
+                    TextEntry::make('admission_date')->label('Admission Date')->date('d M Y')->placeholder('-'),
                     TextEntry::make('status')->label('Status')->badge(),
                 ])
                 ->columns(['default' => 2, 'sm' => 3, 'lg' => 4]),
 
             Section::make('Personal')
                 ->schema([
-                    TextEntry::make('user.email')->label('Email')->placeholder('—'),
                     TextEntry::make('gender')->label('Gender')->badge(),
-                    TextEntry::make('date_of_birth')->label('Date of Birth')->date('d M Y')->placeholder('—'),
-                    TextEntry::make('blood_group')->label('Blood Group')->badge()->placeholder('—'),
-                    TextEntry::make('religion')->label('Religion')->badge()->placeholder('—'),
-                    TextEntry::make('nationality')->label('Nationality')->placeholder('—'),
-                    TextEntry::make('birth_certificate_no')->label('Birth Certificate No')->placeholder('—'),
+                    TextEntry::make('date_of_birth')->label('Date of Birth')->date('d M Y')->placeholder('-'),
+                    TextEntry::make('blood_group')->label('Blood Group')->badge()->placeholder('-'),
+                    TextEntry::make('religion')->label('Religion')->badge()->placeholder('-'),
+                    TextEntry::make('nationality')->label('Nationality')->placeholder('-'),
+                    TextEntry::make('birth_certificate_no')->label('Birth Certificate No')->placeholder('-'),
                 ])
                 ->columns(['default' => 2, 'sm' => 3, 'lg' => 4]),
         ];
@@ -101,8 +104,8 @@ class StudentProfileInfolist
                         ->disk('public')
                         ->circular()
                         ->imageSize(80),
-                    TextEntry::make('father_name')->label('Name')->placeholder('—'),
-                    TextEntry::make('father_occupation')->label('Occupation')->placeholder('—'),
+                    TextEntry::make('father_name')->label('Name')->placeholder('-'),
+                    TextEntry::make('father_occupation')->label('Occupation')->placeholder('-'),
                 ])
                 ->columns(['default' => 1, 'sm' => 3]),
 
@@ -113,8 +116,8 @@ class StudentProfileInfolist
                         ->disk('public')
                         ->circular()
                         ->imageSize(80),
-                    TextEntry::make('mother_name')->label('Name')->placeholder('—'),
-                    TextEntry::make('mother_occupation')->label('Occupation')->placeholder('—'),
+                    TextEntry::make('mother_name')->label('Name')->placeholder('-'),
+                    TextEntry::make('mother_occupation')->label('Occupation')->placeholder('-'),
                 ])
                 ->columns(['default' => 1, 'sm' => 3]),
 
@@ -125,10 +128,10 @@ class StudentProfileInfolist
                         ->disk('public')
                         ->circular()
                         ->imageSize(80),
-                    TextEntry::make('guardian_name')->label('Name')->placeholder('—'),
-                    TextEntry::make('guardian_relation')->label('Relation')->placeholder('—'),
-                    TextEntry::make('guardian_occupation')->label('Occupation')->placeholder('—'),
-                    TextEntry::make('guardian_phone')->label('Phone')->placeholder('—'),
+                    TextEntry::make('guardian_name')->label('Name')->placeholder('-'),
+                    TextEntry::make('guardian_relation')->label('Relation')->placeholder('-'),
+                    TextEntry::make('guardian_occupation')->label('Occupation')->placeholder('-'),
+                    TextEntry::make('guardian_phone')->label('Phone')->placeholder('-'),
                 ])
                 ->columns(['default' => 1, 'sm' => 3, 'lg' => 5]),
         ];
@@ -155,7 +158,8 @@ class StudentProfileInfolist
         return [
             ViewEntry::make('fee_summary')
                 ->hiddenLabel()
-                ->view('filament.resources.student-profiles.infolists.fee-summary'),
+                ->view('filament.resources.student-profiles.infolists.fee-summary')
+                ->viewData(fn (StudentProfile $record): array => app(BuildStudentFeeSummaryAction::class)->handle($record)),
         ];
     }
 
@@ -167,7 +171,8 @@ class StudentProfileInfolist
         return [
             ViewEntry::make('subjects')
                 ->hiddenLabel()
-                ->view('filament.resources.student-profiles.infolists.subjects-list'),
+                ->view('filament.resources.student-profiles.infolists.subjects-list')
+                ->viewData(fn (StudentProfile $record): array => ['sections' => app(BuildStudentSubjectListAction::class)->handle($record)]),
         ];
     }
 }

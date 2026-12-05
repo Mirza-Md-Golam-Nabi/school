@@ -56,11 +56,24 @@ class FeeType extends Model
      */
     public function availableYears(): array
     {
-        return StudentFeeInvoice::where('fee_type_id', $this->id)
+        return static::availableYearsFor([$this->id]);
+    }
+
+    /**
+     * availableYears() across several fee types in one query: distinct years,
+     * most recent first.
+     *
+     * @param  array<int, int|string>  $feeTypeIds
+     * @return array<int>
+     */
+    public static function availableYearsFor(array $feeTypeIds): array
+    {
+        return StudentFeeInvoice::whereIn('fee_type_id', $feeTypeIds)
             ->whereHas('payments')
             ->distinct()
             ->orderByDesc('year')
             ->pluck('year')
+            ->map(fn (int|string $year): int => (int) $year)
             ->all();
     }
 
@@ -108,7 +121,7 @@ class FeeType extends Model
 
     /**
      * Reassigning a fee type to a fund (done from the School Account edit page,
-     * not this model's own form) only ever touches `school_account_id` — call
+     * not this model's own form) only ever touches `school_account_id` - call
      * that out explicitly, or it just reads as an unexplained "Updated fee
      * type" entry with no indication a fund link changed.
      */
@@ -125,7 +138,7 @@ class FeeType extends Model
                 return "Unlinked fee type \"{$this->name}\" from its fund.";
             }
 
-            $fundLabel = $this->schoolAccount?->name ?? "Fund #{$this->school_account_id}";
+            $fundLabel = self::activityNameLabel(SchoolAccount::class, $this->school_account_id) ?? "Fund #{$this->school_account_id}";
 
             return "Linked fee type \"{$this->name}\" to fund \"{$fundLabel}\".";
         }

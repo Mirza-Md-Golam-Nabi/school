@@ -84,7 +84,7 @@ class FeePaymentsTable
                                     ->label('Period')
                                     ->formatStateUsing(fn (?int $state, FeePayment $record): string => $state
                                         ? Carbon::create()->month($state)->format('M').' '.$record->invoice->year
-                                        : (string) ($record->invoice?->year ?? '—')),
+                                        : (string) ($record->invoice?->year ?? '-')),
                                 TextEntry::make('invoice.net_amount')
                                     ->label('Invoice Amount')
                                     ->money('BDT'),

@@ -13,7 +13,7 @@ use App\Enums\SubjectType;
 class ClassGroupSubjectDefinitions
 {
     /**
-     * The groups referenced by secondary()'s mapping, in a stable order —
+     * The groups referenced by secondary()'s mapping, in a stable order -
      * used to create the Group rows and link them to Class 9-10.
      *
      * @var array<int, string>
@@ -21,8 +21,19 @@ class ClassGroupSubjectDefinitions
     public const SECONDARY_GROUPS = ['Science', 'Commerce', 'Humanities'];
 
     /**
+     * Bengali names for SECONDARY_GROUPS, keyed by the English group name.
+     *
+     * @var array<string, string>
+     */
+    public const SECONDARY_GROUP_NAMES_BN = [
+        'Science' => 'বিজ্ঞান',
+        'Commerce' => 'ব্যবসায় শিক্ষা',
+        'Humanities' => 'মানবিক',
+    ];
+
+    /**
      * Group => subject_type => subject names, for the secondary level's
-     * grouped classes (Class 9-10 only — Class 6-8 have no groups).
+     * grouped classes (Class 9-10 only - Class 6-8 have no groups).
      *
      * @return array<int, array{group: ?string, subject_type: SubjectType, subjects: array<int, string>}>
      */
@@ -92,7 +103,7 @@ class ClassGroupSubjectDefinitions
     }
 
     /**
-     * Compulsory subjects for Class 6-8 — these classes have no groups, so
+     * Compulsory subjects for Class 6-8 - these classes have no groups, so
      * every subject applies to every student (group = null).
      *
      * @return array<int, array{group: ?string, subject_type: SubjectType, subjects: array<int, string>}>
@@ -119,7 +130,7 @@ class ClassGroupSubjectDefinitions
     }
 
     /**
-     * Compulsory subjects for the primary level (Class 1-5) — no groups
+     * Compulsory subjects for the primary level (Class 1-5) - no groups
      * apply here either, so every subject applies to every student.
      *
      * @return array<int, array{group: ?string, subject_type: SubjectType, subjects: array<int, string>}>

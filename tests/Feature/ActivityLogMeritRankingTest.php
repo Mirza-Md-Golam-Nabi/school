@@ -18,7 +18,7 @@ use Spatie\Activitylog\Models\Activity;
 
 uses(RefreshDatabase::class);
 
-it('logs a single summary entry — with exam and class context — when merit rankings are calculated', function () {
+it('logs a single summary entry - with exam and class context - when merit rankings are calculated', function () {
     $admin = grantSuperAdmin(User::factory()->create(['user_type' => UserType::Admin, 'is_active' => true]));
     test()->actingAs($admin);
 
@@ -74,7 +74,7 @@ it('logs a single summary entry — with exam and class context — when merit r
     $activity = $activities->first();
 
     expect($activity->causer_id)->toBe($admin->id)
-        ->and($activity->description)->toBe('Merit ranking calculated for Half Yearly - Class 8 (2026) — 2 students ranked.')
+        ->and($activity->description)->toBe('Merit ranking calculated for Half Yearly - Class 8 (2026) - 2 students ranked.')
         ->and($activity->properties->get('attributes'))
         ->toMatchArray([
             'exam_id' => $exam->id,

@@ -2,11 +2,14 @@
 
 namespace App\Filament\Resources\Marksheets\Tables;
 
+use App\Enums\InvoiceStatus;
 use App\Jobs\GenerateMarksheetPdfJob;
 use App\Models\Exam;
 use App\Models\Marksheet;
+use App\Models\StudentFeeInvoice;
 use App\Models\StudentProfile;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\ViewAction;
@@ -19,13 +22,21 @@ use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class MarksheetsTable
 {
     public static function configure(Table $table): Table
     {
         return $table
-            ->modifyQueryUsing(fn ($query) => $query->with(['student.user', 'student.class', 'student.section', 'exam.examType']))
+            ->modifyQueryUsing(fn ($query) => $query
+                ->with(['student.user', 'student.class', 'student.section', 'exam.examType'])
+                // Download-এর confirmation-এর জন্য - প্রতি row-এ আলাদা query এড়াতে একসাথে আনা
+                ->addSelect(['student_defaulted_due' => StudentFeeInvoice::query()
+                    ->selectRaw('COALESCE(SUM(default_amount), 0)')
+                    ->whereColumn('student_fee_invoices.student_id', 'marksheets.student_id')
+                    ->where('status', InvoiceStatus::Defaulted),
+                ]))
             ->defaultSort(fn (Builder $query): Builder => $query->orderBy(
                 StudentProfile::select('roll_no')->whereColumn('student_profiles.id', 'marksheets.student_id')
             ))
@@ -37,8 +48,6 @@ class MarksheetsTable
                 TextColumn::make('student.roll_no')
                     ->label('Roll')
                     ->sortable(),
-                TextColumn::make('student.class.name')
-                    ->label('Class'),
                 TextColumn::make('student.section.name')
                     ->label('Section'),
                 TextColumn::make('exam.examType.name')
@@ -55,38 +64,65 @@ class MarksheetsTable
             ->filters([
                 SelectFilter::make('exam_id')
                     ->label('Exam')
-                    ->relationship('exam', 'id')
-                    ->getOptionLabelFromRecordUsing(fn (Exam $record): string => "{$record->examType?->name} — {$record->session_year}")
+                    ->relationship('exam', 'id', fn (Builder $query) => $query->with(['examType', 'class']))
+                    ->getOptionLabelFromRecordUsing(fn (Exam $record): string => "{$record->examType?->name} - {$record->session_label}")
                     ->searchable(),
                 TernaryFilter::make('is_generated'),
             ])
             ->recordActions([
-                ViewAction::make(),
-                Action::make('view')
-                    ->label('View')
-                    ->icon(Heroicon::OutlinedEye)
-                    ->visible(fn (Marksheet $record): bool => $record->is_generated && $record->file_path && Storage::disk('local')->exists($record->file_path))
-                    ->url(fn (Marksheet $record): string => route('marksheets.view', $record))
-                    ->openUrlInNewTab(),
-                Action::make('regenerate')
-                    ->label('Regenerate')
-                    ->icon(Heroicon::OutlinedArrowPath)
-                    ->requiresConfirmation()
-                    ->color('warning')
-                    ->action(function (Marksheet $record) {
-                        $record->update(['is_generated' => false]);
-                        GenerateMarksheetPdfJob::dispatch($record->id);
+                Action::make('download')
+                    ->label('Download')
+                    ->iconButton()
+                    ->icon(Heroicon::OutlinedArrowDownTray)
+                    ->tooltip('Download')
+                    ->visible(fn (Marksheet $record): bool => self::hasGeneratedFile($record))
+                    ->requiresConfirmation(fn (Marksheet $record): bool => (float) $record->student_defaulted_due > 0)
+                    ->modalHeading('Marksheet Download')
+                    ->modalDescription(fn (Marksheet $record): string => '⚠ এই student-এর ৳'.number_format((float) $record->student_defaulted_due, 2)
+                        .' default (অনাদায়ী) বকেয়া আছে। তবুও download করবেন?')
+                    ->modalSubmitActionLabel('Download')
+                    ->action(fn (Marksheet $record): StreamedResponse => Storage::disk('local')->download(
+                        $record->file_path,
+                        "marksheet-{$record->student_id}-{$record->exam_id}.pdf",
+                    )),
+                ActionGroup::make([
+                    ViewAction::make(),
+                    Action::make('view')
+                        ->label('View PDF')
+                        ->icon(Heroicon::OutlinedDocumentText)
+                        ->visible(fn (Marksheet $record): bool => self::hasGeneratedFile($record))
+                        ->url(fn (Marksheet $record): string => route('marksheets.view', $record))
+                        ->openUrlInNewTab(),
+                    Action::make('regenerate')
+                        ->label('Regenerate')
+                        ->icon(Heroicon::OutlinedArrowPath)
+                        ->requiresConfirmation()
+                        ->color('warning')
+                        ->action(function (Marksheet $record) {
+                            $record->update(['is_generated' => false]);
+                            GenerateMarksheetPdfJob::dispatch($record->id);
 
-                        Notification::make()
-                            ->title('Regeneration queued.')
-                            ->success()
-                            ->send();
-                    }),
+                            Notification::make()
+                                ->title('Regeneration queued.')
+                                ->success()
+                                ->send();
+                        }),
+                ]),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
                     DeleteBulkAction::make(),
                 ]),
             ]);
+    }
+
+    /**
+     * Determine whether the marksheet PDF has been generated and exists on disk.
+     */
+    private static function hasGeneratedFile(Marksheet $record): bool
+    {
+        return $record->is_generated
+            && $record->file_path
+            && Storage::disk('local')->exists($record->file_path);
     }
 }

@@ -234,7 +234,7 @@ test('main/extra optional subject defaults to the current choice when the group 
     $this->actingAs(createAdminUser());
 
     Livewire::test(BulkPromoteStudentsForClass::class, ['classId' => $fromClass->id, 'year' => now()->year])
-        ->assertSet("promotions.{$student->id}.main_optional_subject_id", $biology->id)
+        ->assertSet("promotions.{$student->id}.main_optional_subject_ids", [$biology->id])
         ->assertSet("promotions.{$student->id}.extra_optional_subject_id", $higherMath->id);
 });
 
@@ -286,13 +286,13 @@ test('bulk promote refuses to save when main and extra optional subject are the 
 
     Livewire::test(BulkPromoteStudentsForClass::class, ['classId' => $fromClass->id, 'year' => now()->year])
         ->set("promotions.{$student->id}.roll_no", 1)
-        ->set("promotions.{$student->id}.main_optional_subject_id", $biology->id)
+        ->set("promotions.{$student->id}.main_optional_subject_ids.0", $biology->id)
         ->set("promotions.{$student->id}.extra_optional_subject_id", $biology->id)
         ->call('promote');
 
     $student->refresh();
 
-    // Nothing changed — the student was not actually promoted.
+    // Nothing changed - the student was not actually promoted.
     expect($student->current_class_id)->toBe($fromClass->id);
     expect(StudentOptionalSubject::where('student_id', $student->id)->where('class_id', $toClass->id)->count())->toBe(0);
 });

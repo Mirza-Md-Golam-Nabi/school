@@ -10,7 +10,7 @@
             </div>
             <div class="min-w-0">
                 <p class="text-xs font-bold tracking-tight text-gray-900 dark:text-white sm:text-2xl md:text-3xl">GPA {{ number_format((float) $gpa, 2) }}</p>
-                <p class="truncate text-xs text-gray-500 dark:text-gray-400 sm:text-sm">{{ __('Latest Result — :exam', ['exam' => $examLabel]) }}</p>
+                <p class="truncate text-xs text-gray-500 dark:text-gray-400 sm:text-sm">{{ __('Latest Result - :exam', ['exam' => $examLabel]) }}</p>
             </div>
         </div>
 
@@ -20,7 +20,7 @@
                 <span class="text-xs text-gray-500 dark:text-gray-400 sm:text-sm">{{ __('Class Position') }}</span>
             </div>
             <span class="text-xs font-bold text-primary-600 dark:text-primary-400 sm:text-2xl">
-                {{ $classRank ? '#'.$classRank : '—' }}{{ $totalStudents ? ' / '.$totalStudents : '' }}
+                {{ $classRank ? '#'.$classRank : '-' }}{{ $totalStudents ? ' / '.$totalStudents : '' }}
             </span>
         </div>
     </a>

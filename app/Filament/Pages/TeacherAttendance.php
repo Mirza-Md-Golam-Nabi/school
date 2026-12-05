@@ -125,12 +125,16 @@ class TeacherAttendance extends Page
 
             $attendance = $existing ?? new Attendance($keys);
 
+            // The activity log describes the person - hand it the already-loaded
+            // model instead of letting every row lazy-load it again.
+            $attendance->setRelation('attendable', $teacher);
+
             $attendance->fill([
                 'status' => $newStatus,
                 'source' => AttendanceSource::Manual,
                 'marked_by' => $markedBy,
                 // Only stamp a fresh entry time when presence is newly recorded or
-                // just flipped to present — resaving unchanged teachers must not
+                // just flipped to present - resaving unchanged teachers must not
                 // touch their row, or everyone would show as "updated" whenever
                 // one teacher is corrected.
                 'entry_time' => $isPresent
@@ -150,7 +154,7 @@ class TeacherAttendance extends Page
         Notification::make()
             ->success()
             ->title('Attendance saved')
-            ->body('Saved for '.$teachers->count().' teachers — '.$this->date)
+            ->body('Saved for '.$teachers->count().' teachers - '.$this->date)
             ->send();
     }
 
@@ -174,9 +178,32 @@ class TeacherAttendance extends Page
     {
         return TeacherProfile::with('user')
             ->where('status', EmploymentStatus::Active)
-            ->get()
-            ->sortBy('user.name')
-            ->values();
+            ->orderedByUserName()
+            ->get();
+    }
+
+    /**
+     * Who entered each teacher's manual record on the selected date (teacher
+     * id => "নিজে (ম্যানুয়াল)" / "অ্যাডমিন (ম্যানুয়াল)"); device records and
+     * unmarked teachers are left out, so they show nothing.
+     *
+     * @return Collection<int, string>
+     */
+    public function getManualEntryLabels(): Collection
+    {
+        $teachers = $this->getTeachers()->keyBy('id');
+
+        return Attendance::query()
+            ->where('attendable_type', TeacherProfile::class)
+            ->whereIn('attendable_id', $teachers->keys())
+            ->where('date', $this->date)
+            ->whereNull('class_id')
+            ->whereNull('subject_id')
+            ->get(['attendable_id', 'source', 'marked_by'])
+            ->mapWithKeys(fn (Attendance $attendance): array => [
+                $attendance->attendable_id => $attendance->manualEntryLabel($teachers->get($attendance->attendable_id)?->user_id),
+            ])
+            ->filter();
     }
 
     public function getYesterdayAttendance(): Collection

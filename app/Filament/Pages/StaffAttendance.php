@@ -124,12 +124,16 @@ class StaffAttendance extends Page
 
             $attendance = $existing ?? new Attendance($keys);
 
+            // The activity log describes the person - hand it the already-loaded
+            // model instead of letting every row lazy-load it again.
+            $attendance->setRelation('attendable', $member);
+
             $attendance->fill([
                 'status' => $newStatus,
                 'source' => AttendanceSource::Manual,
                 'marked_by' => $markedBy,
                 // Only stamp a fresh entry time when presence is newly recorded or
-                // just flipped to present — resaving unchanged staff must not
+                // just flipped to present - resaving unchanged staff must not
                 // touch their row, or everyone would show as "updated" whenever
                 // one staff member is corrected.
                 'entry_time' => $isPresent
@@ -149,7 +153,7 @@ class StaffAttendance extends Page
         Notification::make()
             ->success()
             ->title('Attendance saved')
-            ->body('Saved for '.$staff->count().' staff — '.$this->date)
+            ->body('Saved for '.$staff->count().' staff - '.$this->date)
             ->send();
     }
 

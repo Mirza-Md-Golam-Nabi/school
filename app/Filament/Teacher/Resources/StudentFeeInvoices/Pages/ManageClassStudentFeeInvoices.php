@@ -28,14 +28,14 @@ class ManageClassStudentFeeInvoices extends ListRecords
         parent::mount();
 
         // ClassInvoicesByStudentTable queries StudentProfile directly by $classId,
-        // bypassing the resource's own getEloquentQuery() scoping — enforce it here.
+        // bypassing the resource's own getEloquentQuery() scoping - enforce it here.
         abort_unless(in_array($this->classId, static::currentTeacherClassIds()), 403);
     }
 
     public function getTitle(): string|Htmlable
     {
         if ($this->classId) {
-            return (Classes::query()->find($this->classId)?->name ?? 'Class').' — Fee Invoices';
+            return (Classes::query()->find($this->classId)?->name ?? 'Class').' - Fee Invoices';
         }
 
         return 'Fee Invoices';

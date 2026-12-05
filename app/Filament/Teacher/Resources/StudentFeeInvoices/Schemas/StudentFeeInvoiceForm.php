@@ -55,7 +55,7 @@ class StudentFeeInvoiceForm
 
                         Select::make('fee_type_id')
                             ->label('Fee Type')
-                            ->options(FeeType::where('is_active', true)->pluck('name', 'id'))
+                            ->options(fn () => FeeType::where('is_active', true)->pluck('name', 'id'))
                             ->required()
                             ->live()
                             ->native(false)
@@ -83,7 +83,7 @@ class StudentFeeInvoiceForm
                             ->live(onBlur: true)
                             ->afterStateUpdated(fn (Get $get, Set $set) => self::checkDuplicate($get, $set)),
 
-                        // Tracks duplicate state — not saved to DB
+                        // Tracks duplicate state - not saved to DB
                         Hidden::make('has_duplicate')
                             ->default(false)
                             ->dehydrated(false),
@@ -141,7 +141,11 @@ class StudentFeeInvoiceForm
                             ->helperText('Auto-calculated: Original − Discount + Fine − Waiver'),
 
                         Select::make('status')
-                            ->options(InvoiceStatus::class)
+                            ->options(fn (?StudentFeeInvoice $record): array => InvoiceStatus::selectableOptions($record?->status))
+                            ->disabled(fn (?StudentFeeInvoice $record): bool => $record?->status === InvoiceStatus::Defaulted)
+                            ->helperText(fn (?StudentFeeInvoice $record): ?string => $record?->status === InvoiceStatus::Defaulted
+                                ? 'Default করা invoice-এর status শুধু "Recover" action দিয়ে বদলানো যায়।'
+                                : null)
                             ->default(InvoiceStatus::Unpaid)
                             ->required()
                             ->native(false),
@@ -164,7 +168,7 @@ class StudentFeeInvoiceForm
                                         UserType::Teacher,
                                         UserType::Staff,
                                     ])
-                                    // Admins/Super Admins first, then Teachers/Staff — alphabetical within each group.
+                                    // Admins/Super Admins first, then Teachers/Staff - alphabetical within each group.
                                     ->orderByRaw('case when user_type in (?, ?) then 0 else 1 end', [
                                         UserType::SuperAdmin->value,
                                         UserType::Admin->value,

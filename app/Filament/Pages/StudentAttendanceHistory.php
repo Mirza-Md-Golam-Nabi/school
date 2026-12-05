@@ -57,7 +57,7 @@ class StudentAttendanceHistory extends Page
 
     public function getTitle(): string|Htmlable
     {
-        return 'Attendance History — '.($this->resolveClass()?->name ?? 'Class');
+        return 'Attendance History - '.($this->resolveClass()?->name ?? 'Class');
     }
 
     public function getBreadcrumbs(): array

@@ -22,7 +22,7 @@ return [
     |
     | When a student graduates or transfers, their device enrollment is scheduled
     | for removal, but the sync client only deletes them from the device after this
-    | many hours — long enough to notice and undo a wrongly changed status, since
+    | many hours - long enough to notice and undo a wrongly changed status, since
     | deleting a user from the device also loses their card and fingerprints.
     | Removals an admin approves by hand (e.g. dropped students) are not delayed.
     |
@@ -50,7 +50,7 @@ return [
     | When the device's Check-In / Check-Out selection is switched during the day,
     | a check-out punch is the exit. When nobody switches it, every punch looks
     | the same, so a later punch only counts as the exit once it is at least this
-    | many minutes after the entry — anything sooner is a repeated touch on arrival.
+    | many minutes after the entry - anything sooner is a repeated touch on arrival.
     |
     */
 

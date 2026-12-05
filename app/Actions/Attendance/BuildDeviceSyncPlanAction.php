@@ -21,7 +21,7 @@ class BuildDeviceSyncPlanAction
      * What the sync client should make the device look like:
      *  - "users": everyone who belongs on the device right now (including people whose
      *    removal is still waiting out its grace period or for approval).
-     *  - "remove": people the client should now delete from the device — an explicit
+     *  - "remove": people the client should now delete from the device - an explicit
      *    list, never "whoever is missing from users", so a bad response can't wipe it.
      *  - "log_retention_days": once the oldest punch record on the device is older than
      *    this, the client uploads everything and clears the device's attendance log (the

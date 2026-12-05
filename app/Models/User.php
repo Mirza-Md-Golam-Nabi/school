@@ -22,7 +22,7 @@ use Illuminate\Support\Facades\Storage;
 use NotificationChannels\WebPush\HasPushSubscriptions;
 use Spatie\Permission\Traits\HasRoles;
 
-#[Fillable(['name', 'phone', 'email', 'user_type', 'avatar', 'is_super_admin', 'is_active', 'password', 'email_verified_at', 'must_change_password', 'pin'])]
+#[Fillable(['name', 'phone', 'email', 'user_type', 'avatar', 'signature', 'is_super_admin', 'is_active', 'password', 'email_verified_at', 'must_change_password', 'pin'])]
 #[Hidden(['password', 'remember_token', 'pin'])]
 class User extends Authenticatable implements FilamentUser, HasAvatar, MustVerifyEmail
 {
@@ -71,6 +71,24 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, MustVerif
         return $this->hasOne(StaffProfile::class);
     }
 
+    /**
+     * The user's signature image on the public disk, for documents they sign
+     * (e.g. Received By on a payment slip) - a teacher's lives on their teacher
+     * profile, an admin's or staff member's on the user.
+     */
+    public function documentSignaturePath(): ?string
+    {
+        return $this->teacherProfile?->signature ?: ($this->signature ?: null);
+    }
+
+    /**
+     * Acting-admin assignments held by this user.
+     */
+    public function actingAdmins(): HasMany
+    {
+        return $this->hasMany(ActingAdmin::class);
+    }
+
     public function noticeReads(): HasMany
     {
         return $this->hasMany(NoticeRead::class);
@@ -79,6 +97,15 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, MustVerif
     public function noticeTargets(): MorphMany
     {
         return $this->morphMany(NoticeTarget::class, 'targetable');
+    }
+
+    /**
+     * Staff accounts are made by an admin, who also resets their password,
+     * so a staff member never has to verify an email address to log in.
+     */
+    public function hasVerifiedEmail(): bool
+    {
+        return $this->isStaff() || parent::hasVerifiedEmail();
     }
 
     public function sendEmailVerificationNotification(): void

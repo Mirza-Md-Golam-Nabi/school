@@ -2,6 +2,7 @@
 
 namespace App\Notifications\Concerns;
 
+use App\Actions\Sms\SendNoticeSmsAction;
 use App\Enums\NoticeTargetType;
 use App\Models\Classes;
 use App\Models\Notice;
@@ -10,26 +11,27 @@ use App\Models\StudentProfile;
 use App\Models\TeacherProfile;
 use App\Models\User;
 use App\Notifications\NoticeCreatedNotification;
+use App\Support\Sms\SmsBatchResult;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Notification;
 
 /**
- * Shared by every place a Notice actually becomes visible to its audience —
+ * Shared by every place a Notice actually becomes visible to its audience -
  * CreateNotice::afterCreate() (published immediately) and
- * PublishNoticeJob::handle() (a scheduled notice's publish time arriving) —
+ * PublishNoticeJob::handle() (a scheduled notice's publish time arriving) -
  * so recipient resolution and dispatch exist in exactly one place.
  */
 trait NotifiesNoticeCreated
 {
-    protected function notifyNoticeCreated(Notice $notice): void
+    protected function notifyNoticeCreated(Notice $notice): ?SmsBatchResult
     {
         $recipients = $this->resolveNoticeRecipients($notice);
 
-        if ($recipients->isEmpty()) {
-            return;
+        if ($recipients->isNotEmpty()) {
+            Notification::send($recipients, new NoticeCreatedNotification($notice));
         }
 
-        Notification::send($recipients, new NoticeCreatedNotification($notice));
+        return app(SendNoticeSmsAction::class)->handle($notice);
     }
 
     /**

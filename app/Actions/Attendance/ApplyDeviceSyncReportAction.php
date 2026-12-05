@@ -42,7 +42,7 @@ class ApplyDeviceSyncReportAction
                 'fingerprint_count' => (int) ($reported['fingerprint_count'] ?? 0),
             ]);
 
-            // Most reports change nothing but the "last seen" stamp — those
+            // Most reports change nothing but the "last seen" stamp - those
             // rows are stamped together below instead of one UPDATE each.
             if ($enrollment->isDirty()) {
                 $enrollment->forceFill(['last_seen_on_device_at' => now()])->save();

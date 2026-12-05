@@ -134,7 +134,7 @@ it('lists rows by roll number ascending, not by merit rank', function () {
     $class = Classes::create(['name' => 'Class 2', 'level' => ClassLevel::Primary, 'order' => 2, 'has_group' => false]);
     $exam = makeTabulationExam($class);
 
-    // Roll 3 ranks 1st, roll 1 ranks 2nd, roll 2 ranks 3rd — roll order and
+    // Roll 3 ranks 1st, roll 1 ranks 2nd, roll 2 ranks 3rd - roll order and
     // rank order deliberately disagree so the sort key is unambiguous.
     $rollThreeStudent = makeTabulationStudent($class, 3);
     recordTabulationRanking($exam, $rollThreeStudent, 190, 1);
@@ -157,7 +157,7 @@ it('shows the on-screen relation manager table sorted by roll number ascending b
     $class = Classes::create(['name' => 'Class 2', 'level' => ClassLevel::Primary, 'order' => 2, 'has_group' => false]);
     $exam = makeTabulationExam($class);
 
-    // Roll 3 ranks 1st, roll 1 ranks 2nd, roll 2 ranks 3rd — same
+    // Roll 3 ranks 1st, roll 1 ranks 2nd, roll 2 ranks 3rd - same
     // roll/rank disagreement as the PDF-ordering test above.
     $rollThreeStudent = makeTabulationStudent($class, 3);
     $rankingThree = StudentMeritRanking::create([
@@ -273,7 +273,7 @@ it('aborts with 404 when rankings have not been calculated yet', function () {
         ->toThrow(NotFoundHttpException::class);
 });
 
-it('downloads a tabulation sheet PDF for an authenticated user', function () {
+it('downloads a tabulation sheet PDF for a user allowed to view exams', function () {
     $class = Classes::create(['name' => 'Class 4', 'level' => ClassLevel::Primary, 'order' => 4, 'has_group' => false]);
     $exam = makeTabulationExam($class);
 
@@ -290,7 +290,7 @@ it('downloads a tabulation sheet PDF for an authenticated user', function () {
     recordTabulationResult($exam, $subject, $student, 80);
     recordTabulationRanking($exam, $student, 80, 1);
 
-    $response = $this->actingAs(User::factory()->create())
+    $response = $this->actingAs(grantSuperAdmin(User::factory()->create()))
         ->get(route('exams.tabulation-sheet.download', ['exam' => $exam]));
 
     $response->assertOk();
@@ -356,9 +356,77 @@ it('honors an explicit A3 landscape choice when building the PDF', function () {
     recordTabulationResult($exam, $subject, $student, 80);
     recordTabulationRanking($exam, $student, 80, 1);
 
-    $response = $this->actingAs(User::factory()->create())
+    $response = $this->actingAs(grantSuperAdmin(User::factory()->create()))
         ->get(route('exams.tabulation-sheet.download', ['exam' => $exam, 'pageSize' => 'A3', 'orientation' => 'L']));
 
     $response->assertOk();
     expect($response->headers->get('Content-Type'))->toBe('application/pdf');
+});
+
+it('lists a flat sheet\'s subject columns in the subject order, not by name', function () {
+    $class = Classes::create(['name' => 'Class 7', 'level' => ClassLevel::Secondary, 'order' => 7, 'has_group' => false]);
+    $exam = makeTabulationExam($class);
+
+    $bangla = makeTabulationSubject($class, 'Bangla', null, SubjectType::Compulsory);
+    $english = makeTabulationSubject($class, 'English', null, SubjectType::Compulsory);
+    $math = makeTabulationSubject($class, 'Mathematics', null, SubjectType::Compulsory);
+
+    $math->update(['sort_order' => 1]);
+    $english->update(['sort_order' => 2]);
+    $bangla->update(['sort_order' => 3]);
+
+    $student = makeTabulationStudent($class, 1);
+
+    foreach ([$bangla, $english, $math] as $subject) {
+        ExamSubjectConfig::create([
+            'exam_id' => $exam->id,
+            'subject_id' => $subject->id,
+            'written_total' => 100,
+            'total_marks' => 100,
+            'pass_mark' => 40,
+        ]);
+        recordTabulationResult($exam, $subject, $student, 70);
+    }
+
+    recordTabulationRanking($exam, $student, 210, 1);
+
+    $detail = app(BuildExamTabulationSheetDetail::class)->handle($exam);
+
+    expect($detail['subjects']->pluck('name')->all())->toBe(['Mathematics', 'English', 'Bangla'])
+        ->and($detail['columns']->pluck('label')->all())->toBe(['Mathematics', 'English', 'Bangla']);
+});
+
+it('lists each group block\'s subject columns in the subject order', function () {
+    $class = Classes::create(['name' => 'Class 9', 'level' => ClassLevel::Secondary, 'order' => 9, 'has_group' => true]);
+    $science = Group::create(['name' => 'Science']);
+    $class->groups()->attach([$science->id]);
+
+    $exam = makeTabulationExam($class);
+
+    $bangla = makeTabulationSubject($class, 'Bangla', null, SubjectType::Compulsory);
+    $physics = makeTabulationSubject($class, 'Physics', $science->id, SubjectType::Compulsory);
+    $chemistry = makeTabulationSubject($class, 'Chemistry', $science->id, SubjectType::Compulsory);
+
+    $physics->update(['sort_order' => 1]);
+    $bangla->update(['sort_order' => 2]);
+    $chemistry->update(['sort_order' => 3]);
+
+    $student = makeTabulationStudent($class, 1, $science->id);
+
+    foreach ([$bangla, $physics, $chemistry] as $subject) {
+        ExamSubjectConfig::create([
+            'exam_id' => $exam->id,
+            'subject_id' => $subject->id,
+            'written_total' => 100,
+            'total_marks' => 100,
+            'pass_mark' => 40,
+        ]);
+        recordTabulationResult($exam, $subject, $student, 70);
+    }
+
+    recordTabulationRanking($exam, $student, 210, 1);
+
+    $detail = app(BuildExamTabulationSheetDetail::class)->handle($exam);
+
+    expect($detail['blocks'][0]['subjects']->pluck('name')->all())->toBe(['Physics', 'Bangla', 'Chemistry']);
 });

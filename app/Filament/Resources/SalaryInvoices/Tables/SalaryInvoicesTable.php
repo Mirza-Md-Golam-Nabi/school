@@ -2,18 +2,28 @@
 
 namespace App\Filament\Resources\SalaryInvoices\Tables;
 
+use App\Actions\Salary\AddSalaryDeductionAction;
+use App\Actions\Salary\RemoveSalaryDeductionAction;
+use App\Actions\Salary\SummarizeSalaryMonthAbsenceAction;
 use App\Enums\InvoiceStatus;
+use App\Enums\Permissions\SalaryPermission;
+use App\Enums\SalaryDeductionReason;
 use App\Filament\Resources\Concerns\ResponsiveText;
 use App\Models\SalaryInvoice;
+use App\Models\SalaryInvoiceDeduction;
 use App\Models\StaffProfile;
 use App\Models\TeacherProfile;
 use Carbon\Carbon;
 use Filament\Actions\Action;
 use Filament\Actions\ViewAction;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
 use Filament\Infolists\Components\RepeatableEntry;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Notifications\Notification;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
@@ -22,10 +32,33 @@ use Illuminate\Database\Eloquent\Builder;
 
 class SalaryInvoicesTable
 {
+    /**
+     * One-off deductions need their own permission and only fit an invoice
+     * nothing has been paid against yet.
+     */
+    public static function canManageDeductions(SalaryInvoice $record): bool
+    {
+        return (bool) auth()->user()?->can(SalaryPermission::MANAGE_SALARY_DEDUCTIONS->value)
+            && ! $record->isLocked();
+    }
+
+    /**
+     * An enum-bound Select can hand back the enum itself or its string value.
+     */
+    private static function reasonValue(mixed $state): ?string
+    {
+        return $state instanceof SalaryDeductionReason ? $state->value : $state;
+    }
+
+    private static function isOtherReason(mixed $state): bool
+    {
+        return self::reasonValue($state) === SalaryDeductionReason::Other->value;
+    }
+
     public static function configure(Table $table): Table
     {
         return $table
-            ->modifyQueryUsing(fn (Builder $query): Builder => $query->withExists('payments'))
+            ->modifyQueryUsing(fn (Builder $query): Builder => $query->withExists('payments')->with('profileable.user'))
             ->defaultSort('created_at', 'desc')
             ->recordUrl(null)
             ->recordAction(ViewAction::class)
@@ -74,7 +107,7 @@ class SalaryInvoicesTable
             ])
             ->filters([
                 SelectFilter::make('status')
-                    ->options(InvoiceStatus::class),
+                    ->options(InvoiceStatus::selectableOptions()),
                 SelectFilter::make('profileable_type')
                     ->label('Type')
                     ->options([
@@ -89,7 +122,7 @@ class SalaryInvoicesTable
                 ViewAction::make()
                     ->iconButton()
                     ->modalWidth('4xl')
-                    ->modalHeading(fn (SalaryInvoice $record) => $record->invoice_no.' — Details')
+                    ->modalHeading(fn (SalaryInvoice $record) => $record->invoice_no.' - Details')
                     ->schema([
                         Section::make('Invoice Info')
                             ->schema([
@@ -126,10 +159,12 @@ class SalaryInvoicesTable
                                 RepeatableEntry::make('deductions')
                                     ->hiddenLabel()
                                     ->schema([
+                                        TextEntry::make('reason_type')->label('Type')->badge()->placeholder('-'),
                                         TextEntry::make('amount')->label('Amount')->money('BDT')->extraAttributes(['class' => ResponsiveText::CLASSES]),
-                                        TextEntry::make('reason')->label('Reason')->placeholder('—')->extraAttributes(['class' => ResponsiveText::CLASSES]),
+                                        TextEntry::make('reason')->label('Note')->placeholder('-')->extraAttributes(['class' => ResponsiveText::CLASSES]),
+                                        TextEntry::make('createdBy.name')->label('Added By')->placeholder('-')->extraAttributes(['class' => ResponsiveText::CLASSES]),
                                     ])
-                                    ->columns(2),
+                                    ->columns(['default' => 2, 'sm' => 4]),
                             ]),
 
                         Section::make('Payment History')
@@ -148,6 +183,86 @@ class SalaryInvoicesTable
                     ])
                     ->modalSubmitAction(false)
                     ->modalCancelActionLabel('Close'),
+
+                Action::make('addDeduction')
+                    ->label('Add Deduction')
+                    ->icon('heroicon-o-minus-circle')
+                    ->color('warning')
+                    ->iconButton()
+                    ->tooltip('Add Deduction')
+                    ->visible(fn (SalaryInvoice $record): bool => self::canManageDeductions($record))
+                    ->modalHeading(fn (SalaryInvoice $record): string => $record->invoice_no.' - Add Deduction')
+                    ->modalWidth('lg')
+                    ->schema([
+                        TextEntry::make('absence_hint')
+                            ->label('এ মাসের অনুপস্থিতি')
+                            ->state(function (SalaryInvoice $record): string {
+                                $summary = app(SummarizeSalaryMonthAbsenceAction::class)->handle($record->profileable, $record->month, $record->year);
+
+                                return "অনুপস্থিত: {$summary['absent_days']} দিন · ছুটির সীমা পেরোনো: {$summary['over_limit_leave_days']} দিন";
+                            })
+                            ->helperText('শুধু তথ্যের জন্য - নিজে থেকে কিছু কাটা হয় না।'),
+                        TextEntry::make('payable_hint')
+                            ->label('বর্তমান প্রদেয় বেতন')
+                            ->state(fn (SalaryInvoice $record): string => '৳ '.number_format((float) $record->net_amount, 2)),
+                        Select::make('reason_type')
+                            ->label('কারণ')
+                            ->options(SalaryDeductionReason::class)
+                            ->required()
+                            ->live(),
+                        TextInput::make('amount')
+                            ->label('পরিমাণ (টাকা)')
+                            ->numeric()
+                            ->minValue(0.01)
+                            ->maxValue(fn (SalaryInvoice $record): float => (float) $record->net_amount)
+                            ->required(),
+                        Textarea::make('reason')
+                            ->label('মন্তব্য')
+                            ->rows(2)
+                            ->maxLength(255)
+                            ->required(fn (Get $get): bool => self::isOtherReason($get('reason_type'))),
+                    ])
+                    ->action(function (SalaryInvoice $record, array $data): void {
+                        app(AddSalaryDeductionAction::class)->handle(
+                            $record,
+                            SalaryDeductionReason::from(self::reasonValue($data['reason_type'])),
+                            (float) $data['amount'],
+                            $data['reason'] ?? null,
+                            auth()->user(),
+                        );
+
+                        Notification::make()->title('কর্তন যোগ হয়েছে')->success()->send();
+                    }),
+
+                Action::make('removeDeduction')
+                    ->label('Remove Deduction')
+                    ->icon('heroicon-o-arrow-uturn-left')
+                    ->color('gray')
+                    ->iconButton()
+                    ->tooltip('Remove Deduction')
+                    ->visible(fn (SalaryInvoice $record): bool => self::canManageDeductions($record) && $record->deductions()->exists())
+                    ->modalHeading(fn (SalaryInvoice $record): string => $record->invoice_no.' - Remove Deduction')
+                    ->modalWidth('lg')
+                    ->schema([
+                        Select::make('deduction_id')
+                            ->label('কোন কর্তন বাদ দেবেন')
+                            ->options(fn (SalaryInvoice $record): array => $record->deductions()->get()
+                                ->mapWithKeys(fn (SalaryInvoiceDeduction $deduction): array => [
+                                    $deduction->id => ($deduction->reason_type?->getLabel() ?? 'Deduction')
+                                        .' - ৳ '.number_format((float) $deduction->amount, 2)
+                                        .($deduction->reason ? " ({$deduction->reason})" : ''),
+                                ])
+                                ->all())
+                            ->required(),
+                    ])
+                    ->action(function (SalaryInvoice $record, array $data): void {
+                        app(RemoveSalaryDeductionAction::class)->handle(
+                            $record->deductions()->findOrFail($data['deduction_id']),
+                            auth()->user(),
+                        );
+
+                        Notification::make()->title('কর্তন বাদ দেওয়া হয়েছে')->success()->send();
+                    }),
 
                 Action::make('delete')
                     ->label('Delete')

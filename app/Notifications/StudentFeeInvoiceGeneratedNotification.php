@@ -84,6 +84,6 @@ class StudentFeeInvoiceGeneratedNotification extends Notification implements Sho
         $feeType = $this->invoice->feeType?->name ?? 'Fee';
         $amount = '৳'.number_format((float) $this->invoice->net_amount, 2);
 
-        return "A new invoice for {$feeType} ({$period}) has been generated — {$amount}.";
+        return "A new invoice for {$feeType} ({$period}) has been generated - {$amount}.";
     }
 }

@@ -15,7 +15,7 @@ use App\Models\User;
 use Illuminate\Support\Carbon;
 
 /**
- * A made-up admit card — student, exam and a 7-subject routine — for the
+ * A made-up admit card - student, exam and a 7-subject routine - for the
  * sample the admin sees before choosing a design. Built from unsaved models,
  * so nothing is written to the database; the school's own name, logo, seal
  * and signature still come from School Settings.
@@ -51,13 +51,16 @@ class AdmitCardSample
         $student = (new StudentProfile([
             'roll_no' => 7,
             'registration_no' => '2504000142',
+            'guardian_phone' => '01712345678',
         ]))
             ->setRelation('user', new User(['name' => 'Ayesha Siddika']))
             ->setRelation('class', new Classes(['name' => 'Class Six']))
             ->setRelation('section', new Section(['name' => 'A']))
             ->setRelation('group', null);
 
+        // A placeholder token, so the sample shows the QR code where it prints.
         return (new AdmitCard(['page_size' => 'A5', 'design' => $design]))
+            ->forceFill(['verification_token' => 'sample'])
             ->setRelation('student', $student)
             ->setRelation('exam', $exam);
     }

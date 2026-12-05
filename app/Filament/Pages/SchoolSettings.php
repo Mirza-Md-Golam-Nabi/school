@@ -2,13 +2,26 @@
 
 namespace App\Filament\Pages;
 
+use App\Actions\SyncClassSubjectMergesAction;
+use App\Enums\MergedAbsentRule;
+use App\Enums\MergedComponentPassRule;
+use App\Enums\MergedPassRule;
+use App\Enums\ResultRounding;
 use App\Enums\WeekDay;
+use App\Filament\Concerns\HasSchoolSettingsPermission;
+use App\Models\AdmitCard;
+use App\Models\FeePayment;
+use App\Models\Marksheet;
 use App\Models\ResultRule;
 use App\Models\SchoolSetting;
+use App\Models\SubjectMerge;
+use App\Support\AcademicSession;
 use BackedEnum;
+use Carbon\Carbon;
 use Filament\Actions\Action;
 use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\FileUpload;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
@@ -25,6 +38,8 @@ use UnitEnum;
  */
 class SchoolSettings extends Page
 {
+    use HasSchoolSettingsPermission;
+
     protected string $view = 'filament.pages.school-settings';
 
     /** @var array<string, mixed>|null */
@@ -44,30 +59,56 @@ class SchoolSettings extends Page
 
         $this->form->fill([
             'school_name' => SchoolSetting::get('school_name', ''),
+            SchoolSetting::SCHOOL_NAME_BN_SETTING => SchoolSetting::get(SchoolSetting::SCHOOL_NAME_BN_SETTING, ''),
+            SchoolSetting::SCHOOL_CODE_SETTING => SchoolSetting::schoolCode(),
             'weekend_days' => json_decode($weekendRaw, true) ?? ['friday'],
+            AcademicSession::COLLEGE_START_MONTH_SETTING => AcademicSession::collegeStartMonth(),
             'school_logo' => SchoolSetting::get('school_logo') ?: null,
             'school_address' => SchoolSetting::get('school_address', ''),
+            SchoolSetting::SCHOOL_ADDRESS_BN_SETTING => SchoolSetting::get(SchoolSetting::SCHOOL_ADDRESS_BN_SETTING, ''),
+            SchoolSetting::EIIN_SETTING => SchoolSetting::get(SchoolSetting::EIIN_SETTING, ''),
             'school_established_year' => SchoolSetting::get('school_established_year') ?: null,
             'school_seal' => SchoolSetting::get('school_seal') ?: null,
             'principal_signature' => SchoolSetting::get('principal_signature') ?: null,
+            SchoolSetting::HEAD_TITLE_SETTING => SchoolSetting::get(SchoolSetting::HEAD_TITLE_SETTING) ?: SchoolSetting::DEFAULT_HEAD_TITLE,
+            SchoolSetting::HEAD_TITLE_BN_SETTING => SchoolSetting::get(SchoolSetting::HEAD_TITLE_BN_SETTING) ?: SchoolSetting::DEFAULT_HEAD_TITLE_BN,
             'admit_card_footer_text' => SchoolSetting::get('admit_card_footer_text', ''),
+            AdmitCard::SHOW_QR_SETTING => AdmitCard::showsQrCode(),
             'marksheet_use_watermark' => (bool) SchoolSetting::get('marksheet_use_watermark', '0'),
             'marksheet_watermark_text' => SchoolSetting::get('marksheet_watermark_text', ''),
             'marksheet_use_logo' => (bool) SchoolSetting::get('marksheet_use_logo', '1'),
             'marksheet_footer_text' => SchoolSetting::get('marksheet_footer_text', ''),
+            Marksheet::SHOW_QR_SETTING => Marksheet::showsQrCode(),
+            FeePayment::SHOW_QR_SETTING => FeePayment::showsQrCode(),
             ResultRule::DEFAULT_FULL_MARKS_SETTING => SchoolSetting::get(ResultRule::DEFAULT_FULL_MARKS_SETTING, ResultRule::DEFAULT_FULL_MARKS),
+            ...array_combine(
+                [SubjectMerge::PASS_RULE_SETTING, SubjectMerge::COMPONENT_PASS_RULE_SETTING, SubjectMerge::ABSENT_RULE_SETTING, SubjectMerge::ROUNDING_SETTING],
+                array_map(fn (BackedEnum $rule): string => $rule->value, array_values(SubjectMerge::defaultRules())),
+            ),
         ]);
     }
 
     public function form(Schema $schema): Schema
     {
         return $schema
+            ->disabled(! static::canEditSettings())
             ->components([
                 Section::make('General')
                     ->schema([
                         TextInput::make('school_name')
                             ->label('School Name')
                             ->required(),
+                        TextInput::make(SchoolSetting::SCHOOL_NAME_BN_SETTING)
+                            ->label('School Name (বাংলা)')
+                            ->maxLength(255)
+                            ->helperText('বাংলা ভাষার ডকুমেন্টে (যেমন সিট প্ল্যান) ছাপা হবে - খালি রাখলে ইংরেজি নাম ছাপা হবে'),
+                        TextInput::make(SchoolSetting::SCHOOL_CODE_SETTING)
+                            ->label('School Code')
+                            ->integer()
+                            ->minValue(1)
+                            ->maxValue(999)
+                            ->required()
+                            ->helperText('৮ ডিজিটের Student ID-র প্রথম ৩ ডিজিট (যেমন: 101 → 10100025)। শুধু নতুন student-এর ID-তে প্রযোজ্য - আগে তৈরি ID বদলাবে না।'),
                     ]),
 
                 Section::make('Working Days')
@@ -82,6 +123,17 @@ class SchoolSettings extends Page
                             ])
                             ->gridDirection('row')
                             ->helperText('Select which days are weekends (non-working days).'),
+                    ]),
+
+                Section::make('Academic Session')
+                    ->schema([
+                        Select::make(AcademicSession::COLLEGE_START_MONTH_SETTING)
+                            ->label('College Session Start Month')
+                            ->options(collect(range(1, 12))
+                                ->mapWithKeys(fn (int $month): array => [$month => Carbon::create(2000, $month, 1)->format('F')])
+                                ->all())
+                            ->required()
+                            ->helperText('কলেজ (একাদশ-দ্বাদশ) লেভেলের ক্লাসের সেশন এই মাস থেকে শুরু হয় (যেমন জুলাই → সেশন 2026-27)। স্কুলের বাকি সব ক্লাসের সেশন জানুয়ারি–ডিসেম্বর।'),
                     ]),
 
                 Section::make('Branding')
@@ -102,8 +154,20 @@ class SchoolSettings extends Page
                             ->directory('school-settings/documents')
                             ->visibility('public')
                             ->imageEditor(),
+                        TextInput::make(SchoolSetting::HEAD_TITLE_SETTING)
+                            ->label('Head Signatory Title (English)')
+                            ->placeholder(SchoolSetting::DEFAULT_HEAD_TITLE)
+                            ->datalist(['Principal', 'Head Teacher', 'Headmaster', 'Headmistress', 'Superintendent'])
+                            ->maxLength(60)
+                            ->required()
+                            ->helperText('মার্কশিট, টেবুলেশন শিট, এডমিট কার্ড, ID কার্ড ইত্যাদিতে প্রধানের স্বাক্ষরের নিচে এই পদবি ছাপা হবে'),
+                        TextInput::make(SchoolSetting::HEAD_TITLE_BN_SETTING)
+                            ->label('Head Signatory Title (বাংলা)')
+                            ->placeholder(SchoolSetting::DEFAULT_HEAD_TITLE_BN)
+                            ->maxLength(60)
+                            ->helperText('বাংলা ভাষার ডকুমেন্টে ছাপা হবে - খালি রাখলে ইংরেজি পদবি ছাপা হবে'),
                         FileUpload::make('principal_signature')
-                            ->label('Principal\'s Signature')
+                            ->label('Head Signatory\'s Signature')
                             ->image()
                             ->disk('public')
                             ->directory('school-settings/documents')
@@ -113,6 +177,17 @@ class SchoolSettings extends Page
                             ->label('School Address')
                             ->rows(2)
                             ->columnSpanFull(),
+                        Textarea::make(SchoolSetting::SCHOOL_ADDRESS_BN_SETTING)
+                            ->label('School Address (বাংলা)')
+                            ->rows(2)
+                            ->helperText('বাংলা ভাষার ডকুমেন্টে ছাপা হবে - খালি রাখলে ইংরেজি ঠিকানা ছাপা হবে')
+                            ->columnSpanFull(),
+                        TextInput::make(SchoolSetting::EIIN_SETTING)
+                            ->label('EIIN Number')
+                            ->maxLength(20)
+                            ->regex('/^\s*[0-9]+\s*$/')
+                            ->validationMessages(['regex' => 'EIIN নাম্বারে শুধু সংখ্যা দিন।'])
+                            ->helperText('ডকুমেন্টে স্কুলের নামের নিচে "EIIN: …" হিসেবে ছাপা হবে'),
                         TextInput::make('school_established_year')
                             ->label('Established Year')
                             ->numeric()
@@ -131,10 +206,37 @@ class SchoolSettings extends Page
                             ->required(),
                     ]),
 
+                Section::make('Merged Subjects')
+                    ->description('দুইটা সাবজেক্ট মিলে একটা বিষয় (যেমন: বাংলা ১ম + ২য় পত্র = বাংলা) - সব মার্জের ডিফল্ট নিয়ম। কোনো মার্জে চাইলে ক্লাস বা পরীক্ষা থেকে আলাদা নিয়ম দেওয়া যায়।')
+                    ->columns(['default' => 1, 'md' => 2])
+                    ->schema([
+                        Select::make(SubjectMerge::PASS_RULE_SETTING)
+                            ->label('Pass Rule')
+                            ->options(MergedPassRule::class)
+                            ->required(),
+                        Select::make(SubjectMerge::COMPONENT_PASS_RULE_SETTING)
+                            ->label('MCQ / Written / Practical Pass')
+                            ->helperText('শুধু যৌথ নম্বরে পাশের নিয়মে খাটে')
+                            ->options(MergedComponentPassRule::class)
+                            ->required(),
+                        Select::make(SubjectMerge::ABSENT_RULE_SETTING)
+                            ->label('Absent In One Paper')
+                            ->options(MergedAbsentRule::class)
+                            ->required(),
+                        Select::make(SubjectMerge::ROUNDING_SETTING)
+                            ->label('Rounding')
+                            ->helperText('যৌথ নম্বর (১০০-তে) রাউন্ড হয়, গ্রেড আসে রাউন্ড করা নম্বর থেকে')
+                            ->options(ResultRounding::class)
+                            ->required(),
+                    ]),
+
                 Section::make('Admit Card')
                     ->schema([
                         TextInput::make('admit_card_footer_text')
                             ->label('Footer Text'),
+                        Toggle::make(AdmitCard::SHOW_QR_SETTING)
+                            ->label('Show Verification QR Code')
+                            ->helperText('স্ক্যান করলে কার্ডটি আসল কিনা দেখা যায় - ছবি, নাম, রোল ও পরীক্ষা। পরিবর্তন নতুন জেনারেট করা কার্ডে প্রযোজ্য।'),
                     ]),
 
                 Section::make('Marksheet')
@@ -152,6 +254,17 @@ class SchoolSettings extends Page
                         TextInput::make('marksheet_footer_text')
                             ->label('Footer Text')
                             ->columnSpanFull(),
+                        Toggle::make(Marksheet::SHOW_QR_SETTING)
+                            ->label('Show Verification QR Code')
+                            ->helperText('স্ক্যান করলে বা কোড দিয়ে স্কুলের রেকর্ডে থাকা আসল ফলাফল দেখা যায় - জাল মার্কশিট ধরা পড়ে। পরিবর্তন নতুন জেনারেট করা মার্কশিটে প্রযোজ্য।')
+                            ->columnSpanFull(),
+                    ]),
+
+                Section::make('Fee Payment Slip')
+                    ->schema([
+                        Toggle::make(FeePayment::SHOW_QR_SETTING)
+                            ->label('Show Verification QR Code')
+                            ->helperText('স্ক্যান করলে বা কোড দিয়ে স্কুলের হিসাবে থাকা আসল পেমেন্ট দেখা যায় - জাল বা ঘষামাজা করা রসিদ ধরা পড়ে।'),
                     ]),
             ])
             ->statePath('data');
@@ -163,27 +276,51 @@ class SchoolSettings extends Page
             Action::make('save')
                 ->label('Save Settings')
                 ->icon(Heroicon::OutlinedCheckCircle)
+                ->visible(fn (): bool => static::canEditSettings())
                 ->action('save'),
         ];
     }
 
     public function save(): void
     {
+        $this->authorizeSettingsEdit();
+
         $data = $this->form->getState();
 
         SchoolSetting::set('school_name', $data['school_name']);
+        SchoolSetting::set(SchoolSetting::SCHOOL_NAME_BN_SETTING, trim((string) ($data[SchoolSetting::SCHOOL_NAME_BN_SETTING] ?? '')));
+        SchoolSetting::set(SchoolSetting::SCHOOL_CODE_SETTING, (string) (int) $data[SchoolSetting::SCHOOL_CODE_SETTING]);
         SchoolSetting::set('weekend_days', json_encode($data['weekend_days'] ?? []));
+        SchoolSetting::set(AcademicSession::COLLEGE_START_MONTH_SETTING, (string) (int) $data[AcademicSession::COLLEGE_START_MONTH_SETTING]);
         SchoolSetting::set('school_logo', $data['school_logo'] ?? '');
         SchoolSetting::set('school_address', $data['school_address'] ?? '');
+        SchoolSetting::set(SchoolSetting::SCHOOL_ADDRESS_BN_SETTING, trim((string) ($data[SchoolSetting::SCHOOL_ADDRESS_BN_SETTING] ?? '')));
+        SchoolSetting::set(SchoolSetting::EIIN_SETTING, trim((string) ($data[SchoolSetting::EIIN_SETTING] ?? '')));
         SchoolSetting::set('school_established_year', $data['school_established_year'] ?? '');
         SchoolSetting::set('school_seal', $data['school_seal'] ?? '');
         SchoolSetting::set('principal_signature', $data['principal_signature'] ?? '');
+        SchoolSetting::set(SchoolSetting::HEAD_TITLE_SETTING, $data[SchoolSetting::HEAD_TITLE_SETTING]);
+        SchoolSetting::set(SchoolSetting::HEAD_TITLE_BN_SETTING, $data[SchoolSetting::HEAD_TITLE_BN_SETTING] ?? '');
         SchoolSetting::set('admit_card_footer_text', $data['admit_card_footer_text'] ?? '');
+        SchoolSetting::set(AdmitCard::SHOW_QR_SETTING, ($data[AdmitCard::SHOW_QR_SETTING] ?? false) ? '1' : '0');
         SchoolSetting::set('marksheet_use_watermark', $data['marksheet_use_watermark'] ? '1' : '0');
         SchoolSetting::set('marksheet_watermark_text', $data['marksheet_watermark_text'] ?? '');
         SchoolSetting::set('marksheet_use_logo', $data['marksheet_use_logo'] ? '1' : '0');
         SchoolSetting::set('marksheet_footer_text', $data['marksheet_footer_text'] ?? '');
+        SchoolSetting::set(Marksheet::SHOW_QR_SETTING, ($data[Marksheet::SHOW_QR_SETTING] ?? false) ? '1' : '0');
+        SchoolSetting::set(FeePayment::SHOW_QR_SETTING, ($data[FeePayment::SHOW_QR_SETTING] ?? false) ? '1' : '0');
         SchoolSetting::set(ResultRule::DEFAULT_FULL_MARKS_SETTING, $data[ResultRule::DEFAULT_FULL_MARKS_SETTING]);
+
+        $previousMergeRules = SubjectMerge::defaultRules();
+
+        foreach ([SubjectMerge::PASS_RULE_SETTING, SubjectMerge::COMPONENT_PASS_RULE_SETTING, SubjectMerge::ABSENT_RULE_SETTING, SubjectMerge::ROUNDING_SETTING] as $key) {
+            SchoolSetting::set($key, $data[$key] instanceof BackedEnum ? $data[$key]->value : $data[$key]);
+        }
+
+        // Class merges that leave a rule empty follow these settings - so do their exams.
+        if (SubjectMerge::defaultRules() !== $previousMergeRules) {
+            app(SyncClassSubjectMergesAction::class)->handle();
+        }
 
         Notification::make()
             ->title('Settings saved.')

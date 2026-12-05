@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\StudentProfiles\Pages;
 
 use App\Enums\StudentListColumn;
+use App\Enums\StudentListNameLanguage;
 use App\Filament\Resources\StudentProfiles\Concerns\HasStudentCredentialsModal;
 use App\Filament\Resources\StudentProfiles\Concerns\HasStudentImportActions;
 use App\Filament\Resources\StudentProfiles\StudentProfileResource;
@@ -85,6 +86,8 @@ class StudentsByClass extends ListRecords
 
             $this->studentImportActionGroup($this->classId ?: null),
 
+            $this->studentUpdateActionGroup($this->classId ?: null),
+
             Action::make('downloadStudentList')
                 ->label('Student List (PDF)')
                 ->icon(Heroicon::OutlinedArrowDownTray)
@@ -100,6 +103,16 @@ class StudentsByClass extends ListRecords
                                 ->columns(['default' => 2, 'md' => 3, 'lg' => 4])
                                 ->gridDirection(GridDirection::Row)
                                 ->bulkToggleable(),
+                        ]),
+                    Section::make('Name')
+                        ->schema([
+                            Radio::make('name_language')
+                                ->hiddenLabel()
+                                ->options(StudentListNameLanguage::class)
+                                ->default(StudentListNameLanguage::English->value)
+                                ->inline()
+                                ->inlineLabel(false)
+                                ->required(),
                         ]),
                     Section::make('Orientation')
                         ->schema([
@@ -121,6 +134,9 @@ class StudentsByClass extends ListRecords
                     'class' => $this->classId,
                     'columns' => $data['columns'] ?? [],
                     'orientation' => $data['orientation'] ?? 'P',
+                    'name_language' => ($data['name_language'] ?? null) instanceof StudentListNameLanguage
+                        ? $data['name_language']->value
+                        : ($data['name_language'] ?? StudentListNameLanguage::English->value),
                 ]))),
         ];
     }
@@ -129,7 +145,7 @@ class StudentsByClass extends ListRecords
     {
         $query = StudentProfileResource::getEloquentQuery()
             ->where('current_class_id', $this->classId)
-            ->where('session_year', now()->year);
+            ->inCurrentSession();
 
         return StudentProfilesTable::configure($table->query($query), $this->resolveClass());
     }

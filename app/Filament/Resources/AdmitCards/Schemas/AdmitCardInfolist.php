@@ -39,7 +39,7 @@ class AdmitCardInfolist
                             ->label('Period')
                             ->state(fn (AdmitCard $record): string => $record->exam
                                 ? $record->exam->start_date?->format('d M Y').' – '.$record->exam->end_date?->format('d M Y')
-                                : '—'),
+                                : '-'),
                     ]),
 
                 Section::make('Generation Status')

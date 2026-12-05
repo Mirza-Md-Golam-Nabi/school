@@ -2,8 +2,7 @@
 
 namespace App\Filament\Resources\ActingAdmins\Schemas;
 
-use App\Enums\ActingAdminLevel;
-use App\Enums\UserType;
+use App\Filament\Resources\ActingAdmins\ActingAdminResource;
 use App\Models\ActingAdmin;
 use App\Models\User;
 use Filament\Forms\Components\DatePicker;
@@ -21,7 +20,8 @@ class ActingAdminForm
             ->components([
                 Select::make('user_id')
                     ->label('Acting User')
-                    ->options(ActingAdmin::activeUser())
+                    ->options(fn (): array => self::assignableUsers())
+                    ->in(fn (): array => array_keys(self::assignableUsers()))
                     ->getOptionLabelFromRecordUsing(fn (User $record) => "{$record->name} ({$record->user_type->getLabel()})")
                     ->searchable()
                     ->preload()
@@ -29,7 +29,8 @@ class ActingAdminForm
 
                 Select::make('level')
                     ->label('Acting As')
-                    ->options(ActingAdminLevel::options())
+                    ->options(fn (): array => ActingAdminResource::assignableLevelOptions())
+                    ->in(fn (): array => array_keys(ActingAdminResource::assignableLevelOptions()))
                     ->required(),
 
                 DatePicker::make('from_date')
@@ -37,7 +38,7 @@ class ActingAdminForm
 
                 DatePicker::make('to_date')
                     ->afterOrEqual('from_date')
-                    ->helperText('Leave blank for no end date — stays active until manually removed or deactivated.'),
+                    ->helperText('Leave blank for no end date - stays active until manually removed or deactivated.'),
 
                 Toggle::make('is_active')
                     ->required(),
@@ -45,5 +46,23 @@ class ActingAdminForm
                 Textarea::make('remarks')
                     ->columnSpanFull(),
             ]);
+    }
+
+    /**
+     * Active teachers and staff who may be made acting admin. Only the
+     * super-admin may pick themselves; anyone else would be granting
+     * themselves more power.
+     *
+     * @return array<int, string>
+     */
+    private static function assignableUsers(): array
+    {
+        $users = ActingAdmin::activeUser();
+
+        if (! ActingAdminResource::isSuperAdmin()) {
+            unset($users[auth()->id()]);
+        }
+
+        return $users;
     }
 }

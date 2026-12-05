@@ -44,7 +44,7 @@ it('closes out the previous ongoing structure the day before a new one takes eff
         ->first();
 
     expect($closeActivity)->not->toBeNull()
-        ->description->toBe('Closed out salary structure for "'.$teacher->user->name.'" (effective to 2026-07-31) — a newer structure now applies.');
+        ->description->toBe('Closed out salary structure for "'.$teacher->user->name.'" (effective to 2026-07-31) - a newer structure now applies.');
 });
 
 it('does not touch an already-closed structure', function () {

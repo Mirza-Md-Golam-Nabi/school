@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\StudentProfiles\Tables;
 
 use App\Enums\StudentStatus;
+use App\Filament\Resources\StudentFeeInvoices\Actions\FeeDefaultActions;
 use App\Models\Classes;
 use App\Models\StudentProfile;
 use Filament\Actions\BulkActionGroup;
@@ -19,6 +20,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TrashedFilter;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Model;
 
 class StudentProfilesTable
 {
@@ -48,6 +50,11 @@ class StudentProfilesTable
                     ->searchable()
                     ->sortable(),
 
+                TextColumn::make('student_id_no')
+                    ->label('Student ID')
+                    ->searchable()
+                    ->copyable(),
+
                 TextColumn::make('section.name')
                     ->label('Section')
                     ->placeholder('-')
@@ -60,6 +67,7 @@ class StudentProfilesTable
 
                 TextColumn::make('session_year')
                     ->label('Session')
+                    ->formatStateUsing(fn (Model $record): string => $record->session_label)
                     ->alignCenter()
                     ->sortable(),
 
@@ -98,7 +106,9 @@ class StudentProfilesTable
                 ViewAction::make()->iconButton(),
                 EditAction::make()->iconButton(),
                 DeleteAction::make()->iconButton(),
-                RestoreAction::make()->iconButton(),
+                RestoreAction::make()
+                    ->iconButton()
+                    ->modalDescription(fn (StudentProfile $record): string => FeeDefaultActions::defaultedDuesWarning($record) ?? 'Are you sure you would like to do this?'),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([

@@ -2,6 +2,8 @@
 
 namespace App\Filament\Pages;
 
+use App\Enums\Permissions\AttendancePermission;
+use App\Filament\Concerns\RequiresPermission;
 use App\Models\Classes;
 use App\Models\StaffProfile;
 use App\Models\TeacherProfile;
@@ -19,9 +21,17 @@ use UnitEnum;
 /**
  * @property-read Schema $form
  * @property-read Schema $employeeForm
+ * @property-read Schema $teacherSheetForm
  */
 class StudentAttendanceReport extends Page
 {
+    use RequiresPermission;
+
+    protected static function requiredPermission(): BackedEnum
+    {
+        return AttendancePermission::VIEW_ATTENDANCE;
+    }
+
     protected string $view = 'filament.pages.student-attendance-report';
 
     /** @var array<string, mixed>|null */
@@ -29,6 +39,9 @@ class StudentAttendanceReport extends Page
 
     /** @var array<string, mixed>|null */
     public ?array $employeeData = [];
+
+    /** @var array<string, mixed>|null */
+    public ?array $teacherSheetData = [];
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedClipboardDocumentList;
 
@@ -46,6 +59,11 @@ class StudentAttendanceReport extends Page
         ]);
 
         $this->employeeForm->fill([
+            'year' => now()->year,
+            'month' => now()->month,
+        ]);
+
+        $this->teacherSheetForm->fill([
             'year' => now()->year,
             'month' => now()->month,
         ]);
@@ -68,7 +86,7 @@ class StudentAttendanceReport extends Page
                     ->native(false)
                     ->required(),
                 TextInput::make('session_year')
-                    ->label('Session Year')
+                    ->label('Year')
                     ->numeric()
                     ->minValue(2000)
                     ->maxValue((int) now()->format('Y') + 1)
@@ -119,6 +137,54 @@ class StudentAttendanceReport extends Page
                     ]),
             ])
             ->statePath('employeeData');
+    }
+
+    public function teacherSheetForm(Schema $schema): Schema
+    {
+        return $schema
+            ->components([
+                Section::make(__('All Teachers Attendance Sheet'))
+                    ->description(__('One PDF for all active teachers: names down the left, the month\'s dates across the top, each day marked P (Present), LP (Late Present), A (Absent) or L (Leave).'))
+                    ->schema([
+                        Select::make('month')
+                            ->label('Month')
+                            ->options(self::monthOptions())
+                            ->native(false)
+                            ->required(),
+                        TextInput::make('year')
+                            ->label('Year')
+                            ->numeric()
+                            ->minValue(2000)
+                            ->maxValue((int) now()->format('Y') + 1)
+                            ->required(),
+                        Actions::make([
+                            Action::make('downloadTeacherSheet')
+                                ->label(__('Download All Teachers Sheet (PDF)'))
+                                ->icon(Heroicon::OutlinedArrowDownTray)
+                                ->action(fn () => $this->downloadTeacherSheet()),
+                        ])->columnSpanFull(),
+                    ])
+                    ->columns([
+                        'default' => 1,
+                        'sm' => 2,
+                    ]),
+            ])
+            ->statePath('teacherSheetData');
+    }
+
+    /**
+     * Sends the browser to the month's attendance sheet of all active teachers.
+     */
+    public function downloadTeacherSheet(): void
+    {
+        $data = $this->teacherSheetForm->getState();
+
+        $this->dispatch('download-attendance-reports', urls: [
+            route('attendance-report.teachers.download', [
+                'year' => $data['year'],
+                'month' => $data['month'],
+            ]),
+        ]);
     }
 
     /**
@@ -191,8 +257,8 @@ class StudentAttendanceReport extends Page
         $optionsFor = fn (string $kind, string $model): array => $model::query()
             ->active()
             ->with('user')
+            ->orderedByUserName()
             ->get()
-            ->sortBy('user.name')
             ->mapWithKeys(fn (TeacherProfile|StaffProfile $person): array => [
                 "{$kind}-{$person->id}" => $person->user?->name ?? "#{$person->id}",
             ])

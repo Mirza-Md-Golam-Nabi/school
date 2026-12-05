@@ -16,7 +16,7 @@ class FeePaymentSlipPdfController extends Controller
      */
     public function __invoke(string $batchId, BuildFeePaymentSlipPdfAction $action): Response
     {
-        $payments = FeePayment::with(['student.user', 'student.class', 'student.section', 'student.group', 'invoice.feeType', 'receivedBy'])
+        $payments = FeePayment::with(['student.user', 'student.class', 'student.section', 'student.group', 'invoice.feeType', 'receivedBy.teacherProfile'])
             ->where('payment_batch_id', $batchId)
             ->orderBy('id')
             ->get();

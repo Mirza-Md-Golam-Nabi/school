@@ -26,7 +26,7 @@
                                     {{ $change->date->format('d M Y') }}
                                 </td>
                                 <td class="whitespace-nowrap px-4 py-2.5 text-gray-900 dark:text-white">
-                                    {{ $change->studentProfile?->user?->name ?? '—' }}
+                                    {{ $change->studentProfile?->user?->name ?? '-' }}
                                 </td>
                                 <td class="whitespace-nowrap px-4 py-2.5">
                                     <div class="flex items-center gap-x-1.5">
@@ -44,7 +44,7 @@
                                     </div>
                                 </td>
                                 <td class="whitespace-nowrap px-4 py-2.5 text-gray-700 dark:text-gray-200">
-                                    {{ $change->changedBy?->name ?? '—' }}
+                                    {{ $change->changedBy?->name ?? '-' }}
                                 </td>
                                 <td class="whitespace-nowrap px-4 py-2.5 text-gray-500 dark:text-gray-400">
                                     {{ $change->created_at->format('d M Y, h:i A') }}

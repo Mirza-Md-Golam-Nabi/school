@@ -52,7 +52,7 @@ class LateArrivalsReport extends Page implements HasTable
 
     public function table(Table $table): Table
     {
-        $scheduledEntry = AttendanceSetting::current()->entry_time;
+        $setting = AttendanceSetting::current();
 
         return $table
             ->query(
@@ -93,12 +93,12 @@ class LateArrivalsReport extends Page implements HasTable
 
                 TextColumn::make('entry_time')
                     ->label('Arrived')
-                    ->formatStateUsing(fn (?string $state): string => $state ? Carbon::parse($state)->format('h:i A') : '—')
+                    ->formatStateUsing(fn (?string $state): string => $state ? Carbon::parse($state)->format('h:i A') : '-')
                     ->sortable(),
 
                 TextColumn::make('minutes_late')
                     ->label('Late By')
-                    ->state(fn (Attendance $record): string => $this->formatLateBy($record->entry_time, $scheduledEntry))
+                    ->state(fn (Attendance $record): string => $this->formatLateBy($record->entry_time, $setting->lateMeasuredFromFor($record->attendable_type)))
                     ->badge()
                     ->color('warning'),
             ])
@@ -132,7 +132,7 @@ class LateArrivalsReport extends Page implements HasTable
     private function formatLateBy(?string $entryTime, string $scheduledEntry): string
     {
         if ($entryTime === null) {
-            return '—';
+            return '-';
         }
 
         $minutes = (int) Carbon::parse($scheduledEntry)->diffInMinutes(Carbon::parse($entryTime), false);

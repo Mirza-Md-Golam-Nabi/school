@@ -73,7 +73,7 @@ class SalaryInvoiceGeneratedNotification extends Notification implements ShouldQ
         $period = Carbon::create()->month($this->invoice->month)->format('F').' '.$this->invoice->year;
         $amount = '৳'.number_format((float) $this->invoice->net_amount, 2);
 
-        return "Your salary invoice for {$period} has been generated — {$amount}. Invoice: {$this->invoice->invoice_no}";
+        return "Your salary invoice for {$period} has been generated - {$amount}. Invoice: {$this->invoice->invoice_no}";
     }
 
     /**

@@ -113,13 +113,13 @@ it('rejects saving marks via a direct component call when not assigned to the su
     $subject = createMarksTestSubject($class);
     $otherSubject = createMarksTestSubject($class);
     $exam = createMarksTestExam($class);
-    // Assigned to a DIFFERENT subject in the same class — not $subject.
+    // Assigned to a DIFFERENT subject in the same class - not $subject.
     assignMarksTestTeacherToSubject($teacher, $class, $otherSubject, $exam->session_year);
 
     test()->actingAs($teacher->user);
 
     // Mount with the assigned subject so it passes, then tamper the
-    // URL-bound property directly — mirroring how a client could
+    // URL-bound property directly - mirroring how a client could
     // theoretically resend a different subjectId after mount.
     $component = Livewire::test(EnterStudentMarks::class, [
         'examId' => $exam->id,

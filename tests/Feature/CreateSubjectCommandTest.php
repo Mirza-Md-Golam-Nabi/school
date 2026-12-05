@@ -17,7 +17,7 @@ it('creates the primary level subjects', function () {
         ->assertExitCode(0);
 
     expect(Subject::where('name', 'Bangla')->exists())->toBeTrue()
-        ->and(Subject::where('name', 'ICT')->exists())->toBeTrue()
+        ->and(Subject::where('name', 'Science')->exists())->toBeTrue()
         // Secondary/college-only subjects must not appear from --primary alone.
         ->and(Subject::where('name', 'Physics')->exists())->toBeFalse();
 });
@@ -26,7 +26,7 @@ it('creates the secondary and college level subjects together without duplicatin
     $this->artisan('create:subject', ['--secondary' => true, '--college' => true])
         ->assertExitCode(0);
 
-    // Physics/Chemistry/Biology/Higher Mathematics appear in both level lists —
+    // Physics/Chemistry/Biology/Higher Mathematics appear in both level lists -
     // firstOrCreate must leave exactly one row per name, not one per level.
     expect(Subject::where('name', 'Physics')->count())->toBe(1)
         ->and(Subject::where('name', 'Chemistry')->count())->toBe(1)
@@ -60,7 +60,7 @@ it('does not duplicate or overwrite an already-existing subject when run again',
         ->and($existing->has_mcq)->toBeFalse();
 });
 
-it('is idempotent — running the same options twice creates no extra rows', function () {
+it('is idempotent - running the same options twice creates no extra rows', function () {
     $this->artisan('create:subject', ['--primary' => true, '--secondary' => true, '--college' => true])
         ->assertExitCode(0);
 

@@ -5,6 +5,8 @@ namespace App\Filament\Resources\StudentProfiles\Pages;
 use App\Actions\CreateStudentProfileAction;
 use App\Filament\Resources\StudentProfiles\Concerns\HasStudentCredentialsModal;
 use App\Filament\Resources\StudentProfiles\StudentProfileResource;
+use App\Models\ClassGroup;
+use App\Models\StudentProfile;
 use Filament\Resources\Pages\CreateRecord;
 use Illuminate\Database\Eloquent\Model;
 
@@ -17,7 +19,7 @@ class CreateStudentProfile extends CreateRecord
     public int $filterClassId = 0;
 
     /**
-     * @var array{email: string, password: string}|null
+     * @var array{student_id: string, password: string}|null
      */
     protected ?array $generatedStudentCredentials = null;
 
@@ -43,12 +45,16 @@ class CreateStudentProfile extends CreateRecord
 
     protected function afterCreate(): void
     {
-        $email = $this->record?->generated_email ?? null;
+        if ($this->record instanceof StudentProfile) {
+            ClassGroup::notifyMainOptionalCountMismatch($this->record, (array) ($this->data['main_optional_subject_ids'] ?? []));
+        }
+
+        $studentId = $this->record?->generated_student_id ?? null;
         $password = $this->record?->generated_password ?? null;
 
-        if ($email && $password) {
+        if ($studentId && $password) {
             $this->generatedStudentCredentials = [
-                'email' => $email,
+                'student_id' => $studentId,
                 'password' => $password,
             ];
         }
@@ -60,7 +66,7 @@ class CreateStudentProfile extends CreateRecord
 
         // "Create & create another" keeps the user on this page, so the session
         // flash used by the redirecting "Create" button is never consumed by the
-        // class list page — open the credentials modal here instead.
+        // class list page - open the credentials modal here instead.
         if ($this->generatedStudentCredentials) {
             $this->mountAction('studentCredentials', $this->generatedStudentCredentials);
         }

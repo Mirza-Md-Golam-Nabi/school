@@ -86,6 +86,7 @@ class DatabaseSeeder extends Seeder
             FundTransactionSeeder::class,
             StudentResultSeeder::class,
             DocumentSettingsSeeder::class,
+            SmsVendorSeeder::class,
         ]);
     }
 }

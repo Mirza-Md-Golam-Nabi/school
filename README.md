@@ -50,6 +50,10 @@ cp .env.example .env
 5. Run this command:
 
 ```sh
+alias php="/opt/cpanel/ea-php83/root/usr/bin/php"
+```
+
+```sh
 php artisan key:generate
 ```
 
@@ -91,9 +95,43 @@ and
 php artisan serve
 ```
 
+## 🚀 Deploy on cPanel with `deploy.sh`
+
+On a live server you can use `deploy.sh` instead of the manual steps above. Run it from the project folder:
+
+```sh
+bash deploy.sh
+```
+
+**First deploy** (no `.env` file yet). The script asks for:
+
+- `APP_URL` (press Enter to accept the suggested value)
+- `DB_DATABASE`
+- `DB_PASSWORD`
+
+It then creates `.env`, generates the app key and the push notification (VAPID) keys, creates `.htaccess`, and links `public/storage`.
+
+**Every deploy** (first and later). The script:
+
+1. Pulls the latest code from the `dev` branch
+2. Runs `composer install` (it downloads `composer.phar` if it isn't there)
+3. Turns on maintenance mode
+4. Runs migrations
+5. Adds any new permissions (`PermissionSeeder`)
+6. Clears and rebuilds the cache
+7. Restarts the queue worker
+8. Turns off maintenance mode
+
+> ⚠️ The push notification keys are generated only on the first deploy. Do not run `php artisan webpush:vapid` again on a live server: new keys stop notifications for every user who has already turned them on, and they have to turn them on again.
+
+`deploy.sh` does not do the following, so do them yourself:
+
+- **Seed the database.** On a new server, run `php artisan db:seed --force` once after the first deploy.
+- **Build frontend assets.** `public/build` is not in Git. Run `npm run build` locally and upload the `public/build` folder to the server.
+
 ## 🔑 Default Login Credentials
 
-When the seeder file is executed, default users are created in the `users` table for all three panels — **Admin**, **Teacher**, and **Student**.
+When the seeder file is executed, default users are created in the `users` table for all three panels - **Admin**, **Teacher**, and **Student**.
 
 | Panel   | Email                                             | Password   |
 | ------- | -------------------------------------------------- | ---------- |

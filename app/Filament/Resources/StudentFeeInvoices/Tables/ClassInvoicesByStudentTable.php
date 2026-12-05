@@ -4,6 +4,7 @@ namespace App\Filament\Resources\StudentFeeInvoices\Tables;
 
 use App\Enums\InvoiceStatus;
 use App\Filament\Resources\FeePayments\FeePaymentResource as AdminFeePaymentResource;
+use App\Filament\Resources\StudentFeeInvoices\Actions\FeeDefaultActions;
 use App\Filament\Resources\StudentFeeInvoices\StudentFeeInvoiceResource as AdminStudentFeeInvoiceResource;
 use App\Filament\Teacher\Resources\FeePayments\FeePaymentResource as TeacherFeePaymentResource;
 use App\Filament\Teacher\Resources\StudentFeeInvoices\StudentFeeInvoiceResource as TeacherStudentFeeInvoiceResource;
@@ -23,7 +24,7 @@ class ClassInvoicesByStudentTable
 {
     /**
      * One row per student (grouping that student's invoices), rather than one
-     * row per invoice — a student with several invoices otherwise repeats
+     * row per invoice - a student with several invoices otherwise repeats
      * their name across several rows in the plain invoice table.
      */
     public static function configure(Table $table, int $classId): Table
@@ -37,7 +38,7 @@ class ClassInvoicesByStudentTable
             ->recordUrl(null)
             // Without an explicit recordAction, clicking anywhere on a row (not just
             // the icon button) falls back to a default "view" action name, which
-            // isn't defined on this table — Filament then resolves it against the
+            // isn't defined on this table - Filament then resolves it against the
             // owning resource's default table (StudentFeeInvoicesTable) instead,
             // a *different*, StudentFeeInvoice-typed action. Since this table's
             // records are StudentProfile, that mismatch throws a TypeError. Pin
@@ -80,7 +81,7 @@ class ClassInvoicesByStudentTable
                     ->iconButton()
                     ->icon(Heroicon::OutlinedEye)
                     ->modalWidth('3xl')
-                    ->modalHeading(fn (StudentProfile $record) => ($record->user?->name ?? 'Student').' — Pending Invoices')
+                    ->modalHeading(fn (StudentProfile $record) => ($record->user?->name ?? 'Student').' - Pending Invoices')
                     ->schema([
                         Section::make()
                             ->schema([
@@ -115,6 +116,10 @@ class ClassInvoicesByStudentTable
                     ])
                     ->modalSubmitAction(false)
                     ->modalCancelActionLabel('Close'),
+
+                FeeDefaultActions::markStudentDues()
+                    ->iconButton()
+                    ->visible(fn (): bool => Filament::getCurrentPanel()?->getId() === 'admin' && FeeDefaultActions::canMarkDefault()),
             ]);
     }
 

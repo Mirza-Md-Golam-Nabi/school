@@ -67,7 +67,7 @@ it('reports working days and present days for the student in the exam class and 
         'class_rank' => 1,
     ]);
 
-    // Three distinct dates the class took attendance — the student was present on two, absent on one.
+    // Three distinct dates the class took attendance - the student was present on two, absent on one.
     Attendance::create(['attendable_type' => StudentProfile::class, 'attendable_id' => $student->id, 'class_id' => $class->id, 'date' => "{$sessionYear}-01-10", 'status' => AttendanceStatus::Present, 'source' => AttendanceSource::Manual]);
     Attendance::create(['attendable_type' => StudentProfile::class, 'attendable_id' => $student->id, 'class_id' => $class->id, 'date' => "{$sessionYear}-01-11", 'status' => AttendanceStatus::Present, 'source' => AttendanceSource::Manual]);
     Attendance::create(['attendable_type' => StudentProfile::class, 'attendable_id' => $student->id, 'class_id' => $class->id, 'date' => "{$sessionYear}-01-12", 'status' => AttendanceStatus::Absent, 'source' => AttendanceSource::Manual]);
