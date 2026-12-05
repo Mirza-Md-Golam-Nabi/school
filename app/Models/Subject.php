@@ -61,6 +61,33 @@ class Subject extends Model
     }
 
     /**
+     * Why this subject cannot join the given subjects of one exam (or one
+     * exam's default), or null when it can: an exam takes a subject either
+     * whole (Biology) or by its papers (Biology 1st / 2nd Paper), never both.
+     *
+     * @param  iterable<int, int|string>  $subjectIds
+     */
+    public function paperConflictAmong(iterable $subjectIds): ?string
+    {
+        $subjectIds = collect($subjectIds)->map(fn (mixed $id): int => (int) $id)->reject(fn (int $id): bool => $id === (int) $this->id);
+
+        if ($this->isPaper() && $subjectIds->contains((int) $this->parent_subject_id)) {
+            return "মূল বিষয় \"{$this->parent?->display_name}\" আগেই আছে - তার পত্র আলাদা যোগ করা যাবে না।";
+        }
+
+        $paper = self::query()
+            ->whereKey($subjectIds->all())
+            ->where('parent_subject_id', $this->id)
+            ->first();
+
+        if ($paper) {
+            return "এর পত্র \"{$paper->display_name}\" আগেই আছে - মূল বিষয় আর তার পত্র একসাথে যোগ করা যাবে না।";
+        }
+
+        return null;
+    }
+
+    /**
      * Subjects a class's exams, merges and teachers can use: every subject in
      * the class syllabus, plus the papers of those subjects (the syllabus
      * lists only the main subject - Biology - not its papers).

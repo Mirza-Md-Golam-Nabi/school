@@ -120,6 +120,14 @@ class Classes extends Model
         return $this->hasMany(SubjectMerge::class, 'class_id');
     }
 
+    /**
+     * The class's default subject configs per exam type, copied onto each new exam.
+     */
+    public function examSubjectTemplates(): HasMany
+    {
+        return $this->hasMany(ExamSubjectTemplate::class, 'class_id');
+    }
+
     public function studentProfiles(): HasMany
     {
         return $this->hasMany(StudentProfile::class, 'current_class_id');

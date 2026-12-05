@@ -9,8 +9,16 @@ class CreateExamAction
 {
     use NotifiesExamResultPublished;
 
-    public function __construct(private readonly CopySubjectMergesToExamAction $copySubjectMergesToExam) {}
+    public function __construct(
+        private readonly ApplyExamSubjectTemplatesAction $applyExamSubjectTemplates,
+        private readonly CopySubjectMergesToExamAction $copySubjectMergesToExam,
+    ) {}
 
+    /**
+     * Creates the exam with its class's default subject configs for its exam
+     * type, then its class's default subject merges (after the subjects, so
+     * papers both in the exam are merged too).
+     */
     public function handle(array $data): Exam
     {
         $exam = Exam::create([
@@ -25,6 +33,7 @@ class CreateExamAction
             'notify_result_on_publish' => (bool) ($data['notify_result_on_publish'] ?? true),
         ]);
 
+        $this->applyExamSubjectTemplates->handle($exam);
         $this->copySubjectMergesToExam->handle($exam);
 
         if ($exam->is_published) {

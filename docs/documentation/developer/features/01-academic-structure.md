@@ -14,6 +14,7 @@
 - [১.৮ Marks entry ও StudentResult](#১৮-marks-entry-ও-studentresult)
 - [১.৯ Subject outcome (pass/fail/grade)](#১৯-subject-outcome-passfailgrade)
 - [১.১০ Subject merge](#১১০-subject-merge)
+- [১.১০ক Default subject config (exam_subject_templates)](#১১০ক-default-subject-config-exam_subject_templates)
 - [১.১১ Weighted result (Result Rule)](#১১১-weighted-result-result-rule)
 - [১.১২ Ranking ও GPA](#১১২-ranking-ও-gpa)
 - [১.১৩ Exam notification (marks / result)](#১১৩-exam-notification-marks--result)
@@ -31,15 +32,15 @@
 |---|---|
 | Subjects | `app/Filament/Resources/Subjects/` - `SubjectResource`, `Schemas/SubjectForm`, `Tables/SubjectsTable`, `Pages/ListSubjects` (Excel import, PDF list) |
 | Groups | `app/Filament/Resources/Groups/GroupResource.php` (form + table inline), `Pages/ManageGroups` (simple/modal resource) |
-| Classes | `app/Filament/Resources/Classes/` - `ClassesForm`, `ClassesTable`, RelationManagers: `Sections`, `Groups`, `Subjects`, `SubjectMerges`, `TeacherSubjects` |
+| Classes | `app/Filament/Resources/Classes/` - `ClassesForm`, `ClassesTable`, RelationManagers: `Sections`, `Groups`, `Subjects`, `SubjectMerges`, `ExamSubjectTemplates` (Default Subject Configs), `TeacherSubjects` |
 | Exam Types | `app/Filament/Resources/ExamTypes/` - create/update via `CreateExamTypeAction` / `UpdateExamTypeAction` (config `exam_type_configs`-এ) |
 | Exams | `app/Filament/Resources/Exams/` - `ListExams` (class card view `filament.resources.exams.pages.list-exams`), `ExamsByClass` (`?classId=`), `CreateExam`, `EditExam`, `Schemas/ExamForm`, `Tables/ExamsTable`, `Actions/ExamNotificationActions` |
 | Exam RelationManagers | `SubjectConfigs`, `Schedule`, `SubjectMerges`, `MeritRankings`, `TabulationSheet`, `ExamReport` |
 | Result Rules | `app/Filament/Resources/ResultRules/` - `Schemas/ResultRuleForm` (Repeater `components`) |
 | Marks entry | `app/Filament/Pages/EnterStudentMarks.php` (admin), `app/Filament/Teacher/Pages/EnterStudentMarks.php` (teacher), view `resources/views/filament/shared/enter-student-marks.blade.php` |
 | Grade scale | `app/Filament/Pages/GradeScaleSettings.php`, `app/Models/GradeScale.php` |
-| Shared form | `app/Filament/Resources/Concerns/SubjectMergeFields.php` |
-| Actions | `CreateExamAction`, `CreateExamTypeAction`, `UpdateExamTypeAction`, `CopySubjectMergesToExamAction`, `SyncClassSubjectMergesAction`, `ResolveEligibleStudentsForSubject`, `ResolveSubjectOutcome`, `ResolveMergedSubjectOutcome`, `ResolveIsExtraOptionalSubject`, `CalculateWeightedResults`, `CalculateExamRankings`, `BuildStudentMarksDetail`, `BuildExamTabulationSheetDetail`, `BuildExamResultReport`, `ImportSubjectsFromSpreadsheetAction`, `BuildSubjectImportTemplateAction`, `BuildSubjectListPdfAction`, `BuildExamSchedulePdfAction`, `BuildExamTabulationSheetPdfAction`, `BuildExamResultReportPdfAction`, `app/Actions/ExamNotifications/*` |
+| Shared form | `app/Filament/Resources/Concerns/SubjectMergeFields.php`, `app/Filament/Resources/Concerns/ExamSubjectMarksFields.php` (exam Subject Configs ও class Default Subject Configs-এর marks fields / columns) |
+| Actions | `CreateExamAction`, `CreateExamTypeAction`, `UpdateExamTypeAction`, `CopySubjectMergesToExamAction`, `SyncClassSubjectMergesAction`, `ApplyExamSubjectTemplatesAction`, `CopyExamSubjectTemplatesAction`, `ResolveEligibleStudentsForSubject`, `ResolveSubjectOutcome`, `ResolveMergedSubjectOutcome`, `ResolveIsExtraOptionalSubject`, `CalculateWeightedResults`, `CalculateExamRankings`, `BuildStudentMarksDetail`, `BuildExamTabulationSheetDetail`, `BuildExamResultReport`, `ImportSubjectsFromSpreadsheetAction`, `BuildSubjectImportTemplateAction`, `BuildSubjectListPdfAction`, `BuildExamSchedulePdfAction`, `BuildExamTabulationSheetPdfAction`, `BuildExamResultReportPdfAction`, `app/Actions/ExamNotifications/*` |
 | Support | `app/Support/AcademicSession.php`, `ClassDefinitions`, `SubjectDefinitions`, `ClassGroupSubjectDefinitions` (CLI seeding) |
 | Traits | `HasAcademicSession`, `MergesTwoSubjects`, `OrdersBySubject`, `OrdersByStudentRoll` |
 | Controllers | `SubjectListPdfController`, `ExamSchedulePdfController`, `ExamTabulationSheetPdfController`, `ExamResultReportPdfController` |
@@ -60,6 +61,7 @@
 | `exam_types` + `exam_type_configs` | নাম; config-এ `type` (`main`/`general`), `count_method` (`all`/`best_n`), `best_n_count` |
 | `exams` | `exam_type_id`, `class_id`, `session_year`, `start_date`, `end_date`, `is_published`, `subject_marks_channels`, `result_channels`, `notify_result_on_publish`, `has_custom_subject_merges`, result rule snapshot, soft delete |
 | `exam_subject_configs` | `exam_id`, `subject_id`, `subject_name`, `subject_name_bn`, `mcq_total`, `written_total`, `practical_total`, `check_*_pass`, `*_pass_mark`, `total_marks`, `pass_mark`, `contributes_to_target`, soft delete |
+| `exam_subject_templates` | class-এর default subject config - `class_id`, `exam_type_id`, `subject_id` (তিনটা মিলে unique), বাকি কলাম `exam_subject_configs`-এর মতো (`subject_name*`, `*_total`, `*_pass_mark`, `check_*_pass`, `total_marks`, `pass_mark`, `contributes_to_target`); soft delete নেই |
 | `exam_schedules` | `exam_id`, `subject_id` (exam-এ unique), `exam_date` |
 | `subject_merges` | class default merge (first/second subject, rule override nullable) |
 | `exam_subject_merges` | exam-এর merge - rule fully resolved; auto paper merge চিহ্নিত |
@@ -138,8 +140,8 @@ Optional-এর role (`main_optional` / `extra_optional`) GPA হিসাবে
 
 ## ১.৭ Exam lifecycle
 
-1. **Create** (`CreateExam::handleRecordCreation`): একাধিক class বাছলে প্রতিটার জন্য `CreateExamAction` → `Exam::create` → `CopySubjectMergesToExamAction` (class default merge কপি) → published হলে `notifyExamResultPublished()`।
-2. **Subject configs** যোগ - দুটো paper এক exam-এ এলে auto paper merge।
+1. **Create** (`CreateExam::handleRecordCreation`): একাধিক class বাছলে প্রতিটার জন্য `CreateExamAction` → `Exam::create` → `ApplyExamSubjectTemplatesAction` (class + exam type-এর default subject config কপি) → `CopySubjectMergesToExamAction` (class default merge কপি; subject config-এর পরে, যাতে paper merge হয়) → published হলে `notifyExamResultPublished()`। যেসব class-এ ওই exam type-এর default নেই, `CreateExam::afterCreate()` সেগুলোর নামসহ warning notification ("কিছু ক্লাসে বিষয় বসেনি") দেখায়।
+2. **Subject configs** - default থেকে আসে, বা হাতে যোগ; দুটো paper এক exam-এ এলে auto paper merge।
 3. **Schedule** - `exam_date` exam-এর `start_date..end_date`-এর মধ্যে; `subject_id` exam-এ unique।
 4. **Marks entry**
 5. **Calculate Rankings** (`EditExam` header action → `CalculateExamRankings::execute`)
@@ -203,6 +205,15 @@ GPA-তে merge একটা subject
 ```
 
 Rules: `MergedPassRule` (combined / each_paper), `MergedComponentPassRule` (combined / each_paper - শুধু combined pass-এ), `MergedAbsentRule` (fail / count_as_zero), `ResultRounding` (decimal / nearest / up / down)।
+
+## ১.১০ক Default subject config (exam_subject_templates)
+
+- Model `ExamSubjectTemplate` (`Classes::examSubjectTemplates()`), UI `Classes → ExamSubjectTemplatesRelationManager` ("Default Subject Configs" ট্যাব) - `examType.name` দিয়ে grouped, `exam_type_id` filter। Form = exam type + subject + `ExamSubjectMarksFields::form()`; subject validation: একই class + exam type-এ duplicate নয়, আর `Subject::paperConflictAmong()` (মূল subject ও তার paper একসাথে নয়)।
+- **শুধু exam তৈরির সময় কপি** (`CreateExamAction` → `ApplyExamSubjectTemplatesAction`), আর exam-এর Subject Configs-এ **Apply Class Default** action (admin panel, unpublished)। Template বদলালে কোনো exam-এ নিজে sync হয় না - merge-এর মতো `has_custom_*` flag নেই (user-এর সিদ্ধান্ত)।
+- `ApplyExamSubjectTemplatesAction::handle(Exam)`: template-এ আছে কিন্তু exam-এ নেই → create (class-এ পড়ানো হয় না বা paper conflict হলে skip); exam-এ আছে (trashed সহ) → `ExamSubjectTemplate::MARKS_ATTRIBUTES` fill, trashed হলে restore; ওই subject-এ `student_results` থাকলে বদলায় না (`skipped_with_marks`); template-এ নেই এমন exam subject অপরিবর্তিত। ফেরত দেয় `{added, updated, has_template, skipped_with_marks, skipped_other}`।
+- `CopyExamSubjectTemplatesAction`: `fromTemplates(sourceClass, sourceExamType, class, examType)` ("Copy From Class" - অন্য class বা একই class-এর অন্য exam type) ও `fromExam(Exam)` ("Copy From Exam" - exam-এর subject config → তার exam type-এর default)। একই subject-এর default থাকলে overwrite, বাকি default থাকে; class-এ পড়ানো হয় না বা paper conflict হলে skip।
+- Group-ভিত্তিক আলাদা default নেই - class-এর সব group-এর subject এক তালিকায় (exam config-এর মতোই)।
+- Activity log name: `exam_subject_template`।
 
 ## ১.১১ Weighted result (Result Rule)
 
@@ -288,7 +299,7 @@ mPDF সীমাবদ্ধতা: table cell-এ border-radius নেই, row
 
 ## ১.১৭ টেস্ট
 
-`CalculateExamRankingsOptionalSubjectTest`, `CalculateExamRankingsPassFailTierTest`, `CalculateWeightedResultsTest`, `CollegeSubjectPapersTest`, `CollegeSessionDefaultsTest`, `EnterStudentMarksValidationTest`, `ExamMarksNotificationTest`, `ExamResultPublishedNotificationTest`, `ExamResultReportTest`, `ExamScheduleRelationManagerTest`, `ExamSubjectConfigApplicableToggleTest`, `ExamSubjectNameTest`, `ExamTabulationSheetTest`, `GradeScaleSettingsTest`, `GradeScaleTest`, `MeritRankingsRelationManagerTest`, `PartAbsenceMarksEntryTest`, `PartialGroupMergeTest`, `ResolveEligibleStudentsForSubjectTest`, `ResolveMergedSubjectOutcomeTest`, `ResultRuleResourceTest`, `StudentResultPassFailRulesTest`, `SubjectMergeResultTest`, `SubjectMergesRelationManagerTest`, `SubjectOrderTest`, `ClassAssignDropdownOrderTest`, `ClassGroupSubjectOptionalSubjectOptionsTest`, `MultipleMainOptionalSubjectsTest`, `SessionCrossingExamTest`, `SubjectSpreadsheetImportTest`, `SubjectTypeChangeWarningTest`, `ClassSubjectsDuplicateRowsTest`, `TeacherEnterMarksRestrictionTest`, `TeacherExamClassListTest`, `ViewExamResultMarksDetailTest`, `CreateClassCommandTest`, `CreateSubjectCommandTest`, `AttachSubjectCommandTest`।
+`CalculateExamRankingsOptionalSubjectTest`, `CalculateExamRankingsPassFailTierTest`, `CalculateWeightedResultsTest`, `CollegeSubjectPapersTest`, `CollegeSessionDefaultsTest`, `EnterStudentMarksValidationTest`, `ExamMarksNotificationTest`, `ExamResultPublishedNotificationTest`, `ExamResultReportTest`, `ExamScheduleRelationManagerTest`, `ExamSubjectConfigApplicableToggleTest`, `ExamSubjectNameTest`, `ExamSubjectTemplateTest`, `ExamTabulationSheetTest`, `GradeScaleSettingsTest`, `GradeScaleTest`, `MeritRankingsRelationManagerTest`, `PartAbsenceMarksEntryTest`, `PartialGroupMergeTest`, `ResolveEligibleStudentsForSubjectTest`, `ResolveMergedSubjectOutcomeTest`, `ResultRuleResourceTest`, `StudentResultPassFailRulesTest`, `SubjectMergeResultTest`, `SubjectMergesRelationManagerTest`, `SubjectOrderTest`, `ClassAssignDropdownOrderTest`, `ClassGroupSubjectOptionalSubjectOptionsTest`, `MultipleMainOptionalSubjectsTest`, `SessionCrossingExamTest`, `SubjectSpreadsheetImportTest`, `SubjectTypeChangeWarningTest`, `ClassSubjectsDuplicateRowsTest`, `TeacherEnterMarksRestrictionTest`, `TeacherExamClassListTest`, `ViewExamResultMarksDetailTest`, `CreateClassCommandTest`, `CreateSubjectCommandTest`, `AttachSubjectCommandTest`।
 
 ## ১.১৮ জানা সমস্যা ও সতর্কতা
 

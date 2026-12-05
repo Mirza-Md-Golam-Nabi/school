@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Classes;
 use App\Filament\Resources\Classes\Pages\CreateClasses;
 use App\Filament\Resources\Classes\Pages\EditClasses;
 use App\Filament\Resources\Classes\Pages\ListClasses;
+use App\Filament\Resources\Classes\RelationManagers\ExamSubjectTemplatesRelationManager;
 use App\Filament\Resources\Classes\RelationManagers\GroupsRelationManager;
 use App\Filament\Resources\Classes\RelationManagers\SectionsRelationManager;
 use App\Filament\Resources\Classes\RelationManagers\SubjectMergesRelationManager;
@@ -54,6 +55,7 @@ class ClassesResource extends Resource
             GroupsRelationManager::class,
             SubjectsRelationManager::class,
             SubjectMergesRelationManager::class,
+            ExamSubjectTemplatesRelationManager::class,
             TeacherSubjectsRelationManager::class,
         ];
     }
