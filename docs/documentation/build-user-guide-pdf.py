@@ -19,6 +19,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import unicodedata
 
 try:
@@ -32,6 +33,7 @@ DOCS_DIR = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.join(DOCS_DIR, "user-guide")
 OUT_DIR = os.path.join(DOCS_DIR, "pdf")
 WORK = os.path.join(tempfile.gettempdir(), "school-user-guide-build")
+PDF_WAIT_SECONDS = 300
 
 BROWSER_CANDIDATES = [
     r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
@@ -202,10 +204,60 @@ def add_page_numbers(src: str, dst: str, label: str) -> None:
         writer.write(fh)
 
 
+def remove_old_profiles() -> None:
+    """Best effort: profiles a stuck browser still holds stay until it exits."""
+    for name in os.listdir(WORK):
+        if name.startswith("edge-profile"):
+            shutil.rmtree(os.path.join(WORK, name), ignore_errors=True)
+
+
+def pdf_is_complete(path: str) -> bool:
+    """The file ends with the PDF trailer, so the browser finished writing it."""
+    try:
+        with open(path, "rb") as fh:
+            fh.seek(max(0, os.path.getsize(path) - 1024))
+            return b"%%EOF" in fh.read()
+    except OSError:
+        return False
+
+
+def wait_for_pdf(path: str) -> None:
+    """The browser can return before the PDF is written (e.g. when it hands
+    the job to another instance), so wait until the file is complete and its
+    size has stopped changing."""
+    deadline = time.monotonic() + PDF_WAIT_SECONDS
+    last_size = -1
+    while time.monotonic() < deadline:
+        size = os.path.getsize(path) if os.path.exists(path) else -1
+        if size > 0 and size == last_size and pdf_is_complete(path):
+            return
+        last_size = size
+        time.sleep(0.5)
+    sys.exit(f"Timed out after {PDF_WAIT_SECONDS}s waiting for the browser to write {path}. "
+             "Close any stuck headless Edge / Chrome and run again.")
+
+
+def print_to_pdf(browser: str, html_path: str, raw_pdf: str) -> None:
+    # A fresh profile per run: with a shared one, a browser instance already
+    # using it (e.g. left stuck by an earlier run) takes the job, and the
+    # process started here exits at once without writing the PDF.
+    profile = tempfile.mkdtemp(prefix="edge-profile-", dir=WORK)
+    try:
+        subprocess.run([
+            browser, "--headless=new", "--disable-gpu", "--no-pdf-header-footer",
+            "--generate-pdf-document-outline", f"--user-data-dir={profile}",
+            f"--print-to-pdf={raw_pdf}", "file:///" + html_path.replace("\\", "/"),
+        ], check=True, timeout=PDF_WAIT_SECONDS)
+        wait_for_pdf(raw_pdf)
+    finally:
+        shutil.rmtree(profile, ignore_errors=True)
+
+
 def main() -> None:
     browser = find_browser()
     os.makedirs(WORK, exist_ok=True)
     os.makedirs(OUT_DIR, exist_ok=True)
+    remove_old_profiles()
     for book in BOOKS:
         included = set(book["files"])
         chapters = "".join(convert(f, included) for f in book["files"])
@@ -221,11 +273,7 @@ def main() -> None:
             fh.write(html)
         if os.path.exists(raw_pdf):
             os.remove(raw_pdf)
-        subprocess.run([
-            browser, "--headless=new", "--disable-gpu", "--no-pdf-header-footer",
-            "--generate-pdf-document-outline", f"--user-data-dir={os.path.join(WORK, 'edge-profile')}",
-            f"--print-to-pdf={raw_pdf}", "file:///" + html_path.replace("\\", "/"),
-        ], check=True, timeout=300)
+        print_to_pdf(browser, html_path, raw_pdf)
         final = os.path.join(OUT_DIR, book["slug"] + ".pdf")
         add_page_numbers(raw_pdf, final, "School Management - " + book["slug"].replace("-", " ").title())
         print(book["slug"], len(PdfReader(final).pages), "pages ->", final)
