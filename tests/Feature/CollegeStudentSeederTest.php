@@ -123,21 +123,24 @@ it('keeps random students out of the classes the college seeders filled', functi
         ->and(studentsOfClass('Class 11'))->not->toBeEmpty();
 });
 
-it('seeds the humanities students with their bangla names from the csv', function () {
+it('seeds each group\'s students with their bangla names from the csv', function (string $file, string $groupName) {
     seedCollegeStudentSeederPrerequisites();
     test()->seed(Class12StudentSeeder::class);
 
-    $namesByRoll = collect(CollegeStudentSeeder::readRows(database_path('seeders/Students/data/humanities.csv')))
+    $namesByRoll = collect(CollegeStudentSeeder::readRows(database_path("seeders/Students/data/{$file}")))
         ->mapWithKeys(fn (array $row): array => [CollegeStudentSeeder::rollNo(now()->year - 1, $row['roll_no']) => $row['name_bn']]);
 
-    $humanitiesId = Group::where('name', 'Humanities')->value('id');
-    $humanities = studentsOfClass('Class 12')->where('current_group_id', $humanitiesId);
+    $students = studentsOfClass('Class 12')->where('current_group_id', Group::where('name', $groupName)->value('id'));
 
-    expect($humanities)->toHaveCount($namesByRoll->count())
-        ->and($humanities->every(fn (StudentProfile $student): bool => preg_match('/\p{Bengali}/u', $student->name_bn) === 1))->toBeTrue()
-        ->and($humanities->mapWithKeys(fn (StudentProfile $student): array => [$student->roll_no => $student->name_bn])->sortKeys()->all())
+    expect($students)->toHaveCount($namesByRoll->count())
+        ->and($students->every(fn (StudentProfile $student): bool => preg_match('/\p{Bengali}/u', $student->name_bn) === 1))->toBeTrue()
+        ->and($students->mapWithKeys(fn (StudentProfile $student): array => [$student->roll_no => $student->name_bn])->sortKeys()->all())
         ->toBe($namesByRoll->sortKeys()->all());
-});
+})->with([
+    'science' => ['science.csv', 'Science'],
+    'business studies' => ['business-studies.csv', 'Business Studies'],
+    'humanities' => ['humanities.csv', 'Humanities'],
+]);
 
 it('uses the english name when the bangla name was lost to "?" in the csv', function () {
     expect(CollegeStudentSeeder::banglaNameOrFallback(['name_bn' => '????? ?????', 'name' => 'MST. SOMAYA KHATUN']))->toBe('MST. SOMAYA KHATUN')
