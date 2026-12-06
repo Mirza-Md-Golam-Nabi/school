@@ -529,4 +529,8 @@ php artisan permission:cache-reset
 - **PDF:** `user-guide/` বদলালে `python docs/documentation/build-user-guide-pdf.py` চালিয়ে `docs/documentation/pdf/*.pdf` আবার তৈরি করো (লাগে: `pip install markdown pypdf reportlab` ও Edge/Chrome)। চালানো না গেলে user-কে জানাও যে PDF পুরনো রয়ে গেছে।
 - কাজ শেষের reply-তে এক লাইনে জানাও কোন ডক ফাইল আপডেট হয়েছে (অথবা কেন দরকার হয়নি)।
 
+## Bash কমান্ড নির্দেশনা
+- `php artisan db:seed`, `php artisan migrate` ইত্যাদি কমান্ড চালানোর সময় 
+  `| tail` বা অন্য কোনো pipe ব্যবহার করবে না। কমান্ডটা সরাসরি, বিনা pipe-এ চালাও।
+
 </school-management-guidelines>
