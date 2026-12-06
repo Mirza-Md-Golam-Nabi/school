@@ -3,6 +3,7 @@
 use App\Enums\OptionalSubjectRole;
 use App\Models\Classes;
 use App\Models\ClassGroup;
+use App\Models\Group;
 use App\Models\StudentOptionalSubject;
 use App\Models\StudentProfile;
 use Database\Seeders\ClassSeeder;
@@ -120,6 +121,22 @@ it('keeps random students out of the classes the college seeders filled', functi
 
     expect(studentsOfClass('Class 12'))->toHaveCount($class12Count)
         ->and(studentsOfClass('Class 11'))->not->toBeEmpty();
+});
+
+it('seeds the humanities students with their bangla names from the csv', function () {
+    seedCollegeStudentSeederPrerequisites();
+    test()->seed(Class12StudentSeeder::class);
+
+    $namesByRoll = collect(CollegeStudentSeeder::readRows(database_path('seeders/Students/data/humanities.csv')))
+        ->mapWithKeys(fn (array $row): array => [CollegeStudentSeeder::rollNo(now()->year - 1, $row['roll_no']) => $row['name_bn']]);
+
+    $humanitiesId = Group::where('name', 'Humanities')->value('id');
+    $humanities = studentsOfClass('Class 12')->where('current_group_id', $humanitiesId);
+
+    expect($humanities)->toHaveCount($namesByRoll->count())
+        ->and($humanities->every(fn (StudentProfile $student): bool => preg_match('/\p{Bengali}/u', $student->name_bn) === 1))->toBeTrue()
+        ->and($humanities->mapWithKeys(fn (StudentProfile $student): array => [$student->roll_no => $student->name_bn])->sortKeys()->all())
+        ->toBe($namesByRoll->sortKeys()->all());
 });
 
 it('uses the english name when the bangla name was lost to "?" in the csv', function () {
