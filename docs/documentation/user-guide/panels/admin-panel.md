@@ -130,7 +130,7 @@
 | ক্রম | কাজ | কোথায় |
 |---|---|---|
 | ১ | পরীক্ষা তৈরি | Academic Structure → Exams |
-| ২ | বিষয় ও নম্বর যাচাই (ক্লাসের Default Subject Configs থেকে নিজে বসে; না বসলে Apply Class Default) | Exam → Subject Configs |
+| ২ | বিষয় ও নম্বর যাচাই (ক্লাসের Default Subject Configs থেকে নিজে বসে; না বসলে Apply Class Default, অথবা অন্য পরীক্ষা থেকে Copy From Exam) | Exam → Subject Configs |
 | ৩ | রুটিন | Exam → Exam Schedule |
 | ৪ | এককালীন পরীক্ষা ফি | Fee Structures → Generate Invoices → One-Time |
 | ৫ | অ্যাডমিট কার্ড ও সিট প্ল্যান | Document Management |

@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Classes\RelationManagers;
 
 use App\Actions\CopyExamSubjectTemplatesAction;
 use App\Filament\Resources\Concerns\ExamSubjectMarksFields;
+use App\Filament\Resources\Concerns\SubjectCopyPreview;
 use App\Models\Classes;
 use App\Models\Exam;
 use App\Models\ExamSubjectTemplate;
@@ -30,6 +31,7 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Grouping\Group;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
 
 /**
  * The class's default subject configs per exam type (Class Test, Half
@@ -166,47 +168,88 @@ class ExamSubjectTemplatesRelationManager extends RelationManager
     }
 
     /**
-     * An exam of this class already set up - its subject configs become the
-     * defaults for its exam type.
+     * An exam already set up - of this class or any other - whose subject
+     * configs become this class's defaults for the exam's type.
      */
     private function copyFromExamAction(): Action
     {
+        $classId = (int) $this->getOwnerRecord()->id;
+
+        $preview = new SubjectCopyPreview(
+            function (Get $get) use ($classId): ?Collection {
+                $exam = filled($get('exam_id')) ? Exam::find($get('exam_id')) : null;
+
+                return $exam === null ? null : app(CopyExamSubjectTemplatesAction::class)->planFromExam($exam, $classId);
+            },
+            ['exam_id'],
+        );
+
         return Action::make('copyFromExam')
             ->label('Copy From Exam')
             ->icon(Heroicon::OutlinedDocumentDuplicate)
             ->color('gray')
-            ->modalHeading('আগের পরীক্ষা থেকে কপি')
-            ->modalDescription('বাছাই করা পরীক্ষার সব বিষয় ও নম্বর এই ক্লাসের ওই পরীক্ষার ধরনের ডিফল্ট হবে। ডিফল্টে কোনো বিষয় আগে থেকে থাকলে তার নম্বর পরীক্ষার মতো হয়ে যাবে।')
-            ->modalWidth(Width::Large)
+            ->modalHeading('পরীক্ষা থেকে কপি')
+            ->modalDescription('এই ক্লাসের বা অন্য যেকোনো ক্লাসের পরীক্ষার বিষয় ও নম্বর এই ক্লাসের ওই পরীক্ষার ধরনের ডিফল্ট হবে। ডিফল্টে কোনো বিষয় আগে থেকে থাকলে তার নম্বর পরীক্ষার মতো হয়ে যাবে। এই ক্লাসে পড়ানো হয় না এমন বিষয় বাদ যাবে।')
+            ->modalWidth(Width::TwoExtraLarge)
+            ->modalSubmitActionLabel('Copy')
+            ->fillForm(['source_class_id' => $classId])
             ->schema([
+                Select::make('source_class_id')
+                    ->label('From Class')
+                    ->options(fn (): array => Classes::query()->orderBy('order')->pluck('name', 'id')->all())
+                    ->searchable()
+                    ->live()
+                    ->afterStateUpdated(function (Set $set): void {
+                        $set('exam_id', null);
+                        $set('subject_ids', []);
+                    })
+                    ->required(),
+
                 Select::make('exam_id')
                     ->label('Exam')
-                    ->options(fn (): array => Exam::query()
-                        ->where('class_id', $this->getOwnerRecord()->id)
-                        ->whereHas('subjectConfigs')
-                        ->with('examType')
-                        ->orderByDesc('session_year')
-                        ->orderByDesc('start_date')
-                        ->get()
-                        ->mapWithKeys(fn (Exam $exam): array => [$exam->id => "{$exam->examType?->name} ({$exam->session_year})"])
-                        ->all())
+                    ->options(fn (Get $get): array => filled($get('source_class_id')) ? SubjectCopyPreview::examOptions((int) $get('source_class_id')) : [])
+                    ->helperText(fn (Get $get): ?string => filled($get('source_class_id')) && SubjectCopyPreview::examOptions((int) $get('source_class_id')) === []
+                        ? 'এই ক্লাসে Subject Configs আছে এমন কোনো পরীক্ষা নেই।'
+                        : null)
                     ->searchable()
+                    ->live()
+                    ->afterStateUpdated(fn (Get $get, Set $set) => $preview->selectAll($get, $set))
                     ->required(),
-            ])
-            ->action(function (array $data): void {
-                $exam = Exam::query()->where('class_id', $this->getOwnerRecord()->id)->findOrFail($data['exam_id']);
 
-                self::notifyCopied(app(CopyExamSubjectTemplatesAction::class)->fromExam($exam));
+                ...$preview->components(),
+            ])
+            ->action(function (array $data) use ($classId): void {
+                $exam = Exam::query()->findOrFail($data['exam_id']);
+
+                self::notifyCopied(app(CopyExamSubjectTemplatesAction::class)->fromExam(
+                    $exam,
+                    $classId,
+                    self::tickedSubjectIds($data),
+                ));
             });
     }
 
     /**
      * Another class's defaults (Class 6 → Class 7), or another exam type's
-     * of this class (Half Yearly → Yearly).
+     * of this class (Half Yearly → Yearly). Every class is listed - one
+     * without defaults says so, pointing to Copy From Exam instead.
      */
     private function copyFromClassAction(): Action
     {
         $classId = (int) $this->getOwnerRecord()->id;
+
+        $preview = new SubjectCopyPreview(
+            function (Get $get) use ($classId): ?Collection {
+                [$sourceClassId, $sourceExamTypeId, $examTypeId] = [(int) $get('source_class_id'), (int) $get('source_exam_type_id'), (int) $get('exam_type_id')];
+
+                if ($sourceClassId === 0 || $sourceExamTypeId === 0 || $examTypeId === 0 || ($sourceClassId === $classId && $sourceExamTypeId === $examTypeId)) {
+                    return null;
+                }
+
+                return app(CopyExamSubjectTemplatesAction::class)->planFromTemplates($sourceClassId, $sourceExamTypeId, $classId, $examTypeId);
+            },
+            ['source_class_id', 'source_exam_type_id', 'exam_type_id'],
+        );
 
         return Action::make('copyFromClass')
             ->label('Copy From Class')
@@ -214,15 +257,19 @@ class ExamSubjectTemplatesRelationManager extends RelationManager
             ->color('gray')
             ->modalHeading('অন্য ক্লাস বা পরীক্ষার ধরন থেকে কপি')
             ->modalDescription('যে ক্লাসের যে পরীক্ষার ধরনের ডিফল্ট আছে, সেটা এই ক্লাসের বাছাই করা পরীক্ষার ধরনে কপি হবে। একই ক্লাস বেছে এক ধরন থেকে আরেক ধরনেও কপি করা যায় (যেমন: Half Yearly → Yearly)। এই ক্লাসে পড়ানো হয় না এমন বিষয় বাদ যাবে।')
-            ->modalWidth(Width::Large)
+            ->modalWidth(Width::TwoExtraLarge)
+            ->modalSubmitActionLabel('Copy')
             ->fillForm(['source_class_id' => $classId])
             ->schema([
                 Select::make('source_class_id')
                     ->label('From Class')
-                    ->options(fn (): array => Classes::query()->whereHas('examSubjectTemplates')->orderBy('order')->pluck('name', 'id')->all())
+                    ->options(fn (): array => self::classOptionsWithDefaults())
                     ->searchable()
                     ->live()
-                    ->afterStateUpdated(fn (Set $set) => $set('source_exam_type_id', null))
+                    ->afterStateUpdated(function (Set $set): void {
+                        $set('source_exam_type_id', null);
+                        $set('subject_ids', []);
+                    })
                     ->required(),
 
                 Select::make('source_exam_type_id')
@@ -231,13 +278,21 @@ class ExamSubjectTemplatesRelationManager extends RelationManager
                         ->whereIn('id', ExamSubjectTemplate::where('class_id', (int) $get('source_class_id'))->select('exam_type_id'))
                         ->pluck('name', 'id')
                         ->all())
+                    ->helperText(fn (Get $get): ?string => filled($get('source_class_id')) && ! ExamSubjectTemplate::where('class_id', (int) $get('source_class_id'))->exists()
+                        ? 'এই ক্লাসে কোনো Default Subject Config নেই। ওই ক্লাসের কোনো পরীক্ষা থেকে কপি করতে "Copy From Exam" ব্যবহার করুন।'
+                        : null)
                     ->live()
-                    ->afterStateUpdated(fn (Set $set, mixed $state) => $set('exam_type_id', $state))
+                    ->afterStateUpdated(function (Get $get, Set $set, mixed $state) use ($preview): void {
+                        $set('exam_type_id', $state);
+                        $preview->selectAll($get, $set);
+                    })
                     ->required(),
 
                 Select::make('exam_type_id')
                     ->label('To Exam Type (এই ক্লাসে)')
                     ->options(fn (): array => self::examTypeOptions())
+                    ->live()
+                    ->afterStateUpdated(fn (Get $get, Set $set) => $preview->selectAll($get, $set))
                     ->required()
                     ->rules([
                         fn (Get $get): Closure => function (string $attribute, mixed $value, Closure $fail) use ($get, $classId): void {
@@ -246,13 +301,44 @@ class ExamSubjectTemplatesRelationManager extends RelationManager
                             }
                         },
                     ]),
+
+                ...$preview->components(),
             ])
             ->action(fn (array $data) => self::notifyCopied(app(CopyExamSubjectTemplatesAction::class)->fromTemplates(
                 (int) $data['source_class_id'],
                 (int) $data['source_exam_type_id'],
                 $classId,
                 (int) $data['exam_type_id'],
+                self::tickedSubjectIds($data),
             )));
+    }
+
+    /**
+     * Every class, a class without any default marked so - picking it shows
+     * where to copy from instead.
+     *
+     * @return array<int, string>
+     */
+    private static function classOptionsWithDefaults(): array
+    {
+        $classIdsWithDefaults = ExamSubjectTemplate::query()->distinct()->pluck('class_id')->map(fn (mixed $id): int => (int) $id);
+
+        return Classes::query()
+            ->orderBy('order')
+            ->get(['id', 'name'])
+            ->mapWithKeys(fn (Classes $class): array => [
+                $class->id => $classIdsWithDefaults->contains((int) $class->id) ? $class->name : "{$class->name} (Default নেই)",
+            ])
+            ->all();
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return list<int>
+     */
+    private static function tickedSubjectIds(array $data): array
+    {
+        return array_values(array_map('intval', (array) ($data['subject_ids'] ?? [])));
     }
 
     /**

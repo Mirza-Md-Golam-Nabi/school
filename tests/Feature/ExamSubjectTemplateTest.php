@@ -19,6 +19,7 @@ use App\Models\User;
 use Filament\Actions\CreateAction;
 use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
+use Filament\Forms\Components\Select;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 
@@ -307,6 +308,66 @@ it('copies defaults from another class, leaving out subjects this class does not
         ->subject_id->toBe($this->bangla->id)
         ->written_total->toBe(70)
         ->mcq_total->toBe(30);
+});
+
+it('lists every class in Copy From Class, marking those without defaults', function () {
+    $sourceClass = Classes::create(['name' => 'Class 8', 'order' => 8, 'is_active' => true]);
+    templateFor($sourceClass, $this->halfYearly, $this->bangla);
+
+    Livewire::test(ExamSubjectTemplatesRelationManager::class, ['ownerRecord' => $this->class, 'pageClass' => EditClasses::class])
+        ->mountAction(TestAction::make('copyFromClass')->table())
+        ->assertFormFieldExists('source_class_id', function (Select $field) use ($sourceClass): bool {
+            return $field->getOptions() === [
+                $sourceClass->id => 'Class 8',
+                $this->class->id => 'Class 9 (Default নেই)',
+            ];
+        });
+});
+
+it('copies only the ticked subjects of another class\'s defaults', function () {
+    $sourceClass = Classes::create(['name' => 'Class 8', 'order' => 8, 'is_active' => true]);
+    $this->bangla->classes()->attach($sourceClass->id, ['subject_type' => SubjectType::Compulsory->value]);
+    $this->math->classes()->attach($sourceClass->id, ['subject_type' => SubjectType::Compulsory->value]);
+    templateFor($sourceClass, $this->halfYearly, $this->bangla);
+    templateFor($sourceClass, $this->halfYearly, $this->math);
+
+    Livewire::test(ExamSubjectTemplatesRelationManager::class, ['ownerRecord' => $this->class, 'pageClass' => EditClasses::class])
+        ->mountAction(TestAction::make('copyFromClass')->table())
+        ->fillForm(['source_class_id' => $sourceClass->id, 'source_exam_type_id' => $this->halfYearly->id])
+        ->assertSchemaStateSet(['exam_type_id' => $this->halfYearly->id, 'subject_ids' => [$this->bangla->id, $this->math->id]], 'mountedActionSchema0')
+        ->set('mountedActions.0.data.subject_ids', [$this->math->id])
+        ->callMountedAction()
+        ->assertHasNoFormErrors()
+        ->assertNotified('1টা বিষয় কপি হয়েছে।');
+
+    expect(ExamSubjectTemplate::where('class_id', $this->class->id)->sole()->subject_id)->toBe($this->math->id);
+});
+
+it('makes another class\'s exam the defaults of this class', function () {
+    $sourceClass = Classes::create(['name' => 'Class 8', 'order' => 8, 'is_active' => true]);
+    $agriculture = templateTestSubject($sourceClass, 'Agriculture');
+    $exam = Exam::create([
+        'exam_type_id' => $this->halfYearly->id,
+        'class_id' => $sourceClass->id,
+        'session_year' => now()->year,
+        'start_date' => now()->toDateString(),
+        'end_date' => now()->addDay()->toDateString(),
+    ]);
+    $exam->subjectConfigs()->create(['subject_id' => $this->bangla->id, 'written_total' => 80, 'total_marks' => 80, 'pass_mark' => 26]);
+    $exam->subjectConfigs()->create(['subject_id' => $agriculture->id, 'written_total' => 50, 'total_marks' => 50, 'pass_mark' => 17]);
+
+    Livewire::test(ExamSubjectTemplatesRelationManager::class, ['ownerRecord' => $this->class, 'pageClass' => EditClasses::class])
+        ->mountAction(TestAction::make('copyFromExam')->table())
+        ->fillForm(['source_class_id' => $sourceClass->id, 'exam_id' => $exam->id])
+        ->assertSchemaStateSet(['subject_ids' => [$this->bangla->id]], 'mountedActionSchema0')
+        ->callMountedAction()
+        ->assertHasNoFormErrors()
+        ->assertNotified('1টা বিষয় কপি হয়েছে।');
+
+    expect(ExamSubjectTemplate::where('class_id', $this->class->id)->sole())
+        ->exam_type_id->toBe($this->halfYearly->id)
+        ->subject_id->toBe($this->bangla->id)
+        ->total_marks->toBe(80);
 });
 
 it('copies one exam type\'s defaults to another of the same class, but not onto itself', function () {
