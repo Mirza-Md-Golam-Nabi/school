@@ -261,5 +261,10 @@
     "Tick the exams (e.g. which Tutorials) whose marks go into this result. At first, the exams held on or before this exam's start date are ticked.": "যেসব পরীক্ষার (যেমন কোন কোন Tutorial) নম্বর এই রেজাল্টে যোগ হবে, সেগুলোতে টিক দিন। শুরুতে এই পরীক্ষা শুরুর দিন বা তার আগের পরীক্ষাগুলোতে টিক দেওয়া থাকে।",
     "Up - always up (82.1 → 83)": "Up - সবসময় ওপরে (৮২.১ → ৮৩)",
     "What the result is made of and how much each part gives. All parts together must make 100%. With Full Marks 100, 15% = 15 marks.": "রেজাল্ট কী কী দিয়ে তৈরি আর প্রতিটা অংশ কত দেয়। সব অংশ মিলে ১০০% হতে হবে। পূর্ণমান ১০০ হলে ১৫% = ১৫ নম্বর।",
-    "e.g. Half Yearly with Tutorial and Attendance": "যেমন: Tutorial ও উপস্থিতিসহ Half Yearly"
+    "e.g. Half Yearly with Tutorial and Attendance": "যেমন: Tutorial ও উপস্থিতিসহ Half Yearly",
+    ":steps (out of :out_of) - pass marks :pass": ":steps (:out_of নম্বরের মধ্যে) - পাস নম্বর :pass",
+    "Use the common steps from School Settings": "School Settings-এর সাধারণ ধাপ ব্যবহার করুন",
+    "Steps and pass marks written once in School Settings for every rule: :summary": "সব নিয়মের জন্য School Settings-এ একবার লেখা ধাপ ও পাস নম্বর: :summary",
+    "Check the attendance marks": "উপস্থিতির নম্বর দেখুন",
+    "The common attendance steps in School Settings are written for :out_of marks, but attendance here is :marks marks. Change the attendance share so it is :out_of marks. If you leave it, every step is scaled to :marks marks (e.g. :percent% present = :scaled instead of :written).": "School Settings-এর উপস্থিতির ধাপ :out_of নম্বরের হিসাবে লেখা, কিন্তু এই নিয়মে উপস্থিতি :marks নম্বর। উপস্থিতির ভাগ বদলে :out_of নম্বর করুন। না বদলালে সব ধাপের নম্বর :marks নম্বরের অনুপাতে বসবে (যেমন :percent% উপস্থিতিতে :written-এর বদলে :scaled)।"
 }

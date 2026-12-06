@@ -236,29 +236,49 @@ class ResultRule extends Model
     {
         $this->loadMissing('components.examType.examTypeConfig');
 
+        $fullMarks = $this->resolvedFullMarks();
+
         return [
             'rule_id' => $this->id,
             'name' => $this->name,
-            'full_marks' => $this->resolvedFullMarks(),
+            'full_marks' => $fullMarks,
             'rounding' => ($this->rounding ?? ResultRounding::Decimal)->value,
             'round_each_component' => (bool) $this->round_each_component,
             'target_exam_type_id' => $this->target_exam_type_id,
             'display' => $this->displaySettings(),
-            'components' => $this->components->map(fn (ResultRuleComponent $component): array => [
-                'source' => $component->source->value,
-                'exam_type_id' => $component->exam_type_id,
-                'name' => $component->displayName(),
-                'weight_percent' => (float) $component->weight_percent,
-                'must_pass' => (bool) $component->must_pass,
-                'count_method' => $component->resolvedCountMethod()->value,
-                'best_n_count' => $component->resolvedBestNCount(),
-                'attendance_method' => $component->attendance_method?->value,
-                'attendance_slabs' => $component->attendance_slabs ?? [],
-                'count_late_as_present' => (bool) $component->count_late_as_present,
-                'count_leave_as_present' => (bool) $component->count_leave_as_present,
-                'pass_marks' => $component->pass_marks,
-            ])->values()->all(),
+            'components' => $this->components->map(function (ResultRuleComponent $component) use ($fullMarks): array {
+                $partMarks = (float) $component->weight_percent / 100 * $fullMarks;
+
+                return [
+                    'source' => $component->source->value,
+                    'exam_type_id' => $component->exam_type_id,
+                    'name' => $component->displayName(),
+                    'weight_percent' => (float) $component->weight_percent,
+                    'must_pass' => (bool) $component->must_pass,
+                    'count_method' => $component->resolvedCountMethod()->value,
+                    'best_n_count' => $component->resolvedBestNCount(),
+                    'attendance_method' => $component->attendance_method?->value,
+                    // The common School Settings steps are copied in, scaled to the
+                    // part's marks, so a published result keeps them.
+                    'attendance_slabs' => $component->resolvedAttendanceSlabs($partMarks),
+                    'uses_common_attendance_steps' => $component->usesCommonAttendanceSteps(),
+                    'count_late_as_present' => (bool) $component->count_late_as_present,
+                    'count_leave_as_present' => (bool) $component->count_leave_as_present,
+                    'pass_marks' => $component->resolvedPassMarks($partMarks),
+                ];
+            })->values()->all(),
         ];
+    }
+
+    /**
+     * The marks of this rule's attendance part when it uses the common
+     * School Settings steps, else null.
+     */
+    public function commonAttendancePartMarks(): ?float
+    {
+        $part = $this->components->first(fn (ResultRuleComponent $component): bool => $component->usesCommonAttendanceSteps());
+
+        return $part ? round((float) $part->weight_percent / 100 * $this->resolvedFullMarks(), 2) : null;
     }
 
     /**
