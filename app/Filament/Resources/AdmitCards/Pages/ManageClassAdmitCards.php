@@ -7,17 +7,20 @@ use App\Actions\GenerateAdmitCardsForExamAction;
 use App\Filament\Resources\AdmitCards\AdmitCardResource;
 use App\Filament\Resources\AdmitCards\Schemas\AdmitCardDesignRadio;
 use App\Filament\Resources\AdmitCards\Schemas\AdmitCardLanguageRadios;
+use App\Filament\Resources\AdmitCards\Tables\AdmitCardsTable;
 use App\Models\AdmitCard;
 use App\Models\AdmitCardBundle;
 use App\Models\Classes;
 use App\Models\Exam;
 use Filament\Actions\Action;
+use Filament\Forms\Components\Checkbox;
 use Filament\Forms\Components\Select;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ListRecords;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Support\Enums\Width;
 use Filament\Support\Icons\Heroicon;
+use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Builder;
@@ -41,10 +44,18 @@ class ManageClassAdmitCards extends ListRecords
 
     public function table(Table $table): Table
     {
-        return parent::table($table)
+        $table = parent::table($table)
             ->modifyQueryUsing(fn (Builder $query) => $query->whereHas(
                 'student', fn ($q) => $q->where('current_class_id', $this->classId)
             ));
+
+        $examFilter = $table->getFilter('exam_id');
+
+        if ($examFilter instanceof SelectFilter) {
+            $examFilter->options(fn (): array => AdmitCardsTable::examFilterOptions($this->classId));
+        }
+
+        return $table;
     }
 
     protected function getHeaderActions(): array
@@ -80,6 +91,10 @@ class ManageClassAdmitCards extends ListRecords
                         ->required(),
                     AdmitCardLanguageRadios::make(),
                     ...AdmitCardDesignRadio::components(),
+                    Checkbox::make('force')
+                        ->label('Force - সব কার্ড নতুন করে তৈরি করুন')
+                        ->helperText('চেক করলে যাদের কার্ড আগে থেকেই আছে (ডিজাইন, ভাষা ও Page Size একই হলেও) তাদের কার্ডও নতুন করে তৈরি হবে। প্রত্যেক শিক্ষার্থীর একটাই কার্ড থাকবে।')
+                        ->default(false),
                 ])
                 ->modalWidth(Width::FiveExtraLarge)
                 ->modalHeading(fn (): string => 'Generate Admit Cards - '.(Classes::query()->find($this->classId)?->name ?? 'Class'))
@@ -95,6 +110,7 @@ class ManageClassAdmitCards extends ListRecords
                             $data['design'],
                             $data['routine_language'] ?? 'en',
                             $data['student_info_language'] ?? 'en',
+                            (bool) ($data['force'] ?? false),
                         );
 
                     if ($result['without_routine']) {
@@ -109,7 +125,7 @@ class ManageClassAdmitCards extends ListRecords
 
                     Notification::make()
                         ->title('Admit card generation queued')
-                        ->body("Created: {$result['created']} | Switched to this design/language: {$result['updated']} | Skipped (already exists): {$result['skipped']}")
+                        ->body("Created: {$result['created']} | Regenerated: {$result['updated']} | Skipped (already exists): {$result['skipped']}")
                         ->success()
                         ->send();
                 }),

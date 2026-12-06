@@ -11,6 +11,7 @@ use App\Models\AdmitCard;
 use App\Models\Classes;
 use App\Models\ExamType;
 use Filament\Actions\Action;
+use Filament\Forms\Components\Checkbox;
 use Filament\Forms\Components\Select;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\Page;
@@ -63,6 +64,10 @@ class ListAdmitCards extends Page
                         ->required(),
                     AdmitCardLanguageRadios::make(),
                     ...AdmitCardDesignRadio::components(),
+                    Checkbox::make('force')
+                        ->label('Force - সব কার্ড নতুন করে তৈরি করুন')
+                        ->helperText('চেক করলে যাদের কার্ড আগে থেকেই আছে (ডিজাইন, ভাষা ও Page Size একই হলেও) তাদের কার্ডও নতুন করে তৈরি হবে। প্রত্যেক শিক্ষার্থীর একটাই কার্ড থাকবে।')
+                        ->default(false),
                 ])
                 ->modalWidth(Width::FiveExtraLarge)
                 ->modalHeading('Generate Admit Cards')
@@ -79,11 +84,12 @@ class ListAdmitCards extends Page
                             $data['design'],
                             $data['routine_language'] ?? 'en',
                             $data['student_info_language'] ?? 'en',
+                            (bool) ($data['force'] ?? false),
                         );
 
                     Notification::make()
                         ->title('Admit card generation queued')
-                        ->body("Created: {$result['created']} | Switched to this design/language: {$result['updated']} | Skipped (already exists): {$result['skipped']}")
+                        ->body("Created: {$result['created']} | Regenerated: {$result['updated']} | Skipped (already exists): {$result['skipped']}")
                         ->success()
                         ->send();
 

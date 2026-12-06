@@ -4,6 +4,7 @@ use App\Enums\Gender;
 use App\Enums\StudentStatus;
 use App\Enums\UserType;
 use App\Filament\Resources\AdmitCards\Pages\ManageClassAdmitCards;
+use App\Jobs\GenerateAdmitCardPdfJob;
 use App\Models\AdmitCard;
 use App\Models\Classes;
 use App\Models\Exam;
@@ -121,6 +122,35 @@ it('saves the routine and student info languages chosen in the generate window',
     expect(AdmitCard::where('student_id', $student->id)->sole())
         ->routine_language->toBe('bn')
         ->student_info_language->toBe('en');
+});
+
+it('regenerates existing admit cards when the force checkbox is ticked in the generate window', function () {
+    Queue::fake();
+    $admin = grantSuperAdmin(User::factory()->create(['user_type' => UserType::Admin, 'is_active' => true]));
+    test()->actingAs($admin);
+
+    $class = Classes::create(['name' => 'Force Class', 'order' => 1]);
+    $student = makeManageClassAdmitCardsTestStudent($class->id);
+    $exam = makeManageClassAdmitCardsTestExam($class->id);
+
+    $card = AdmitCard::create(['student_id' => $student->id, 'exam_id' => $exam->id, 'design' => 'simple', 'is_generated' => true]);
+
+    Livewire::test(ManageClassAdmitCards::class, ['classId' => $class->id])
+        ->callAction('generateAdmitCards', [
+            'exam_id' => $exam->id,
+            'page_size' => 'A4',
+            'design' => 'simple',
+            'routine_language' => 'en',
+            'student_info_language' => 'en',
+            'force' => true,
+        ])
+        ->assertHasNoFormErrors()
+        ->assertNotified('Admit card generation queued');
+
+    expect($card->fresh()->is_generated)->toBeFalse()
+        ->and(AdmitCard::where('student_id', $student->id)->count())->toBe(1);
+
+    Queue::assertPushed(GenerateAdmitCardPdfJob::class, 1);
 });
 
 it('downloads a single generated admit card PDF from the row download action', function () {

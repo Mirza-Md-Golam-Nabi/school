@@ -18,6 +18,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -42,7 +43,8 @@ class AdmitCardsTable
                     ->description(fn (AdmitCard $record): string => (string) $record->exam?->session_year),
                 IconColumn::make('is_generated')
                     ->label('Generated')
-                    ->boolean(),
+                    ->boolean()
+                    ->alignCenter(),
                 TextColumn::make('file_generated_at')
                     ->label('Generated At')
                     ->dateTime()
@@ -51,8 +53,7 @@ class AdmitCardsTable
             ->filters([
                 SelectFilter::make('exam_id')
                     ->label('Exam')
-                    ->relationship('exam', 'id', fn (Builder $query) => $query->with(['examType', 'class']))
-                    ->getOptionLabelFromRecordUsing(fn (Exam $record): string => "{$record->examType?->name} - {$record->session_label}")
+                    ->options(fn (): array => self::examFilterOptions())
                     ->searchable(),
                 TernaryFilter::make('is_generated'),
             ])
@@ -97,6 +98,31 @@ class AdmitCardsTable
                     DeleteBulkAction::make(),
                 ]),
             ]);
+    }
+
+    /**
+     * Exams that have at least one admit card, newest first - optionally only
+     * those with admit cards of students currently in the given class.
+     *
+     * @return array<int, string>
+     */
+    public static function examFilterOptions(?int $classId = null): array
+    {
+        return Exam::query()
+            ->with(['examType', 'class'])
+            ->whereIn('id', AdmitCard::query()
+                ->select('exam_id')
+                ->when(
+                    $classId,
+                    fn (Builder $query) => $query->whereHas('student', fn (Builder $query) => $query->where('current_class_id', $classId)),
+                ))
+            ->orderByDesc('start_date')
+            ->get()
+            ->mapWithKeys(fn (Exam $exam): array => [
+                $exam->id => "{$exam->examType?->name} - {$exam->session_label}"
+                    .((int) $exam->class_id !== $classId && $exam->class ? " ({$exam->class->name})" : ''),
+            ])
+            ->all();
     }
 
     /**

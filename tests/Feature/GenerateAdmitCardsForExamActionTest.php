@@ -153,3 +153,42 @@ it('deletes the class\'s admit cards of other exams so each student keeps only o
 
     Storage::disk('local')->assertMissing('admit-cards/old.pdf');
 });
+
+it('regenerates an existing admit card in place when only the page size changes', function () {
+    Queue::fake();
+
+    $class = Classes::create(['name' => 'Class Page Size Switch', 'order' => 7]);
+    $exam = createAdmitCardTestExam($class->id);
+    $student = createAdmitCardTestStudent($class->id);
+
+    $card = AdmitCard::create(['student_id' => $student->id, 'exam_id' => $exam->id, 'page_size' => 'A4', 'is_generated' => true]);
+
+    $result = app(GenerateAdmitCardsForExamAction::class)->handle($exam, pageSize: 'A5');
+
+    expect($result)->toBe(['created' => 0, 'updated' => 1, 'skipped' => 0, 'without_routine' => false])
+        ->and($card->fresh()->page_size)->toBe('A5')
+        ->and($card->fresh()->is_generated)->toBeFalse()
+        ->and(AdmitCard::where('student_id', $student->id)->count())->toBe(1);
+
+    Queue::assertPushed(GenerateAdmitCardPdfJob::class, fn (GenerateAdmitCardPdfJob $job): bool => $job->admitCardId === $card->id);
+});
+
+it('regenerates every existing admit card in place when forced, even with unchanged settings', function () {
+    Queue::fake();
+
+    $class = Classes::create(['name' => 'Class Force Regenerate', 'order' => 8]);
+    $exam = createAdmitCardTestExam($class->id);
+    $student = createAdmitCardTestStudent($class->id);
+    $newStudent = createAdmitCardTestStudent($class->id);
+
+    $card = AdmitCard::create(['student_id' => $student->id, 'exam_id' => $exam->id, 'is_generated' => true]);
+
+    $result = app(GenerateAdmitCardsForExamAction::class)->handle($exam, force: true);
+
+    expect($result)->toBe(['created' => 1, 'updated' => 1, 'skipped' => 0, 'without_routine' => false])
+        ->and($card->fresh()->is_generated)->toBeFalse()
+        ->and(AdmitCard::where('student_id', $student->id)->count())->toBe(1)
+        ->and(AdmitCard::where('student_id', $newStudent->id)->count())->toBe(1);
+
+    Queue::assertPushed(GenerateAdmitCardPdfJob::class, 2);
+});

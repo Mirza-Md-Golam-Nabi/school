@@ -27,6 +27,7 @@ class GenerateAdmitCardsForExamTypeAction
      *
      * $routineLanguage and $studentInfoLanguage ('en' / 'bn') set the language
      * of the card's exam routine and of its student details, each on its own.
+     * With $force every existing card is generated again.
      *
      * @return array{created: int, updated: int, skipped: int, classes_without_routine: list<string>}
      */
@@ -37,6 +38,7 @@ class GenerateAdmitCardsForExamTypeAction
         AdmitCardDesign $design = AdmitCardDesign::Simple,
         string $routineLanguage = 'en',
         string $studentInfoLanguage = 'en',
+        bool $force = false,
     ): array {
         $this->clearAdmitCardsForOtherExamTypes($examType);
 
@@ -49,7 +51,7 @@ class GenerateAdmitCardsForExamTypeAction
             ->each(fn (Exam $exam) => $exam->setRelation('examType', $examType));
 
         foreach ($exams as $exam) {
-            $result = app(GenerateAdmitCardsForExamAction::class)->handle($exam, $generatedBy, $pageSize, $design, $routineLanguage, $studentInfoLanguage);
+            $result = app(GenerateAdmitCardsForExamAction::class)->handle($exam, $generatedBy, $pageSize, $design, $routineLanguage, $studentInfoLanguage, $force);
 
             $created += $result['created'];
             $updated += $result['updated'];

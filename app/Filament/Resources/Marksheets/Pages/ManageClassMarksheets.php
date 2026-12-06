@@ -6,6 +6,7 @@ use App\Actions\BuildCombinedClassMarksheetPdfAction;
 use App\Actions\GenerateMarksheetsForExamAction;
 use App\Enums\MarksheetBundleType;
 use App\Filament\Resources\Marksheets\MarksheetResource;
+use App\Filament\Resources\Marksheets\Tables\MarksheetsTable;
 use App\Models\Classes;
 use App\Models\Exam;
 use App\Models\MarksheetBundle;
@@ -20,6 +21,7 @@ use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\View;
 use Filament\Support\Icons\Heroicon;
+use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Builder;
@@ -53,10 +55,18 @@ class ManageClassMarksheets extends ListRecords
 
     public function table(Table $table): Table
     {
-        return parent::table($table)
+        $table = parent::table($table)
             ->modifyQueryUsing(fn (Builder $query) => $query->whereHas(
                 'student', fn ($q) => $q->where('current_class_id', $this->classId)
             ));
+
+        $examFilter = $table->getFilter('exam_id');
+
+        if ($examFilter instanceof SelectFilter) {
+            $examFilter->options(fn (): array => MarksheetsTable::examFilterOptions($this->classId));
+        }
+
+        return $table;
     }
 
     protected function getHeaderActions(): array

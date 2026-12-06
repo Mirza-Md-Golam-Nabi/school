@@ -69,8 +69,11 @@
 - কার্ডের লেবেল (Photo, School Seal ইত্যাদি) student info language অনুযায়ী অনুবাদ হয় (`lang/bn.json`)
 - `WithRoutine` + `exam_schedules` খালি → সতর্কবার্তা
 - `ListAdmitCards` → exam type বাছাই, যেসব class-এ সেই type-এর **published** exam আছে
-- `GenerateAdmitCardPdfJob` per student (queue); design বদলালে পুরনো কার্ড আবার তৈরি
+- `GenerateAdmitCardPdfJob` per student (queue); design, `page_size`, `routine_language` বা `student_info_language` বদলালে একই row update করে আবার তৈরি (`updated` count, notification-এ "Regenerated"); সব মিললে `skipped`
+- Force: modal-এর `force` Checkbox → `GenerateAdmitCardsForExamAction::handle(..., force: true)` / `GenerateAdmitCardsForExamTypeAction::handle(..., force: true)` - existing card মিললেও regenerate; activity log property `force`। প্রতি student একটাই card (unique `student_id` + `exam_id`, অন্য exam-এর card মুছে ফেলা হয়)
+- `AdmitCardsTable`-এর **Generated** (`is_generated`) কলাম `alignCenter()`
 - Sample PDF: `/admit-cards/sample/{design}`
+- Table (`AdmitCardsTable`): search - `student.roll_no` ও `student.user.name`; Exam filter-এর option `AdmitCardsTable::examFilterOptions(?classId)` - যে exam-এর admit card আছে (`ManageClassAdmitCards::table()` class দিয়ে scope করে, অন্য class-এর exam হলে label-এ class নাম), label `"{examType} - {session_label}"` (`ManageClassAdmitCardsTableTest`)
 
 ## ৭.৫ Marksheet
 
@@ -78,6 +81,7 @@
 - Generate-এর সাথে all / passed / failed তিনটা bundle
 - Download pattern: bundle type অথবা `PATTERN_FAILED_BY_SUBJECT_COUNT` (from / to) - শেষেরটা `CalculateExamRankings::summarizeStudents()`-এর `failed_subject_count` দিয়ে filter
 - ✓ চিহ্ন = bundle ready; নইলে on-demand build
+- Table (`MarksheetsTable`): search - `student.user.name` ও `student.roll_no`; Exam filter-এর option `MarksheetsTable::examFilterOptions(?classId)` - যে exam-এর marksheet আছে (`ManageClassMarksheets::table()` class দিয়ে scope করে, অন্য class-এর exam হলে label-এ class নাম), label `"{examType} - {session_label}"` (`ManageClassMarksheetsTableTest`)
 - Layout (`BuildStudentMarksDetail` + marksheet view): লোগো বামে, student photo (না থাকলে gender placeholder), merged subject rowspan, Practical column শুধু কোনো subject-এ practical marks থাকলে, attendance summary (exam totals থাকলে সেটি), signatory (class teacher signature, principal signature, seal - `DocumentSignatoryTest`), optional watermark
 - Per-exam subject name override সব document-এ
 
@@ -136,7 +140,7 @@
 
 ## ৭.১২ টেস্ট
 
-`AdmitCardBundleTest`, `AdmitCardRoutineTest`, `GenerateAdmitCardPdfJobTest`, `GenerateAdmitCardsForExamActionTest`, `GenerateAdmitCardsForExamTypeActionTest`, `ManageClassAdmitCardsDownloadTest`, `VerifyAdmitCardTest`, `GenerateMarksheetBundlePdfJobTest`, `GenerateMarksheetPdfJobTest`, `GenerateMarksheetsForExamActionTest`, `GenerateMarksheetsForExamTypeActionTest`, `ManageClassMarksheetsDownloadTest`, `MarksheetFilamentPagesSmokeTest`, `MarksheetHeaderAndPhotoTest`, `VerifyMarksheetTest`, `DocumentSignatoryTest`, `BuildCombinedClassAdmitCardsPdfActionTest`, `BuildCombinedClassMarksheetPdfActionTest`, `BuildClassSeatPlanPdfActionTest`, `BuildClassStudentIdCardsPdfActionTest`, `IdCardQrTest`, `AdmitCardCompactTest`, `StaffIdCardTest`, `TeacherIdCardTest`, `PdfImageTest`, `ActivityLogAdmitCardGenerationTest`, `ActivityLogMarksheetGenerationTest`, `TransferCertificateTest`।
+`AdmitCardBundleTest`, `AdmitCardRoutineTest`, `GenerateAdmitCardPdfJobTest`, `GenerateAdmitCardsForExamActionTest`, `GenerateAdmitCardsForExamTypeActionTest`, `ManageClassAdmitCardsDownloadTest`, `ManageClassAdmitCardsTableTest`, `VerifyAdmitCardTest`, `GenerateMarksheetBundlePdfJobTest`, `GenerateMarksheetPdfJobTest`, `GenerateMarksheetsForExamActionTest`, `GenerateMarksheetsForExamTypeActionTest`, `ManageClassMarksheetsDownloadTest`, `ManageClassMarksheetsTableTest`, `MarksheetFilamentPagesSmokeTest`, `MarksheetHeaderAndPhotoTest`, `VerifyMarksheetTest`, `DocumentSignatoryTest`, `BuildCombinedClassAdmitCardsPdfActionTest`, `BuildCombinedClassMarksheetPdfActionTest`, `BuildClassSeatPlanPdfActionTest`, `BuildClassStudentIdCardsPdfActionTest`, `IdCardQrTest`, `AdmitCardCompactTest`, `StaffIdCardTest`, `TeacherIdCardTest`, `PdfImageTest`, `ActivityLogAdmitCardGenerationTest`, `ActivityLogMarksheetGenerationTest`, `TransferCertificateTest`।
 
 ## ৭.১৩ জানা সমস্যা ও সতর্কতা
 
