@@ -2,6 +2,7 @@
 
 use App\Enums\SubjectType;
 use App\Models\Classes;
+use App\Models\ClassGroup;
 use App\Models\ClassGroupSubject;
 use App\Models\Group;
 use App\Models\Subject;
@@ -36,14 +37,14 @@ it('fails when the primary classes have not been created yet', function () {
     expect(ClassGroupSubject::count())->toBe(0);
 });
 
-it('creates the science, commerce, and humanities groups and links them to class 9 and 10', function () {
+it('creates the science, business studies, and humanities groups and links them to class 9 and 10', function () {
     $this->artisan('create:class', ['--secondary' => true])->assertExitCode(0);
     $this->artisan('create:subject', ['--secondary' => true])->assertExitCode(0);
 
     $this->artisan('attach:subject', ['--secondary' => true])
         ->assertExitCode(0);
 
-    expect(Group::pluck('name')->sort()->values()->all())->toBe(['Commerce', 'Humanities', 'Science']);
+    expect(Group::pluck('name')->sort()->values()->all())->toBe(['Business Studies', 'Humanities', 'Science']);
 
     $class9 = Classes::where('name', 'Class 9')->first();
     $class10 = Classes::where('name', 'Class 10')->first();
@@ -72,14 +73,14 @@ it('fills a blank bengali name on an existing group but keeps a set one', functi
     $this->artisan('create:subject', ['--secondary' => true])->assertExitCode(0);
 
     Group::create(['name' => 'Science', 'is_active' => true]);
-    Group::create(['name' => 'Commerce', 'name_bn' => 'Custom Commerce', 'is_active' => true]);
+    Group::create(['name' => 'Business Studies', 'name_bn' => 'Custom Business Studies', 'is_active' => true]);
 
     $this->artisan('attach:subject', ['--secondary' => true])
         ->assertExitCode(0);
 
     expect(Group::where('name', 'Science')->value('name_bn'))
         ->toBe(ClassGroupSubjectDefinitions::SECONDARY_GROUP_NAMES_BN['Science'])
-        ->and(Group::where('name', 'Commerce')->value('name_bn'))->toBe('Custom Commerce');
+        ->and(Group::where('name', 'Business Studies')->value('name_bn'))->toBe('Custom Business Studies');
 });
 
 it('attaches all-student compulsory and optional subjects with a null group', function () {
@@ -115,7 +116,7 @@ it('attaches group-specific compulsory and optional subjects to the correct grou
 
     $class9 = Classes::where('name', 'Class 9')->first();
     $science = Group::where('name', 'Science')->first();
-    $commerce = Group::where('name', 'Commerce')->first();
+    $businessStudies = Group::where('name', 'Business Studies')->first();
     $humanities = Group::where('name', 'Humanities')->first();
 
     $biologyForScience = ClassGroupSubject::query()
@@ -126,12 +127,12 @@ it('attaches group-specific compulsory and optional subjects to the correct grou
 
     expect($biologyForScience->subject_type)->toBe(SubjectType::Optional);
 
-    // General Science is compulsory for both Commerce and Humanities, as two distinct attachments.
+    // General Science is compulsory for both Business Studies and Humanities, as two distinct attachments.
     $generalScience = Subject::where('name', 'General Science')->first();
 
-    $forCommerce = ClassGroupSubject::query()
+    $forBusinessStudies = ClassGroupSubject::query()
         ->where('class_id', $class9->id)
-        ->where('group_id', $commerce->id)
+        ->where('group_id', $businessStudies->id)
         ->where('subject_id', $generalScience->id)
         ->first();
 
@@ -141,8 +142,8 @@ it('attaches group-specific compulsory and optional subjects to the correct grou
         ->where('subject_id', $generalScience->id)
         ->first();
 
-    expect($forCommerce)->not->toBeNull()
-        ->and($forCommerce->subject_type)->toBe(SubjectType::Compulsory)
+    expect($forBusinessStudies)->not->toBeNull()
+        ->and($forBusinessStudies->subject_type)->toBe(SubjectType::Compulsory)
         ->and($forHumanities)->not->toBeNull()
         ->and($forHumanities->subject_type)->toBe(SubjectType::Compulsory);
 });
@@ -257,4 +258,105 @@ it('attaches all three primary/6-8/secondary mappings together', function () {
     expect(ClassGroupSubject::where('class_id', $class1->id)->whereNull('group_id')->exists())->toBeTrue()
         ->and(ClassGroupSubject::where('class_id', $class6->id)->whereNull('group_id')->exists())->toBeTrue()
         ->and(ClassGroupSubject::where('class_id', $class9->id)->exists())->toBeTrue();
+});
+
+/**
+ * Class 11-12 with every college subject, ready for `attach:subject --college`.
+ */
+function prepareCollegeClassesAndSubjects(): void
+{
+    test()->artisan('create:class', ['--college' => true])->assertExitCode(0);
+    test()->artisan('create:subject', ['--college' => true])->assertExitCode(0);
+}
+
+it('fails when the college classes have not been created yet', function () {
+    $this->artisan('attach:subject', ['--college' => true])
+        ->assertExitCode(1);
+
+    expect(ClassGroupSubject::count())->toBe(0);
+});
+
+it('attaches the college mapping to class 11 and 12 and links the three groups', function () {
+    prepareCollegeClassesAndSubjects();
+
+    $this->artisan('attach:subject', ['--college' => true, '--no-interaction' => true])
+        ->assertExitCode(0);
+
+    $classEleven = Classes::where('name', 'Class 11')->firstOrFail();
+    $humanities = Group::where('name', 'Humanities')->firstOrFail();
+
+    expect($classEleven->groups()->pluck('name')->sort()->values()->all())->toBe(['Business Studies', 'Humanities', 'Science']);
+
+    $typeOf = fn (string $subjectName, ?int $groupId): ?SubjectType => ClassGroupSubject::query()
+        ->where('class_id', $classEleven->id)
+        ->where('group_id', $groupId)
+        ->where('subject_id', Subject::where('name', $subjectName)->value('id'))
+        ->first()
+        ?->subject_type;
+
+    expect($typeOf('Bangla 1st Paper', null))->toBe(SubjectType::Compulsory)
+        ->and($typeOf('Statistics', null))->toBe(SubjectType::ExtraOnly)
+        ->and($typeOf('Economics', $humanities->id))->toBe(SubjectType::MainOnly)
+        // Only the main subject is attached - its papers follow it.
+        ->and($typeOf('Physics 1st Paper', Group::where('name', 'Science')->value('id')))->toBeNull()
+        ->and($typeOf('Physics', Group::where('name', 'Science')->value('id')))->toBe(SubjectType::Compulsory);
+
+    $mappedCount = collect(ClassGroupSubjectDefinitions::college())->sum(fn (array $entry): int => count($entry['subjects']));
+
+    expect(ClassGroupSubject::where('class_id', $classEleven->id)->count())->toBe($mappedCount);
+});
+
+it('keeps the saved main optional counts when run with no interaction', function () {
+    prepareCollegeClassesAndSubjects();
+
+    $this->artisan('attach:subject', ['--college' => true, '--no-interaction' => true])->assertExitCode(0);
+
+    $classEleven = Classes::where('name', 'Class 11')->firstOrFail();
+    $humanities = Group::where('name', 'Humanities')->firstOrFail();
+
+    ClassGroup::where('class_id', $classEleven->id)->where('group_id', $humanities->id)->firstOrFail()->update(['main_optional_count' => 3]);
+
+    $this->artisan('attach:subject', ['--college' => true, '--no-interaction' => true])->assertExitCode(0);
+
+    expect(ClassGroup::mainOptionalCount($classEleven->id, $humanities->id))->toBe(3);
+});
+
+it('sets the main optional counts from the option and asks for the groups left out', function () {
+    prepareCollegeClassesAndSubjects();
+
+    $this->artisan('attach:subject', ['--college' => true, '--main-optional' => 'Humanities:3, Science:1'])
+        ->expectsQuestion('How many main optional subjects does a Business Studies student take?', '0')
+        ->assertExitCode(0);
+
+    $groupId = fn (string $name): int => Group::where('name', $name)->value('id');
+
+    foreach (Classes::whereIn('name', ['Class 11', 'Class 12'])->get() as $class) {
+        expect(ClassGroup::mainOptionalCount($class->id, $groupId('Humanities')))->toBe(3)
+            ->and(ClassGroup::mainOptionalCount($class->id, $groupId('Science')))->toBe(1)
+            ->and(ClassGroup::mainOptionalCount($class->id, $groupId('Business Studies')))->toBe(0);
+    }
+});
+
+it('rejects a main optional count above the group main optional subjects', function () {
+    prepareCollegeClassesAndSubjects();
+
+    $this->artisan('attach:subject', ['--college' => true, '--main-optional' => 'Science:5', '--no-interaction' => true])
+        ->assertExitCode(1);
+});
+
+it('rejects a malformed or unknown --main-optional entry before attaching anything', function (string $option) {
+    prepareCollegeClassesAndSubjects();
+
+    $this->artisan('attach:subject', ['--college' => true, '--main-optional' => $option])
+        ->assertExitCode(1);
+
+    expect(ClassGroupSubject::count())->toBe(0);
+})->with([
+    'missing count' => 'Humanities',
+    'unknown group' => 'Commerce:1',
+]);
+
+it('rejects --main-optional without --college', function () {
+    $this->artisan('attach:subject', ['--secondary' => true, '--main-optional' => 'Science:1'])
+        ->assertExitCode(1);
 });

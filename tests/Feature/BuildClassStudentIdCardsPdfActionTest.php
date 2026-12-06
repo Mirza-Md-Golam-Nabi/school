@@ -434,7 +434,7 @@ function chooseIdCardTestOptional(StudentProfile $student, Subject $subject, Opt
 it('lists only the group subjects the student takes, with the additional subject last marked (+)', function () {
     $class = Classes::create(['name' => 'Class 9', 'order' => 9]);
     $science = Group::create(['name' => 'Science']);
-    $commerce = Group::create(['name' => 'Commerce']);
+    $businessStudies = Group::create(['name' => 'Business Studies']);
 
     $bangla = makeIdCardTestSubject('Bangla');
     $physics = makeIdCardTestSubject('Physics');
@@ -451,21 +451,21 @@ it('lists only the group subjects the student takes, with the additional subject
     attachIdCardTestSubject($class, $science, $bgs, SubjectType::Compulsory);
     attachIdCardTestSubject($class, $science, $biology, SubjectType::Optional);
     attachIdCardTestSubject($class, $science, $higherMath, SubjectType::Optional);
-    attachIdCardTestSubject($class, $commerce, $accounting, SubjectType::Compulsory);
+    attachIdCardTestSubject($class, $businessStudies, $accounting, SubjectType::Compulsory);
     attachIdCardTestSubject($class, null, $agriculture, SubjectType::Optional);
 
     $scienceStudent = makeIdCardTestStudent($class->id, 1, StudentStatus::Active, ['current_group_id' => $science->id]);
     chooseIdCardTestOptional($scienceStudent, $higherMath, OptionalSubjectRole::MainOptional);
     chooseIdCardTestOptional($scienceStudent, $biology, OptionalSubjectRole::ExtraOptional);
 
-    $commerceStudent = makeIdCardTestStudent($class->id, 2, StudentStatus::Active, ['current_group_id' => $commerce->id]);
-    chooseIdCardTestOptional($commerceStudent, $agriculture, OptionalSubjectRole::ExtraOptional);
+    $businessStudiesStudent = makeIdCardTestStudent($class->id, 2, StudentStatus::Active, ['current_group_id' => $businessStudies->id]);
+    chooseIdCardTestOptional($businessStudiesStudent, $agriculture, OptionalSubjectRole::ExtraOptional);
 
     $undecidedStudent = makeIdCardTestStudent($class->id, 3, StudentStatus::Active, ['current_group_id' => $science->id]);
     $groupLessStudent = makeIdCardTestStudent($class->id, 4);
 
     expect(StudentIdCardField::Subjects->valueFor($scienceStudent))->toBe('Physics, Chemistry, Bangladesh and Global Studies, Higher Mathematics, Biology(+)')
-        ->and(StudentIdCardField::Subjects->valueFor($commerceStudent))->toBe('Accounting, Agricultural Education(+)')
+        ->and(StudentIdCardField::Subjects->valueFor($businessStudiesStudent))->toBe('Accounting, Agricultural Education(+)')
         ->and(StudentIdCardField::Subjects->valueFor($undecidedStudent))->toBe('Physics, Chemistry, Bangladesh and Global Studies')
         ->and(StudentIdCardField::Subjects->valueFor($groupLessStudent))->toBeNull();
 });

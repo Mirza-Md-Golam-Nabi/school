@@ -103,7 +103,7 @@ it('splits an even number of subjects evenly, and a single subject to the left',
 it('lists on each card only the subjects that student takes', function () {
     $class = Classes::create(['name' => 'Class Nine', 'order' => 9]);
     $science = Group::create(['name' => 'Science', 'is_active' => true]);
-    $commerce = Group::create(['name' => 'Commerce', 'is_active' => true]);
+    $businessStudies = Group::create(['name' => 'Business Studies', 'is_active' => true]);
     $exam = makeRoutineTestExam($class);
     addRoutineTestSchedule($exam, [
         'Bangla' => '2026-01-02',
@@ -116,7 +116,7 @@ it('lists on each card only the subjects that student takes', function () {
     collect([
         ['Bangla', null, SubjectType::Compulsory],
         ['Physics', $science->id, SubjectType::Compulsory],
-        ['Accounting', $commerce->id, SubjectType::Compulsory],
+        ['Accounting', $businessStudies->id, SubjectType::Compulsory],
         ['Higher Math', $science->id, SubjectType::Optional],
         ['Agriculture', null, SubjectType::Optional],
     ])->each(fn (array $row) => ClassGroupSubject::create(['class_id' => $class->id, 'subject_id' => $subjectId($row[0]), 'group_id' => $row[1], 'subject_type' => $row[2]]));
@@ -124,18 +124,18 @@ it('lists on each card only the subjects that student takes', function () {
     $scienceStudent = makeRoutineTestStudent($class, 1);
     $scienceStudent->update(['current_group_id' => $science->id]);
     StudentOptionalSubject::create(['student_id' => $scienceStudent->id, 'class_id' => $class->id, 'group_id' => $science->id, 'subject_id' => $subjectId('Higher Math'), 'role' => OptionalSubjectRole::MainOptional]);
-    $commerceStudent = makeRoutineTestStudent($class, 2);
-    $commerceStudent->update(['current_group_id' => $commerce->id]);
-    StudentOptionalSubject::create(['student_id' => $commerceStudent->id, 'class_id' => $class->id, 'group_id' => $commerce->id, 'subject_id' => $subjectId('Agriculture'), 'role' => OptionalSubjectRole::ExtraOptional]);
+    $businessStudiesStudent = makeRoutineTestStudent($class, 2);
+    $businessStudiesStudent->update(['current_group_id' => $businessStudies->id]);
+    StudentOptionalSubject::create(['student_id' => $businessStudiesStudent->id, 'class_id' => $class->id, 'group_id' => $businessStudies->id, 'subject_id' => $subjectId('Agriculture'), 'role' => OptionalSubjectRole::ExtraOptional]);
 
     $subjectsOf = fn (StudentProfile $student): array => collect($exam->admitCardRoutineColumns($student))->flatten(1)->pluck('subject')->all();
 
     expect($subjectsOf($scienceStudent))->toBe(['Bangla', 'Physics', 'Higher Math'])
-        ->and($subjectsOf($commerceStudent))->toBe(['Bangla', 'Accounting', 'Agriculture'])
-        ->and(collect($exam->admitCardRoutineColumns($commerceStudent))->flatten(1)->pluck('serial')->all())->toBe([1, 2, 3])
+        ->and($subjectsOf($businessStudiesStudent))->toBe(['Bangla', 'Accounting', 'Agriculture'])
+        ->and(collect($exam->admitCardRoutineColumns($businessStudiesStudent))->flatten(1)->pluck('serial')->all())->toBe([1, 2, 3])
         ->and(collect($exam->admitCardRoutineColumns())->flatten(1))->toHaveCount(5);
 
-    $card = AdmitCard::create(['student_id' => $commerceStudent->id, 'exam_id' => $exam->id, 'page_size' => 'A4', 'design' => AdmitCardDesign::WithRoutine]);
+    $card = AdmitCard::create(['student_id' => $businessStudiesStudent->id, 'exam_id' => $exam->id, 'page_size' => 'A4', 'design' => AdmitCardDesign::WithRoutine]);
     $html = view('documents.admit-card-routine', ['admitCard' => $card->load('exam.schedules.subject', 'student.optionalSubjects')])->render();
 
     expect($html)->toContain('Accounting', 'Agriculture')->not->toContain('Physics', 'Higher Math');

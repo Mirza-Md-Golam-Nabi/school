@@ -150,7 +150,7 @@ it('logs create, update, and delete of a group', function () {
         ->and($createdActivity->subject_id)->toBe($group->id)
         ->and($createdActivity->description)->toBe('Created group "Science".');
 
-    $group->update(['name' => 'Commerce']);
+    $group->update(['name' => 'Business Studies']);
 
     $updatedActivity = Activity::where('log_name', 'group')
         ->where('event', 'updated')
@@ -158,7 +158,7 @@ it('logs create, update, and delete of a group', function () {
 
     expect($updatedActivity)->not->toBeNull();
     expect($updatedActivity->properties->get('attributes'))->toHaveKey('name');
-    expect($updatedActivity->description)->toBe('Updated group "Commerce".');
+    expect($updatedActivity->description)->toBe('Updated group "Business Studies".');
 
     $group->delete();
 
@@ -168,7 +168,7 @@ it('logs create, update, and delete of a group', function () {
 
     expect($deletedActivity)->not->toBeNull()
         ->and($deletedActivity->causer_id)->toBe($admin->id)
-        ->and($deletedActivity->description)->toBe('Deleted group "Commerce".');
+        ->and($deletedActivity->description)->toBe('Deleted group "Business Studies".');
 });
 
 it('logs create, update, and delete of a class', function () {

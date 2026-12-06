@@ -33,12 +33,12 @@ it('counts active current-session students per group', function () {
 
     $class = Classes::create(['name' => 'Class 9', 'order' => 9, 'is_active' => true, 'has_group' => true]);
     $science = Group::create(['name' => 'Science']);
-    $commerce = Group::create(['name' => 'Commerce']);
+    $businessStudies = Group::create(['name' => 'Business Studies']);
     $humanities = Group::create(['name' => 'Humanities']);
 
     makeGroupWidgetTestStudent($class, 1, $science->id);
     makeGroupWidgetTestStudent($class, 2, $science->id);
-    makeGroupWidgetTestStudent($class, 3, $commerce->id);
+    makeGroupWidgetTestStudent($class, 3, $businessStudies->id);
     makeGroupWidgetTestStudent($class, 4, $humanities->id);
 
     // Not counted: different class, different session year, and inactive status.
@@ -53,10 +53,10 @@ it('counts active current-session students per group', function () {
 
     Livewire::test(GroupStudentCountsWidget::class, ['classId' => $class->id])
         ->assertSee('Science')
-        ->assertSee('Commerce')
+        ->assertSee('Business Studies')
         ->assertSee('Humanities')
         ->assertSee('2') // Science
-        ->assertSee('1'); // Commerce and Humanities
+        ->assertSee('1'); // Business Studies and Humanities
 });
 
 it('shows the group widget on the class student list only when the class has groups', function () {
@@ -68,11 +68,11 @@ it('shows the group widget on the class student list only when the class has gro
 
     Livewire::test(StudentsByClass::class, ['classId' => $groupedClass->id])
         ->assertSee('Science')
-        ->assertSee('Commerce')
+        ->assertSee('Business Studies')
         ->assertSee('Humanities');
 
     Livewire::test(StudentsByClass::class, ['classId' => $ungroupedClass->id])
         ->assertDontSee('Science')
-        ->assertDontSee('Commerce')
+        ->assertDontSee('Business Studies')
         ->assertDontSee('Humanities');
 });

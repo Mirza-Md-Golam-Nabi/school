@@ -363,7 +363,7 @@ class SubjectsRelationManager extends RelationManager
 
     /**
      * প্রতিটা group-এ একজন student optional pool থেকে কয়টা main optional
-     * subject নেবে (যেমন HSC Science ১, Commerce ০, Humanities ৩)। সংখ্যা না
+     * subject নেবে (যেমন HSC Science ১, Business Studies ০, Humanities ৩)। সংখ্যা না
      * মিললে student form-এ শুধু সতর্ক করা হয়, সেভ আটকানো হয় না।
      */
     private function mainOptionalCountAction(): Action
@@ -418,7 +418,7 @@ class SubjectsRelationManager extends RelationManager
     }
 
     /**
-     * General (no group) subjects first, then Science, Commerce, Humanities
+     * General (no group) subjects first, then Science, Business Studies, Humanities
      * (any other group after them), each block sorted by subject name.
      */
     private function orderByGroupThenName(Builder $query): Builder

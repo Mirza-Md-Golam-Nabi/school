@@ -42,31 +42,31 @@ it('returns no students when the class has no attachment for the subject', funct
 it('includes every student for a compulsory subject attached with no group restriction', function () {
     $class = Classes::create(['name' => 'Class 9', 'order' => 9, 'is_active' => true]);
     $science = Group::create(['name' => 'Science', 'is_active' => true]);
-    $commerce = Group::create(['name' => 'Commerce', 'is_active' => true]);
+    $businessStudies = Group::create(['name' => 'Business Studies', 'is_active' => true]);
 
     $subject = Subject::create(['name' => 'Bangla 1st Paper', 'has_mcq' => true, 'has_written' => true, 'has_practical' => false, 'is_active' => true]);
     $subject->classes()->attach($class->id, ['group_id' => null, 'subject_type' => SubjectType::Compulsory->value]);
 
     $scienceStudent = makeEligibilityStudent($class, $science, 1);
-    $commerceStudent = makeEligibilityStudent($class, $commerce, 2);
+    $businessStudiesStudent = makeEligibilityStudent($class, $businessStudies, 2);
     $noGroupStudent = makeEligibilityStudent($class, null, 3);
 
     $students = app(ResolveEligibleStudentsForSubject::class)->execute($class->id, $subject->id);
 
     expect($students->pluck('id')->sort()->values()->all())
-        ->toBe(collect([$scienceStudent->id, $commerceStudent->id, $noGroupStudent->id])->sort()->values()->all());
+        ->toBe(collect([$scienceStudent->id, $businessStudiesStudent->id, $noGroupStudent->id])->sort()->values()->all());
 });
 
 it('only includes the matching group for a group-specific compulsory subject', function () {
     $class = Classes::create(['name' => 'Class 9', 'order' => 9, 'is_active' => true]);
     $science = Group::create(['name' => 'Science', 'is_active' => true]);
-    $commerce = Group::create(['name' => 'Commerce', 'is_active' => true]);
+    $businessStudies = Group::create(['name' => 'Business Studies', 'is_active' => true]);
 
     $subject = Subject::create(['name' => 'Physics', 'has_mcq' => true, 'has_written' => true, 'has_practical' => true, 'is_active' => true]);
     $subject->classes()->attach($class->id, ['group_id' => $science->id, 'subject_type' => SubjectType::Compulsory->value]);
 
     $scienceStudent = makeEligibilityStudent($class, $science, 1);
-    makeEligibilityStudent($class, $commerce, 2);
+    makeEligibilityStudent($class, $businessStudies, 2);
 
     $students = app(ResolveEligibleStudentsForSubject::class)->execute($class->id, $subject->id);
 
@@ -99,41 +99,41 @@ it('only includes students who picked a group-specific optional subject', functi
 it('only includes students who picked an all-groups optional subject, regardless of their own group', function () {
     $class = Classes::create(['name' => 'Class 9', 'order' => 9, 'is_active' => true]);
     $science = Group::create(['name' => 'Science', 'is_active' => true]);
-    $commerce = Group::create(['name' => 'Commerce', 'is_active' => true]);
+    $businessStudies = Group::create(['name' => 'Business Studies', 'is_active' => true]);
 
     $subject = Subject::create(['name' => 'Economics', 'has_mcq' => true, 'has_written' => true, 'has_practical' => false, 'is_active' => true]);
     $subject->classes()->attach($class->id, ['group_id' => null, 'subject_type' => SubjectType::Optional->value]);
 
-    $commerceStudentWhoChoseIt = makeEligibilityStudent($class, $commerce, 1);
+    $businessStudiesStudentWhoChoseIt = makeEligibilityStudent($class, $businessStudies, 1);
     makeEligibilityStudent($class, $science, 2);
 
     StudentOptionalSubject::create([
-        'student_id' => $commerceStudentWhoChoseIt->id,
+        'student_id' => $businessStudiesStudentWhoChoseIt->id,
         'class_id' => $class->id,
-        'group_id' => $commerce->id,
+        'group_id' => $businessStudies->id,
         'subject_id' => $subject->id,
         'role' => OptionalSubjectRole::ExtraOptional,
     ]);
 
     $students = app(ResolveEligibleStudentsForSubject::class)->execute($class->id, $subject->id);
 
-    expect($students->pluck('id')->all())->toBe([$commerceStudentWhoChoseIt->id]);
+    expect($students->pluck('id')->all())->toBe([$businessStudiesStudentWhoChoseIt->id]);
 });
 
 it('prefers the group-specific attachment over the all-groups one for the same subject', function () {
     $class = Classes::create(['name' => 'Class 9', 'order' => 9, 'is_active' => true]);
-    $commerce = Group::create(['name' => 'Commerce', 'is_active' => true]);
+    $businessStudies = Group::create(['name' => 'Business Studies', 'is_active' => true]);
     $arts = Group::create(['name' => 'Arts', 'is_active' => true]);
 
     $subject = Subject::create(['name' => 'General Science', 'has_mcq' => true, 'has_written' => true, 'has_practical' => false, 'is_active' => true]);
-    $subject->classes()->attach($class->id, ['group_id' => $commerce->id, 'subject_type' => SubjectType::Compulsory->value]);
+    $subject->classes()->attach($class->id, ['group_id' => $businessStudies->id, 'subject_type' => SubjectType::Compulsory->value]);
     $subject->classes()->attach($class->id, ['group_id' => $arts->id, 'subject_type' => SubjectType::Compulsory->value]);
 
-    $commerceStudent = makeEligibilityStudent($class, $commerce, 1);
+    $businessStudiesStudent = makeEligibilityStudent($class, $businessStudies, 1);
     $artsStudent = makeEligibilityStudent($class, $arts, 2);
 
     $students = app(ResolveEligibleStudentsForSubject::class)->execute($class->id, $subject->id);
 
     expect($students->pluck('id')->sort()->values()->all())
-        ->toBe(collect([$commerceStudent->id, $artsStudent->id])->sort()->values()->all());
+        ->toBe(collect([$businessStudiesStudent->id, $artsStudent->id])->sort()->values()->all());
 });

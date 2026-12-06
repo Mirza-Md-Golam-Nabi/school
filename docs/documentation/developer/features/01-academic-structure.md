@@ -51,10 +51,10 @@
 | টেবিল | মূল কলাম / নোট |
 |---|---|
 | `subjects` | `name`, `name_bn`, `code` (unique, uppercase), `parent_subject_id` (paper → main), `has_written`, `has_mcq`, `has_practical`, `is_active`, `sort_order`, soft delete |
-| `groups` | `name`, `name_bn`, `is_active`, soft delete |
+| `groups` | `name`, `name_bn`, `is_active`, soft delete। ডিফল্ট group: Science, Business Studies, Humanities - আগের `Commerce` group-এর নাম migration `rename_commerce_group_to_business_studies` দিয়ে `Business Studies` হয়েছে (একই id; `Business Studies` আগে থেকে থাকলে বাদ) |
 | `classes` | `name`, `name_bn`, `level` (`ClassLevel`), `order`, `class_teacher_id`, `has_section`, `has_group`, `promotion_roll_policy`, `is_active`, soft delete |
 | `sections` | `class_id`, `name`, soft delete |
-| `class_groups` | class ↔ group pivot; `main_optional_count` (ডিফল্ট ১) - এই class + group-এ student কয়টা main optional subject নেবে (HSC Humanities ৩, Science ১, Commerce ০) |
+| `class_groups` | class ↔ group pivot; `main_optional_count` (ডিফল্ট ১) - এই class + group-এ student কয়টা main optional subject নেবে (HSC Humanities ৩, Science ১, Business Studies ০) |
 | `class_group_subject` | class syllabus - `class_id`, `subject_id`, `group_id` (null = all groups), `subject_type` (`SubjectType`: `compulsory`, `optional` = "Main or 4th", `main_only`, `extra_only` = "4th only") |
 | `student_optional_subjects` | student-এর বাছাই করা optional subject ও role (`main_optional` / `extra_optional`), class অনুযায়ী; একাধিক `main_optional`, `extra_optional` একটাই |
 | `teacher_subjects` | `teacher_id`, `subject_id`, `class_id`, `section_id`, `session_year` |
@@ -103,7 +103,7 @@ Teacher প্যানেলে marks entry ঠিকভাবে সীমি�
 
 ### Class → Subjects (`SubjectsRelationManager`)
 
-- Table-এর ডিফল্ট ক্রম: General (group ছাড়া) আগে, তারপর Science, Commerce, Humanities (`ClassGroupSubjectDefinitions::SECONDARY_GROUPS`), অন্য group শেষে; প্রতিটা ব্লকে subject-এর ইংরেজি নাম অনুযায়ী। Attach dropdown-ও নাম অনুযায়ী।
+- Table-এর ডিফল্ট ক্রম: General (group ছাড়া) আগে, তারপর Science, Business Studies, Humanities (`ClassGroupSubjectDefinitions::SECONDARY_GROUPS`), অন্য group শেষে; প্রতিটা ব্লকে subject-এর ইংরেজি নাম অনুযায়ী। Attach dropdown-ও নাম অনুযায়ী।
 - `Type` badge কলাম; Subject Type select-এ চার ধরন। "Main only" দিতে group লাগবে - All Groups subject কখনো main তালিকায় আসে না, তাই সেখানে validation error।
 - **Main Subject Count** header action (class-এ group থাকলে) - প্রতিটা group-এর `main_optional_count` (০-১০)। ০ দিলে student form-এ main subject field দেখায় না। সংখ্যা না মিললে শুধু সতর্কতা, সেভ আটকায় না ([User Profile ৩.৭](03-user-profile.md#৩৭-optional-subject))।
 - `ClassGroupSubject::mainOptionalSubjectOptions()` = group-এর `Optional` + `MainOnly`; `extraOptionalSubjectOptions()` = group-এর `Optional` + `ExtraOnly` + All Groups optional (একই subject-এর group row অগ্রাধিকার পায়)।
@@ -303,7 +303,7 @@ mPDF সীমাবদ্ধতা: table cell-এ border-radius নেই, row
 |---|---|
 | `php artisan create:class` | প্রতিটা level-এর (pre-primary / primary / secondary / college) ডিফল্ট ক্লাস তালিকা `firstOrCreate` দিয়ে - বিদ্যমান ক্লাস আবার তৈরি হয় না |
 | `php artisan create:subject` | primary / secondary / college-এর ডিফল্ট বিষয় তালিকা (college-এ পত্রের Paper Of সহ - ১.১৬ক) |
-| `php artisan attach:subject` | Science / Commerce / Humanities group তৈরি (বাংলা নাম বিজ্ঞান / ব্যবসায় শিক্ষা / মানবিক - `SECONDARY_GROUP_NAMES_BN`; বিদ্যমান group-এর `name_bn` খালি থাকলেই বসায়), ক্লাসে link, এবং প্রতিটা বিষয় class + group-এ attach |
+| `php artisan attach:subject` | Science / Business Studies / Humanities group তৈরি (বাংলা নাম বিজ্ঞান / ব্যবসায় শিক্ষা / মানবিক - `SECONDARY_GROUP_NAMES_BN`; বিদ্যমান group-এর `name_bn` খালি থাকলেই বসায়), ক্লাসে link, এবং প্রতিটা বিষয় class + group-এ attach। অপশন: `--primary`, `--class-6-8`, `--secondary`, `--college` (Class 11-12, `ClassGroupSubjectDefinitions::college()`)। `--college` শেষে প্রতিটা group-এর `class_groups.main_optional_count` বসায়: `--main-optional="Humanities:3,Science:1"` দিলে সেটা, বাকি group-এর জন্য প্রশ্ন করে (ডিফল্ট = সংরক্ষিত মান; সর্বোচ্চ = ওই group-এর Main or 4th + Main only বিষয়ের সংখ্যা)। `--no-interaction`-এ প্রশ্ন না করে সংরক্ষিত মান রাখে |
 
 নতুন স্কুল দ্রুত সেটআপের জন্য এই তিনটা ক্রমানুসারে চালানো যায়। ডেটা আসে `ClassDefinitions`, `SubjectDefinitions`, `ClassGroupSubjectDefinitions` থেকে।
 
@@ -320,7 +320,7 @@ mPDF সীমাবদ্ধতা: table cell-এ border-radius নেই, row
 
 ## ১.১৭ টেস্ট
 
-`CalculateExamRankingsOptionalSubjectTest`, `CalculateExamRankingsPassFailTierTest`, `CalculateWeightedResultsTest`, `CollegeSubjectPapersTest`, `CollegeSessionDefaultsTest`, `EnterStudentMarksValidationTest`, `ExamMarksNotificationTest`, `ExamResultPublishedNotificationTest`, `ExamResultReportTest`, `ExamScheduleRelationManagerTest`, `ExamSubjectConfigApplicableToggleTest`, `ExamSubjectNameTest`, `ExamSubjectTemplateTest`, `ExamTabulationSheetTest`, `GradeScaleSettingsTest`, `GradeScaleTest`, `MeritRankingsRelationManagerTest`, `PartAbsenceMarksEntryTest`, `PartialGroupMergeTest`, `ResolveEligibleStudentsForSubjectTest`, `ResolveMergedSubjectOutcomeTest`, `ResultRuleResourceTest`, `ResultRuleTutorialAttendanceTest`, `StudentResultPassFailRulesTest`, `SubjectMergeResultTest`, `SubjectMergesRelationManagerTest`, `SubjectOrderTest`, `ClassAssignDropdownOrderTest`, `ClassGroupSubjectOptionalSubjectOptionsTest`, `MultipleMainOptionalSubjectsTest`, `SessionCrossingExamTest`, `SubjectSpreadsheetImportTest`, `SubjectTypeChangeWarningTest`, `ClassSubjectsDuplicateRowsTest`, `TeacherEnterMarksRestrictionTest`, `TeacherExamClassListTest`, `ViewExamResultMarksDetailTest`, `CreateClassCommandTest`, `CreateSubjectCommandTest`, `AttachSubjectCommandTest`।
+`CalculateExamRankingsOptionalSubjectTest`, `CalculateExamRankingsPassFailTierTest`, `CalculateWeightedResultsTest`, `CollegeSubjectPapersTest`, `CollegeSessionDefaultsTest`, `EnterStudentMarksValidationTest`, `ExamMarksNotificationTest`, `ExamResultPublishedNotificationTest`, `ExamResultReportTest`, `ExamScheduleRelationManagerTest`, `ExamSubjectConfigApplicableToggleTest`, `ExamSubjectNameTest`, `ExamSubjectTemplateTest`, `ExamTabulationSheetTest`, `GradeScaleSettingsTest`, `GradeScaleTest`, `MeritRankingsRelationManagerTest`, `PartAbsenceMarksEntryTest`, `PartialGroupMergeTest`, `ResolveEligibleStudentsForSubjectTest`, `ResolveMergedSubjectOutcomeTest`, `ResultRuleResourceTest`, `ResultRuleTutorialAttendanceTest`, `StudentResultPassFailRulesTest`, `SubjectMergeResultTest`, `SubjectMergesRelationManagerTest`, `SubjectOrderTest`, `ClassAssignDropdownOrderTest`, `ClassGroupSubjectOptionalSubjectOptionsTest`, `MultipleMainOptionalSubjectsTest`, `SessionCrossingExamTest`, `SubjectSpreadsheetImportTest`, `SubjectTypeChangeWarningTest`, `ClassSubjectsDuplicateRowsTest`, `TeacherEnterMarksRestrictionTest`, `TeacherExamClassListTest`, `ViewExamResultMarksDetailTest`, `CreateClassCommandTest`, `CreateSubjectCommandTest`, `AttachSubjectCommandTest`, `RenameCommerceGroupMigrationTest`।
 
 ## ১.১৮ জানা সমস্যা ও সতর্কতা
 
