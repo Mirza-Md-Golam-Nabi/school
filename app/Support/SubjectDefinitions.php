@@ -263,8 +263,8 @@ class SubjectDefinitions
      * board subject codes on each paper. Every main subject (Physics) comes
      * right before its papers (Physics 1st / 2nd Paper); a paper's
      * `paper_of` names that main subject, which is saved as the paper's
-     * parent_subject_id ("Paper Of"). Bangla and English papers have no
-     * `paper_of` on purpose, and ICT is a single subject with no papers.
+     * parent_subject_id ("Paper Of") - Bangla and English papers too. ICT
+     * is a single subject with no papers.
      *
      * @return array<int, array{name: string, name_bn: string, code?: string, paper_of?: string, has_written: bool, has_mcq: bool, has_practical: bool}>
      */
@@ -282,6 +282,7 @@ class SubjectDefinitions
                 'name' => 'Bangla 1st Paper',
                 'name_bn' => 'বাংলা ১ম পত্র',
                 'code' => '101',
+                'paper_of' => 'Bangla',
                 'has_written' => true,
                 'has_mcq' => true,
                 'has_practical' => false,
@@ -290,6 +291,7 @@ class SubjectDefinitions
                 'name' => 'Bangla 2nd Paper',
                 'name_bn' => 'বাংলা ২য় পত্র',
                 'code' => '102',
+                'paper_of' => 'Bangla',
                 'has_written' => true,
                 'has_mcq' => false,
                 'has_practical' => false,
@@ -305,6 +307,7 @@ class SubjectDefinitions
                 'name' => 'English 1st Paper',
                 'name_bn' => 'ইংরেজি ১ম পত্র',
                 'code' => '107',
+                'paper_of' => 'English',
                 'has_written' => true,
                 'has_mcq' => false,
                 'has_practical' => false,
@@ -313,6 +316,7 @@ class SubjectDefinitions
                 'name' => 'English 2nd Paper',
                 'name_bn' => 'ইংরেজি ২য় পত্র',
                 'code' => '108',
+                'paper_of' => 'English',
                 'has_written' => true,
                 'has_mcq' => false,
                 'has_practical' => false,

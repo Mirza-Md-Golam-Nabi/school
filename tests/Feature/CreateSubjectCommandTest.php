@@ -38,15 +38,39 @@ it('creates the secondary and college level subjects together without duplicatin
         ->and(Subject::where('name', 'Bangla 1st Paper')->exists())->toBeTrue();
 });
 
-it('links each college paper to its main subject, except bangla and english papers', function () {
+it('links each college paper to its main subject, bangla and english included', function () {
     $this->artisan('create:subject', ['--college' => true])
         ->assertExitCode(0);
 
     $physics = Subject::where('name', 'Physics')->firstOrFail();
 
     expect(Subject::where('name', 'Physics 2nd Paper')->value('parent_subject_id'))->toBe($physics->id)
-        ->and(Subject::where('name', 'Bangla 1st Paper')->value('parent_subject_id'))->toBeNull()
-        ->and(Subject::where('name', 'English 2nd Paper')->value('parent_subject_id'))->toBeNull();
+        ->and(Subject::where('name', 'Bangla 1st Paper')->value('parent_subject_id'))->toBe(Subject::where('name', 'Bangla')->value('id'))
+        ->and(Subject::where('name', 'English 2nd Paper')->value('parent_subject_id'))->toBe(Subject::where('name', 'English')->value('id'));
+});
+
+it('sets a blank paper of on papers the secondary list created first', function () {
+    $this->artisan('create:subject', ['--primary' => true, '--secondary' => true])
+        ->assertExitCode(0);
+
+    expect(Subject::where('name', 'Bangla 1st Paper')->value('parent_subject_id'))->toBeNull();
+
+    $this->artisan('create:subject', ['--college' => true])
+        ->assertExitCode(0);
+
+    expect(Subject::where('name', 'Bangla 1st Paper')->value('parent_subject_id'))->toBe(Subject::where('name', 'Bangla')->value('id'))
+        ->and(Subject::where('name', 'English 1st Paper')->value('parent_subject_id'))->toBe(Subject::where('name', 'English')->value('id'))
+        ->and(Subject::where('name', 'Bangla')->count())->toBe(1);
+});
+
+it('never changes a paper of the admin already set', function () {
+    $other = Subject::create(['name' => 'Bangla Literature', 'is_active' => true]);
+    Subject::create(['name' => 'Bangla 1st Paper', 'parent_subject_id' => $other->id, 'is_active' => true]);
+
+    $this->artisan('create:subject', ['--college' => true])
+        ->assertExitCode(0);
+
+    expect(Subject::where('name', 'Bangla 1st Paper')->value('parent_subject_id'))->toBe($other->id);
 });
 
 it('does not duplicate or overwrite an already-existing subject when run again', function () {

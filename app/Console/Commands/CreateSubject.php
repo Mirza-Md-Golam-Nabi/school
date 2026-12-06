@@ -55,6 +55,9 @@ class CreateSubject extends Command
                 if ($record->wasRecentlyCreated) {
                     $created++;
                     $this->line("  + Created: {$subject['name']}");
+                } elseif ($this->linkToMainSubject($record, $subject)) {
+                    $skipped++;
+                    $this->line("  ~ Already exists, Paper Of set to {$subject['paper_of']}: {$subject['name']}");
                 } else {
                     $skipped++;
                     $this->line("  - Already exists: {$subject['name']}");
@@ -66,6 +69,30 @@ class CreateSubject extends Command
         $this->info("Done - {$created} created, {$skipped} already existed.");
 
         return self::SUCCESS;
+    }
+
+    /**
+     * An existing paper with a blank "Paper Of" gets its main subject (e.g.
+     * Bangla 1st Paper, first created by --secondary, then --college). A
+     * "Paper Of" the admin already set is never changed.
+     *
+     * @param  array<string, mixed>  $subject
+     */
+    private function linkToMainSubject(Subject $record, array $subject): bool
+    {
+        if ($record->parent_subject_id !== null || ! isset($subject['paper_of'])) {
+            return false;
+        }
+
+        $mainSubjectId = Subject::where('name', $subject['paper_of'])->value('id');
+
+        if ($mainSubjectId === null || $mainSubjectId === $record->id) {
+            return false;
+        }
+
+        $record->update(['parent_subject_id' => $mainSubjectId]);
+
+        return true;
     }
 
     /**

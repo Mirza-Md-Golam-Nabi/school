@@ -91,31 +91,28 @@ it('uses only subjects from the college subject list for the college mapping', f
     expect($mappedNames->diff($collegeNames)->all())->toBe([]);
 });
 
-it('gives every college group main subjects only, never their papers', function () {
+it('lists main subjects only in the college syllabus, never their papers', function () {
     $papers = collect(SubjectDefinitions::college())
         ->filter(fn (array $subject): bool => isset($subject['paper_of']))
         ->pluck('name');
 
-    $groupSubjects = collect(ClassGroupSubjectDefinitions::college())
-        ->whereNotNull('group')
+    $syllabusSubjects = collect(ClassGroupSubjectDefinitions::college())
         ->flatMap(fn (array $entry): array => $entry['subjects']);
 
-    expect($groupSubjects->intersect($papers)->all())->toBe([])
+    expect($syllabusSubjects->intersect($papers)->all())->toBe([])
         ->and(collect(ClassGroupSubjectDefinitions::college())->pluck('group')->filter()->unique()->values()->all())
         ->toBe(ClassGroupSubjectDefinitions::SECONDARY_GROUPS);
 });
 
-it('makes bangla and english papers and ict compulsory for every college group', function () {
+it('makes bangla, english and ict compulsory for every college group', function () {
     $entry = collect(ClassGroupSubjectDefinitions::college())
         ->whereNull('group')
         ->where('subject_type', SubjectType::Compulsory)
         ->sole();
 
     expect($entry['subjects'])->toBe([
-        'Bangla 1st Paper',
-        'Bangla 2nd Paper',
-        'English 1st Paper',
-        'English 2nd Paper',
+        'Bangla',
+        'English',
         'Information and Communication Technology',
     ]);
 });

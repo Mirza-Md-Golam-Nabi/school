@@ -105,8 +105,7 @@ class ClassGroupSubjectDefinitions
     /**
      * Group => subject_type => subject names for the college level (Class
      * 11-12 / HSC), which uses the same groups as Class 9-10. Groups list
-     * only main subjects (Physics) - their papers come with them. Bangla and
-     * English papers have no main subject, so the papers are listed instead.
+     * only main subjects (Physics, Bangla) - their papers come with them.
      *
      * @return array<int, array{group: ?string, subject_type: SubjectType, subjects: array<int, string>}>
      */
@@ -117,10 +116,8 @@ class ClassGroupSubjectDefinitions
                 'group' => null,
                 'subject_type' => SubjectType::Compulsory,
                 'subjects' => [
-                    'Bangla 1st Paper',
-                    'Bangla 2nd Paper',
-                    'English 1st Paper',
-                    'English 2nd Paper',
+                    'Bangla',
+                    'English',
                     'Information and Communication Technology',
                 ],
             ],
