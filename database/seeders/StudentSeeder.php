@@ -72,7 +72,9 @@ class StudentSeeder extends Seeder
             foreach ($classes as $class) {
                 // A class seeded on an earlier run keeps its students - otherwise a new random
                 // count would add more students (and change exam results) on every re-run.
-                if (User::where('email', 'like', sprintf('class_%02d_%%@school.com', $class->order))->exists()) {
+                // A class filled by another seeder (Class 11-12 from Students\*StudentSeeder) gets no random students.
+                if (User::where('email', 'like', sprintf('class_%02d_%%@school.com', $class->order))->exists()
+                    || $this->hasOtherStudents($class, $user)) {
                     continue;
                 }
 
@@ -86,6 +88,17 @@ class StudentSeeder extends Seeder
                 }
             }
         });
+    }
+
+    /**
+     * Whether the class already has students besides the demo student account.
+     */
+    private function hasOtherStudents(Classes $class, ?User $demoStudent): bool
+    {
+        return StudentProfile::query()
+            ->where('current_class_id', $class->id)
+            ->when($demoStudent, fn ($query) => $query->where('user_id', '!=', $demoStudent->id))
+            ->exists();
     }
 
     private function createStudentProfile(User $user): void

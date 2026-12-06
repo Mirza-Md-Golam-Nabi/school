@@ -30,6 +30,8 @@ use Database\Seeders\StudentAttendanceSeeder;
 use Database\Seeders\StudentFeeDiscountSeeder;
 use Database\Seeders\StudentFeeInvoiceSeeder;
 use Database\Seeders\StudentResultSeeder;
+use Database\Seeders\Students\Class11StudentSeeder;
+use Database\Seeders\Students\Class12StudentSeeder;
 use Database\Seeders\StudentSeeder;
 use Database\Seeders\SubjectSeeder;
 use Database\Seeders\TeacherAttendanceSeeder;
@@ -60,6 +62,8 @@ class DatabaseSeeder extends Seeder
             ClassSeeder::class,
             SubjectSeeder::class,
             ClassSubjectSeeder::class,
+            Class12StudentSeeder::class,
+            Class11StudentSeeder::class,
             StudentSeeder::class,
             StudentAttendanceSeeder::class,
             TeacherAttendanceSeeder::class,
