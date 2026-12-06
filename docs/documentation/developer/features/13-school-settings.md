@@ -20,6 +20,7 @@
 |---|---|
 | Pages | `app/Filament/Pages/SchoolSettings.php`, `GradeScaleSettings.php`, `QuestionBankSettings.php` |
 | Model / store | `app/Models/SchoolSetting.php` (`get()`, `schoolCode()`, `eiinLine()`), `app/Support/SchoolSettingStore.php` |
+| Attendance steps | `app/Support/CommonAttendanceSteps.php` (`steps()`, `outOf()`, `passMarks()`, `stepsFor()`, `passMarksFor()`, `mismatchWarning()`, `rulesNotFitting()`) |
 | Seeder | `DocumentSettingsSeeder` |
 | Question Bank | `app/Support/QuestionBankConnection.php`, `Http/Middleware/AuthenticateQuestionBank`, `Controllers/QuestionBankClassesController`, `QuestionBankResultsController`, `Requests/SaveQuestionBankMarksRequest`, `Student/Pages/SchoolQuestions` |
 | Grade | `app/Models/GradeScale.php`, migration `2026_08_25_120000_create_grade_scales_table` |
@@ -39,6 +40,7 @@
 | Academic Session | college session start month | `AcademicSession::collegeStartMonth()` (ডিফল্ট ৭) |
 | Branding | `school_logo`, `school_seal`, head signatory title en / bn, `principal_signature`, `school_address`, `school_address_bn`, EIIN, `school_established_year` | সব document, home page |
 | Result | `result_full_marks` | `ResultRule::resolvedFullMarks()` |
+| Attendance Marks | `result_attendance_steps` (JSON `[{min_percent, marks}]`, বড় থেকে ছোট), `result_attendance_steps_out_of` (ডিফল্ট ১০), `result_attendance_pass_marks` (ডিফল্ট ৪) | `CommonAttendanceSteps` → `use_common_attendance_steps` চালু Result Rule-এর attendance অংশ; ডিফল্ট টেবিল `DEFAULT_STEPS` (৯০→১০ ... ৪০→৪)। Save-এর পর `rulesNotFitting()` থাকলে warning notification। |
 | Merged Subjects | default `pass_rule`, `component_pass_rule`, `absent_rule`, `rounding` | merge rule null হলে |
 | Admit Card | `admit_card_footer_text`, QR toggle | admit card PDF |
 | Marksheet | `marksheet_use_logo`, `marksheet_use_watermark`, `marksheet_watermark_text`, `marksheet_footer_text`, QR toggle | marksheet PDF |
@@ -65,7 +67,7 @@ Document setting বদলালে আগে generate করা PDF বদল�
 
 ## ১৩.৬ টেস্ট
 
-`SchoolSettingsTest`, `GradeScaleSettingsTest`, `GradeScaleTest`, `QuestionBankConnectionTest`, `QuestionBankClassListApiTest`, `QuestionBankResultsApiTest`, `QuestionBankSchoolQuestionsTest`, `CollegeSessionDefaultsTest`।
+`SchoolSettingsTest`, `CommonAttendanceStepsTest`, `GradeScaleSettingsTest`, `GradeScaleTest`, `QuestionBankConnectionTest`, `QuestionBankClassListApiTest`, `QuestionBankResultsApiTest`, `QuestionBankSchoolQuestionsTest`, `CollegeSessionDefaultsTest`।
 
 ## ১৩.৭ জানা সমস্যা ও সতর্কতা
 

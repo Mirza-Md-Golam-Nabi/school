@@ -16,11 +16,13 @@ use App\Models\ResultRule;
 use App\Models\SchoolSetting;
 use App\Models\SubjectMerge;
 use App\Support\AcademicSession;
+use App\Support\CommonAttendanceSteps;
 use BackedEnum;
 use Carbon\Carbon;
 use Filament\Actions\Action;
 use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\FileUpload;
+use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -81,6 +83,12 @@ class SchoolSettings extends Page
             Marksheet::SHOW_QR_SETTING => Marksheet::showsQrCode(),
             FeePayment::SHOW_QR_SETTING => FeePayment::showsQrCode(),
             ResultRule::DEFAULT_FULL_MARKS_SETTING => SchoolSetting::get(ResultRule::DEFAULT_FULL_MARKS_SETTING, ResultRule::DEFAULT_FULL_MARKS),
+            CommonAttendanceSteps::OUT_OF_SETTING => CommonAttendanceSteps::outOf() + 0,
+            CommonAttendanceSteps::PASS_MARKS_SETTING => CommonAttendanceSteps::passMarks() + 0,
+            CommonAttendanceSteps::STEPS_SETTING => array_map(
+                fn (array $step): array => ['min_percent' => $step['min_percent'] + 0, 'marks' => $step['marks'] + 0],
+                CommonAttendanceSteps::steps(),
+            ),
             ...array_combine(
                 [SubjectMerge::PASS_RULE_SETTING, SubjectMerge::COMPONENT_PASS_RULE_SETTING, SubjectMerge::ABSENT_RULE_SETTING, SubjectMerge::ROUNDING_SETTING],
                 array_map(fn (BackedEnum $rule): string => $rule->value, array_values(SubjectMerge::defaultRules())),
@@ -206,6 +214,51 @@ class SchoolSettings extends Page
                             ->required(),
                     ]),
 
+                Section::make('Attendance Marks')
+                    ->description('রেজাল্টের নিয়মে (Result Rules) উপস্থিতির নম্বরের সাধারণ ধাপ - সব ক্লাস ও সব নিয়মের জন্য একবার লিখুন। নিয়মের উপস্থিতি অংশে "Use the common steps from School Settings" চালু থাকলে এই টেবিল থেকে নম্বর বসবে।')
+                    ->columns(['default' => 1, 'md' => 2])
+                    ->schema([
+                        TextInput::make(CommonAttendanceSteps::OUT_OF_SETTING)
+                            ->label('Steps Written For (marks)')
+                            ->helperText('ধাপের নম্বরগুলো কত নম্বরের হিসাবে লেখা (যেমন ১০)। কোনো নিয়মে উপস্থিতির নম্বর আলাদা হলে (যেমন ৫) সব ধাপ ও পাস নম্বর অনুপাতে বসবে।')
+                            ->numeric()
+                            ->minValue(1)
+                            ->live(onBlur: true)
+                            ->required(),
+
+                        TextInput::make(CommonAttendanceSteps::PASS_MARKS_SETTING)
+                            ->label('Attendance Pass Marks')
+                            ->helperText('নিয়মে উপস্থিতিতে "আলাদা পাস লাগবে" চালু থাকলে এর কম নম্বর পেলে সব বিষয়ে ফেল।')
+                            ->numeric()
+                            ->minValue(0)
+                            ->maxValue(fn (Get $get): float => (float) ($get(CommonAttendanceSteps::OUT_OF_SETTING) ?: CommonAttendanceSteps::DEFAULT_OUT_OF))
+                            ->required(),
+
+                        Repeater::make(CommonAttendanceSteps::STEPS_SETTING)
+                            ->label('Attendance Steps')
+                            ->helperText('সবচেয়ে উঁচু যে ধাপে পৌঁছায় সেই নম্বর পাবে। যেমন ৯০% = ১০ আর ৮০% = ৯ হলে ৮৫% উপস্থিত শিক্ষার্থী পাবে ৯। সব ধাপের নিচে হলে ০।')
+                            ->schema([
+                                TextInput::make('min_percent')
+                                    ->label('Present at least')
+                                    ->numeric()
+                                    ->minValue(0)
+                                    ->maxValue(100)
+                                    ->suffix('%')
+                                    ->required(),
+
+                                TextInput::make('marks')
+                                    ->label('Marks')
+                                    ->numeric()
+                                    ->minValue(0)
+                                    ->maxValue(fn (Get $get): float => (float) ($get('../../'.CommonAttendanceSteps::OUT_OF_SETTING) ?: CommonAttendanceSteps::DEFAULT_OUT_OF))
+                                    ->required(),
+                            ])
+                            ->columns(2)
+                            ->minItems(1)
+                            ->addActionLabel('Add Step')
+                            ->columnSpanFull(),
+                    ]),
+
                 Section::make('Merged Subjects')
                     ->description('দুইটা সাবজেক্ট মিলে একটা বিষয় (যেমন: বাংলা ১ম + ২য় পত্র = বাংলা) - সব মার্জের ডিফল্ট নিয়ম। কোনো মার্জে চাইলে ক্লাস বা পরীক্ষা থেকে আলাদা নিয়ম দেওয়া যায়।')
                     ->columns(['default' => 1, 'md' => 2])
@@ -310,6 +363,9 @@ class SchoolSettings extends Page
         SchoolSetting::set(Marksheet::SHOW_QR_SETTING, ($data[Marksheet::SHOW_QR_SETTING] ?? false) ? '1' : '0');
         SchoolSetting::set(FeePayment::SHOW_QR_SETTING, ($data[FeePayment::SHOW_QR_SETTING] ?? false) ? '1' : '0');
         SchoolSetting::set(ResultRule::DEFAULT_FULL_MARKS_SETTING, $data[ResultRule::DEFAULT_FULL_MARKS_SETTING]);
+        SchoolSetting::set(CommonAttendanceSteps::OUT_OF_SETTING, (string) ((float) $data[CommonAttendanceSteps::OUT_OF_SETTING] + 0));
+        SchoolSetting::set(CommonAttendanceSteps::PASS_MARKS_SETTING, (string) ((float) $data[CommonAttendanceSteps::PASS_MARKS_SETTING] + 0));
+        SchoolSetting::set(CommonAttendanceSteps::STEPS_SETTING, json_encode(CommonAttendanceSteps::normalize($data[CommonAttendanceSteps::STEPS_SETTING] ?? [])));
 
         $previousMergeRules = SubjectMerge::defaultRules();
 
@@ -325,6 +381,30 @@ class SchoolSettings extends Page
         Notification::make()
             ->title('Settings saved.')
             ->success()
+            ->send();
+
+        $this->warnAboutRulesNotFittingAttendanceSteps();
+    }
+
+    /**
+     * Rules that use the common attendance steps but give attendance other
+     * marks than the table is written for - scaled, and the admin told.
+     */
+    private function warnAboutRulesNotFittingAttendanceSteps(): void
+    {
+        $rules = CommonAttendanceSteps::rulesNotFitting();
+
+        if ($rules->isEmpty()) {
+            return;
+        }
+
+        Notification::make()
+            ->title('উপস্থিতির নম্বর মিলছে না')
+            ->body('উপস্থিতির ধাপ '.(CommonAttendanceSteps::outOf() + 0).' নম্বরের হিসাবে লেখা, কিন্তু এই নিয়মগুলোতে উপস্থিতির নম্বর আলাদা: '
+                .$rules->map(fn (array $rule): string => "{$rule['name']} ({$rule['marks']})")->implode(', ')
+                .'। নিয়মগুলোতে উপস্থিতির ভাগ বদলান - না বদলালে ধাপের নম্বর অনুপাতে বসবে।')
+            ->warning()
+            ->persistent()
             ->send();
     }
 }

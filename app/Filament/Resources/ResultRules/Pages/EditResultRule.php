@@ -2,12 +2,15 @@
 
 namespace App\Filament\Resources\ResultRules\Pages;
 
+use App\Filament\Resources\ResultRules\Pages\Concerns\WarnsAboutCommonAttendanceSteps;
 use App\Filament\Resources\ResultRules\ResultRuleResource;
 use Filament\Actions\DeleteAction;
 use Filament\Resources\Pages\EditRecord;
 
 class EditResultRule extends EditRecord
 {
+    use WarnsAboutCommonAttendanceSteps;
+
     protected static string $resource = ResultRuleResource::class;
 
     /**
@@ -32,5 +35,7 @@ class EditResultRule extends EditRecord
     protected function afterSave(): void
     {
         $this->getRecord()->logActivity('updated', old: $this->summaryBeforeSave);
+
+        $this->warnAboutCommonAttendanceSteps($this->getRecord());
     }
 }

@@ -9,6 +9,7 @@ use App\Enums\ResultRounding;
 use App\Models\ExamType;
 use App\Models\ResultRule;
 use App\Models\ResultRuleComponent;
+use App\Support\CommonAttendanceSteps;
 use BackedEnum;
 use Closure;
 use Filament\Forms\Components\Checkbox;
@@ -16,10 +17,12 @@ use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
+use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
+use Filament\Support\Icons\Heroicon;
 
 class ResultRuleForm
 {
@@ -137,6 +140,8 @@ class ResultRuleForm
     {
         $isAttendance = fn (Get $get): bool => ResultRuleComponent::sourceOf(['source' => $get('source')]) === ResultComponentSource::Attendance;
         $isExam = fn (Get $get): bool => ! $isAttendance($get);
+        $isSlab = fn (Get $get): bool => $isAttendance($get) && self::enumValue($get('attendance_method')) === AttendanceMarksMethod::Slab->value;
+        $usesCommonSteps = fn (Get $get): bool => $isSlab($get) && (bool) $get('use_common_attendance_steps');
 
         return [
             Select::make('source')
@@ -207,8 +212,25 @@ class ResultRuleForm
                 ->helperText(fn (Get $get): ?string => self::shareInMarks($get, __('Out of')))
                 ->numeric()
                 ->minValue(0)
-                ->visible(fn (Get $get): bool => $isAttendance($get) && (bool) $get('must_pass'))
-                ->required(fn (Get $get): bool => $isAttendance($get) && (bool) $get('must_pass')),
+                ->visible(fn (Get $get): bool => $isAttendance($get) && (bool) $get('must_pass') && ! $usesCommonSteps($get))
+                ->required(fn (Get $get): bool => $isAttendance($get) && (bool) $get('must_pass') && ! $usesCommonSteps($get)),
+
+            Toggle::make('use_common_attendance_steps')
+                ->label(__('Use the common steps from School Settings'))
+                ->helperText(fn (): string => __('Steps and pass marks written once in School Settings for every rule: :summary', ['summary' => CommonAttendanceSteps::summary()]))
+                ->default(true)
+                ->live()
+                ->visible($isSlab)
+                ->columnSpanFull(),
+
+            TextEntry::make('common_attendance_steps_warning')
+                ->hiddenLabel()
+                ->state(fn (Get $get): ?string => CommonAttendanceSteps::mismatchWarning(self::partMarks($get)))
+                ->color('danger')
+                ->icon(Heroicon::OutlinedExclamationTriangle)
+                ->iconColor('danger')
+                ->visible(fn (Get $get): bool => $usesCommonSteps($get) && CommonAttendanceSteps::mismatchWarning(self::partMarks($get)) !== null)
+                ->columnSpanFull(),
 
             Grid::make(['default' => 1, 'md' => 2])
                 ->visible($isAttendance)
@@ -247,7 +269,7 @@ class ResultRuleForm
                 ->defaultItems(1)
                 ->minItems(1)
                 ->addActionLabel(__('Add Step'))
-                ->visible(fn (Get $get): bool => $isAttendance($get) && self::enumValue($get('attendance_method')) === AttendanceMarksMethod::Slab->value)
+                ->visible(fn (Get $get): bool => $isSlab($get) && ! $usesCommonSteps($get))
                 ->columnSpanFull(),
         ];
     }
@@ -257,18 +279,26 @@ class ResultRuleForm
      */
     private static function shareInMarks(Get $get, ?string $prefix = null): ?string
     {
-        $share = (float) $get('weight_percent');
-
-        if ($share <= 0) {
+        if ((float) $get('weight_percent') <= 0) {
             return null;
         }
 
         $fullMarks = (float) ($get('../../full_marks') ?: ResultRule::make()->resolvedFullMarks());
-        $marks = round($share / 100 * $fullMarks, 2) + 0;
+        $marks = self::partMarks($get) + 0;
 
         return $prefix
             ? "{$prefix} {$marks}"
             : __('= :marks marks out of :full', ['marks' => $marks, 'full' => $fullMarks + 0]);
+    }
+
+    /**
+     * A part's marks out of the rule's full marks, as the form holds them.
+     */
+    private static function partMarks(Get $get): float
+    {
+        $fullMarks = (float) ($get('../../full_marks') ?: ResultRule::make()->resolvedFullMarks());
+
+        return round((float) $get('weight_percent') / 100 * $fullMarks, 2);
     }
 
     /**

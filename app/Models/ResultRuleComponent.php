@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\AttendanceMarksMethod;
 use App\Enums\CountMethod;
 use App\Enums\ResultComponentSource;
+use App\Support\CommonAttendanceSteps;
 use Database\Factories\ResultRuleComponentFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -16,8 +17,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  *
  * An exam part may average all its exams or only the best few (null = the
  * exam type's own count method). An attendance part turns the share of days
- * present into marks - in proportion or by a step table - with Late and
- * Leave counted as present where the admin ticks them.
+ * present into marks - in proportion or by a step table (its own, or the
+ * common one in School Settings) - with Late and Leave counted as present
+ * where the admin ticks them.
  */
 class ResultRuleComponent extends Model
 {
@@ -34,6 +36,7 @@ class ResultRuleComponent extends Model
         'best_n_count',
         'attendance_method',
         'attendance_slabs',
+        'use_common_attendance_steps',
         'count_late_as_present',
         'count_leave_as_present',
         'pass_marks',
@@ -48,6 +51,7 @@ class ResultRuleComponent extends Model
         'best_n_count' => 'integer',
         'attendance_method' => AttendanceMarksMethod::class,
         'attendance_slabs' => 'array',
+        'use_common_attendance_steps' => 'boolean',
         'count_late_as_present' => 'boolean',
         'count_leave_as_present' => 'boolean',
         'pass_marks' => 'float',
@@ -61,6 +65,7 @@ class ResultRuleComponent extends Model
      */
     protected $attributes = [
         'source' => 'exam',
+        'use_common_attendance_steps' => false,
         'count_late_as_present' => true,
         'count_leave_as_present' => false,
     ];
@@ -106,6 +111,7 @@ class ResultRuleComponent extends Model
             $isSlab = ($data['attendance_method'] ?? null) instanceof AttendanceMarksMethod
                 ? $data['attendance_method'] === AttendanceMarksMethod::Slab
                 : ($data['attendance_method'] ?? null) === AttendanceMarksMethod::Slab->value;
+            $usesCommonSteps = $isSlab && (bool) ($data['use_common_attendance_steps'] ?? false);
 
             return [
                 ...$data,
@@ -113,10 +119,11 @@ class ResultRuleComponent extends Model
                 'count_method' => null,
                 'best_n_count' => null,
                 'attendance_method' => $data['attendance_method'] ?? AttendanceMarksMethod::Proportional->value,
-                'attendance_slabs' => $isSlab ? array_values($data['attendance_slabs'] ?? []) : null,
+                'attendance_slabs' => $isSlab && ! $usesCommonSteps ? array_values($data['attendance_slabs'] ?? []) : null,
+                'use_common_attendance_steps' => $usesCommonSteps,
                 'count_late_as_present' => (bool) ($data['count_late_as_present'] ?? false),
                 'count_leave_as_present' => (bool) ($data['count_leave_as_present'] ?? false),
-                'pass_marks' => ($data['must_pass'] ?? false) ? ($data['pass_marks'] ?? null) : null,
+                'pass_marks' => ($data['must_pass'] ?? false) && ! $usesCommonSteps ? ($data['pass_marks'] ?? null) : null,
             ];
         }
 
@@ -129,6 +136,7 @@ class ResultRuleComponent extends Model
             'best_n_count' => $isBestN ? ($data['best_n_count'] ?? null) : null,
             'attendance_method' => null,
             'attendance_slabs' => null,
+            'use_common_attendance_steps' => false,
             'count_late_as_present' => true,
             'count_leave_as_present' => false,
             'pass_marks' => null,
@@ -138,6 +146,38 @@ class ResultRuleComponent extends Model
     public function isAttendance(): bool
     {
         return $this->source === ResultComponentSource::Attendance;
+    }
+
+    /**
+     * Whether this attendance part takes its steps and pass marks from
+     * School Settings rather than its own table.
+     */
+    public function usesCommonAttendanceSteps(): bool
+    {
+        return $this->isAttendance()
+            && $this->attendance_method === AttendanceMarksMethod::Slab
+            && $this->use_common_attendance_steps;
+    }
+
+    /**
+     * The step table the result is made with, for a part worth $partMarks.
+     *
+     * @return list<array{min_percent: mixed, marks: mixed}>
+     */
+    public function resolvedAttendanceSlabs(float $partMarks): array
+    {
+        return $this->usesCommonAttendanceSteps()
+            ? CommonAttendanceSteps::stepsFor($partMarks)
+            : array_values($this->attendance_slabs ?? []);
+    }
+
+    public function resolvedPassMarks(float $partMarks): ?float
+    {
+        if ($this->usesCommonAttendanceSteps()) {
+            return $this->must_pass ? CommonAttendanceSteps::passMarksFor($partMarks) : null;
+        }
+
+        return $this->pass_marks;
     }
 
     /**
