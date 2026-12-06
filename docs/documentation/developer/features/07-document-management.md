@@ -81,7 +81,7 @@
 - Generate-এর সাথে all / passed / failed তিনটা bundle
 - Download pattern: bundle type অথবা `PATTERN_FAILED_BY_SUBJECT_COUNT` (from / to) - শেষেরটা `CalculateExamRankings::summarizeStudents()`-এর `failed_subject_count` দিয়ে filter
 - ✓ চিহ্ন = bundle ready; নইলে on-demand build
-- Table (`MarksheetsTable`): search - `student.user.name` ও `student.roll_no`; Exam filter-এর option `MarksheetsTable::examFilterOptions(?classId)` - যে exam-এর marksheet আছে (`ManageClassMarksheets::table()` class দিয়ে scope করে, অন্য class-এর exam হলে label-এ class নাম), label `"{examType} - {session_label}"` (`ManageClassMarksheetsTableTest`)
+- Table (`MarksheetsTable`): **Generated** (`is_generated`) কলাম `alignCenter()`; search - `student.user.name` ও `student.roll_no`; Exam filter-এর option `MarksheetsTable::examFilterOptions(?classId)` - যে exam-এর marksheet আছে (`ManageClassMarksheets::table()` class দিয়ে scope করে, অন্য class-এর exam হলে label-এ class নাম), label `"{examType} - {session_label}"` (`ManageClassMarksheetsTableTest`)
 - Layout (`BuildStudentMarksDetail` + marksheet view): লোগো বামে, student photo (না থাকলে gender placeholder), merged subject rowspan, Practical column শুধু কোনো subject-এ practical marks থাকলে, attendance summary (exam totals থাকলে সেটি), signatory (class teacher signature, principal signature, seal - `DocumentSignatoryTest`), optional watermark
 - Per-exam subject name override সব document-এ
 

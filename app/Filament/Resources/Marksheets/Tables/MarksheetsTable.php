@@ -56,7 +56,8 @@ class MarksheetsTable
                     ->description(fn (Marksheet $record): string => (string) $record->exam?->session_year),
                 IconColumn::make('is_generated')
                     ->label('Generated')
-                    ->boolean(),
+                    ->boolean()
+                    ->alignCenter(),
                 TextColumn::make('file_generated_at')
                     ->label('Generated At')
                     ->dateTime()
