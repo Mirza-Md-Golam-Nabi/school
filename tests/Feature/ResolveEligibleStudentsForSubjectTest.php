@@ -137,3 +137,46 @@ it('prefers the group-specific attachment over the all-groups one for the same s
     expect($students->pluck('id')->sort()->values()->all())
         ->toBe(collect([$businessStudiesStudent->id, $artsStudent->id])->sort()->values()->all());
 });
+
+it('resolves several subjects at once the same as one at a time', function () {
+    $class = Classes::create(['name' => 'Class 9', 'order' => 9, 'is_active' => true]);
+    $science = Group::create(['name' => 'Science', 'is_active' => true]);
+    $businessStudies = Group::create(['name' => 'Business Studies', 'is_active' => true]);
+
+    $bangla = Subject::create(['name' => 'Bangla 1st Paper', 'has_mcq' => true, 'has_written' => true, 'has_practical' => false, 'is_active' => true]);
+    $bangla->classes()->attach($class->id, ['group_id' => null, 'subject_type' => SubjectType::Compulsory->value]);
+    $physics = Subject::create(['name' => 'Physics', 'has_mcq' => true, 'has_written' => true, 'has_practical' => true, 'is_active' => true]);
+    $physics->classes()->attach($class->id, ['group_id' => $science->id, 'subject_type' => SubjectType::Compulsory->value]);
+    $biology = Subject::create(['name' => 'Biology', 'has_mcq' => true, 'has_written' => true, 'has_practical' => true, 'is_active' => true]);
+    $biology->classes()->attach($class->id, ['group_id' => $science->id, 'subject_type' => SubjectType::Optional->value]);
+    $notOffered = Subject::create(['name' => 'Accounting', 'has_mcq' => true, 'has_written' => true, 'has_practical' => false, 'is_active' => true]);
+
+    $scienceStudent = makeEligibilityStudent($class, $science, 1);
+    makeEligibilityStudent($class, $science, 2);
+    makeEligibilityStudent($class, $businessStudies, 3);
+
+    StudentOptionalSubject::create([
+        'student_id' => $scienceStudent->id,
+        'class_id' => $class->id,
+        'group_id' => $science->id,
+        'subject_id' => $biology->id,
+        'role' => OptionalSubjectRole::ExtraOptional,
+    ]);
+
+    $resolver = app(ResolveEligibleStudentsForSubject::class);
+    $subjectIds = [$bangla->id, $physics->id, $biology->id, $notOffered->id];
+
+    $batched = $resolver->executeForSubjects($class->id, $subjectIds, now()->year)
+        ->map(fn ($students): array => $students->pluck('id')->all())
+        ->all();
+
+    $oneByOne = collect($subjectIds)
+        ->mapWithKeys(fn (int $subjectId): array => [$subjectId => $resolver->execute($class->id, $subjectId, now()->year)->pluck('id')->all()])
+        ->all();
+
+    expect($batched)->toBe($oneByOne)
+        ->and($batched[$bangla->id])->toHaveCount(3)
+        ->and($batched[$physics->id])->toHaveCount(2)
+        ->and($batched[$biology->id])->toBe([$scienceStudent->id])
+        ->and($batched[$notOffered->id])->toBe([]);
+});

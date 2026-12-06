@@ -106,9 +106,7 @@ class FeePayment extends Model
     public static function newVerificationCode(): string
     {
         do {
-            $code = collect(range(1, Marksheet::VERIFICATION_CODE_LENGTH))
-                ->map(fn (): string => Marksheet::VERIFICATION_CODE_ALPHABET[random_int(0, strlen(Marksheet::VERIFICATION_CODE_ALPHABET) - 1)])
-                ->implode('');
+            $code = Marksheet::randomVerificationCode();
         } while (
             static::query()->where('verification_code', $code)->exists()
             || Marksheet::query()->where('verification_code', $code)->exists()

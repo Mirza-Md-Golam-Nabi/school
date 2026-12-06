@@ -50,15 +50,24 @@ class Marksheet extends Model
     }
 
     /**
+     * A random code in the shared marksheet / fee slip code space, not yet
+     * checked against the codes in use - newVerificationCode() does that.
+     */
+    public static function randomVerificationCode(): string
+    {
+        return collect(range(1, self::VERIFICATION_CODE_LENGTH))
+            ->map(fn (): string => self::VERIFICATION_CODE_ALPHABET[random_int(0, strlen(self::VERIFICATION_CODE_ALPHABET) - 1)])
+            ->implode('');
+    }
+
+    /**
      * A new, unused code - short and unambiguous so it can be typed in from
      * the printed marksheet (31^8 ≈ 850 billion codes, behind a throttle).
      */
     public static function newVerificationCode(): string
     {
         do {
-            $code = collect(range(1, self::VERIFICATION_CODE_LENGTH))
-                ->map(fn (): string => self::VERIFICATION_CODE_ALPHABET[random_int(0, strlen(self::VERIFICATION_CODE_ALPHABET) - 1)])
-                ->implode('');
+            $code = self::randomVerificationCode();
         } while (
             static::query()->where('verification_code', $code)->exists()
             || FeePayment::query()->where('verification_code', $code)->exists()

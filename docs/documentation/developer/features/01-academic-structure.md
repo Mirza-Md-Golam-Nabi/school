@@ -118,6 +118,8 @@ Teacher প্যানেলে marks entry ঠিকভাবে সীমি�
 - subject নির্দিষ্ট group-এর হলে শুধু সেই group-এর student
 - optional subject হলে শুধু যারা `student_optional_subjects`-এ বেছে নিয়েছে
 
+`executeForSubjects($classId, $subjectIds, ?$sessionYear)` একই নিয়মে একসাথে কয়েকটা subject-এর student দেয় (subject_id => students) - syllabus, optional choice ও student একবারই load হয়; `execute()` এটাকেই এক subject দিয়ে ডাকে। একটা exam-এর সব subject-এর জন্য (seeder ইত্যাদি) এটা ব্যবহার করুন।
+
 Optional-এর role (`main_optional` / `extra_optional`) GPA হিসাবে আলাদা আচরণ পায় (১.১২)। `ResolveIsExtraOptionalSubject` paper-এর ক্ষেত্রে parent-এর role দেখে।
 
 ## ১.৬ Academic session

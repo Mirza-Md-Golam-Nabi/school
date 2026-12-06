@@ -139,6 +139,18 @@ it('notifies the teacher when their salary invoice is generated', function () {
     );
 });
 
+it('does not notify anyone when told not to, but still generates the invoice', function () {
+    Notification::fake();
+
+    $teacher = TeacherProfile::factory()->create(['status' => EmploymentStatus::Active, 'joining_date' => '2025-01-01']);
+    createGenerateTestStructure($teacher, ['use_components' => false, 'flat_amount' => 12000]);
+
+    $result = app(GenerateMonthlySalaryInvoicesAction::class)->handle(7, 2026, notify: false);
+
+    expect($result['generated'])->toBe(1);
+    Notification::assertNothingSent();
+});
+
 it('notifies staff when their salary invoice is generated', function () {
     Notification::fake();
 

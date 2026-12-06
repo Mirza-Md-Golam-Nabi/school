@@ -56,12 +56,13 @@
 
 ## ৯.৫ Invoice generation
 
-`GenerateMonthlySalaryInvoicesAction::handle(?$month, ?$year)` (ডিফল্ট = now - তাই মাসের শেষ দিন ২৩:০০-এ চললে সেই মাসেরই invoice):
+`GenerateMonthlySalaryInvoicesAction::handle(?$month, ?$year, ?$createdBy, $notify = true)` (ডিফল্ট = now - তাই মাসের শেষ দিন ২৩:০০-এ চললে সেই মাসেরই invoice):
 
 - active teacher / staff
 - ব্যক্তি প্রতি সর্বশেষ effective structure (এক query)
 - skip: structure নেই, target মাসের পরে যোগদান, ওই মাসে invoice আছে
 - `gross = Σ allowance` (বা flat), `deduction = Σ deduction component`, `net = max(0, gross − deduction)`; component snapshot `salary_invoice_components`-এ
+- প্রতিটা নতুন invoice-এ `SalaryInvoiceGeneratedNotification`; `$notify = false` দিলে পাঠানো হয় না (যেমন পুরনো মাসের demo / back-dated invoice বানাতে)
 
 `CreateManualSalaryInvoiceAction`: flat `net_amount`, `is_manual = true`, component breakdown নেই; একই মাসে থাকলে ব্যর্থ।
 
