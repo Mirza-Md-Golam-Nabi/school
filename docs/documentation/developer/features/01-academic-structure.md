@@ -91,7 +91,7 @@ Teacher প্যানেলে marks entry ঠিকভাবে সীমি�
 ## ১.৪ Subject ও Paper
 
 - `parent_subject_id` দিয়ে paper → main subject। Main subject-এর paper থাকলে তাকে অন্য subject-এর paper বানানো যায় না (form-এ disabled)।
-- Class syllabus-এ শুধু main subject থাকলেই paper-গুলো exam-এ ব্যবহারযোগ্য (`Subject::taughtInClass()`)।
+- Class syllabus-এ শুধু main subject থাকলেই paper-গুলো exam-এ ব্যবহারযোগ্য (`Subject::taughtInClass()`) - **শুধু `ClassLevel::College` ক্লাসে**। School ক্লাসের সাথে main subject-এর row এক (Class 1-5-এর Bangla, Class 9-10-এর Physics / Chemistry / Biology / Higher Mathematics / Accounting / Economics), কিন্তু সেখানে তার paper আসে না; school ক্লাসের syllabus-এ paper নিজে থাকলে (Class 9-এর Bangla 1st Paper) সেটা আসে। এই scope থেকে exam subject config, default subject config, schedule, merge ও teacher-subject dropdown তৈরি হয়। `ClassGroupSubject::recordsBySubjectForClass()` level দেখে না - সেটা শুধু exam-এ থাকা paper-এর group / type বের করে।
 - Paper student-এর optional selection ও compulsory/optional type parent থেকে inherit করে।
 - Paper syllabus-এ শুধু `Compulsory` হতে পারে: `SubjectsRelationManager::subjectTypeSelect()`-এর rule Assign Subject (`recordId`) ও Edit (`subject_id`) দুই জায়গায় non-compulsory paper আটকায়। উল্টোটাও আটকানো - `SubjectForm`-এর `parent_subject_id` rule: যে subject কোনো syllabus-এ non-compulsory, তাকে paper বানানো যায় না। ফলে main/4th তালিকা (`mainOptionalSubjectOptions()` ইত্যাদি) ও `student_optional_subjects`-এ কেবল parent থাকে।
 - পুরনো ডেটা: `MoveOptionalPapersToMainSubjectAction` (migration `2026_12_04_164129_move_optional_subject_papers_to_main_subject`) non-compulsory paper row-কে parent-এ বদলায় (একই class+group-এ parent থাকলে row মোছে), আর `student_optional_subjects`-এর paper choice-ও parent-এ নেয় (একই student+class-এ parent থাকলে মোছে)। Compulsory paper row অপরিবর্তিত। `down()` কিছু ফেরায় না।
@@ -314,9 +314,10 @@ mPDF সীমাবদ্ধতা: table cell-এ border-radius নেই, row
 `App\Support\SubjectDefinitions::college()` - HSC-র বিষয় তালিকা (৬১টা: ২০টা মূল বিষয় + তাদের ৪০টা ১ম / ২য় পত্র + Information and Communication Technology, বোর্ড কোডসহ যেমন Physics 1st Paper = `174`; মূল বিষয়ের `code` নেই)। `php artisan create:subject --college` এই তালিকা ব্যবহার করে।
 
 - প্রতিটা মূল বিষয় তার পত্রের আগে থাকে। পত্রের `paper_of` = মূল বিষয়ের নাম; তৈরির সময় সেটা `parent_subject_id` (Paper Of) হয়ে বসে।
-- **Bangla ও English-এর পত্রে `paper_of` নেই** (ইচ্ছাকৃত); ICT একক বিষয়, পত্র নেই।
-- প্রতিটা বিষয় `name` দিয়ে `firstOrCreate` - বিদ্যমান বিষয় বদলায় না (বিদ্যমান পত্রের `parent_subject_id`-ও বসায় না)।
+- Bangla ও English-এর পত্রেও `paper_of` আছে (Bangla 1st / 2nd Paper → Bangla, English 1st / 2nd Paper → English), তাই Tutorial / Half Yearly পুরো Bangla-য় নিলে তার নম্বর পত্র-ভিত্তিক পরীক্ষায়ও যায় (`CalculateWeightedResults`)। `ClassGroupSubjectDefinitions::college()`-এর compulsory তালিকায় তাই Bangla, English ও ICT - পত্র নয়। ICT একক বিষয়, পত্র নেই।
+- প্রতিটা বিষয় `name` দিয়ে `firstOrCreate` - বিদ্যমান বিষয়ের কিছু বদলায় না, শুধু বিদ্যমান পত্রের `parent_subject_id` খালি থাকলে `paper_of` থেকে বসায় (`CreateSubject::linkToMainSubject()`; admin-এর বসানো Paper Of বদলায় না)। তাই secondary আগে চালালেও পরে `--college` চালালে Bangla / English পত্রে Paper Of বসে।
 - `--secondary --college` একসাথে দিলে secondary আগে চলে, তাই একই নামের বিষয়ের (Bangla 1st / 2nd Paper, English 1st / 2nd Paper, Physics ইত্যাদি) কোড ও flag secondary তালিকা থেকে আসে।
+- **বিদ্যমান ইনস্টলেশন:** কোনো data migration নেই (ইচ্ছাকৃত - Paper Of বসলে Class 6-10-এর exam-এও Bangla পত্রের merge paper-pair নিয়মে চলে, `SyncExamPaperMergesAction`)। Admin নিজে Bangla / English পত্রে Paper Of বসান, Class 11-12-এর syllabus-এ Bangla ও English যোগ করেন আর পুরনো চার পত্রের row সরান (user guide-এর "কলেজে Bangla ও English" অংশ)। Developer চাইলে `create:subject --college` (Paper Of বসায়) ও `attach:subject --college` (Bangla / English যোগ করে; পুরনো পত্রের row মোছে না) চালাতে পারেন।
 
 ## ১.১৭ টেস্ট
 
@@ -331,3 +332,4 @@ mPDF সীমাবদ্ধতা: table cell-এ border-radius নেই, row
 5. Exam publish হওয়ার পর marks entry বন্ধ হয় না - published exam-এ মার্কস বদলালে আবার Calculate Rankings না করা পর্যন্ত ranking পুরনো থাকে।
 6. `GradeScale` lookup ইচ্ছাকৃতভাবে `max_mark` উপেক্ষা করে (১.৯) - "ঠিক" করবেন না।
 7. ~~একই subject দুটো row-তে থাকলে (All Groups + কোনো group) Class → Subjects-এ Edit/Remove ভুল row-এ যেত বা unique constraint error দিত~~ - ঠিক করা হয়েছে (১.৫): table `allowDuplicates()`, row id দিয়ে চেনা হয়।
+8. ~~Class 9-10-এর exam / schedule / merge / teacher dropdown-এ Physics 1st Paper ইত্যাদি কলেজের পত্র দেখাত (main subject row কলেজের সাথে এক)~~ - ঠিক করা হয়েছে (১.৪): `taughtInClass()` এখন শুধু College ক্লাসে main subject-এর paper আনে।

@@ -294,7 +294,8 @@ it('attaches the college mapping to class 11 and 12 and links the three groups',
         ->first()
         ?->subject_type;
 
-    expect($typeOf('Bangla 1st Paper', null))->toBe(SubjectType::Compulsory)
+    expect($typeOf('Bangla', null))->toBe(SubjectType::Compulsory)
+        ->and($typeOf('Bangla 1st Paper', null))->toBeNull()
         ->and($typeOf('Statistics', null))->toBe(SubjectType::ExtraOnly)
         ->and($typeOf('Economics', $humanities->id))->toBe(SubjectType::MainOnly)
         // Only the main subject is attached - its papers follow it.

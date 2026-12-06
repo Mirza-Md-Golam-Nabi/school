@@ -4,6 +4,7 @@ use App\Actions\CalculateExamRankings;
 use App\Actions\CopySubjectMergesToExamAction;
 use App\Actions\MoveOptionalPapersToMainSubjectAction;
 use App\Actions\ResolveEligibleStudentsForSubject;
+use App\Enums\ClassLevel;
 use App\Enums\Gender;
 use App\Enums\OptionalSubjectRole;
 use App\Enums\StudentStatus;
@@ -42,7 +43,7 @@ uses(RefreshDatabase::class);
  */
 function makeCollegePapersClass(): array
 {
-    $class = Classes::create(['name' => 'Class 11', 'order' => 11, 'has_group' => true, 'is_active' => true]);
+    $class = Classes::create(['name' => 'Class 11', 'level' => ClassLevel::College, 'order' => 11, 'has_group' => true, 'is_active' => true]);
     $science = Group::create(['name' => 'Science', 'is_active' => true]);
     $class->groups()->attach($science->id);
 
@@ -339,4 +340,29 @@ it('lists a subject by its papers in subject order, or by its own name when it h
 
     expect($biology->displayNamesWithPapers()->all())->toBe(['Biology 1st Paper', 'Biology 2nd Paper'])
         ->and($physics->displayNamesWithPapers()->all())->toBe(['Physics']);
+});
+
+it('does not bring papers into a school class that shares their main subject', function (ClassLevel $level) {
+    [$college] = makeCollegePapersClass();
+    [$bangla, $banglaFirst, $banglaSecond] = makeCollegePapersMainSubject($college, null, 'Bangla', SubjectType::Compulsory);
+
+    $schoolClass = Classes::create(['name' => 'Class 5', 'level' => $level, 'order' => 5, 'is_active' => true]);
+    $bangla->classes()->attach($schoolClass->id, ['group_id' => null, 'subject_type' => SubjectType::Compulsory->value]);
+
+    expect(Subject::taughtInClass($schoolClass->id)->pluck('id')->all())->toBe([$bangla->id])
+        ->and(Subject::taughtInClass($college->id)->pluck('id')->sort()->values()->all())
+        ->toBe([$bangla->id, $banglaFirst->id, $banglaSecond->id]);
+})->with([
+    'primary' => [ClassLevel::Primary],
+    'secondary' => [ClassLevel::Secondary],
+]);
+
+it('still lists a paper a school class has in its own syllabus', function () {
+    [$college] = makeCollegePapersClass();
+    [, $banglaFirst] = makeCollegePapersMainSubject($college, null, 'Bangla', SubjectType::Compulsory);
+
+    $classNine = Classes::create(['name' => 'Class 9', 'level' => ClassLevel::Secondary, 'order' => 9, 'is_active' => true]);
+    $banglaFirst->classes()->attach($classNine->id, ['group_id' => null, 'subject_type' => SubjectType::Compulsory->value]);
+
+    expect(Subject::taughtInClass($classNine->id)->pluck('id')->all())->toBe([$banglaFirst->id]);
 });

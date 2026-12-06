@@ -37,21 +37,21 @@ it('defines the college level subjects including science, humanities, and busine
         ->and($names)->toContain('Accounting', 'Business Organization and Management');
 });
 
-it('lists every college main subject before its papers, except bangla and english papers', function () {
+it('lists every college main subject before its papers, bangla and english included', function () {
     $subjects = collect(SubjectDefinitions::college())->values();
     $positions = $subjects->pluck('name')->flip();
 
     $papers = $subjects->filter(fn (array $subject): bool => isset($subject['paper_of']));
 
-    expect($papers)->toHaveCount(36);
+    expect($papers)->toHaveCount(40);
 
     foreach ($papers as $index => $paper) {
         expect($positions)->toHaveKey($paper['paper_of'])
             ->and($positions[$paper['paper_of']])->toBeLessThan($index);
     }
 
-    expect($papers->pluck('paper_of'))->not->toContain('Bangla')
-        ->and($papers->pluck('paper_of'))->not->toContain('English');
+    expect($papers->where('paper_of', 'Bangla')->pluck('name')->all())->toBe(['Bangla 1st Paper', 'Bangla 2nd Paper'])
+        ->and($papers->where('paper_of', 'English')->pluck('name')->all())->toBe(['English 1st Paper', 'English 2nd Paper']);
 });
 
 it('shares the same science-group subject names between secondary and college so they resolve to one record', function () {

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\ClassLevel;
 use App\Models\Classes;
 use App\Models\ClassGroupSubject;
 use Illuminate\Database\Eloquent\Builder;
@@ -109,8 +110,10 @@ class Subject extends Model
 
     /**
      * Subjects a class's exams, merges and teachers can use: every subject in
-     * the class syllabus, plus the papers of those subjects (the syllabus
-     * lists only the main subject - Biology - not its papers).
+     * the class syllabus, plus - in a college class only - the papers of
+     * those subjects (the syllabus lists only the main subject - Biology -
+     * not its papers). School classes share main subjects with college
+     * (Bangla in Class 1-5, Physics in Class 9-10) but not their papers.
      */
     public function scopeTaughtInClass(Builder $query, int $classId): Builder
     {
@@ -118,7 +121,9 @@ class Subject extends Model
 
         return $query->where(fn (Builder $query) => $query
             ->whereHas('classes', $inClass)
-            ->orWhereHas('parent', fn (Builder $query) => $query->whereHas('classes', $inClass)));
+            ->orWhereHas('parent', fn (Builder $query) => $query->whereHas('classes', fn (Builder $query) => $query
+                ->where('classes.id', $classId)
+                ->where('classes.level', ClassLevel::College))));
     }
 
     /**
