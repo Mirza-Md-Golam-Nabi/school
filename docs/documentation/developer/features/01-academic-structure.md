@@ -302,12 +302,21 @@ mPDF সীমাবদ্ধতা: table cell-এ border-radius নেই, row
 | Command | কাজ |
 |---|---|
 | `php artisan create:class` | প্রতিটা level-এর (pre-primary / primary / secondary / college) ডিফল্ট ক্লাস তালিকা `firstOrCreate` দিয়ে - বিদ্যমান ক্লাস আবার তৈরি হয় না |
-| `php artisan create:subject` | primary / secondary / college-এর ডিফল্ট বিষয় তালিকা |
+| `php artisan create:subject` | primary / secondary / college-এর ডিফল্ট বিষয় তালিকা (college-এ পত্রের Paper Of সহ - ১.১৬ক) |
 | `php artisan attach:subject` | Science / Commerce / Humanities group তৈরি (বাংলা নাম বিজ্ঞান / ব্যবসায় শিক্ষা / মানবিক - `SECONDARY_GROUP_NAMES_BN`; বিদ্যমান group-এর `name_bn` খালি থাকলেই বসায়), ক্লাসে link, এবং প্রতিটা বিষয় class + group-এ attach |
 
 নতুন স্কুল দ্রুত সেটআপের জন্য এই তিনটা ক্রমানুসারে চালানো যায়। ডেটা আসে `ClassDefinitions`, `SubjectDefinitions`, `ClassGroupSubjectDefinitions` থেকে।
 
 ব্যবহারের আগে `php artisan <command> --help` দেখুন।
+
+### ১.১৬ক College বিষয় ও পত্র (`SubjectDefinitions::college()`)
+
+`App\Support\SubjectDefinitions::college()` - HSC-র বিষয় তালিকা (৬১টা: ২০টা মূল বিষয় + তাদের ৪০টা ১ম / ২য় পত্র + Information and Communication Technology, বোর্ড কোডসহ যেমন Physics 1st Paper = `174`; মূল বিষয়ের `code` নেই)। `php artisan create:subject --college` এই তালিকা ব্যবহার করে।
+
+- প্রতিটা মূল বিষয় তার পত্রের আগে থাকে। পত্রের `paper_of` = মূল বিষয়ের নাম; তৈরির সময় সেটা `parent_subject_id` (Paper Of) হয়ে বসে।
+- **Bangla ও English-এর পত্রে `paper_of` নেই** (ইচ্ছাকৃত); ICT একক বিষয়, পত্র নেই।
+- প্রতিটা বিষয় `name` দিয়ে `firstOrCreate` - বিদ্যমান বিষয় বদলায় না (বিদ্যমান পত্রের `parent_subject_id`-ও বসায় না)।
+- `--secondary --college` একসাথে দিলে secondary আগে চলে, তাই একই নামের বিষয়ের (Bangla 1st / 2nd Paper, English 1st / 2nd Paper, Physics ইত্যাদি) কোড ও flag secondary তালিকা থেকে আসে।
 
 ## ১.১৭ টেস্ট
 

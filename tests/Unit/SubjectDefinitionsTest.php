@@ -30,10 +30,28 @@ it('marks English papers as written-only and ICT as MCQ + practical only for the
 it('defines the college level subjects including science, humanities, and business studies groups', function () {
     $names = collect(SubjectDefinitions::college())->pluck('name');
 
-    expect($names)->toContain('Bangla', 'English', 'ICT')
-        ->and($names)->toContain('Physics', 'Chemistry', 'Biology', 'Higher Mathematics')
-        ->and($names)->toContain('Logic', 'Sociology', 'Social Work')
-        ->and($names)->toContain('Accounting', 'Finance, Banking and Insurance');
+    expect($names)->toHaveCount(61)
+        ->and($names)->toContain('Bangla', 'English', 'Information and Communication Technology')
+        ->and($names)->toContain('Physics', 'Physics 1st Paper', 'Physics 2nd Paper', 'Higher Mathematics')
+        ->and($names)->toContain('Logic', 'Sociology', 'Social Work', 'Islamic Studies')
+        ->and($names)->toContain('Accounting', 'Business Organization and Management');
+});
+
+it('lists every college main subject before its papers, except bangla and english papers', function () {
+    $subjects = collect(SubjectDefinitions::college())->values();
+    $positions = $subjects->pluck('name')->flip();
+
+    $papers = $subjects->filter(fn (array $subject): bool => isset($subject['paper_of']));
+
+    expect($papers)->toHaveCount(36);
+
+    foreach ($papers as $index => $paper) {
+        expect($positions)->toHaveKey($paper['paper_of'])
+            ->and($positions[$paper['paper_of']])->toBeLessThan($index);
+    }
+
+    expect($papers->pluck('paper_of'))->not->toContain('Bangla')
+        ->and($papers->pluck('paper_of'))->not->toContain('English');
 });
 
 it('shares the same science-group subject names between secondary and college so they resolve to one record', function () {
@@ -48,7 +66,8 @@ it('shares the same science-group subject names between secondary and college so
 
 it('every subject definition has a unique code within its own level', function () {
     foreach ([SubjectDefinitions::primary(), SubjectDefinitions::secondary(), SubjectDefinitions::college()] as $subjects) {
-        $codes = collect($subjects)->pluck('code');
+        // College main subjects (Physics) carry no code - only their papers do.
+        $codes = collect($subjects)->pluck('code')->filter();
 
         expect($codes->unique())->toHaveCount($codes->count());
     }

@@ -38,6 +38,17 @@ it('creates the secondary and college level subjects together without duplicatin
         ->and(Subject::where('name', 'Bangla 1st Paper')->exists())->toBeTrue();
 });
 
+it('links each college paper to its main subject, except bangla and english papers', function () {
+    $this->artisan('create:subject', ['--college' => true])
+        ->assertExitCode(0);
+
+    $physics = Subject::where('name', 'Physics')->firstOrFail();
+
+    expect(Subject::where('name', 'Physics 2nd Paper')->value('parent_subject_id'))->toBe($physics->id)
+        ->and(Subject::where('name', 'Bangla 1st Paper')->value('parent_subject_id'))->toBeNull()
+        ->and(Subject::where('name', 'English 2nd Paper')->value('parent_subject_id'))->toBeNull();
+});
+
 it('does not duplicate or overwrite an already-existing subject when run again', function () {
     $existing = Subject::create([
         'name' => 'Bangla',
