@@ -50,6 +50,9 @@ class Exam extends Model
         'notify_result_on_publish',
         'has_custom_subject_merges',
         'result_rule_snapshot',
+        'result_source_exam_ids',
+        'attendance_from',
+        'attendance_to',
     ];
 
     protected $attributes = [
@@ -66,6 +69,9 @@ class Exam extends Model
         'has_custom_subject_merges' => 'boolean',
         'session_year' => 'integer',
         'result_rule_snapshot' => 'array',
+        'result_source_exam_ids' => 'array',
+        'attendance_from' => 'date:Y-m-d',
+        'attendance_to' => 'date:Y-m-d',
     ];
 
     protected static function booted(): void
@@ -105,6 +111,23 @@ class Exam extends Model
                     ->orWhere(fn (Builder $query) => $query
                         ->whereNotIn('class_id', $collegeClassIds)
                         ->where('end_date', '>=', $schoolSessionStart)))));
+    }
+
+    /**
+     * Whether this exam's result-rule parts (Tutorial / Half Yearly /
+     * Attendance...) are shown on a paper - "marksheet", "tabulation_sheet"
+     * or "result_report" - as the exam's rule says today; a rule since
+     * removed by the copy the result was calculated with.
+     */
+    public function showsResultBreakdownOn(string $document): bool
+    {
+        $rule = ResultRule::forExam($this);
+
+        if ($rule) {
+            return (bool) $rule->{"show_on_{$document}"};
+        }
+
+        return (bool) ($this->result_rule_snapshot['display'][$document] ?? $document === 'marksheet');
     }
 
     public function examType(): BelongsTo

@@ -168,6 +168,17 @@
             width: 33.33%;
             vertical-align: bottom;
         }
+
+        /* A result rule's parts (T 12, HY 60...) under a subject's total. */
+        .mark-part {
+            font-size: 7px;
+            color: #555555;
+        }
+
+        .part-legend {
+            font-size: 8px;
+            color: #555555;
+        }
     </style>
 </head>
 
@@ -217,6 +228,9 @@
             <div class="exam-info">
                 <div class="title">Tabulation Sheet</div>
                 <div class="subtitle">{{ $exam->examType?->name }} - {{ $exam->class?->display_name }} ({{ $exam->session_label }})</div>
+                @if (! empty($partLegend))
+                    <div class="part-legend">{{ $partLegend }}</div>
+                @endif
             </div>
 
             <div class="group-heading">{{ $block['group']->display_name }} {{ __('Group') }}</div>
@@ -278,6 +292,9 @@
                                             Absent
                                         @else
                                             {{ $formatMark($row['marks'][$cellKey]['value'] ?? null) }}
+                                            @foreach ($row['marks'][$cellKey]['parts'] ?? [] as $markPart)
+                                                <div class="mark-part">{{ $markPart }}</div>
+                                            @endforeach
                                         @endif
                                     </td>
                                 @endforeach

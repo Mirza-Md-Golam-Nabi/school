@@ -171,6 +171,7 @@
             [
                 'blocks' => [
                     ['title' => 'Subject-wise Failed Students', 'labelHeading' => 'Subject', 'rows' => $subjectRows, 'summaryRows' => [['label' => 'Total Failed Students'] + $failedRow]],
+                    ...(empty($partRows) ? [] : [['title' => __('Part-wise Failed Students'), 'labelHeading' => __('Part'), 'rows' => $partRows, 'summaryRows' => [['label' => 'Total Failed Students'] + $failedRow]]]),
                 ],
                 'showPassRate' => false,
             ],

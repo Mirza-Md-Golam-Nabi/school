@@ -36,11 +36,11 @@
 | Exam Types | `app/Filament/Resources/ExamTypes/` - create/update via `CreateExamTypeAction` / `UpdateExamTypeAction` (config `exam_type_configs`-এ) |
 | Exams | `app/Filament/Resources/Exams/` - `ListExams` (class card view `filament.resources.exams.pages.list-exams`), `ExamsByClass` (`?classId=`), `CreateExam`, `EditExam`, `Schemas/ExamForm`, `Tables/ExamsTable`, `Actions/ExamNotificationActions` |
 | Exam RelationManagers | `SubjectConfigs`, `Schedule`, `SubjectMerges`, `MeritRankings`, `TabulationSheet`, `ExamReport` |
-| Result Rules | `app/Filament/Resources/ResultRules/` - `Schemas/ResultRuleForm` (Repeater `components`) |
+| Result Rules | `app/Filament/Resources/ResultRules/` - `Schemas/ResultRuleForm` (Repeater `components`, nested Repeater `attendance_slabs`); enums `ResultComponentSource`, `AttendanceMarksMethod`, `ResultRounding` |
 | Marks entry | `app/Filament/Pages/EnterStudentMarks.php` (admin), `app/Filament/Teacher/Pages/EnterStudentMarks.php` (teacher), view `resources/views/filament/shared/enter-student-marks.blade.php` |
 | Grade scale | `app/Filament/Pages/GradeScaleSettings.php`, `app/Models/GradeScale.php` |
 | Shared form | `app/Filament/Resources/Concerns/SubjectMergeFields.php`, `app/Filament/Resources/Concerns/ExamSubjectMarksFields.php` (exam Subject Configs ও class Default Subject Configs-এর marks fields / columns) |
-| Actions | `CreateExamAction`, `CreateExamTypeAction`, `UpdateExamTypeAction`, `CopySubjectMergesToExamAction`, `SyncClassSubjectMergesAction`, `ApplyExamSubjectTemplatesAction`, `CopyExamSubjectTemplatesAction`, `ResolveEligibleStudentsForSubject`, `ResolveSubjectOutcome`, `ResolveMergedSubjectOutcome`, `ResolveIsExtraOptionalSubject`, `CalculateWeightedResults`, `CalculateExamRankings`, `BuildStudentMarksDetail`, `BuildExamTabulationSheetDetail`, `BuildExamResultReport`, `ImportSubjectsFromSpreadsheetAction`, `BuildSubjectImportTemplateAction`, `BuildSubjectListPdfAction`, `BuildExamSchedulePdfAction`, `BuildExamTabulationSheetPdfAction`, `BuildExamResultReportPdfAction`, `app/Actions/ExamNotifications/*` |
+| Actions | `CreateExamAction`, `CreateExamTypeAction`, `UpdateExamTypeAction`, `CopySubjectMergesToExamAction`, `SyncClassSubjectMergesAction`, `ApplyExamSubjectTemplatesAction`, `CopyExamSubjectTemplatesAction`, `ResolveEligibleStudentsForSubject`, `ResolveSubjectOutcome`, `ResolveMergedSubjectOutcome`, `ResolveIsExtraOptionalSubject`, `CalculateWeightedResults`, `ResolveExamResultSources`, `Attendance/ResolveResultAttendanceDays`, `CalculateExamRankings`, `BuildStudentMarksDetail`, `BuildExamTabulationSheetDetail`, `BuildExamResultReport`, `ImportSubjectsFromSpreadsheetAction`, `BuildSubjectImportTemplateAction`, `BuildSubjectListPdfAction`, `BuildExamSchedulePdfAction`, `BuildExamTabulationSheetPdfAction`, `BuildExamResultReportPdfAction`, `app/Actions/ExamNotifications/*` |
 | Support | `app/Support/AcademicSession.php`, `ClassDefinitions`, `SubjectDefinitions`, `ClassGroupSubjectDefinitions` (CLI seeding) |
 | Traits | `HasAcademicSession`, `MergesTwoSubjects`, `OrdersBySubject`, `OrdersByStudentRoll` |
 | Controllers | `SubjectListPdfController`, `ExamSchedulePdfController`, `ExamTabulationSheetPdfController`, `ExamResultReportPdfController` |
@@ -59,7 +59,7 @@
 | `student_optional_subjects` | student-এর বাছাই করা optional subject ও role (`main_optional` / `extra_optional`), class অনুযায়ী; একাধিক `main_optional`, `extra_optional` একটাই |
 | `teacher_subjects` | `teacher_id`, `subject_id`, `class_id`, `section_id`, `session_year` |
 | `exam_types` + `exam_type_configs` | নাম; config-এ `type` (`main`/`general`), `count_method` (`all`/`best_n`), `best_n_count` |
-| `exams` | `exam_type_id`, `class_id`, `session_year`, `start_date`, `end_date`, `is_published`, `subject_marks_channels`, `result_channels`, `notify_result_on_publish`, `has_custom_subject_merges`, result rule snapshot, soft delete |
+| `exams` | `exam_type_id`, `class_id`, `session_year`, `start_date`, `end_date`, `is_published`, `subject_marks_channels`, `result_channels`, `notify_result_on_publish`, `has_custom_subject_merges`, `result_rule_snapshot`, `result_source_exam_ids` (json, null = default), `attendance_from`, `attendance_to`, soft delete |
 | `exam_subject_configs` | `exam_id`, `subject_id`, `subject_name`, `subject_name_bn`, `mcq_total`, `written_total`, `practical_total`, `check_*_pass`, `*_pass_mark`, `total_marks`, `pass_mark`, `contributes_to_target`, soft delete |
 | `exam_subject_templates` | class-এর default subject config - `class_id`, `exam_type_id`, `subject_id` (তিনটা মিলে unique), বাকি কলাম `exam_subject_configs`-এর মতো (`subject_name*`, `*_total`, `*_pass_mark`, `check_*_pass`, `total_marks`, `pass_mark`, `contributes_to_target`); soft delete নেই |
 | `exam_schedules` | `exam_id`, `subject_id` (exam-এ unique), `exam_date` |
@@ -67,7 +67,7 @@
 | `exam_subject_merges` | exam-এর merge - rule fully resolved; auto paper merge চিহ্নিত |
 | `student_results` | `exam_id`, `subject_id`, `student_id`, `class_id`, `mcq_marks`, `written_marks`, `practical_marks`, `total_marks`, `is_absent`, `is_theory_absent`, `is_practical_absent`, `final_marks`, `final_full_marks`, `result_breakdown` |
 | `student_merit_rankings` | `exam_id`, `student_id`, `section_id`, `total_marks`, `gpa`, `grade`, `class_rank`, `section_rank` |
-| `result_rules`, `result_rule_components`, `result_rule_classes` | rule, component (`exam_type_id`, `weight_percent`, `must_pass`, `sort_order`), class pivot |
+| `result_rules`, `result_rule_components`, `result_rule_classes` | rule (`target_exam_type_id`, `full_marks`, `rounding`, `round_each_component`, `show_on_marksheet`, `show_on_tabulation_sheet`, `show_on_result_report`); component (`source` exam/attendance, `exam_type_id` nullable, `weight_percent`, `must_pass`, `count_method`, `best_n_count`, `attendance_method`, `attendance_slabs`, `count_late_as_present`, `count_leave_as_present`, `pass_marks`, `sort_order`); class pivot - unique `(result_rule_id, class_id)` |
 | `grade_scales` | `letter_grade`, `min_mark`, `max_mark`, `grade_point`, `color` |
 | `exam_notification_batches` | প্রতিটা Send Marks / Send Result batch-এর রেকর্ড |
 | `student_class_history` | promotion / academic history |
@@ -219,14 +219,26 @@ Rules: `MergedPassRule` (combined / each_paper), `MergedComponentPassRule` (comb
 
 `CalculateWeightedResults` (`CalculateExamRankings`-এর ভেতর থেকে চলে):
 
-- Exam-এর type যদি class-এর ResultRule-এর `target_exam_type_id` হয়
-- প্রতি student × subject: প্রতিটা component exam type-এ student-এর percentage; একই type-এর একাধিক exam → `count_method` (all = গড়, best_n = সেরা N-এর গড়); absent = ০
-- যে component-এ subject-এর exam-ই হয়নি বা `contributes_to_target = false`, তার weight বাকিদের মধ্যে আনুপাতিক ভাগ: `effectiveWeight = weight / heldWeight × 100`
-- Weighted sum rule-এর full marks-এ, শুধু শেষে round → `student_results.final_marks`, প্রতিটা component `result_breakdown`-এ
+- Exam-এর type যদি class-এর কোনো ResultRule-এর `target_exam_type_id` হয় (`ResultRule::forExam()`)। একটা class-এ প্রতিটা target exam type-এর জন্য একটা করে rule থাকতে পারে (Half Yearly, Yearly, Test...) - `result_rule_classes`-এ unique `(result_rule_id, class_id)`, আর একই class + target দুইবার `classesTakenByOtherRules($classIds, $targetExamTypeId, $exceptRuleId)` আটকায়।
+- Component দুই ধরনের (`result_rule_components.source`, enum `ResultComponentSource`): `exam` (exam type) ও `attendance` (rule-এ সর্বোচ্চ একটা, `exam_type_id` null)।
+- **Exam component:** কোন exam গুনবে - `ResolveExamResultSources::selectedExamIdsByType()`: exam-এর `result_source_exam_ids` (admin-এর বাছাই) থাকলে সেটা, নাহলে default = একই class + session-এর ওই type-এর exam যাদের `start_date` <= target-এর `start_date`। Target-এর নিজের share সবসময় শুধু এই exam থেকে। প্রতি student × subject percentage; একাধিক exam → component-এর `count_method` (`all` = গড়, `best_n` = সেরা N-এর গড়; null হলে exam type config-এর); absent = ০।
+- **Paper matching:** অন্য exam-এ একই subject না থাকলে - target subject paper হলে তার parent-এর config/result; target subject parent হলে ওই exam-এর তার paper-গুলো একসাথে (marks ও total যোগ, pass = সব paper-এ `isPassedBy`)।
+- **Attendance component:** `ResolveResultAttendanceDays::tally()` একবারে class-এর হিসাব করে, `daysFor()` প্রতি student × subject: (১) এই exam-এর `StudentAttendanceSummary` (Attendance Totals) থাকলে সেটা আগে; (২) নাহলে `attendances` - `ResolveExamResultSources::attendanceFrom()` (exam-এর `attendance_from`, নাহলে session-এর প্রথম দিন) থেকে `attendanceTo()` (`attendance_to`, নাহলে exam `start_date`-এর আগের দিন)। Working days = class-এর distinct date; row না থাকা দিন absent। Present = `present` + (`count_late_as_present` হলে `late`) + (`count_leave_as_present` হলে `leave`)। `AttendanceSetting::attendance_mode` ClassWise হলে subject অনুযায়ী (paper ↔ parent একসাথে), Daily হলে সব subject-এ এক। Marks = `AttendanceMarksMethod::marksFor()` - `proportional` বা `slab` (`attendance_slabs` = `[{min_percent, marks}]`, সর্বোচ্চ যে ধাপে পৌঁছায়)। `must_pass` হলে marks >= `pass_marks`।
+- যে component-এ subject-এর exam-ই হয়নি, `contributes_to_target = false`, বা attendance-এর working days ০, তার weight বাকিদের মধ্যে আনুপাতিক ভাগ: `effectiveWeight = weight / heldWeight × 100`
+- Weighted sum rule-এর full marks-এ; `round_each_component` হলে প্রতিটা অংশ আগে `rounding` অনুযায়ী round, তারপর মোট আবার round → `student_results.final_marks`, প্রতিটা component `result_breakdown`-এ (`source`, `name`, `marks`, `passed`...; attendance-এ `working_days`, `present_days`, `present_percent`)
 - প্রতিবার শুরু থেকে হিসাব - পুরনো weighted result থাকে না
-- Published হলে exam-এ রাখা rule snapshot দিয়ে হিসাব, পরে rule বদলালেও না বদলায়
+- Published হলে exam-এ রাখা rule snapshot দিয়ে হিসাব, পরে rule বদলালেও না বদলায়। Snapshot-এ component-এর resolved count method, attendance setting, `round_each_component` ও `display` থাকে; পুরনো snapshot-এ `source` না থাকলে `exam` ধরা হয়।
 
-Validation (`ResultRule::componentsProblem()`): duplicate exam type নয়, মোট ঠিক ১০০%, target type অবশ্যই component। `classesTakenByOtherRules()` - এক class এক rule। `resolvedFullMarks()` → `full_marks` অথবা School Settings `result_full_marks` (ডিফল্ট ১০০)।
+Validation (`ResultRule::componentsProblem()`): duplicate exam type নয়, attendance component একটার বেশি নয়, মোট ঠিক ১০০%, target type অবশ্যই component। Form থেকে save-এর আগে `ResultRuleComponent::normalizeFormData()` - attendance-এ exam field null, exam-এ attendance field null। `resolvedFullMarks()` → `full_marks` অথবা School Settings `result_full_marks` (ডিফল্ট ১০০)।
+
+**Exam form:** `ExamForm::resultRuleSection()` - শুধু edit-এ, `ResultRule::forExam()` থাকলে: `result_source_exam_ids` (CheckboxList, `ResolveExamResultSources::options()`; default টিক `defaultExamIds()`), `attendance_from` / `attendance_to` (rule-এ attendance থাকলে)। `EditExam::handleRecordUpdate()` এগুলো save করে।
+
+**কোন কাগজে অংশ দেখাবে:** `result_rules.show_on_marksheet` (ডিফল্ট true), `show_on_tabulation_sheet`, `show_on_result_report` - `Exam::showsResultBreakdownOn($document)` (বর্তমান rule, rule না থাকলে snapshot-এর `display`)।
+- Marksheet / student result: `BuildStudentMarksDetail::components()` বন্ধ থাকলে খালি।
+- Tabulation: `BuildExamTabulationSheetDetail` - প্রতিটা mark cell-এ `parts` (যেমন `T 12`), `partLegend`; short label = প্রতিটা শব্দের প্রথম অক্ষর, মিলে গেলে পুরো নাম।
+- Result report: `BuildExamResultReport::partRows()` - `must_pass` component অনুযায়ী `Failed in :part` row।
+
+Rule-এর অংশ হওয়া exam type-এর subject config-এ "রেজাল্টে যোগ হবে?" toggle - `ResultRule::fedByExamType($classId, $examTypeId)` (target ছাড়া যেসব rule-এ type-টা component)।
 
 ## ১.১২ Ranking ও GPA
 
@@ -299,7 +311,7 @@ mPDF সীমাবদ্ধতা: table cell-এ border-radius নেই, row
 
 ## ১.১৭ টেস্ট
 
-`CalculateExamRankingsOptionalSubjectTest`, `CalculateExamRankingsPassFailTierTest`, `CalculateWeightedResultsTest`, `CollegeSubjectPapersTest`, `CollegeSessionDefaultsTest`, `EnterStudentMarksValidationTest`, `ExamMarksNotificationTest`, `ExamResultPublishedNotificationTest`, `ExamResultReportTest`, `ExamScheduleRelationManagerTest`, `ExamSubjectConfigApplicableToggleTest`, `ExamSubjectNameTest`, `ExamSubjectTemplateTest`, `ExamTabulationSheetTest`, `GradeScaleSettingsTest`, `GradeScaleTest`, `MeritRankingsRelationManagerTest`, `PartAbsenceMarksEntryTest`, `PartialGroupMergeTest`, `ResolveEligibleStudentsForSubjectTest`, `ResolveMergedSubjectOutcomeTest`, `ResultRuleResourceTest`, `StudentResultPassFailRulesTest`, `SubjectMergeResultTest`, `SubjectMergesRelationManagerTest`, `SubjectOrderTest`, `ClassAssignDropdownOrderTest`, `ClassGroupSubjectOptionalSubjectOptionsTest`, `MultipleMainOptionalSubjectsTest`, `SessionCrossingExamTest`, `SubjectSpreadsheetImportTest`, `SubjectTypeChangeWarningTest`, `ClassSubjectsDuplicateRowsTest`, `TeacherEnterMarksRestrictionTest`, `TeacherExamClassListTest`, `ViewExamResultMarksDetailTest`, `CreateClassCommandTest`, `CreateSubjectCommandTest`, `AttachSubjectCommandTest`।
+`CalculateExamRankingsOptionalSubjectTest`, `CalculateExamRankingsPassFailTierTest`, `CalculateWeightedResultsTest`, `CollegeSubjectPapersTest`, `CollegeSessionDefaultsTest`, `EnterStudentMarksValidationTest`, `ExamMarksNotificationTest`, `ExamResultPublishedNotificationTest`, `ExamResultReportTest`, `ExamScheduleRelationManagerTest`, `ExamSubjectConfigApplicableToggleTest`, `ExamSubjectNameTest`, `ExamSubjectTemplateTest`, `ExamTabulationSheetTest`, `GradeScaleSettingsTest`, `GradeScaleTest`, `MeritRankingsRelationManagerTest`, `PartAbsenceMarksEntryTest`, `PartialGroupMergeTest`, `ResolveEligibleStudentsForSubjectTest`, `ResolveMergedSubjectOutcomeTest`, `ResultRuleResourceTest`, `ResultRuleTutorialAttendanceTest`, `StudentResultPassFailRulesTest`, `SubjectMergeResultTest`, `SubjectMergesRelationManagerTest`, `SubjectOrderTest`, `ClassAssignDropdownOrderTest`, `ClassGroupSubjectOptionalSubjectOptionsTest`, `MultipleMainOptionalSubjectsTest`, `SessionCrossingExamTest`, `SubjectSpreadsheetImportTest`, `SubjectTypeChangeWarningTest`, `ClassSubjectsDuplicateRowsTest`, `TeacherEnterMarksRestrictionTest`, `TeacherExamClassListTest`, `ViewExamResultMarksDetailTest`, `CreateClassCommandTest`, `CreateSubjectCommandTest`, `AttachSubjectCommandTest`।
 
 ## ১.১৮ জানা সমস্যা ও সতর্কতা
 

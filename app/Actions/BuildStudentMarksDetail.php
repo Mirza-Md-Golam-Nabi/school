@@ -6,6 +6,7 @@ use App\Enums\AttendanceStatus;
 use App\Enums\OptionalSubjectRole;
 use App\Models\Attendance;
 use App\Models\ClassGroupSubject;
+use App\Models\Exam;
 use App\Models\ExamSubjectConfig;
 use App\Models\ExamSubjectMerge;
 use App\Models\GradeScale;
@@ -21,6 +22,9 @@ class BuildStudentMarksDetail
 {
     /** @var array<string, array<string, mixed>> */
     private array $examContexts = [];
+
+    /** @var array<int, bool> exam_id → whether its result-rule parts are shown */
+    private array $showsBreakdown = [];
 
     public function __construct(
         private readonly ResolveIsExtraOptionalSubject $resolveIsExtraOptionalSubject,
@@ -372,7 +376,8 @@ class BuildStudentMarksDetail
 
     /**
      * The result-rule components of a weighted result, each with the marks
-     * it gave (out of the rule's full marks) - empty for an exam's own result.
+     * it gave (out of the rule's full marks) - empty for an exam's own result
+     * and where the rule keeps its parts off the marksheet.
      *
      * @return list<array{name: string, weight: float, marks: float, is_absent: bool, passed: ?bool}>
      */
@@ -382,10 +387,17 @@ class BuildStudentMarksDetail
             return [];
         }
 
+        // The rule may keep its parts off the marksheet.
+        $this->showsBreakdown[$result->exam_id] ??= Exam::find($result->exam_id)?->showsResultBreakdownOn('marksheet') ?? true;
+
+        if (! $this->showsBreakdown[$result->exam_id]) {
+            return [];
+        }
+
         return collect($result->result_breakdown ?? [])
             ->where('held', true)
             ->map(fn (array $component): array => [
-                'name' => $component['name'],
+                'name' => __($component['name']),
                 'weight' => (float) $component['effective_weight'],
                 'marks' => (float) $component['marks'],
                 'is_absent' => (bool) $component['is_absent'],

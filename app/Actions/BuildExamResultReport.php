@@ -8,7 +8,9 @@ use App\Models\ExamSubjectMerge;
 use App\Models\GradeScale;
 use App\Models\Group;
 use App\Models\Section;
+use App\Models\StudentResult;
 use App\Models\Subject;
+use Closure;
 use Illuminate\Support\Collection;
 
 class BuildExamResultReport
@@ -46,6 +48,7 @@ class BuildExamResultReport
      *     failedRow: array{label: string, total: int, by: array<int, int>},
      *     failRows: list<array{label: string, total: int, by: array<int, int>}>,
      *     subjectRows: list<array{label: string, total: int, by: array<int, int>}>,
+     *     partRows: list<array{label: string, total: int, by: array<int, int>}>,
      *     passedLists: list<array{label: ?string, students: list<array<string, mixed>>}>,
      *     failedLists: list<array{label: string, students: list<array<string, mixed>>}>,
      *     passRate: float,
@@ -130,8 +133,54 @@ class BuildExamResultReport
                 ))
                 ->values()
                 ->all(),
+            'partRows' => $this->partRows($exam, $failed, $countRow),
             'passRate' => $examinees->isEmpty() ? 0.0 : round($passed->count() / $examinees->count() * 100, 2),
         ];
+    }
+
+    /**
+     * Where the exam's result rule says so, one row per part that must be
+     * passed on its own (Tutorial, Attendance...): how many students failed
+     * it in at least one subject.
+     *
+     * @param  Collection<int, array<string, mixed>>  $failed
+     * @return list<array{label: string, total: int, by: array<int, int>}>
+     */
+    private function partRows(Exam $exam, Collection $failed, Closure $countRow): array
+    {
+        if (! $exam->showsResultBreakdownOn('result_report')) {
+            return [];
+        }
+
+        $partNames = collect($exam->result_rule_snapshot['components'] ?? [])
+            ->where('must_pass', true)
+            ->pluck('name')
+            ->unique()
+            ->values();
+
+        if ($partNames->isEmpty()) {
+            return [];
+        }
+
+        // student_id → names of the parts they failed in any subject
+        $failedParts = StudentResult::where('exam_id', $exam->id)
+            ->whereNotNull('result_breakdown')
+            ->get(['student_id', 'result_breakdown'])
+            ->groupBy('student_id')
+            ->map(fn (Collection $results): array => $results
+                ->flatMap(fn (StudentResult $result): array => $result->result_breakdown ?? [])
+                ->filter(fn (array $part): bool => ($part['passed'] ?? null) === false)
+                ->pluck('name')
+                ->unique()
+                ->values()
+                ->all());
+
+        return $partNames
+            ->map(fn (string $name): array => $countRow(
+                __('Failed in :part', ['part' => __($name)]),
+                $failed->filter(fn (array $student): bool => in_array($name, $failedParts->get($student['student_id'], []), true)),
+            ))
+            ->all();
     }
 
     /**

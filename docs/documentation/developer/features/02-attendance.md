@@ -190,6 +190,7 @@ Approved leave-এর দিনে `Leave` row আলাদা `RecordLeaveAtten
 - `SaveExamAttendanceSummariesAction` → `student_attendance_summaries`; খালি ঘর = device হিসাব
 - "ডিভাইসের হিসাবে ফেরাও" (`resetToDeviceCount`) exam-এর সব summary মুছে দেয়
 - Marksheet ও attendance ranking summary থাকলে সেটাই দেখায় (`BuildStudentMarksDetailAttendanceSummaryTest`)
+- Result Rule-এর attendance component-ও আগে এই exam-এর summary নেয়, না থাকলে daily rows (`ResolveResultAttendanceDays`, [Academic ১.১১](01-academic-structure.md#১১১-weighted-result-result-rule), `ResultRuleTutorialAttendanceTest`)
 
 ## ২.১২ Notification ও SMS
 

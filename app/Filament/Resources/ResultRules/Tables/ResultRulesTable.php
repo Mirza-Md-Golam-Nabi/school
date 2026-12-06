@@ -17,20 +17,22 @@ class ResultRulesTable
             ->modifyQueryUsing(fn (Builder $query) => $query->with(['targetExamType', 'classes', 'components.examType']))
             ->columns([
                 TextColumn::make('name')
+                    ->label(__('Rule Name'))
                     ->searchable(),
                 TextColumn::make('targetExamType.name')
-                    ->label('Result Of'),
+                    ->label(__('Result Of')),
                 TextColumn::make('classes.name')
-                    ->label('Classes')
+                    ->label(__('Classes'))
                     ->badge(),
                 TextColumn::make('components')
-                    ->label('Made From')
+                    ->label(__('Made From'))
                     ->state(fn (ResultRule $record): string => $record->componentsSummary())
                     ->wrap(),
                 TextColumn::make('full_marks')
-                    ->label('Full Marks')
+                    ->label(__('Full Marks'))
                     ->state(fn (ResultRule $record): float => $record->resolvedFullMarks()),
                 TextColumn::make('rounding')
+                    ->label(__('Rounding'))
                     ->badge()
                     ->formatStateUsing(fn (ResultRule $record): string => $record->rounding->name)
                     ->toggleable(),

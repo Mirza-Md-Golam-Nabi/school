@@ -78,6 +78,12 @@ class EditExam extends EditRecord
             'subject_marks_channels' => $data['subject_marks_channels'] ?? $record->subject_marks_channels,
             'result_channels' => $data['result_channels'] ?? $record->result_channels,
             'notify_result_on_publish' => (bool) ($data['notify_result_on_publish'] ?? $record->notify_result_on_publish),
+            // Only sent while the exam's result is made by a rule.
+            'result_source_exam_ids' => array_key_exists('result_source_exam_ids', $data)
+                ? array_values(array_map('intval', (array) $data['result_source_exam_ids']))
+                : $record->result_source_exam_ids,
+            'attendance_from' => $data['attendance_from'] ?? $record->attendance_from,
+            'attendance_to' => $data['attendance_to'] ?? $record->attendance_to,
         ]);
 
         // The old class's merges name subjects the new class may not have.
