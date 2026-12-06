@@ -91,17 +91,17 @@ it('seeds class 11 tutorial and half yearly for this session, published, in octo
         ->and($halfYearly->attendance_from)->toBeNull();
 });
 
-it('seeds class 12 tutorial and pre-test for last year\'s session, counting attendance from january 1', function () {
+it('seeds class 12 tutorial and pre-test for the running college session, counting attendance from its first day', function () {
     $this->seed(Class12ExamSeeder::class);
 
     $tutorial = collegeExam('Class 12', 'Tutorial');
     $preTest = collegeExam('Class 12', 'Pre-test');
 
-    expect($tutorial->session_year)->toBe(2025)
-        ->and($preTest->session_year)->toBe(2025)
+    expect($tutorial->session_year)->toBe(2026)
+        ->and($preTest->session_year)->toBe(2026)
         ->and($tutorial->start_date->format('Y-m'))->toBe('2026-09')
         ->and($preTest->start_date->format('Y-m'))->toBe('2026-10')
-        ->and(Carbon::parse($preTest->attendance_from)->toDateString())->toBe('2026-01-01')
+        ->and($preTest->attendance_from)->toBeNull()
         ->and($preTest->is_published)->toBeTrue();
 });
 
@@ -219,7 +219,7 @@ it('leaves the college exams\' marks to the college seeders', function () {
     $this->seed(StudentResultSeeder::class);
 
     expect(StudentResult::where('exam_id', $preTest->id)->orderBy('id')->pluck('written_marks', 'id'))->toEqual($before)
-        ->and(StudentProfile::whereIn('id', StudentResult::where('exam_id', $preTest->id)->pluck('student_id'))->pluck('session_year')->unique()->all())->toBe([2025]);
+        ->and(StudentProfile::whereIn('id', StudentResult::where('exam_id', $preTest->id)->pluck('student_id'))->pluck('session_year')->unique()->all())->toBe([2026]);
 });
 
 it('skips a paper the syllabus still lists next to its main subject', function () {

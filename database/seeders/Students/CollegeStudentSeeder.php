@@ -31,6 +31,15 @@ abstract class CollegeStudentSeeder extends Seeder
 
     abstract protected function sessionYear(): int;
 
+    /**
+     * The year the rolls are built from - the session the students were
+     * admitted in; promoted students keep their admission roll.
+     */
+    protected function rollYear(): int
+    {
+        return $this->sessionYear();
+    }
+
     public function run(): void
     {
         $class = Classes::where('name', $this->className())->first();
@@ -40,23 +49,24 @@ abstract class CollegeStudentSeeder extends Seeder
         }
 
         $sessionYear = $this->sessionYear();
+        $rollYear = $this->rollYear();
 
-        DB::transaction(function () use ($class, $sessionYear): void {
+        DB::transaction(function () use ($class, $sessionYear, $rollYear): void {
             foreach (self::DATA_FILES as $file) {
                 foreach (self::readRows(__DIR__.'/data/'.$file) as $lineNumber => $row) {
-                    $this->seedStudent($class, $sessionYear, $row, "{$file} line {$lineNumber}");
+                    $this->seedStudent($class, $sessionYear, $rollYear, $row, "{$file} line {$lineNumber}");
                 }
             }
         });
     }
 
     /**
-     * 6-digit roll: the session year's last two digits, then the file roll's
-     * last four (252159 → 262159 for session 2026).
+     * 6-digit roll: the roll year's last two digits, then the file roll's
+     * last four (252159 → 262159 for 2026).
      */
-    public static function rollNo(int $sessionYear, string $rollFromFile): int
+    public static function rollNo(int $rollYear, string $rollFromFile): int
     {
-        return ($sessionYear % 100) * 10000 + ((int) $rollFromFile % 10000);
+        return ($rollYear % 100) * 10000 + ((int) $rollFromFile % 10000);
     }
 
     /**
@@ -104,11 +114,11 @@ abstract class CollegeStudentSeeder extends Seeder
     /**
      * @param  array<string, ?string>  $row
      */
-    private function seedStudent(Classes $class, int $sessionYear, array $row, string $source): void
+    private function seedStudent(Classes $class, int $sessionYear, int $rollYear, array $row, string $source): void
     {
         $row = [
             ...$row,
-            'roll_no' => (string) self::rollNo($sessionYear, (string) $row['roll_no']),
+            'roll_no' => (string) self::rollNo($rollYear, (string) $row['roll_no']),
             'class' => $class->name,
             'session_year' => (string) $sessionYear,
             'name_bn' => self::banglaNameOrFallback($row),

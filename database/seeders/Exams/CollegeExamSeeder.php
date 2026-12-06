@@ -91,14 +91,6 @@ abstract class CollegeExamSeeder extends Seeder
      */
     abstract protected function startDates(): array;
 
-    /**
-     * The term exam's first counted attendance day; null = its session's first day.
-     */
-    protected function attendanceFrom(): ?string
-    {
-        return null;
-    }
-
     public function run(): void
     {
         $class = Classes::where('name', $this->className())->first();
@@ -123,10 +115,6 @@ abstract class CollegeExamSeeder extends Seeder
 
             $tutorial = $this->seedExam($class, $tutorialType, $slots, isTutorial: true);
             $term = $this->seedExam($class, $termType, $slots, isTutorial: false);
-
-            if ($this->attendanceFrom() !== null) {
-                $term->update(['attendance_from' => $this->attendanceFrom()]);
-            }
 
             foreach ([$tutorial, $term] as $exam) {
                 if ($exam->is_published) {

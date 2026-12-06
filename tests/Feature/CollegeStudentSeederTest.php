@@ -1,11 +1,13 @@
 <?php
 
+use App\Enums\ClassLevel;
 use App\Enums\OptionalSubjectRole;
 use App\Models\Classes;
 use App\Models\ClassGroup;
 use App\Models\Group;
 use App\Models\StudentOptionalSubject;
 use App\Models\StudentProfile;
+use App\Support\AcademicSession;
 use Database\Seeders\ClassSeeder;
 use Database\Seeders\ClassSubjectSeeder;
 use Database\Seeders\RoleSeeder;
@@ -18,6 +20,7 @@ use Database\Seeders\TeacherSeeder;
 use Database\Seeders\UserSeeder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
 uses(RefreshDatabase::class);
@@ -44,26 +47,38 @@ function studentsOfClass(string $className): Collection
     return StudentProfile::where('current_class_id', Classes::where('name', $className)->value('id'))->get();
 }
 
-it('builds a 6-digit roll from the session year and the last four digits of the file roll', function () {
+it('builds a 6-digit roll from the roll year and the last four digits of the file roll', function () {
     expect(CollegeStudentSeeder::rollNo(2025, '252159'))->toBe(252159)
         ->and(CollegeStudentSeeder::rollNo(2026, '252159'))->toBe(262159)
         ->and(CollegeStudentSeeder::rollNo(2025, '2525203'))->toBe(255203);
 });
 
-it('seeds every csv row into class 12 with last year as the session and its rolls', function () {
+it('seeds every csv row into class 12 in the running college session, keeping last year\'s admission rolls', function () {
+    test()->travelTo(Carbon::parse('2026-12-06'));
     seedCollegeStudentSeederPrerequisites();
     test()->seed(Class12StudentSeeder::class);
 
     $students = studentsOfClass('Class 12');
-    $sessionPrefix = (now()->year - 1) % 100;
 
     expect($students)->toHaveCount(collegeStudentRowCount())
-        ->and($students->pluck('session_year')->unique()->all())->toBe([now()->year - 1])
+        ->and($students->pluck('session_year')->unique()->all())->toBe([2026])
         ->and($students->every(fn (StudentProfile $student): bool => strlen((string) $student->roll_no) === 6
-            && intdiv($student->roll_no, 10000) === $sessionPrefix))->toBeTrue();
+            && intdiv($student->roll_no, 10000) === 25))->toBeTrue();
 });
 
-it('seeds the same rows into class 11 with the current year as the session', function () {
+it('shows the class 12 students in the current session, also between january and june', function () {
+    test()->travelTo(Carbon::parse('2027-03-15'));
+    seedCollegeStudentSeederPrerequisites();
+    test()->seed(Class12StudentSeeder::class);
+
+    $class12Students = StudentProfile::where('current_class_id', Classes::where('name', 'Class 12')->value('id'));
+
+    expect((clone $class12Students)->inCurrentSession()->count())->toBe(collegeStudentRowCount())
+        ->and($class12Students->value('session_year'))->toBe(2026);
+});
+
+it('seeds the same rows into class 11 with the running college session and its rolls', function () {
+    test()->travelTo(Carbon::parse('2026-12-06'));
     seedCollegeStudentSeederPrerequisites();
     test()->seed(Class12StudentSeeder::class);
     test()->seed(Class11StudentSeeder::class);
@@ -72,7 +87,8 @@ it('seeds the same rows into class 11 with the current year as the session', fun
     $class12 = studentsOfClass('Class 12');
 
     expect($class11)->toHaveCount($class12->count())
-        ->and($class11->pluck('session_year')->unique()->all())->toBe([now()->year])
+        ->and($class11->pluck('session_year')->unique()->all())->toBe([2026])
+        ->and($class11->every(fn (StudentProfile $student): bool => intdiv($student->roll_no, 10000) === 26))->toBeTrue()
         ->and($class11->pluck('roll_no')->map(fn (int $roll): int => $roll % 10000)->sort()->values()->all())
         ->toBe($class12->pluck('roll_no')->map(fn (int $roll): int => $roll % 10000)->sort()->values()->all());
 });
@@ -128,7 +144,7 @@ it('seeds each group\'s students with their bangla names from the csv', function
     test()->seed(Class12StudentSeeder::class);
 
     $namesByRoll = collect(CollegeStudentSeeder::readRows(database_path("seeders/Students/data/{$file}")))
-        ->mapWithKeys(fn (array $row): array => [CollegeStudentSeeder::rollNo(now()->year - 1, $row['roll_no']) => $row['name_bn']]);
+        ->mapWithKeys(fn (array $row): array => [CollegeStudentSeeder::rollNo(AcademicSession::currentYearFor(ClassLevel::College) - 1, $row['roll_no']) => $row['name_bn']]);
 
     $students = studentsOfClass('Class 12')->where('current_group_id', Group::where('name', $groupName)->value('id'));
 

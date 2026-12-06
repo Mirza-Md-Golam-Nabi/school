@@ -2,8 +2,12 @@
 
 namespace Database\Seeders\Exams;
 
+use App\Enums\ClassLevel;
+use App\Support\AcademicSession;
+
 /**
- * Class 11 (session = this year, as Students\Class11StudentSeeder):
+ * Class 11 (session = the college session running today, as
+ * Students\Class11StudentSeeder):
  * Tutorial in October, Half Yearly in November. Half Yearly result =
  * Tutorial 15 + Half Yearly 75 + Attendance 10, attendance counted from
  * the session's first day (July).
@@ -19,7 +23,7 @@ class Class11ExamSeeder extends CollegeExamSeeder
 
     protected function sessionYear(): int
     {
-        return now()->year;
+        return AcademicSession::currentYearFor(ClassLevel::College);
     }
 
     protected function termExamType(): string

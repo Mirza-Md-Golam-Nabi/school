@@ -2,11 +2,14 @@
 
 namespace Database\Seeders\Exams;
 
+use App\Enums\ClassLevel;
+use App\Support\AcademicSession;
+
 /**
- * Class 12 (session = last year, as Students\Class12StudentSeeder):
- * Tutorial in September, Pre-test in October of the session's second year.
- * Pre-test result = Tutorial 15 + Pre-test 75 + Attendance 10, attendance
- * counted from January 1 of that year (no attendance is kept before it).
+ * Class 12 (session = the college session running today, as
+ * Students\Class12StudentSeeder): Tutorial in September, Pre-test in
+ * October. Pre-test result = Tutorial 15 + Pre-test 75 + Attendance 10,
+ * attendance counted from the session's first day (July).
  */
 class Class12ExamSeeder extends CollegeExamSeeder
 {
@@ -19,7 +22,7 @@ class Class12ExamSeeder extends CollegeExamSeeder
 
     protected function sessionYear(): int
     {
-        return now()->year - 1;
+        return AcademicSession::currentYearFor(ClassLevel::College);
     }
 
     protected function termExamType(): string
@@ -34,16 +37,11 @@ class Class12ExamSeeder extends CollegeExamSeeder
 
     protected function startDates(): array
     {
-        $year = $this->sessionYear() + 1;
+        $year = $this->sessionYear();
 
         return [
             self::TUTORIAL => "{$year}-09-06",
             'Pre-test' => "{$year}-10-11",
         ];
-    }
-
-    protected function attendanceFrom(): ?string
-    {
-        return ($this->sessionYear() + 1).'-01-01';
     }
 }
