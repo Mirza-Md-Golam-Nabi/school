@@ -41,6 +41,10 @@ class CreateSubject extends Command
                     [
                         'name_bn' => $subject['name_bn'] ?? null,
                         'code' => $subject['code'] ?? null,
+                        // A paper's main subject is listed before the paper, so it already exists.
+                        'parent_subject_id' => isset($subject['paper_of'])
+                            ? Subject::where('name', $subject['paper_of'])->value('id')
+                            : null,
                         'has_mcq' => $subject['has_mcq'] ?? true,
                         'has_written' => $subject['has_written'] ?? true,
                         'has_practical' => $subject['has_practical'] ?? false,
