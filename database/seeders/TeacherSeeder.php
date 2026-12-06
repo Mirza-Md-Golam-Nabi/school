@@ -24,7 +24,7 @@ class TeacherSeeder extends Seeder
     /** @var array<int, string> */
     private array $maleNames = [
         'Md. Aminul Haque', 'Md. Kamruzzaman', 'Md. Shahidul Islam', 'Md. Nurul Amin',
-        'Md. Mostafizur Rahman',
+        'Md. Mostafizur Rahman', 'Md. Rafiqul Islam',
     ];
 
     /** @var array<int, string> */

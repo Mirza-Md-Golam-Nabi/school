@@ -41,7 +41,7 @@ class StudentResultSeeder extends Seeder
             return;
         }
 
-        // Class 9-10 splits into Science/Commerce/Humanities groups: some subjects
+        // Class 9-10 splits into Science/Business Studies/Humanities groups: some subjects
         // are group-restricted compulsory subjects and others are per-student
         // optional picks, so who actually sits a subject's exam varies per student.
         // Mirror the same eligibility rules used for the real marks-entry sheet

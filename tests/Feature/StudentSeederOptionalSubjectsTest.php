@@ -2,6 +2,8 @@
 
 use App\Enums\OptionalSubjectRole;
 use App\Models\Classes;
+use App\Models\ClassGroup;
+use App\Models\ClassGroupSubject;
 use App\Models\Group;
 use App\Models\StudentOptionalSubject;
 use App\Models\StudentProfile;
@@ -59,7 +61,7 @@ it('gives every science-group student a main optional subject from Biology/Highe
     }
 });
 
-it('never gives a science-group student a commerce/humanities-only subject', function () {
+it('never gives a science-group student a business studies/humanities-only subject', function () {
     seedStudentSeederPrerequisites();
     test()->seed(StudentSeeder::class);
 
@@ -80,11 +82,11 @@ it('never gives a science-group student a commerce/humanities-only subject', fun
     }
 });
 
-it('gives every commerce/humanities student only an extra optional (no main optional — their group has no exclusive optional pool), and never a science-only subject', function () {
+it('gives every business studies/humanities student only an extra optional (no main optional — their group has no exclusive optional pool), and never a science-only subject', function () {
     seedStudentSeederPrerequisites();
     test()->seed(StudentSeeder::class);
 
-    foreach (['Commerce', 'Humanities'] as $groupName) {
+    foreach (['Business Studies', 'Humanities'] as $groupName) {
         $students = studentsInGroup($groupName);
         expect($students)->not->toBeEmpty();
 
@@ -140,7 +142,31 @@ it('puts students of every group into Class 9 and 10', function () {
     seedStudentSeederPrerequisites();
     test()->seed(StudentSeeder::class);
 
-    foreach (['Science', 'Commerce', 'Humanities'] as $groupName) {
+    foreach (['Science', 'Business Studies', 'Humanities'] as $groupName) {
         expect(studentsInGroup($groupName))->not->toBeEmpty();
+    }
+});
+
+it('gives class 11-12 students as many main optional subjects as their group requires, from their group list', function () {
+    seedStudentSeederPrerequisites();
+    test()->seed(StudentSeeder::class);
+
+    $collegeClassIds = Classes::whereIn('name', ['Class 11', 'Class 12'])->pluck('id');
+    $collegeStudents = StudentProfile::whereIn('current_class_id', $collegeClassIds)->get();
+
+    expect($collegeStudents)->not->toBeEmpty();
+
+    foreach ($collegeStudents as $student) {
+        expect($student->current_group_id)->not->toBeNull();
+
+        $mainSubjectIds = StudentOptionalSubject::where('student_id', $student->id)
+            ->where('role', OptionalSubjectRole::MainOptional)
+            ->pluck('subject_id');
+
+        $allowedMainIds = ClassGroupSubject::mainOptionalSubjectOptions($student->current_class_id, $student->current_group_id)->keys();
+
+        expect($mainSubjectIds)->toHaveCount(ClassGroup::mainOptionalCount($student->current_class_id, $student->current_group_id))
+            ->and($mainSubjectIds->diff($allowedMainIds)->all())->toBe([])
+            ->and(StudentOptionalSubject::where('student_id', $student->id)->where('role', OptionalSubjectRole::ExtraOptional)->exists())->toBeTrue();
     }
 });

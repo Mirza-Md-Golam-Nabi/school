@@ -18,12 +18,12 @@ it('assigns a distinct class teacher to every class', function () {
 
     $classes = Classes::query()->get();
 
-    expect($classes)->toHaveCount(10)
-        ->and($classes->pluck('class_teacher_id')->filter())->toHaveCount(10)
-        ->and($classes->pluck('class_teacher_id')->unique())->toHaveCount(10);
+    expect($classes)->toHaveCount(12)
+        ->and($classes->pluck('class_teacher_id')->filter())->toHaveCount(12)
+        ->and($classes->pluck('class_teacher_id')->unique())->toHaveCount(12);
 });
 
-it('builds classes 1-10 from the centralized class definitions with the right level, section, and group flags', function () {
+it('builds classes 1-12 from the centralized class definitions with the right level, section, and group flags', function () {
     $this->seed(RoleSeeder::class);
     $this->seed(UserSeeder::class);
     $this->seed(TeacherSeeder::class);
@@ -34,6 +34,7 @@ it('builds classes 1-10 from the centralized class definitions with the right le
     expect($classes->keys()->all())->toBe([
         'Class 1', 'Class 2', 'Class 3', 'Class 4', 'Class 5',
         'Class 6', 'Class 7', 'Class 8', 'Class 9', 'Class 10',
+        'Class 11', 'Class 12',
     ]);
 
     foreach (range(1, 5) as $number) {
@@ -55,5 +56,13 @@ it('builds classes 1-10 from the centralized class definitions with the right le
         expect($class->level)->toBe(ClassLevel::Secondary)
             ->and($class->has_section)->toBeTrue()
             ->and($class->has_group)->toBeTrue();
+    }
+
+    foreach ([11, 12] as $number) {
+        $class = $classes["Class {$number}"];
+        expect($class->level)->toBe(ClassLevel::College)
+            ->and($class->has_section)->toBeFalse()
+            ->and($class->has_group)->toBeTrue()
+            ->and($class->groups()->count())->toBe(3);
     }
 });

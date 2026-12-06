@@ -34,7 +34,7 @@ it('creates an exam schedule row for every subject attached to the class, includ
     expect($expectedSubjectCount)->toBeGreaterThan(7) // sanity: more than just the all-groups subjects
         ->and($scheduleCount)->toBe($expectedSubjectCount);
 
-    // Group-exclusive subjects (Physics for Science, Accounting for Commerce) must be scheduled too.
+    // Group-exclusive subjects (Physics for Science, Accounting for Business Studies) must be scheduled too.
     $scheduledSubjectNames = ExamSchedule::where('exam_id', $exam->id)->with('subject')->get()->pluck('subject.name');
 
     expect($scheduledSubjectNames)->toContain('Physics')

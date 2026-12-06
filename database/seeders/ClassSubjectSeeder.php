@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Enums\ClassLevel;
 use App\Enums\SubjectType;
 use App\Models\Classes;
+use App\Models\ClassGroup;
 use App\Models\ClassGroupSubject;
 use App\Models\Group;
 use App\Models\Subject;
@@ -14,6 +15,18 @@ use Illuminate\Support\Collection;
 
 class ClassSubjectSeeder extends Seeder
 {
+    /**
+     * Demo main optional subject counts for Class 11-12 (`attach:subject
+     * --college` asks for these instead).
+     *
+     * @var array<string, int>
+     */
+    public const COLLEGE_MAIN_OPTIONAL_COUNTS = [
+        'Science' => 1,
+        'Business Studies' => 1,
+        'Humanities' => 3,
+    ];
+
     public function run(): void
     {
         $this->attachMapping(
@@ -35,6 +48,46 @@ class ClassSubjectSeeder extends Seeder
             $groupedClasses,
             $this->resolveGroups()
         );
+
+        $collegeClasses = Classes::where('level', ClassLevel::College)->where('has_group', true)->get();
+
+        $this->attachMapping(
+            ClassGroupSubjectDefinitions::college(),
+            $collegeClasses,
+            $this->resolveGroups()
+        );
+
+        $this->setMainOptionalCounts($collegeClasses, self::COLLEGE_MAIN_OPTIONAL_COUNTS);
+    }
+
+    /**
+     * Sets each group's main optional subject count on the given classes,
+     * capped at the group's "Main or 4th" + "Main only" subjects.
+     *
+     * @param  Collection<int, Classes>  $classes
+     * @param  array<string, int>  $countsByGroupName
+     */
+    private function setMainOptionalCounts(Collection $classes, array $countsByGroupName): void
+    {
+        $groups = $this->resolveGroups();
+
+        foreach ($classes as $class) {
+            foreach ($countsByGroupName as $groupName => $count) {
+                $group = $groups->get($groupName);
+
+                if (! $group) {
+                    continue;
+                }
+
+                $maximum = ClassGroupSubject::mainOptionalSubjectOptions($class->id, $group->id)->count();
+
+                ClassGroup::query()
+                    ->where('class_id', $class->id)
+                    ->where('group_id', $group->id)
+                    ->get()
+                    ->each(fn (ClassGroup $classGroup): bool => $classGroup->update(['main_optional_count' => min($count, $maximum)]));
+            }
+        }
     }
 
     /**

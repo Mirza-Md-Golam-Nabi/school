@@ -183,7 +183,7 @@ class StudentSeeder extends Seeder
      * HSC Humanities 3) from the group's main list, and one 4th subject from
      * the 4th list - the same lists the student profile form, Excel import
      * and promotion use, so a Science-only subject never ends up with a
-     * Commerce/Humanities student. A group with no main list (SSC Commerce/
+     * Business Studies/Humanities student. A group with no main list (SSC Business Studies/
      * Humanities) only gets the 4th subject.
      */
     private function assignOptionalSubjects(StudentProfile $profile, Classes $class): void

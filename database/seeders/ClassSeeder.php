@@ -7,6 +7,7 @@ use App\Models\Group;
 use App\Models\Section;
 use App\Models\TeacherProfile;
 use App\Support\ClassDefinitions;
+use App\Support\ClassGroupSubjectDefinitions;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Seeder;
 
@@ -17,9 +18,11 @@ class ClassSeeder extends Seeder
         // Class 1–5: Primary, no section, no group
         // Class 6–8: Secondary, has section, no group
         // Class 9–10: Secondary, has section, has group
+        // Class 11-12: College, no section, has group
         $classConfigs = [
             ...ClassDefinitions::primary(),
             ...ClassDefinitions::secondary(),
+            ...ClassDefinitions::college(),
         ];
 
         $groups = $this->createGroups();
@@ -55,11 +58,7 @@ class ClassSeeder extends Seeder
     /** @return Collection<int, Group> */
     private function createGroups(): Collection
     {
-        $groups = [
-            'Science' => 'বিজ্ঞান',
-            'Commerce' => 'ব্যবসায় শিক্ষা',
-            'Humanities' => 'মানবিক',
-        ];
+        $groups = ClassGroupSubjectDefinitions::SECONDARY_GROUP_NAMES_BN;
 
         foreach ($groups as $name => $nameBn) {
             Group::firstOrCreate(['name' => $name], ['name_bn' => $nameBn, 'is_active' => true]);
