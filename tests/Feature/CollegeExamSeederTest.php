@@ -221,3 +221,14 @@ it('leaves the college exams\' marks to the college seeders', function () {
     expect(StudentResult::where('exam_id', $preTest->id)->orderBy('id')->pluck('written_marks', 'id'))->toEqual($before)
         ->and(StudentProfile::whereIn('id', StudentResult::where('exam_id', $preTest->id)->pluck('student_id'))->pluck('session_year')->unique()->all())->toBe([2025]);
 });
+
+it('skips a paper the syllabus still lists next to its main subject', function () {
+    $classEleven = Classes::where('name', 'Class 11')->sole();
+    $banglaFirst = Subject::where('name', 'Bangla 1st Paper')->sole();
+    $banglaFirst->classes()->attach($classEleven->id, ['group_id' => null, 'subject_type' => 'compulsory']);
+
+    $this->seed(Class11ExamSeeder::class);
+
+    expect(ExamSubjectConfig::where('exam_id', collegeExam('Class 11', 'Tutorial')->id)->where('subject_id', $banglaFirst->id)->exists())->toBeFalse()
+        ->and(ExamSubjectConfig::where('exam_id', collegeExam('Class 11', 'Tutorial')->id)->where('subject_id', Subject::where('name', 'Bangla')->value('id'))->exists())->toBeTrue();
+});

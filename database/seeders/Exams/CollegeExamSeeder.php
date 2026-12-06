@@ -212,6 +212,14 @@ abstract class CollegeExamSeeder extends Seeder
             ->sortBy(fn (ClassGroupSubject $record): int => (int) $record->subject->sort_order)
             ->values();
 
+        // A syllabus set up before Bangla / English got "Paper Of" still lists their
+        // papers next to the main subject - the exam takes the main subject only.
+        $syllabusSubjectIds = $records->pluck('subject_id')->map(fn (mixed $id): int => (int) $id);
+        $records = $records
+            ->reject(fn (ClassGroupSubject $record): bool => $record->subject->parent_subject_id !== null
+                && $syllabusSubjectIds->contains((int) $record->subject->parent_subject_id))
+            ->values();
+
         $isCompulsory = fn (ClassGroupSubject $record): bool => $record->subject_type === SubjectType::Compulsory;
         $forAllGroups = $records->filter(fn (ClassGroupSubject $record): bool => $record->group_id === null);
 
