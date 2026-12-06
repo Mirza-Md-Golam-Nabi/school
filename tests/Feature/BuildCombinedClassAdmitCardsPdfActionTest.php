@@ -8,8 +8,6 @@ use App\Models\AdmitCard;
 use App\Models\Classes;
 use App\Models\Exam;
 use App\Models\ExamType;
-use App\Models\Group;
-use App\Models\SchoolSetting;
 use App\Models\StudentProfile;
 use App\Models\User;
 use App\Support\PdfImage;
@@ -49,7 +47,7 @@ function makeCombinedAdmitCardTestExam(int $classId): Exam
     ]);
 }
 
-it('combines only already-generated admit cards for the given class and exam, ten per page', function () {
+it('combines only already-generated admit cards for the given class and exam, three compact cards per page', function () {
     $class = Classes::create(['name' => 'Combined Admit Class', 'order' => 1]);
     $exam = makeCombinedAdmitCardTestExam($class->id);
 
@@ -76,44 +74,9 @@ it('combines only already-generated admit cards for the given class and exam, te
 
     expect($pdf)->toStartWith('%PDF');
 
-    // 11 generated cards, 10 per page => 2 pages.
+    // 11 generated cards, 3 per page => 4 pages.
     $pageCount = preg_match_all('/\/Type\s*\/Page[^s]/', $pdf);
-    expect($pageCount)->toBe(2);
-});
-
-it('fills every A4 page with eight full admit cards instead of six then two', function () {
-    SchoolSetting::set('school_name', 'ZHS Coaching Center');
-    SchoolSetting::set('school_address', 'Rupdia Bazar, Rupdia, Jashore');
-    SchoolSetting::set('school_established_year', '2010');
-    $class = Classes::create(['name' => 'Class 10', 'order' => 10]);
-    $group = Group::create(['name' => 'Science', 'is_active' => true]);
-    $exam = makeCombinedAdmitCardTestExam($class->id);
-
-    foreach (range(1, 24) as $rollNo) {
-        $student = makeCombinedAdmitCardTestStudent($class->id, $rollNo);
-        $student->update(['group_id' => $group->id]);
-        AdmitCard::create(['student_id' => $student->id, 'exam_id' => $exam->id, 'is_generated' => true, 'page_size' => 'A4']);
-    }
-
-    $pdf = app(BuildCombinedClassAdmitCardsPdfAction::class)->handle($class, $exam);
-
-    expect(preg_match_all('/\/Type\s*\/Page[^s]/', $pdf))->toBe(3);
-});
-
-it('draws the top cut line only on the first row of a page and shows a photo box when there is no photo', function () {
-    $class = Classes::create(['name' => 'Combined Admit Class Lines', 'order' => 1]);
-    $exam = makeCombinedAdmitCardTestExam($class->id);
-    $admitCard = AdmitCard::create([
-        'student_id' => makeCombinedAdmitCardTestStudent($class->id, 1)->id,
-        'exam_id' => $exam->id,
-        'page_size' => 'A4',
-    ]);
-
-    $firstRow = view('documents.admit-card-sheet', ['admitCards' => collect([$admitCard]), 'isFirstRowOnPage' => true])->render();
-    $laterRow = view('documents.admit-card-sheet', ['admitCards' => collect([$admitCard]), 'isFirstRowOnPage' => false])->render();
-
-    expect($firstRow)->toContain('class="cell first-row"', 'photo-placeholder')
-        ->and($laterRow)->not->toContain('class="cell first-row"');
+    expect($pageCount)->toBe(4);
 });
 
 it('excludes generated admit cards belonging to a different class', function () {

@@ -34,7 +34,7 @@
 | Controllers | `AdmitCardPdfController`, `AdmitCardSamplePdfController`, `ClassAdmitCardsPdfController`, `MarksheetPdfController`, `ClassMarksheetsPdfController`, `ClassSeatPlanPdfController`, `ClassStudentIdCardsPdfController`, `TeacherIdCardsPdfController`, `StaffIdCardsPdfController`, `ClassAttendanceReportPdfController`, `EmployeeAttendanceReportPdfController`, `TeacherAttendanceSheetPdfController`, `Verify{AdmitCard,Marksheet,IdCard,FeeReceipt,Document}Controller` |
 | Support | `PdfImage` (thumbnail cache), `QrCodeImage`, `IdCardLogo`, `IdCardPhotoRenderer`, `IdCardPhotoPosition`, `StudentIdCardLayout`, `TeacherIdCardLayout`, `StaffIdCardLayout`, `AdmitCardBranding`, `AdmitCardSample`, `DocumentLocale`, `BengaliNumber`, `ClassAccentColor` |
 | Trait | `HasIdCardToken` |
-| Views | `resources/views/documents/*` (`admit-card-compact`, `admit-card-compact-sheet`, `partials/admit-card-compact-card`, `admit-card`, `admit-card-sheet`, `admit-card-routine`, marksheet, id card…), `resources/views/verify-*.blade.php` |
+| Views | `resources/views/documents/*` (`admit-card-compact`, `admit-card-compact-sheet`, `partials/admit-card-compact-card`, `admit-card-routine`, marksheet, id card…), `resources/views/verify-*.blade.php` |
 | Enums | `AdmitCardDesign`, `MarksheetBundleType`, `StudentIdCardField`, `TeacherIdCardField`, `StaffIdCardField`, `StudentIdCardTemplate`, `StudentIdCardValidity`, `CardAccentColor` |
 | Command | `PrunePdfThumbnails` (রবিবার ০২:৩০) |
 | Models | `AdmitCard`, `AdmitCardBundle`, `Marksheet`, `MarksheetBundle` |
@@ -64,7 +64,7 @@
 - `ManageClassAdmitCards` → Generate: exam (class-এর), page size A4 / A5, design, routine language, student info language
 - Design (`AdmitCardDesign`, `AdmitCardDesignRadio` - ডিফল্ট **Compact**):
   - `Compact` → `documents.admit-card-compact` (`partials/admit-card-compact-card`) - A4-এর সমান চওড়া, রুটিন ছাড়া, এক পেজে ৩টা (কার্ড ৮৭mm উঁচু)। ডানে QR ও ছবি; বামে নাম, Class, Roll, Group; ডানে Section, Student ID, Session, Registration No (খালি হলেও লাইন থাকে), Mobile No (অভিভাবকের ফোন)। বাকি খালি field বাদ।
-  - `Simple` → `documents.admit-card` - ছোট কার্ড; ভবিষ্যতে মুছে ফেলার পরিকল্পনা ([docs/planned-deletions.md](../../../planned-deletions.md))
+  - আগের `Simple` design (`documents.admit-card`, `admit-card-sheet`) মুছে ফেলা হয়েছে। Migration `2026_12_06_210117_move_simple_admit_cards_to_compact`: `design = 'simple'` row → `compact` + `is_generated = false` + প্রতিটার `GenerateAdmitCardPdfJob` dispatch; সেই exam-এর `admit_card_bundles.is_generated = false`; `admit_cards.design` default `compact` (`MoveSimpleAdmitCardsToCompactMigrationTest`)। Action / render-এর default design `Compact`
   - `WithRoutine` → `documents.admit-card-routine`
 - কার্ডের লেবেল (Photo, School Seal ইত্যাদি) student info language অনুযায়ী অনুবাদ হয় (`lang/bn.json`)
 - `WithRoutine` + `exam_schedules` খালি → সতর্কবার্তা
@@ -87,7 +87,7 @@
 
 ## ৭.৬ Bundle (combined PDF)
 
-`AdmitCardBundle` / `MarksheetBundle` - `is_generated` এবং stale চেক (সদস্য কার্ড বদলালে)। Status text: তৈরি হয়নি / তৈরি হচ্ছে / পুরনো। Download-এ ready থাকলে সাথে সাথে, না হলে sync build (সময় লাগে)। Admit card bundle (`BuildCombinedClassAdmitCardsPdfAction`): A4; প্রতিটা design নিজের পেজ থেকে শুরু - Simple কার্ড দুই কলামে, পেজে যতগুলো row আঁটে (সাধারণত ৪ row = ৮টা; সবচেয়ে উঁচু row মেপে পরের row নতুন পেজে যায়), তারপর Compact ৩টা করে, তারপর রুটিনসহ ২টা করে।
+`AdmitCardBundle` / `MarksheetBundle` - `is_generated` এবং stale চেক (সদস্য কার্ড বদলালে)। Status text: তৈরি হয়নি / তৈরি হচ্ছে / পুরনো। Download-এ ready থাকলে সাথে সাথে, না হলে sync build (সময় লাগে)। Admit card bundle (`BuildCombinedClassAdmitCardsPdfAction`): A4; প্রতিটা design নিজের পেজ থেকে শুরু - Compact ৩টা করে, তারপর রুটিনসহ ২টা করে।
 
 ## ৭.৭ ID card
 
@@ -140,7 +140,7 @@
 
 ## ৭.১২ টেস্ট
 
-`AdmitCardBundleTest`, `AdmitCardRoutineTest`, `GenerateAdmitCardPdfJobTest`, `GenerateAdmitCardsForExamActionTest`, `GenerateAdmitCardsForExamTypeActionTest`, `ManageClassAdmitCardsDownloadTest`, `ManageClassAdmitCardsTableTest`, `VerifyAdmitCardTest`, `GenerateMarksheetBundlePdfJobTest`, `GenerateMarksheetPdfJobTest`, `GenerateMarksheetsForExamActionTest`, `GenerateMarksheetsForExamTypeActionTest`, `ManageClassMarksheetsDownloadTest`, `ManageClassMarksheetsTableTest`, `MarksheetFilamentPagesSmokeTest`, `MarksheetHeaderAndPhotoTest`, `VerifyMarksheetTest`, `DocumentSignatoryTest`, `BuildCombinedClassAdmitCardsPdfActionTest`, `BuildCombinedClassMarksheetPdfActionTest`, `BuildClassSeatPlanPdfActionTest`, `BuildClassStudentIdCardsPdfActionTest`, `IdCardQrTest`, `AdmitCardCompactTest`, `StaffIdCardTest`, `TeacherIdCardTest`, `PdfImageTest`, `ActivityLogAdmitCardGenerationTest`, `ActivityLogMarksheetGenerationTest`, `TransferCertificateTest`।
+`AdmitCardBundleTest`, `AdmitCardRoutineTest`, `GenerateAdmitCardPdfJobTest`, `GenerateAdmitCardsForExamActionTest`, `GenerateAdmitCardsForExamTypeActionTest`, `ManageClassAdmitCardsDownloadTest`, `ManageClassAdmitCardsTableTest`, `MoveSimpleAdmitCardsToCompactMigrationTest`, `VerifyAdmitCardTest`, `GenerateMarksheetBundlePdfJobTest`, `GenerateMarksheetPdfJobTest`, `GenerateMarksheetsForExamActionTest`, `GenerateMarksheetsForExamTypeActionTest`, `ManageClassMarksheetsDownloadTest`, `ManageClassMarksheetsTableTest`, `MarksheetFilamentPagesSmokeTest`, `MarksheetHeaderAndPhotoTest`, `VerifyMarksheetTest`, `DocumentSignatoryTest`, `BuildCombinedClassAdmitCardsPdfActionTest`, `BuildCombinedClassMarksheetPdfActionTest`, `BuildClassSeatPlanPdfActionTest`, `BuildClassStudentIdCardsPdfActionTest`, `IdCardQrTest`, `AdmitCardCompactTest`, `StaffIdCardTest`, `TeacherIdCardTest`, `PdfImageTest`, `ActivityLogAdmitCardGenerationTest`, `ActivityLogMarksheetGenerationTest`, `TransferCertificateTest`।
 
 ## ৭.১৩ জানা সমস্যা ও সতর্কতা
 

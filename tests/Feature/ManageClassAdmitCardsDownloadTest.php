@@ -112,7 +112,7 @@ it('saves the routine and student info languages chosen in the generate window',
         ->callAction('generateAdmitCards', [
             'exam_id' => $exam->id,
             'page_size' => 'A4',
-            'design' => 'simple',
+            'design' => 'compact',
             'routine_language' => 'bn',
             'student_info_language' => 'en',
         ])
@@ -133,13 +133,13 @@ it('regenerates existing admit cards when the force checkbox is ticked in the ge
     $student = makeManageClassAdmitCardsTestStudent($class->id);
     $exam = makeManageClassAdmitCardsTestExam($class->id);
 
-    $card = AdmitCard::create(['student_id' => $student->id, 'exam_id' => $exam->id, 'design' => 'simple', 'is_generated' => true]);
+    $card = AdmitCard::create(['student_id' => $student->id, 'exam_id' => $exam->id, 'design' => 'compact', 'is_generated' => true]);
 
     Livewire::test(ManageClassAdmitCards::class, ['classId' => $class->id])
         ->callAction('generateAdmitCards', [
             'exam_id' => $exam->id,
             'page_size' => 'A4',
-            'design' => 'simple',
+            'design' => 'compact',
             'routine_language' => 'en',
             'student_info_language' => 'en',
             'force' => true,

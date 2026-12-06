@@ -126,18 +126,18 @@ it('prints class and roll no side by side in the student details', function () {
     expect($html)->toMatch('/<td class="label">Class<\/td>\s*<td\s*>Class One<\/td>\s*<td class="label">Roll No<\/td>\s*<td\s*>01<\/td>/');
 });
 
-it('prints the student photo on the simple admit card, or a box to paste one', function (bool $hasPhoto) {
+it('prints the student photo on the compact admit card, or a box to paste one', function (bool $hasPhoto) {
     [, $exam, $student] = makePhotoTestStudent($hasPhoto ? storePhotoTestImage('photo.jpg', 'student-profiles/photos') : null);
-    $admitCard = AdmitCard::create(['student_id' => $student->id, 'exam_id' => $exam->id, 'page_size' => 'A4', 'design' => AdmitCardDesign::Simple]);
+    $admitCard = AdmitCard::create(['student_id' => $student->id, 'exam_id' => $exam->id, 'page_size' => 'A4', 'design' => AdmitCardDesign::Compact]);
 
-    $html = view('documents.admit-card', ['admitCard' => $admitCard])->render();
+    $html = view(AdmitCardDesign::Compact->view(), ['admitCard' => $admitCard])->render();
 
-    expect($html)->toContain('class="photo-cell"');
+    expect($html)->toContain('class="acc-photo-cell"');
 
     if ($hasPhoto) {
-        expect($html)->toContain('alt="Photo"')->not->toContain('class="photo-placeholder"');
+        expect($html)->toContain('alt="Photo"')->not->toContain('class="acc-photo-placeholder"');
     } else {
-        expect($html)->toContain('class="photo-placeholder"')->not->toContain('alt="Photo"');
+        expect($html)->toContain('class="acc-photo-placeholder"')->not->toContain('alt="Photo"');
     }
 })->with([
     'with a photo' => [true],

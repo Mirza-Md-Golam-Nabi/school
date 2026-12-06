@@ -179,7 +179,7 @@ it('starts each design on its own page in the class sheet', function () {
     $class = Classes::create(['name' => 'Class Three', 'order' => 3]);
     $exam = makeCompactTestExam($class);
 
-    makeCompactTestCard(makeCompactTestStudent($class, 1), $exam, AdmitCardDesign::Simple);
+    makeCompactTestCard(makeCompactTestStudent($class, 1), $exam, AdmitCardDesign::WithRoutine);
     makeCompactTestCard(makeCompactTestStudent($class, 2), $exam);
     makeCompactTestCard(makeCompactTestStudent($class, 3), $exam);
 

@@ -35,7 +35,7 @@ class GenerateAdmitCardsForExamTypeAction
         ExamType $examType,
         ?int $generatedBy = null,
         string $pageSize = 'A4',
-        AdmitCardDesign $design = AdmitCardDesign::Simple,
+        AdmitCardDesign $design = AdmitCardDesign::Compact,
         string $routineLanguage = 'en',
         string $studentInfoLanguage = 'en',
         bool $force = false,
