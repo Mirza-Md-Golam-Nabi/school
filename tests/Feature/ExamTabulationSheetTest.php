@@ -219,15 +219,15 @@ it('builds a flat landscape layout for a class 6-8 style class (no groups)', fun
 it('splits class 9-10 into one block per group with only that group\'s own subjects', function () {
     $class = Classes::create(['name' => 'Class 9', 'level' => ClassLevel::Secondary, 'order' => 9, 'has_group' => true]);
     $science = Group::create(['name' => 'Science']);
-    $commerce = Group::create(['name' => 'Commerce']);
-    $class->groups()->attach([$science->id, $commerce->id]);
+    $businessStudies = Group::create(['name' => 'Business Studies']);
+    $class->groups()->attach([$science->id, $businessStudies->id]);
 
     $exam = makeTabulationExam($class);
 
     $bangla = makeTabulationSubject($class, 'Bangla', null, SubjectType::Compulsory);
     $physics = makeTabulationSubject($class, 'Physics', $science->id, SubjectType::Compulsory);
     $biology = makeTabulationSubject($class, 'Biology', $science->id, SubjectType::Optional);
-    $accounting = makeTabulationSubject($class, 'Accounting', $commerce->id, SubjectType::Compulsory);
+    $accounting = makeTabulationSubject($class, 'Accounting', $businessStudies->id, SubjectType::Compulsory);
 
     foreach ([$bangla, $physics, $biology, $accounting] as $subject) {
         ExamSubjectConfig::create([
@@ -245,10 +245,10 @@ it('splits class 9-10 into one block per group with only that group\'s own subje
     // Science student did not take Biology (no StudentResult row for it).
     recordTabulationRanking($exam, $scienceStudent, 155, 1);
 
-    $commerceStudent = makeTabulationStudent($class, 2, $commerce->id);
-    recordTabulationResult($exam, $bangla, $commerceStudent, 70);
-    recordTabulationResult($exam, $accounting, $commerceStudent, 65);
-    recordTabulationRanking($exam, $commerceStudent, 135, 2);
+    $businessStudiesStudent = makeTabulationStudent($class, 2, $businessStudies->id);
+    recordTabulationResult($exam, $bangla, $businessStudiesStudent, 70);
+    recordTabulationResult($exam, $accounting, $businessStudiesStudent, 65);
+    recordTabulationRanking($exam, $businessStudiesStudent, 135, 2);
 
     $detail = app(BuildExamTabulationSheetDetail::class)->handle($exam);
 
@@ -257,12 +257,12 @@ it('splits class 9-10 into one block per group with only that group\'s own subje
         ->and($detail['blocks'])->toHaveCount(2);
 
     $scienceBlock = collect($detail['blocks'])->firstWhere(fn (array $b) => $b['group']->name === 'Science');
-    $commerceBlock = collect($detail['blocks'])->firstWhere(fn (array $b) => $b['group']->name === 'Commerce');
+    $businessStudiesBlock = collect($detail['blocks'])->firstWhere(fn (array $b) => $b['group']->name === 'Business Studies');
 
     expect($scienceBlock['subjects']->pluck('name')->sort()->values()->all())->toBe(['Bangla', 'Physics'])
         ->and($scienceBlock['rows'])->toHaveCount(1)
-        ->and($commerceBlock['subjects']->pluck('name')->sort()->values()->all())->toBe(['Accounting', 'Bangla'])
-        ->and($commerceBlock['rows'])->toHaveCount(1);
+        ->and($businessStudiesBlock['subjects']->pluck('name')->sort()->values()->all())->toBe(['Accounting', 'Bangla'])
+        ->and($businessStudiesBlock['rows'])->toHaveCount(1);
 });
 
 it('aborts with 404 when rankings have not been calculated yet', function () {

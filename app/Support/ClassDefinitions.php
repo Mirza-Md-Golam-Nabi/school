@@ -59,7 +59,7 @@ class ClassDefinitions
 
     /**
      * Secondary level - Class 6 through Class 10. All of them have sections,
-     * but groups (Science/Arts/Commerce) only start from Class 9 onward.
+     * but groups (Science/Arts/Business Studies) only start from Class 9 onward.
      *
      * @return array<int, array<string, mixed>>
      */
@@ -79,7 +79,7 @@ class ClassDefinitions
 
     /**
      * College level - Class 11 and Class 12 (HSC 1st and 2nd year),
-     * groups (Science/Arts/Commerce) are required here.
+     * groups (Science/Arts/Business Studies) are required here.
      *
      * @return array<int, array<string, mixed>>
      */

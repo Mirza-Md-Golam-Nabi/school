@@ -63,11 +63,11 @@ it('lists teachers in the assign teacher dropdown by name, ascending', function 
         ->and($teachers)->toHaveCount(3);
 });
 
-it('lists assigned subjects with General first, then Science, Commerce, Humanities, each by name', function () {
+it('lists assigned subjects with General first, then Science, Business Studies, Humanities, each by name', function () {
     $this->class->update(['has_group' => true]);
     $humanities = Group::create(['name' => 'Humanities', 'is_active' => true]);
     $science = Group::create(['name' => 'Science', 'is_active' => true]);
-    $commerce = Group::create(['name' => 'Commerce', 'is_active' => true]);
+    $businessStudies = Group::create(['name' => 'Business Studies', 'is_active' => true]);
 
     $physics = makeDropdownOrderSubject('Physics', 4);
     $chemistry = makeDropdownOrderSubject('Chemistry', 5);
@@ -77,7 +77,7 @@ it('lists assigned subjects with General first, then Science, Commerce, Humaniti
 
     $assignments = [
         [$history, $humanities->id], [$physics, $science->id], [$this->math, null],
-        [$accounting, $commerce->id], [$civics, $humanities->id], [$chemistry, $science->id],
+        [$accounting, $businessStudies->id], [$civics, $humanities->id], [$chemistry, $science->id],
         [$this->english, null], [$this->bangla, null],
     ];
 

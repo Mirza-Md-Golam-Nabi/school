@@ -8,7 +8,7 @@ return new class extends Migration
 {
     /**
      * প্রতিটা class + group-এ একজন student group-এর optional pool থেকে কয়টা
-     * main optional subject নেবে (যেমন HSC Science ১টা, Commerce ০টা,
+     * main optional subject নেবে (যেমন HSC Science ১টা, Business Studies ০টা,
      * Humanities ৩টা)। ডিফল্ট ১ - আগের আচরণ (একটা main optional) অপরিবর্তিত।
      */
     public function up(): void

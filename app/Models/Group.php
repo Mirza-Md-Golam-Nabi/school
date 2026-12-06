@@ -37,7 +37,7 @@ class Group extends Model
 
     /**
      * Orders groups in the secondary level's fixed sequence (Science,
-     * Commerce, Humanities); any other group comes after them, by id.
+     * Business Studies, Humanities); any other group comes after them, by id.
      */
     #[Scope]
     protected function inSecondaryGroupOrder(Builder $query): void

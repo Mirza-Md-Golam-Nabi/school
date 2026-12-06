@@ -49,7 +49,7 @@ class GroupStudentCountsWidget extends StatsOverviewWidget
                     'class' => "{$compactClass} border-l-4 border-blue-400 !bg-blue-50 dark:!bg-blue-950/30",
                 ]),
 
-            Stat::make('Commerce', $countFor('Commerce'))
+            Stat::make('Business Studies', $countFor('Business Studies'))
                 ->icon('heroicon-o-banknotes')
                 ->color('warning')
                 ->extraAttributes([
