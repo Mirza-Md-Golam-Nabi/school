@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Actions\ResolveEligibleStudentsForSubject;
+use App\Enums\ClassLevel;
 use App\Enums\ExamConfigType;
 use App\Models\Exam;
 use App\Models\ExamSubjectConfig;
@@ -24,7 +25,10 @@ class StudentResultSeeder extends Seeder
      */
     public function run(): void
     {
-        $exams = Exam::with(['examType.examTypeConfig', 'subjectConfigs'])->get();
+        // College (Class 11-12) exams get their marks from Exams\Class11ExamSeeder / Class12ExamSeeder.
+        $exams = Exam::with(['examType.examTypeConfig', 'subjectConfigs'])
+            ->whereHas('class', fn ($classes) => $classes->where('level', '!=', ClassLevel::College))
+            ->get();
 
         DB::transaction(function () use ($exams) {
             foreach ($exams as $exam) {

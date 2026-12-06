@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Enums\ClassLevel;
 use App\Enums\CountMethod;
 use App\Enums\ExamConfigType;
 use App\Enums\ResultRounding;
@@ -37,6 +38,12 @@ class ExamConfigSeeder extends Seeder
             'type' => ExamConfigType::General,
             'count_method' => CountMethod::BestN,
             'best_n_count' => 3,
+        ],
+        // College (Class 12) only - see Exams\Class12ExamSeeder.
+        'Pre-test' => [
+            'type' => ExamConfigType::General,
+            'count_method' => CountMethod::All,
+            'best_n_count' => null,
         ],
     ];
 
@@ -77,8 +84,9 @@ class ExamConfigSeeder extends Seeder
     }
 
     /**
-     * One rule for every active class that no other rule covers yet - a
-     * class follows at most one rule.
+     * One rule for every active school class that no other rule covers yet.
+     * College classes (Class 11-12) follow their own rules (Exams\Class11ExamSeeder,
+     * Exams\Class12ExamSeeder), so they are taken off this one.
      *
      * @param  Collection<string, ExamType>  $examTypes
      */
@@ -103,9 +111,11 @@ class ExamConfigSeeder extends Seeder
         }
 
         $classIds = Classes::active()
+            ->where('level', '!=', ClassLevel::College)
             ->whereDoesntHave('resultRules', fn ($rules) => $rules->whereKeyNot($rule->id))
             ->pluck('id');
 
         $rule->classes()->syncWithoutDetaching($classIds);
+        $rule->classes()->detach(Classes::where('level', ClassLevel::College)->pluck('id'));
     }
 }

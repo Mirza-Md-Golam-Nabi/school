@@ -9,15 +9,18 @@ use Illuminate\Support\Carbon;
 class AttendanceSeedHelper
 {
     /**
+     * The last $months months up to yesterday - from January 1 early in the
+     * year, so the range never reaches back into last year.
+     *
      * @return array{0: Carbon, 1: Carbon}
      */
-    public static function dateRange(): array
+    public static function dateRange(int $months = 2): array
     {
         $today = Carbon::today();
 
-        $from = in_array($today->month, [1, 2], true)
+        $from = $today->month <= $months
             ? $today->copy()->startOfYear()
-            : $today->copy()->subMonths(2);
+            : $today->copy()->subMonths($months);
 
         return [$from, $today->copy()->subDay()];
     }

@@ -7,6 +7,8 @@ use Database\Seeders\ActingAdminSeeder;
 use Database\Seeders\ClassSeeder;
 use Database\Seeders\ClassSubjectSeeder;
 use Database\Seeders\ExamConfigSeeder;
+use Database\Seeders\Exams\Class11ExamSeeder;
+use Database\Seeders\Exams\Class12ExamSeeder;
 use Database\Seeders\ExamSeeder;
 use Database\Seeders\FeeDiscountSeeder;
 use Database\Seeders\FeePaymentSeeder;
@@ -89,6 +91,8 @@ class DatabaseSeeder extends Seeder
             TransactionCategorySeeder::class,
             FundTransactionSeeder::class,
             StudentResultSeeder::class,
+            Class12ExamSeeder::class,
+            Class11ExamSeeder::class,
             DocumentSettingsSeeder::class,
             SmsVendorSeeder::class,
         ]);
