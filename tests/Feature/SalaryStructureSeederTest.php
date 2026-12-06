@@ -12,7 +12,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
 
-it('gives every active teacher and staff member a flat-amount salary structure between 10,000 and 15,000', function () {
+it('gives every active teacher and staff member a flat-amount salary structure between 5,000 and 7,000', function () {
     $teacherUser = User::factory()->create(['user_type' => UserType::Teacher]);
     $teacher = TeacherProfile::create([
         'user_id' => $teacherUser->id,
@@ -49,8 +49,8 @@ it('gives every active teacher and staff member a flat-amount salary structure b
 
     foreach ([$teacherStructure, $staffStructure] as $structure) {
         expect($structure->use_components)->toBeFalse()
-            ->and((float) $structure->flat_amount)->toBeGreaterThanOrEqual(10000)
-            ->and((float) $structure->flat_amount)->toBeLessThanOrEqual(15000)
+            ->and((float) $structure->flat_amount)->toBeGreaterThanOrEqual(5000)
+            ->and((float) $structure->flat_amount)->toBeLessThanOrEqual(7000)
             ->and($structure->effective_to)->toBeNull();
     }
 });

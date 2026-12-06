@@ -15,7 +15,7 @@ class SalaryStructureSeeder extends Seeder
      * Run the database seeds.
      *
      * Every active teacher and staff member gets a flat-amount salary
-     * structure (৳10,000–15,000) rather than a component-wise breakdown.
+     * structure (৳5,000-7,000) rather than a component-wise breakdown.
      */
     public function run(): void
     {

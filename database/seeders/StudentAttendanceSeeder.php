@@ -106,7 +106,8 @@ class StudentAttendanceSeeder extends Seeder
 
     /**
      * College students (Class 11-12), from January 1 of this year - or
-     * their session's first day (July for Class 11), if later - up to
+     * their session's first day (July 1 - both classes are in the running
+     * college session), if later - up to
      * yesterday. Each student keeps one attendance rate across the whole
      * range, so any exam's counted dates see about the same rate: in each
      * class COLLEGE_ABOVE_MIN_SHARE of students stay at or above

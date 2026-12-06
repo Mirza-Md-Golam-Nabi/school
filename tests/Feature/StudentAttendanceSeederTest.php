@@ -50,11 +50,15 @@ it('keeps the last 4 months for school classes, about 90% present', function () 
         ->and($attendance->where('status', AttendanceStatus::Present)->count() / $attendance->count())->toBeGreaterThan(0.85);
 });
 
-it('keeps class 12 from january 1 and class 11 from its july session start, up to yesterday', function () {
-    expect(Carbon::parse(attendanceDatesOf('Class 12')[0])->isBefore('2026-01-06'))->toBeTrue()
-        ->and(attendanceDatesOf('Class 12')[1])->toBe('2026-12-03')
-        ->and(Carbon::parse(attendanceDatesOf('Class 11')[0])->isBefore('2026-07-06'))->toBeTrue()
-        ->and(Carbon::parse(attendanceDatesOf('Class 11')[0])->gte('2026-07-01'))->toBeTrue();
+it('keeps class 11 and class 12 from their running july session start, up to yesterday', function () {
+    // Both classes are in the 2026-27 college session, which starts on July 1.
+    foreach (['Class 11', 'Class 12'] as $className) {
+        [$first, $last] = attendanceDatesOf($className);
+
+        expect(Carbon::parse($first)->isBefore('2026-07-06'))->toBeTrue()
+            ->and(Carbon::parse($first)->gte('2026-07-01'))->toBeTrue()
+            ->and($last)->toBe('2026-12-03');
+    }
 });
 
 it('never marks attendance on friday or saturday', function () {
