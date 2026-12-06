@@ -12,6 +12,7 @@ use App\Models\User;
 use Database\Seeders\SalaryInvoiceSeeder;
 use Database\Seeders\SalaryPaymentSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Notification;
 use Spatie\Permission\Models\Role;
 
 uses(RefreshDatabase::class);
@@ -43,7 +44,12 @@ it('generates 5 months of invoices and pays exactly 70% of each from Main Accoun
         'created_by' => $user->id,
     ]);
 
+    Notification::fake();
+
     (new SalaryInvoiceSeeder)->run();
+
+    // Back-dated demo invoices are not announced to the teacher.
+    Notification::assertNothingSent();
 
     $invoices = SalaryInvoice::where('profileable_type', TeacherProfile::class)
         ->where('profileable_id', $teacher->id)

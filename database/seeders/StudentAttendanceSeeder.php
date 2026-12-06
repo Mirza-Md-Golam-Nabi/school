@@ -41,6 +41,11 @@ class StudentAttendanceSeeder extends Seeder
 
     private ?int $markedBy;
 
+    private Carbon $now;
+
+    /** @var array<string, list<string>> Working days ("Y-m-d") keyed by "from|to". */
+    private array $workingDaysByRange = [];
+
     /**
      * Run the database seeds.
      */
@@ -55,6 +60,7 @@ class StudentAttendanceSeeder extends Seeder
         AttendanceSeedHelper::ensureWeekendDaysConfigured();
 
         $this->calculator = new WorkingDaysCalculator;
+        $this->now = now();
         $this->markedBy = User::where('user_type', UserType::Admin)->value('id')
             ?? User::query()->value('id');
 
@@ -79,13 +85,13 @@ class StudentAttendanceSeeder extends Seeder
         }
 
         [$from, $to] = AttendanceSeedHelper::dateRange(self::SCHOOL_MONTHS);
-        $workingDays = $this->calculator->getWorkingDays($from, $to);
+        $workingDays = $this->workingDays($from, $to);
         $existingKeys = $this->existingKeys($students, $from, $to);
         $rows = [];
 
         foreach ($workingDays as $date) {
             foreach ($students as $student) {
-                if (isset($existingKeys[$student->id.'|'.$date->toDateString()])) {
+                if (isset($existingKeys[$student->id.'|'.$date])) {
                     continue;
                 }
 
@@ -112,26 +118,29 @@ class StudentAttendanceSeeder extends Seeder
     {
         $to = Carbon::yesterday();
 
+        $startOfYear = Carbon::today()->startOfYear();
+
         foreach ($students->groupBy('current_class_id') as $classStudents) {
             $rates = self::collegeRates($classStudents->count());
+            // Whole year up to yesterday covers every student's own range below.
+            $existingKeys = $this->existingKeys($classStudents, $startOfYear, $to);
             $rows = [];
 
             foreach ($classStudents->shuffle()->values() as $index => $student) {
                 $sessionStart = Carbon::parse(AcademicSession::periodFor((int) $student->session_year, $student->class)['start']);
-                $from = $sessionStart->max(Carbon::today()->startOfYear());
+                $from = $sessionStart->max($startOfYear);
 
                 if ($from->gt($to)) {
                     continue;
                 }
 
-                $workingDays = $this->calculator->getWorkingDays($from, $to)->values();
-                $existingKeys = $this->existingKeys(new Collection([$student]), $from, $to);
+                $workingDays = $this->workingDays($from, $to);
                 $rate = $rates[$index];
                 // Present on spread-out days (not in one block), starting at a random point.
                 $phase = fake()->randomFloat(4, 0, 1);
 
                 foreach ($workingDays as $dayIndex => $date) {
-                    if (isset($existingKeys[$student->id.'|'.$date->toDateString()])) {
+                    if (isset($existingKeys[$student->id.'|'.$date])) {
                         continue;
                     }
 
@@ -169,6 +178,21 @@ class StudentAttendanceSeeder extends Seeder
     }
 
     /**
+     * Working days of the range as "Y-m-d" - worked out once per range, as
+     * every student of a class shares it.
+     *
+     * @return list<string>
+     */
+    private function workingDays(Carbon $from, Carbon $to): array
+    {
+        return $this->workingDaysByRange[$from->toDateString().'|'.$to->toDateString()] ??= $this->calculator
+            ->getWorkingDays($from, $to)
+            ->map(fn (Carbon $date): string => $date->toDateString())
+            ->values()
+            ->all();
+    }
+
+    /**
      * "student_id|date" of the attendance the students already have in the range.
      *
      * @param  Collection<int, StudentProfile>  $students
@@ -189,18 +213,18 @@ class StudentAttendanceSeeder extends Seeder
     /**
      * @return array<string, mixed>
      */
-    private function attendanceRow(StudentProfile $student, Carbon $date, bool $isPresent): array
+    private function attendanceRow(StudentProfile $student, string $date, bool $isPresent): array
     {
         return [
             'attendable_type' => StudentProfile::class,
             'attendable_id' => $student->id,
-            'date' => $date->toDateString(),
+            'date' => $date,
             'status' => ($isPresent ? AttendanceStatus::Present : AttendanceStatus::Absent)->value,
             'source' => AttendanceSource::Manual->value,
             'class_id' => $student->current_class_id,
             'marked_by' => $this->markedBy,
-            'created_at' => now(),
-            'updated_at' => now(),
+            'created_at' => $this->now,
+            'updated_at' => $this->now,
         ];
     }
 
@@ -209,6 +233,8 @@ class StudentAttendanceSeeder extends Seeder
      */
     private function insertRows(array $rows): void
     {
-        collect($rows)->chunk(1000)->each(fn ($chunk) => Attendance::insert($chunk->all()));
+        foreach (array_chunk($rows, 1000) as $chunk) {
+            Attendance::insert($chunk);
+        }
     }
 }

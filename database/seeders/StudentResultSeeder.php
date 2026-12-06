@@ -50,10 +50,10 @@ class StudentResultSeeder extends Seeder
         // optional picks, so who actually sits a subject's exam varies per student.
         // Mirror the same eligibility rules used for the real marks-entry sheet
         // instead of assuming every student in the class takes every subject.
-        $eligibleStudentsBySubject = $subjectConfigs->mapWithKeys(
-            fn (ExamSubjectConfig $config): array => [
-                $config->subject_id => $this->resolveEligibleStudentsForSubject->execute((int) $exam->class_id, (int) $config->subject_id, (int) $exam->session_year),
-            ]
+        $eligibleStudentsBySubject = $this->resolveEligibleStudentsForSubject->executeForSubjects(
+            (int) $exam->class_id,
+            $subjectConfigs->pluck('subject_id')->map(fn ($subjectId): int => (int) $subjectId)->all(),
+            (int) $exam->session_year,
         );
 
         $eligibleSubjectIdsByStudent = [];

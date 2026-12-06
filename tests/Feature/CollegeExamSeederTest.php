@@ -11,6 +11,7 @@ use App\Models\StudentMeritRanking;
 use App\Models\StudentProfile;
 use App\Models\StudentResult;
 use App\Models\Subject;
+use App\Support\CommonAttendanceSteps;
 use Database\Seeders\ClassSeeder;
 use Database\Seeders\ClassSubjectSeeder;
 use Database\Seeders\ExamConfigSeeder;
@@ -133,7 +134,7 @@ it('sets tutorial to written 15 and the term exam to 75 for practical subjects, 
         ->and([$english->written_total, $english->written_pass_mark, $english->mcq_total, (float) $english->total_marks])->toEqual([100, 33, null, 100.0]);
 });
 
-it('builds each college result from tutorial 15, the term exam 75 and attendance 10 by steps', function (string $className, string $ruleName, string $termName) {
+it('builds each college result from tutorial 15, the term exam 75 and attendance 10 by the common School Settings steps', function (string $className, string $ruleName, string $termName) {
     $this->seed(Class11ExamSeeder::class);
     $this->seed(Class12ExamSeeder::class);
 
@@ -147,7 +148,10 @@ it('builds each college result from tutorial 15, the term exam 75 and attendance
         ->and($parts[0]->examType->name)->toBe('Tutorial')
         ->and($parts[2]->source)->toBe(ResultComponentSource::Attendance)
         ->and($parts[2]->attendance_method)->toBe(AttendanceMarksMethod::Slab)
-        ->and((float) $parts[2]->pass_marks)->toBe(4.0);
+        ->and($parts[2]->usesCommonAttendanceSteps())->toBeTrue()
+        ->and($parts[2]->attendance_slabs)->toBeNull()
+        ->and($parts[2]->resolvedAttendanceSlabs(10))->toBe(CommonAttendanceSteps::steps())
+        ->and($parts[2]->resolvedPassMarks(10))->toBe(4.0);
 })->with([
     'class 11' => ['Class 11', Class11ExamSeeder::RULE_NAME, 'Half Yearly'],
     'class 12' => ['Class 12', Class12ExamSeeder::RULE_NAME, 'Pre-test'],

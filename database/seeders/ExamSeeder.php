@@ -119,9 +119,7 @@ class ExamSeeder extends Seeder
                             $exam->update(['is_published' => $isPublished]);
                         }
 
-                        foreach ($subjects as $subject) {
-                            $this->seedSubjectConfig($exam, $subject, $examTypeName);
-                        }
+                        $this->seedSubjectConfigs($exam, $subjects, $examTypeName);
 
                         // Same as creating an exam in the app (CreateExamAction): the class's
                         // default subject merges, plus paper merges, are copied onto the exam.
@@ -147,14 +145,18 @@ class ExamSeeder extends Seeder
      */
     private function seedExamSchedule(Exam $exam, Collection $subjects, Carbon $preferredStart, WorkingDaysCalculator $calculator): void
     {
-        $existingSchedules = ExamSchedule::where('exam_id', $exam->id)->get()->keyBy('subject_id');
+        $existingDates = ExamSchedule::where('exam_id', $exam->id)->pluck('exam_date', 'subject_id')
+            ->map(fn (mixed $date): string => Carbon::parse($date)->toDateString());
 
-        $cursor = $existingSchedules->isNotEmpty()
-            ? Carbon::parse($existingSchedules->max('exam_date'))->addDay()
+        $cursor = $existingDates->isNotEmpty()
+            ? Carbon::parse($existingDates->max())->addDay()
             : $preferredStart->copy();
 
+        $now = now();
+        $rows = [];
+
         foreach ($subjects as $subject) {
-            if ($existingSchedules->has($subject->id)) {
+            if ($existingDates->has($subject->id)) {
                 continue;
             }
 
@@ -162,16 +164,20 @@ class ExamSeeder extends Seeder
                 $cursor->addDay();
             }
 
-            ExamSchedule::create([
+            $rows[] = [
                 'exam_id' => $exam->id,
                 'subject_id' => $subject->id,
                 'exam_date' => $cursor->toDateString(),
-            ]);
+                'created_at' => $now,
+                'updated_at' => $now,
+            ];
 
             $cursor->addDay();
         }
 
-        $allDates = ExamSchedule::where('exam_id', $exam->id)->pluck('exam_date');
+        ExamSchedule::insert($rows);
+
+        $allDates = $existingDates->values()->concat(array_column($rows, 'exam_date'));
 
         if ($allDates->isNotEmpty()) {
             $exam->update([
@@ -181,7 +187,37 @@ class ExamSeeder extends Seeder
         }
     }
 
-    private function seedSubjectConfig(Exam $exam, Subject $subject, string $examTypeName): void
+    /**
+     * The exam's mark setup for every subject it does not have yet, in one
+     * insert. ExamSubjectConfig's `created` hook (paper merges) is not needed:
+     * CopySubjectMergesToExamAction runs right after and adds those merges.
+     *
+     * @param  Collection<int, Subject>  $subjects
+     */
+    private function seedSubjectConfigs(Exam $exam, Collection $subjects, string $examTypeName): void
+    {
+        $existingSubjectIds = ExamSubjectConfig::where('exam_id', $exam->id)->pluck('subject_id')->flip();
+        $now = now();
+
+        $rows = $subjects
+            ->reject(fn (Subject $subject): bool => $existingSubjectIds->has($subject->id))
+            ->map(fn (Subject $subject): array => [
+                'exam_id' => $exam->id,
+                'subject_id' => $subject->id,
+                ...$this->subjectConfigMarks($subject, $examTypeName),
+                'created_at' => $now,
+                'updated_at' => $now,
+            ])
+            ->values()
+            ->all();
+
+        ExamSubjectConfig::insert($rows);
+    }
+
+    /**
+     * @return array<string, int|bool|null>
+     */
+    private function subjectConfigMarks(Subject $subject, string $examTypeName): array
     {
         $isTutorial = $examTypeName === 'Tutorial';
 
@@ -197,27 +233,18 @@ class ExamSeeder extends Seeder
             $writtenPass = $isTutorial ? 20 : 40;
         }
 
-        $totalMarks = ($mcqTotal ?? 0) + $writtenTotal;
-        $passMarks = $isTutorial ? 20 : 40;
-
-        ExamSubjectConfig::firstOrCreate(
-            [
-                'exam_id' => $exam->id,
-                'subject_id' => $subject->id,
-            ],
-            [
-                'mcq_total' => $mcqTotal,
-                'mcq_pass_mark' => $mcqPassMark,
-                'written_total' => $writtenTotal,
-                'written_pass_mark' => $writtenPass,
-                'practical_total' => null,
-                'practical_pass_mark' => null,
-                'total_marks' => $totalMarks,
-                'pass_mark' => $passMarks,
-                'check_mcq_pass' => $subject->has_mcq,
-                'check_written_pass' => true,
-                'check_practical_pass' => false,
-            ]
-        );
+        return [
+            'mcq_total' => $mcqTotal,
+            'mcq_pass_mark' => $mcqPassMark,
+            'written_total' => $writtenTotal,
+            'written_pass_mark' => $writtenPass,
+            'practical_total' => null,
+            'practical_pass_mark' => null,
+            'total_marks' => ($mcqTotal ?? 0) + $writtenTotal,
+            'pass_mark' => $isTutorial ? 20 : 40,
+            'check_mcq_pass' => (bool) $subject->has_mcq,
+            'check_written_pass' => true,
+            'check_practical_pass' => false,
+        ];
     }
 }

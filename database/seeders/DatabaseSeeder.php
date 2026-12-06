@@ -43,6 +43,8 @@ use Database\Seeders\TransactionCategorySeeder;
 use Database\Seeders\UserSeeder;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\DB;
 
 class DatabaseSeeder extends Seeder
 {
@@ -96,5 +98,22 @@ class DatabaseSeeder extends Seeder
             DocumentSettingsSeeder::class,
             SmsVendorSeeder::class,
         ]);
+    }
+
+    /**
+     * Runs each seeder in its own transaction - SQLite otherwise commits, and
+     * syncs to disk, after every single insert (~10-30 ms each), which made a
+     * seeder of a few hundred rows take seconds.
+     *
+     * @param  array<int, class-string>|class-string  $class
+     * @param  array<string, mixed>  $parameters
+     */
+    public function call($class, $silent = false, array $parameters = []): static
+    {
+        foreach (Arr::wrap($class) as $seeder) {
+            DB::transaction(fn () => parent::call($seeder, $silent, $parameters));
+        }
+
+        return $this;
     }
 }

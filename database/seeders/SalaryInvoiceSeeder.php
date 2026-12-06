@@ -29,7 +29,9 @@ class SalaryInvoiceSeeder extends Seeder
         for ($i = self::MONTHS_BACK - 1; $i >= 0; $i--) {
             $date = now()->subMonths($i);
 
-            $action->handle($date->month, $date->year, $createdBy);
+            // No notifications: they would queue two jobs per demo invoice and,
+            // once a queue worker runs, tell everyone about months-old invoices.
+            $action->handle($date->month, $date->year, $createdBy, notify: false);
         }
     }
 }

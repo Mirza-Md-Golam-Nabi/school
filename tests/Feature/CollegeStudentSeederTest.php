@@ -162,3 +162,14 @@ it('uses the english name when the bangla name was lost to "?" in the csv', func
     expect(CollegeStudentSeeder::banglaNameOrFallback(['name_bn' => '????? ?????', 'name' => 'MST. SOMAYA KHATUN']))->toBe('MST. SOMAYA KHATUN')
         ->and(CollegeStudentSeeder::banglaNameOrFallback(['name_bn' => 'সুমাইয়া খাতুন', 'name' => 'MST. SOMAYA KHATUN']))->toBe('সুমাইয়া খাতুন');
 });
+
+it('lets every seeded student log in with the default password, hashed only once', function () {
+    seedCollegeStudentSeederPrerequisites();
+    test()->seed(Class11StudentSeeder::class);
+
+    $hashes = studentsOfClass('Class 11')->load('user')->map(fn (StudentProfile $student): string => $student->user->password);
+
+    expect($hashes->unique())->toHaveCount(1)
+        ->and(Hash::check('password', $hashes->first()))->toBeTrue()
+        ->and(studentsOfClass('Class 11')->load('user')->every(fn (StudentProfile $student): bool => $student->user->must_change_password))->toBeTrue();
+});

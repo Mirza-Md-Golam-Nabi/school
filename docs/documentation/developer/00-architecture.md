@@ -57,6 +57,8 @@ composer run dev            # serve + queue:listen + vite একসাথে
 5. `DocumentSettingsSeeder`
 6. `SmsVendorSeeder`
 
+`DatabaseSeeder::call()` প্রতিটা seeder আলাদা `DB::transaction`-এ চালায় - SQLite-এ transaction ছাড়া প্রতিটা insert নিজেই commit হয়ে ডিস্কে sync করে (insert প্রতি ~১০-৩০ ms), তাই কয়েকশো row-এর seeder-এ কয়েক সেকেন্ড লাগত। `--class` দিয়ে একটা seeder আলাদা চালালে এই transaction থাকে না; বড় seeder-গুলো (`TeacherSubjectSeeder`, `CollegeStudentSeeder`, `ExamSeeder`, `StudentResultSeeder` ইত্যাদি) তাই নিজেরাও transaction / bulk insert ব্যবহার করে। Seeder-এ password একবার hash করে সবার জন্য একই hash দিন (`CreateStudentProfileAction::handle($data, $hashedPassword)`) - bcrypt (`BCRYPT_ROUNDS=12`) একেকবার ~০.৩ সেকেন্ড নেয়। `SalaryInvoiceSeeder` notification পাঠায় না (`notify: false`)। Seeder test: `*SeederTest` (যেমন `TeacherSubjectSeederTest`, `CollegeStudentSeederTest`)।
+
 **মনে রাখুন:** seeder যাচাই করতে `php artisan db:seed` ব্যবহার করুন, `migrate:fresh` নয়।
 
 লোকাল environment-এ প্রতিটা প্যানেলের লগইন ফর্ম seed করা ইউজারের তথ্য দিয়ে আগে থেকে পূরণ থাকে (`Login::mount()`-এ `app()->isLocal()` চেক)।

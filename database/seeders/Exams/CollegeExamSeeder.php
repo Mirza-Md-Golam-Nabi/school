@@ -54,19 +54,6 @@ abstract class CollegeExamSeeder extends Seeder
     /** Share of the class absent in one subject of the term exam. */
     public const TERM_ABSENT_SHARE = 0.02;
 
-    /** Attendance part: "present at least %" => marks, out of 10; 4 to pass. */
-    public const ATTENDANCE_SLABS = [
-        ['min_percent' => 90, 'marks' => 10],
-        ['min_percent' => 80, 'marks' => 9],
-        ['min_percent' => 70, 'marks' => 8],
-        ['min_percent' => 60, 'marks' => 7],
-        ['min_percent' => 50, 'marks' => 6],
-        ['min_percent' => 45, 'marks' => 5],
-        ['min_percent' => 40, 'marks' => 4],
-    ];
-
-    public const ATTENDANCE_PASS_MARKS = 4;
-
     public function __construct(
         private readonly CopySubjectMergesToExamAction $copySubjectMergesToExam,
         private readonly ResolveEligibleStudentsForSubject $resolveEligibleStudents,
@@ -137,7 +124,7 @@ abstract class CollegeExamSeeder extends Seeder
     }
 
     /**
-     * Tutorial 15% + term exam 75% + Attendance 10% (steps, 4 to pass) -
+     * Tutorial 15% + term exam 75% + Attendance 10% (School Settings steps, 4 to pass) -
      * each part passed on its own.
      */
     private function seedResultRule(Classes $class, ExamType $tutorialType, ExamType $termType): void
@@ -170,11 +157,13 @@ abstract class CollegeExamSeeder extends Seeder
             [
                 'weight_percent' => 10,
                 'must_pass' => true,
+                // Steps and pass marks from School Settings (90% = 10 ... 40% = 4, pass 4).
                 'attendance_method' => AttendanceMarksMethod::Slab,
-                'attendance_slabs' => self::ATTENDANCE_SLABS,
+                'use_common_attendance_steps' => true,
+                'attendance_slabs' => null,
                 'count_late_as_present' => true,
                 'count_leave_as_present' => true,
-                'pass_marks' => self::ATTENDANCE_PASS_MARKS,
+                'pass_marks' => null,
                 'sort_order' => 2,
             ],
         );
@@ -357,9 +346,11 @@ abstract class CollegeExamSeeder extends Seeder
 
         $configs = ExamSubjectConfig::where('exam_id', $exam->id)->get();
 
-        $studentsBySubject = $configs->mapWithKeys(fn (ExamSubjectConfig $config): array => [
-            $config->subject_id => $this->resolveEligibleStudents->execute((int) $exam->class_id, (int) $config->subject_id, (int) $exam->session_year),
-        ]);
+        $studentsBySubject = $this->resolveEligibleStudents->executeForSubjects(
+            (int) $exam->class_id,
+            $configs->pluck('subject_id')->map(fn ($subjectId): int => (int) $subjectId)->all(),
+            (int) $exam->session_year,
+        );
 
         $subjectIdsByStudent = [];
 

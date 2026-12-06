@@ -8,6 +8,7 @@ use App\Models\Classes;
 use App\Models\StudentProfile;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use RuntimeException;
 
@@ -51,10 +52,13 @@ abstract class CollegeStudentSeeder extends Seeder
         $sessionYear = $this->sessionYear();
         $rollYear = $this->rollYear();
 
-        DB::transaction(function () use ($class, $sessionYear, $rollYear): void {
+        // Hashing "password" costs ~0.3s at the configured bcrypt rounds - once, not per student.
+        $hashedPassword = Hash::make('password');
+
+        DB::transaction(function () use ($class, $sessionYear, $rollYear, $hashedPassword): void {
             foreach (self::DATA_FILES as $file) {
                 foreach (self::readRows(__DIR__.'/data/'.$file) as $lineNumber => $row) {
-                    $this->seedStudent($class, $sessionYear, $rollYear, $row, "{$file} line {$lineNumber}");
+                    $this->seedStudent($class, $sessionYear, $rollYear, $hashedPassword, $row, "{$file} line {$lineNumber}");
                 }
             }
         });
@@ -114,7 +118,7 @@ abstract class CollegeStudentSeeder extends Seeder
     /**
      * @param  array<string, ?string>  $row
      */
-    private function seedStudent(Classes $class, int $sessionYear, int $rollYear, array $row, string $source): void
+    private function seedStudent(Classes $class, int $sessionYear, int $rollYear, string $hashedPassword, array $row, string $source): void
     {
         $row = [
             ...$row,
@@ -141,7 +145,7 @@ abstract class CollegeStudentSeeder extends Seeder
             return;
         }
 
-        $profile = $this->createStudentProfile->handle($student);
+        $profile = $this->createStudentProfile->handle($student, $hashedPassword);
 
         // The Student ID is normally set by StudentProfile's `created` event,
         // which DatabaseSeeder's WithoutModelEvents switches off.
