@@ -38,20 +38,39 @@ it('creates the college papers with their board codes and links each to its main
     expect($physics->papers->pluck('name')->all())->toBe(['Physics 1st Paper', 'Physics 2nd Paper'])
         ->and($physics->isPaper())->toBeFalse()
         ->and($physics->papers->first()->code)->toBe('174')
-        ->and(Subject::whereNotNull('parent_subject_id')->count())->toBe(36);
+        ->and(Subject::whereNotNull('parent_subject_id')->count())->toBe(40);
 });
 
-it('does not link bangla, english or ict to a main subject', function (string $name) {
+it('links the bangla and english papers to their main subject though secondary lists them first', function (string $paper, string $mainSubject) {
     $this->seed(SubjectSeeder::class);
 
-    expect(Subject::where('name', $name)->value('parent_subject_id'))->toBeNull();
+    expect(Subject::where('name', $paper)->value('parent_subject_id'))->toBe(Subject::where('name', $mainSubject)->value('id'))
+        ->and(Subject::where('name', $paper)->count())->toBe(1);
 })->with([
-    'Bangla 1st Paper',
-    'Bangla 2nd Paper',
-    'English 1st Paper',
-    'English 2nd Paper',
-    'Information and Communication Technology',
+    ['Bangla 1st Paper', 'Bangla'],
+    ['Bangla 2nd Paper', 'Bangla'],
+    ['English 1st Paper', 'English'],
+    ['English 2nd Paper', 'English'],
 ]);
+
+it('does not link ict to a main subject', function () {
+    $this->seed(SubjectSeeder::class);
+
+    expect(Subject::where('name', 'Information and Communication Technology')->value('parent_subject_id'))->toBeNull();
+});
+
+it('sets a blank paper of on a paper seeded earlier, but keeps one the admin set', function () {
+    $this->seed(SubjectSeeder::class);
+
+    Subject::where('name', 'Bangla 1st Paper')->update(['parent_subject_id' => null]);
+    $other = Subject::create(['name' => 'Bangla Literature', 'is_active' => true]);
+    Subject::where('name', 'English 1st Paper')->update(['parent_subject_id' => $other->id]);
+
+    $this->seed(SubjectSeeder::class);
+
+    expect(Subject::where('name', 'Bangla 1st Paper')->value('parent_subject_id'))->toBe(Subject::where('name', 'Bangla')->value('id'))
+        ->and(Subject::where('name', 'English 1st Paper')->value('parent_subject_id'))->toBe($other->id);
+});
 
 it('does not duplicate subjects when seeded twice', function () {
     $this->seed(SubjectSeeder::class);

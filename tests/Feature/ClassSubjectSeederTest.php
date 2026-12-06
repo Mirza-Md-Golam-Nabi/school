@@ -166,7 +166,7 @@ it('is idempotent — running the seeder twice creates no extra rows', function 
         ->and(Group::count())->toBe($groupCountAfterFirstRun);
 });
 
-it('attaches the college mapping to class 11 and 12 - main subjects only, bangla and english papers directly', function () {
+it('attaches the college mapping to class 11 and 12 - main subjects only, bangla and english included', function () {
     seedClassSubjectSeederPrerequisites();
     test()->seed(ClassSubjectSeeder::class);
 
@@ -183,8 +183,9 @@ it('attaches the college mapping to class 11 and 12 - main subjects only, bangla
             ->first()
             ?->subject_type;
 
-        expect($typeOf('Bangla 1st Paper', null))->toBe(SubjectType::Compulsory)
-            ->and($typeOf('English 2nd Paper', null))->toBe(SubjectType::Compulsory)
+        expect($typeOf('Bangla', null))->toBe(SubjectType::Compulsory)
+            ->and($typeOf('English', null))->toBe(SubjectType::Compulsory)
+            ->and($typeOf('Bangla 1st Paper', null))->toBeNull()
             ->and($typeOf('Information and Communication Technology', null))->toBe(SubjectType::Compulsory)
             ->and($typeOf('Statistics', null))->toBe(SubjectType::ExtraOnly)
             ->and($typeOf('Agriculture Education', null))->toBe(SubjectType::ExtraOnly)
