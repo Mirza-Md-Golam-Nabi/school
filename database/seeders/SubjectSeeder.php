@@ -27,6 +27,10 @@ class SubjectSeeder extends Seeder
             ->all();
     }
 
+    /**
+     * A paper's main subject (`paper_of`) is listed before the paper, so it
+     * already exists when the paper is created.
+     */
     public function run(): void
     {
         foreach (self::subjects() as $index => $subject) {
@@ -38,6 +42,9 @@ class SubjectSeeder extends Seeder
                     'sort_order' => $index + 1,
                     'name_bn' => $subject['name_bn'] ?? null,
                     'code' => $subject['code'] ?? null,
+                    'parent_subject_id' => isset($subject['paper_of'])
+                        ? Subject::where('name', $subject['paper_of'])->value('id')
+                        : null,
                     'has_mcq' => $subject['has_mcq'] ?? true,
                     'has_written' => $subject['has_written'] ?? true,
                     'has_practical' => $subject['has_practical'] ?? false,
