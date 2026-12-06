@@ -6,6 +6,7 @@ use App\Enums\SubjectType;
 use App\Models\ClassGroupSubject;
 use App\Models\StudentOptionalSubject;
 use App\Models\StudentProfile;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Collection;
 
 /**
@@ -26,25 +27,63 @@ class ResolveEligibleStudentsForSubject
      */
     public function execute(int $classId, int $subjectId, ?int $sessionYear = null): Collection
     {
+        return $this->executeForSubjects($classId, [$subjectId], $sessionYear)->get($subjectId);
+    }
+
+    /**
+     * The same as execute() for several subjects of one class at once - the
+     * syllabus, the optional choices and the students are loaded once instead
+     * of once per subject (an exam's whole marks sheet, a seeder).
+     *
+     * @param  array<int, int>  $subjectIds
+     * @return Collection<int, Collection<int, StudentProfile>> Eligible students keyed by subject ID.
+     */
+    public function executeForSubjects(int $classId, array $subjectIds, ?int $sessionYear = null): Collection
+    {
         // A paper (Biology 1st Paper) follows its main subject (Biology): the
         // syllabus row and the students' optional choices are the main subject's.
-        $classSubjects = ClassGroupSubject::recordsBySubjectForClass($classId)->get($subjectId, collect());
+        $recordsBySubject = ClassGroupSubject::recordsBySubjectForClass($classId);
 
-        if ($classSubjects->isEmpty()) {
-            return collect();
+        $classSubjectsBySubject = collect($subjectIds)
+            ->mapWithKeys(fn (int $subjectId): array => [$subjectId => $recordsBySubject->get($subjectId, collect())]);
+
+        $offeredSubjects = $classSubjectsBySubject->filter(fn (Collection $classSubjects): bool => $classSubjects->isNotEmpty());
+
+        if ($offeredSubjects->isEmpty()) {
+            return $classSubjectsBySubject->map(fn (): Collection => collect());
         }
 
-        $optionalSelectionStudentIds = StudentOptionalSubject::where('class_id', $classId)
-            ->where('subject_id', $classSubjects->first()->subject_id)
-            ->pluck('student_id')
-            ->flip();
+        $optionalStudentIdsBySubject = StudentOptionalSubject::where('class_id', $classId)
+            ->whereIn('subject_id', $offeredSubjects->map(fn (Collection $classSubjects): int => (int) $classSubjects->first()->subject_id)->unique()->values())
+            ->get(['student_id', 'subject_id'])
+            ->groupBy('subject_id')
+            ->map(fn (Collection $choices): Collection => $choices->pluck('student_id')->flip());
 
-        return StudentProfile::with('user')
+        $students = StudentProfile::with('user')
             ->where('current_class_id', $classId)
             ->when($sessionYear !== null, fn ($query) => $query->where('session_year', $sessionYear))
             ->active()
             ->orderBy('roll_no')
-            ->get()
+            ->get();
+
+        return $classSubjectsBySubject->map(fn (Collection $classSubjects): Collection => $classSubjects->isEmpty()
+            ? collect()
+            : $this->eligibleStudents(
+                $students,
+                $classSubjects,
+                $optionalStudentIdsBySubject->get($classSubjects->first()->subject_id, collect()),
+            ));
+    }
+
+    /**
+     * @param  EloquentCollection<int, StudentProfile>  $students
+     * @param  Collection<int, ClassGroupSubject>  $classSubjects
+     * @param  Collection<int, int>  $optionalSelectionStudentIds  Keyed by student ID.
+     * @return EloquentCollection<int, StudentProfile>
+     */
+    private function eligibleStudents(EloquentCollection $students, Collection $classSubjects, Collection $optionalSelectionStudentIds): EloquentCollection
+    {
+        return $students
             ->filter(function (StudentProfile $student) use ($classSubjects, $optionalSelectionStudentIds) {
                 $groupId = $student->current_group_id ? (int) $student->current_group_id : null;
 

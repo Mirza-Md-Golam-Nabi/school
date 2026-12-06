@@ -23,9 +23,11 @@ class GenerateMonthlySalaryInvoicesAction
      * profile/month/year are skipped, as are profiles without an effective
      * structure or who joined after the target month.
      *
+     * @param  bool  $notify  Whether each teacher/staff member is told about their new
+     *                        invoice - the seeder's back-dated demo invoices are not.
      * @return array{generated: int, skipped: int, no_structure: int}
      */
-    public function handle(int $month, int $year, ?int $createdBy = null): array
+    public function handle(int $month, int $year, ?int $createdBy = null, bool $notify = true): array
     {
         $referenceDate = now()->setDate($year, $month, 1)->endOfMonth()->toDateString();
 
@@ -79,7 +81,7 @@ class GenerateMonthlySalaryInvoicesAction
 
                 $generated++;
 
-                if ($profile->user_id) {
+                if ($notify && $profile->user_id) {
                     $profile->user?->notify(new SalaryInvoiceGeneratedNotification($invoice));
                 }
             }

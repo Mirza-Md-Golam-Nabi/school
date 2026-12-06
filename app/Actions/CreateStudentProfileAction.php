@@ -13,9 +13,16 @@ use Illuminate\Support\Str;
 
 class CreateStudentProfileAction
 {
-    public function handle(array $data): StudentProfile
+    /**
+     * @param  string|null  $hashedPassword  An already-hashed default password to store
+     *                                       instead of hashing "password" again - bulk
+     *                                       callers hash it once and pass it to every call.
+     */
+    public function handle(array $data, ?string $hashedPassword = null): StudentProfile
     {
-        return DB::transaction(function () use ($data) {
+        $password = $hashedPassword ?? 'password';
+
+        return DB::transaction(function () use ($data, $password) {
             $birthCertificateNo = $data['birth_certificate_no'] ?? null;
 
             $existingProfile = filled($birthCertificateNo)
@@ -23,7 +30,7 @@ class CreateStudentProfileAction
                 : null;
 
             if ($existingProfile) {
-                return $this->replaceExistingProfile($existingProfile, $data);
+                return $this->replaceExistingProfile($existingProfile, $data, $password);
             }
 
             // Students log in with their Student ID; the email is only an internal unique
@@ -32,7 +39,7 @@ class CreateStudentProfileAction
             $user = User::create([
                 'name' => $this->displayName($data),
                 'email' => sprintf('pending-%s@placeholder.internal', Str::uuid()),
-                'password' => 'password',
+                'password' => $password,
                 'user_type' => UserType::Student,
                 'is_active' => true,
                 'email_verified_at' => now(),
@@ -64,11 +71,11 @@ class CreateStudentProfileAction
      * password is reset to the default and must be changed again on next
      * login, the same as the "Reset Password" action on the edit page.
      */
-    private function replaceExistingProfile(StudentProfile $existingProfile, array $data): StudentProfile
+    private function replaceExistingProfile(StudentProfile $existingProfile, array $data, string $password): StudentProfile
     {
         $existingProfile->user?->update([
             'name' => $this->displayName($data),
-            'password' => 'password',
+            'password' => $password,
             'must_change_password' => true,
             'pin' => null,
         ]);
