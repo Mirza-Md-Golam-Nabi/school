@@ -109,14 +109,14 @@ class SchoolSettings extends Page
                 Section::make('General')
                     ->schema([
                         TextInput::make('school_name')
-                            ->label('School Name')
+                            ->label('Institute Name')
                             ->required(),
                         TextInput::make(SchoolSetting::SCHOOL_NAME_BN_SETTING)
-                            ->label('School Name (বাংলা)')
+                            ->label('Institute Name (বাংলা)')
                             ->maxLength(255)
                             ->helperText('বাংলা ভাষার ডকুমেন্টে (যেমন সিট প্ল্যান) ছাপা হবে - খালি রাখলে ইংরেজি নাম ছাপা হবে'),
                         TextInput::make(SchoolSetting::SCHOOL_CODE_SETTING)
-                            ->label('School Code')
+                            ->label('Institute Code')
                             ->integer()
                             ->minValue(1)
                             ->maxValue(999)
@@ -146,7 +146,7 @@ class SchoolSettings extends Page
                                 ->mapWithKeys(fn (int $month): array => [$month => Carbon::create(2000, $month, 1)->format('F')])
                                 ->all())
                             ->required()
-                            ->helperText('কলেজ (একাদশ-দ্বাদশ) লেভেলের ক্লাসের সেশন এই মাস থেকে শুরু হয় (যেমন জুলাই → সেশন 2026-27)। স্কুলের বাকি সব ক্লাসের সেশন জানুয়ারি–ডিসেম্বর।'),
+                            ->helperText('কলেজ (একাদশ-দ্বাদশ) লেভেলের ক্লাসের সেশন এই মাস থেকে শুরু হয় (যেমন জুলাই → সেশন 2026-27)। প্রতিষ্ঠানের বাকি সব ক্লাসের সেশন জানুয়ারি–ডিসেম্বর।'),
                     ]),
 
                 Section::make('Branding')
@@ -154,14 +154,14 @@ class SchoolSettings extends Page
                     ->columns(2)
                     ->schema([
                         FileUpload::make('school_logo')
-                            ->label('School Logo')
+                            ->label('Institute Logo')
                             ->image()
                             ->disk('public')
                             ->directory('school-settings/documents')
                             ->visibility('public')
                             ->imageEditor(),
                         FileUpload::make('school_seal')
-                            ->label('School Seal / Stamp')
+                            ->label('Institute Seal / Stamp')
                             ->image()
                             ->disk('public')
                             ->directory('school-settings/documents')
@@ -187,11 +187,11 @@ class SchoolSettings extends Page
                             ->visibility('public')
                             ->imageEditor(),
                         Textarea::make('school_address')
-                            ->label('School Address')
+                            ->label('Institute Address')
                             ->rows(2)
                             ->columnSpanFull(),
                         Textarea::make(SchoolSetting::SCHOOL_ADDRESS_BN_SETTING)
-                            ->label('School Address (বাংলা)')
+                            ->label('Institute Address (বাংলা)')
                             ->rows(2)
                             ->helperText('বাংলা ভাষার ডকুমেন্টে ছাপা হবে - খালি রাখলে ইংরেজি ঠিকানা ছাপা হবে')
                             ->columnSpanFull(),
@@ -200,7 +200,7 @@ class SchoolSettings extends Page
                             ->maxLength(20)
                             ->regex('/^\s*[0-9]+\s*$/')
                             ->validationMessages(['regex' => 'EIIN নাম্বারে শুধু সংখ্যা দিন।'])
-                            ->helperText('ডকুমেন্টে স্কুলের নামের নিচে "EIIN: …" হিসেবে ছাপা হবে'),
+                            ->helperText('ডকুমেন্টে প্রতিষ্ঠানের নামের নিচে "EIIN: …" হিসেবে ছাপা হবে'),
                         TextInput::make('school_established_year')
                             ->label('Established Year')
                             ->numeric()
@@ -301,7 +301,7 @@ class SchoolSettings extends Page
                     ->columns(2)
                     ->schema([
                         Toggle::make('marksheet_use_logo')
-                            ->label('Show School Logo'),
+                            ->label('Show Institute Logo'),
                         Toggle::make('marksheet_use_watermark')
                             ->label('Show Watermark')
                             ->live(),
@@ -314,7 +314,7 @@ class SchoolSettings extends Page
                             ->columnSpanFull(),
                         Toggle::make(Marksheet::SHOW_QR_SETTING)
                             ->label('Show Verification QR Code')
-                            ->helperText('স্ক্যান করলে বা কোড দিয়ে স্কুলের রেকর্ডে থাকা আসল ফলাফল দেখা যায় - জাল মার্কশিট ধরা পড়ে। পরিবর্তন নতুন জেনারেট করা মার্কশিটে প্রযোজ্য।')
+                            ->helperText('স্ক্যান করলে বা কোড দিয়ে প্রতিষ্ঠানের রেকর্ডে থাকা আসল ফলাফল দেখা যায় - জাল মার্কশিট ধরা পড়ে। পরিবর্তন নতুন জেনারেট করা মার্কশিটে প্রযোজ্য।')
                             ->columnSpanFull(),
                     ]),
 
@@ -322,7 +322,7 @@ class SchoolSettings extends Page
                     ->schema([
                         Toggle::make(FeePayment::SHOW_QR_SETTING)
                             ->label('Show Verification QR Code')
-                            ->helperText('স্ক্যান করলে বা কোড দিয়ে স্কুলের হিসাবে থাকা আসল পেমেন্ট দেখা যায় - জাল বা ঘষামাজা করা রসিদ ধরা পড়ে।'),
+                            ->helperText('স্ক্যান করলে বা কোড দিয়ে প্রতিষ্ঠানের হিসাবে থাকা আসল পেমেন্ট দেখা যায় - জাল বা ঘষামাজা করা রসিদ ধরা পড়ে।'),
                     ]),
             ])
             ->statePath('data');

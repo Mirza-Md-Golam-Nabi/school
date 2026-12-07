@@ -109,7 +109,7 @@
                     @else
                         <br><br>
                     @endif
-                    {{ $t('স্কুলের সিল', 'School Seal') }}
+                    {{ $t('প্রতিষ্ঠানের সীল', 'Institute Seal') }}
                 </td>
                 <td style="text-align: center;">
                     @if ($signatureSrc)
@@ -117,7 +117,7 @@
                     @else
                         <br><br>
                     @endif
-                    {{ $t('প্রধান শিক্ষকের স্বাক্ষর', 'Signature of the '.SchoolSetting::headSignatoryTitle()) }}
+                    {{ $t(SchoolSetting::headSignatoryTitle().'-এর স্বাক্ষর', 'Signature of the '.SchoolSetting::headSignatoryTitle()) }}
                 </td>
             </tr>
         </table>

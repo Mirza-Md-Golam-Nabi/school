@@ -149,7 +149,7 @@
                 @if ($branding->sealSrc)
                     <img src="{{ $branding->sealSrc }}" alt="Seal" width="28" height="28" style="width: 28px; height: 28px;"><br>
                 @endif
-                <div class="arc-sign-line">School Seal</div>
+                <div class="arc-sign-line">Institute Seal</div>
             </td>
             <td>
                 @include('documents.partials.admit-card-qr', ['admitCard' => $admitCard, 'size' => 0.7, 'captionSize' => '8px'])

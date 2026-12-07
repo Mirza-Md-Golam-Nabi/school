@@ -144,7 +144,7 @@
                     @else
                         <br><br>
                     @endif
-                    School Seal
+                    Institute Seal
                 </td>
                 <td>
                     @if ($signatureSrc)

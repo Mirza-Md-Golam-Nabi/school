@@ -163,7 +163,7 @@
                 @else
                     <br><br>
                 @endif
-                {{ __('School Seal') }}
+                {{ __('Institute Seal') }}
             </td>
             <td>
                 @if ($signatureSrc)

@@ -82,7 +82,7 @@
 | ক্রম | কাজ | মেনু |
 |---|---|---|
 | ১ | নিজের পাসওয়ার্ড বদলান, স্বাক্ষরের ছবি দিন (ফি স্লিপের জন্য) | উপরে ডানে নিজের নাম → প্রোফাইল |
-| ২ | স্কুলের তথ্য, School Code, সাপ্তাহিক ছুটি, লোগো, স্বাক্ষর, সিল | Institute Settings → Institute Settings |
+| ২ | প্রতিষ্ঠানের তথ্য, Institute Code, সাপ্তাহিক ছুটি, লোগো, স্বাক্ষর, সিল | Institute Settings → Institute Settings |
 | ৩ | গ্রেডিং স্কেল দেখে নিন | Institute Settings → Grading Scale |
 | ৪ | admin ও staff রোলে অনুমতি দিন | User Management → Roles & Permissions |
 | ৫ | উপস্থিতির সময় ও দেরির সীমা | Attendance → Settings |

@@ -50,6 +50,8 @@
 
 Document setting বদলালে আগে generate করা PDF বদলায় না।
 
+ফর্মের লেবেল প্রতিষ্ঠান-নিরপেক্ষ (Institute Name, Institute Code, Institute Logo, Institute Seal / Stamp, Institute Address, Show Institute Logo), কিন্তু key আগের মতোই `school_*` - বিদ্যমান ডেটা ও কোড অপরিবর্তিত।
+
 ## ১৩.৪ Grading scale
 
 [Academic Structure ১.৯](01-academic-structure.md#১৯-subject-outcome-passfailgrade) দেখুন - `min_mark` cascade lookup, `max_mark` display-only (ইচ্ছাকৃত)।
