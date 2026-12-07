@@ -115,7 +115,7 @@
             @if ($branding->footerText)
                 {{ $branding->footerText }} |
             @endif
-            Powered by: Next Fusion
+            Powered by: {{ config('central.platform_name') }}
         </div>
     </div>
 </div>

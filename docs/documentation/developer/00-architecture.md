@@ -79,6 +79,7 @@ composer run dev            # serve + queue:listen + vite একসাথে
 | `CENTRAL_URL`, `CENTRAL_SCHOOL_ID`, `CENTRAL_SECRET` | Central অ্যাপের সাথে সংযোগ (student count রিপোর্ট, SMS credit/rate/vendor sync) |
 | `CENTRAL_REPORT_PATH` | ডিফল্ট `/api/school-reports` |
 | `CENTRAL_SIGNATURE_TOLERANCE_SECONDS` | ডিফল্ট ৩০০ - HMAC signature-এর সময় সহনশীলতা |
+| `PLATFORM_NAME` | ডিফল্ট `NextFusion` (`config('central.platform_name')`) - SMS পেজের "... থেকে নির্ধারিত" লেখা ও PDF-এর "Powered by" লাইনে দেখায় |
 
 স্কুল-নির্দিষ্ট বেশিরভাগ সেটিং `.env`-এ নয়, `school_settings` টেবিলে থাকে (দেখুন [School Settings](features/13-school-settings.md))। এগুলো `SchoolSetting::get()` দিয়ে পড়া হয়, আর `SchoolSettingStore` (scoped singleton) এক request-এ এক query-তে সব key লোড করে রাখে।
 

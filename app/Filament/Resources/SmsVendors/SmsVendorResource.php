@@ -63,7 +63,7 @@ class SmsVendorResource extends Resource
 
     private static function setCentrally(): Response
     {
-        return Response::deny('SMS vendor শুধু NextFusion থেকে সেট করা যায়।');
+        return Response::deny('SMS vendor শুধু '.config('central.platform_name').' থেকে সেট করা যায়।');
     }
 
     public static function table(Table $table): Table

@@ -53,7 +53,7 @@
 
 `SmsPermission`: `manage_sms_settings` (SmsSettings, Vendors, Recharge Requests, Balance History), `view_sms_logs` (SmsLogs)। `HasSmsPermission::canAccess()`।
 
-`SmsVendorResource`: create / edit / delete / deleteAny সবসময় `Response::deny('SMS vendor শুধু NextFusion থেকে সেট করা যায়।')` - শুধু list।
+`SmsVendorResource`: create / edit / delete / deleteAny সবসময় `Response::deny('SMS vendor শুধু {platform name} থেকে সেট করা যায়।')` (`config('central.platform_name')`) - শুধু list। Table-এ `driver` (Provider) কলাম দেখানো হয় না।
 
 ## ৬.৪ ডিজাইনের মূল সিদ্ধান্ত
 
@@ -117,6 +117,7 @@ SendSmsJob → vendor priority অনুযায়ী gateway → response cod
 ## ৬.৯ Recharge ও balance
 
 - `SubmitSmsRechargeRequestAction` - `config('sms.recharge_request_url')` (`SMS_RECHARGE_REQUEST_URL`)-এ POST; পৌঁছালে `delivered_at`; না পৌঁছালে table-এ "Resend"
+- Central app-এ endpoint: `POST {CENTRAL_URL}/api/sms-recharge-requests` - তাই `.env`-এ `SMS_RECHARGE_REQUEST_URL="${CENTRAL_URL}/api/sms-recharge-requests"` (`CENTRAL_URL` লাইনের নিচে, শেষে `/` ছাড়া)। `CENTRAL_SCHOOL_ID` ও `CENTRAL_SECRET` না থাকলে signature যায় না, central 401 দেয়। একই `request_id` আবার এলে central নতুন রেকর্ড করে না (200)। Central admin "Credit" চাপলে `/api/central/sms-credit`-এ `reference = central-recharge-{id}` ও `recharge_request_id` আসে
 - Credit: `CreditSmsBalanceAction` - unique `reference` (double credit আটকায়), ledger `recharge`, pending request থাকলে completed + `credited_amount`
 - SmsSettings-এ balance, approx SMS count (`balance / rate`), rate - সব read-only
 
@@ -145,6 +146,5 @@ SendSmsJob → vendor priority অনুযায়ী gateway → response cod
 
 ## ৬.১৩ জানা সমস্যা ও সতর্কতা
 
-1. `SMS_RECHARGE_REQUEST_URL` এখনো খালি রাখা - URL না দেওয়া পর্যন্ত recharge request পৌঁছাবে না (Resend দরকার হবে)।
-2. User-facing লেখায় platform-এর নাম ("NextFusion") hardcoded আছে (`SmsVendorResource`, `SmsSettings` helper text) - white-label করতে চাইলে config-এ সরান।
-3. শুধু একটা vendor driver।
+1. `SMS_RECHARGE_REQUEST_URL` খালি থাকলে recharge request শুধু save হয়, পৌঁছায় না (`delivery_error` = "Recharge request link is not configured yet.") - URL দেওয়ার পর Resend করুন। `.env.example`-এ এটা খালি রাখুন: `${CENTRAL_URL}` খালি হলে মানটা `/api/...` হয়ে যায়, যা খালি ধরা হয় না।
+2. শুধু একটা vendor driver।

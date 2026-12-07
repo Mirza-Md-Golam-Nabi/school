@@ -167,6 +167,6 @@
         @if ($branding->footerText)
             {{ $branding->footerText }}<br>
         @endif
-        Powered by: <span class="arc-brand">Next Fusion</span>
+        Powered by: <span class="arc-brand">{{ config('central.platform_name') }}</span>
     </div>
 </div>

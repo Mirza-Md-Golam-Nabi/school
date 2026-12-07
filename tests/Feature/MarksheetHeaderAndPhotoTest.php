@@ -84,9 +84,11 @@ it('puts the school logo above the school name with a border under the header', 
         ->and($html)->toMatch('/\.header \{[^}]*border-bottom/');
 });
 
-it('prints Powered by Next Fusion at the bottom of the page footer', function () {
+it('prints Powered by with the platform name at the bottom of the page footer', function () {
+    config(['central.platform_name' => 'Acme Edu']);
+
     expect(renderPhotoTestMarksheet(null))
-        ->toMatch('/<div class="powered-by">Powered by: Next Fusion<\/div>\s*<\/htmlpagefooter>/');
+        ->toMatch('/<div class="powered-by">Powered by: Acme Edu<\/div>\s*<\/htmlpagefooter>/');
 });
 
 it('prints the student photo above the details in the left column, the title in the right', function () {

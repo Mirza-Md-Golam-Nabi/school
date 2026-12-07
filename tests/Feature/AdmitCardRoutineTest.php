@@ -178,7 +178,8 @@ it('fits two routine admit cards on each A4 page of the class sheet, even with a
     'twenty-two subjects' => [22],
 ]);
 
-it('prints the routine with dates and subjects but no time, and Powered by Next Fusion', function () {
+it('prints the routine with dates and subjects but no time, and Powered by the platform name', function () {
+    config(['central.platform_name' => 'Acme Edu']);
     $class = Classes::create(['name' => 'Class Three', 'order' => 3]);
     $exam = makeRoutineTestExam($class);
     addRoutineTestSchedule($exam, ['Mathematics' => '2026-01-02', 'English' => '2026-01-03']);
@@ -186,7 +187,7 @@ it('prints the routine with dates and subjects but no time, and Powered by Next 
 
     $html = view('documents.admit-card-routine', ['admitCard' => $admitCard->load('exam.schedules.subject')])->render();
 
-    expect($html)->toContain('EXAMINATION ROUTINE', '02 Jan 2026', 'Mathematics', '03 Jan 2026', 'English', 'Next Fusion')
+    expect($html)->toContain('EXAMINATION ROUTINE', '02 Jan 2026', 'Mathematics', '03 Jan 2026', 'English', 'Acme Edu')
         ->not->toContain('AM', 'PM');
 });
 

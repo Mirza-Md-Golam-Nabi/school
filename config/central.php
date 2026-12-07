@@ -32,4 +32,10 @@ return [
      */
     'signature_tolerance_seconds' => (int) env('CENTRAL_SIGNATURE_TOLERANCE_SECONDS', 300),
 
+    /*
+     * The platform's name as users see it: the "set from ..." notes on the
+     * SMS pages and the "Powered by" line on printed documents.
+     */
+    'platform_name' => env('PLATFORM_NAME', 'NextFusion'),
+
 ];
