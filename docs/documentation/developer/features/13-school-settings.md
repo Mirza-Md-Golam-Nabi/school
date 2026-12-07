@@ -1,4 +1,4 @@
-# ১৩. School Settings - Developer Reference
+# ১৩. Institute Settings - Developer Reference
 
 ব্যবহারকারী নির্দেশিকা: [../../user-guide/features/13-school-settings.md](../../user-guide/features/13-school-settings.md)
 
@@ -18,7 +18,7 @@
 
 | অংশ | ফাইল |
 |---|---|
-| Pages | `app/Filament/Pages/SchoolSettings.php`, `GradeScaleSettings.php`, `QuestionBankSettings.php` |
+| Pages | `app/Filament/Pages/SchoolSettings.php` (URL `/admin/institute-settings` - `$slug`, যাতে স্কুল / কলেজ / মাদ্রাসা সবখানে মানায়; পুরনো `/admin/school-settings` `routes/web.php`-এ 301 redirect), `GradeScaleSettings.php`, `QuestionBankSettings.php` |
 | Model / store | `app/Models/SchoolSetting.php` (`get()`, `schoolCode()`, `eiinLine()`), `app/Support/SchoolSettingStore.php` |
 | Attendance steps | `app/Support/CommonAttendanceSteps.php` (`steps()`, `outOf()`, `passMarks()`, `stepsFor()`, `passMarksFor()`, `mismatchWarning()`, `rulesNotFitting()`) |
 | Seeder | `DocumentSettingsSeeder` |

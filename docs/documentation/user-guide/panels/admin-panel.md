@@ -33,7 +33,7 @@
 | Super Admin | সব মেনু, সব কাজ |
 | Admin | যে মেনুগুলোর অনুমতি "admin" রোলে দেওয়া আছে |
 | Staff | যে মেনুগুলোর অনুমতি "staff" রোলে দেওয়া আছে |
-| Acting Super Admin | School Settings সম্পাদনা ছাড়া প্রায় সব |
+| Acting Super Admin | Institute Settings সম্পাদনা ছাড়া প্রায় সব |
 | Acting Admin | admin রোলের মতোই |
 
 অনুমতি ঠিক করা হয় **User Management → Roles & Permissions** থেকে ([User Management](../features/11-user-management.md))।
@@ -72,7 +72,7 @@
 | Fund Management | Transaction Categories, Fund Transactions, Account Ledger | [১০. Fund Management](../features/10-fund-management.md) |
 | User Management | Roles & Permissions | [১১. User Management](../features/11-user-management.md) |
 | Activity Log | Activity Log | [১২. Activity Log](../features/12-activity-log.md) |
-| School Settings | School Settings, Grading Scale, Question Bank | [১৩. School Settings](../features/13-school-settings.md) |
+| Institute Settings | Institute Settings, Grading Scale, Question Bank | [১৩. Institute Settings](../features/13-school-settings.md) |
 | - | Question Bank (সংযুক্ত থাকলে, নতুন ট্যাবে খোলে) | [১৩.৪](../features/13-school-settings.md#১৩৪-question-bank---প্রশ্নব্যাংক-সংযোগ) |
 
 ## ক.৫ নতুন স্কুল সেটআপের চেকলিস্ট
@@ -82,8 +82,8 @@
 | ক্রম | কাজ | মেনু |
 |---|---|---|
 | ১ | নিজের পাসওয়ার্ড বদলান, স্বাক্ষরের ছবি দিন (ফি স্লিপের জন্য) | উপরে ডানে নিজের নাম → প্রোফাইল |
-| ২ | স্কুলের তথ্য, School Code, সাপ্তাহিক ছুটি, লোগো, স্বাক্ষর, সিল | School Settings → School Settings |
-| ৩ | গ্রেডিং স্কেল দেখে নিন | School Settings → Grading Scale |
+| ২ | স্কুলের তথ্য, School Code, সাপ্তাহিক ছুটি, লোগো, স্বাক্ষর, সিল | Institute Settings → Institute Settings |
+| ৩ | গ্রেডিং স্কেল দেখে নিন | Institute Settings → Grading Scale |
 | ৪ | admin ও staff রোলে অনুমতি দিন | User Management → Roles & Permissions |
 | ৫ | উপস্থিতির সময় ও দেরির সীমা | Attendance → Settings |
 | ৬ | সরকারি ছুটির তালিকা | HR & Staff Management → Public Holidays |

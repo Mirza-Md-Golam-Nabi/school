@@ -104,7 +104,7 @@ Late শুধু report - কোনো leave বা penalty-র সাথে �
 
 ## ২.৬ Working days
 
-`WorkingDaysCalculator`: `count()`, `getWorkingDays()`, `isWorkingDay()`। Weekend = School Settings key `weekend_days` (JSON); holiday = `public_holidays` (`start_date..end_date`, `is_recurring`)।
+`WorkingDaysCalculator`: `count()`, `getWorkingDays()`, `isWorkingDay()`। Weekend = Institute Settings key `weekend_days` (JSON); holiday = `public_holidays` (`start_date..end_date`, `is_recurring`)।
 
 `ResolveStudentAttendanceTotals`: `presentCountsForYear($year, $classId)`, `deviceWorkingDays()`, `workingDaysForYear()` - exam summary থাকলে সর্বশেষ exam-এর হাতে লেখা `working_days` অগ্রাধিকার পায়।
 

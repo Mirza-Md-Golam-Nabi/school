@@ -29,7 +29,7 @@ class ResultRule extends Model
     use HasFactory;
 
     /**
-     * School Settings key for the full marks a rule uses when it gives none of its own.
+     * Institute Settings key for the full marks a rule uses when it gives none of its own.
      */
     public const DEFAULT_FULL_MARKS_SETTING = 'result_full_marks';
 
@@ -258,7 +258,7 @@ class ResultRule extends Model
                     'count_method' => $component->resolvedCountMethod()->value,
                     'best_n_count' => $component->resolvedBestNCount(),
                     'attendance_method' => $component->attendance_method?->value,
-                    // The common School Settings steps are copied in, scaled to the
+                    // The common Institute Settings steps are copied in, scaled to the
                     // part's marks, so a published result keeps them.
                     'attendance_slabs' => $component->resolvedAttendanceSlabs($partMarks),
                     'uses_common_attendance_steps' => $component->usesCommonAttendanceSteps(),
@@ -272,7 +272,7 @@ class ResultRule extends Model
 
     /**
      * The marks of this rule's attendance part when it uses the common
-     * School Settings steps, else null.
+     * Institute Settings steps, else null.
      */
     public function commonAttendancePartMarks(): ?float
     {

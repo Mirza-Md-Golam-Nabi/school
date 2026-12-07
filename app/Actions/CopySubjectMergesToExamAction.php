@@ -22,7 +22,7 @@ class CopySubjectMergesToExamAction
      * merges - see SyncExamPaperMergesAction), replacing whatever
      * merges the exam had, and makes the exam follow the class default again
      * (later class changes reach it until it is changed on the exam itself).
-     * Each copy has every rule filled in (School Settings for the ones the
+     * Each copy has every rule filled in (Institute Settings for the ones the
      * class left empty). Merges already matching the default are left as
      * they are, so nothing is rewritten or logged for no change.
      */

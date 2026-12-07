@@ -1,9 +1,9 @@
-# ১৩. School Settings - স্কুলের সেটিংস
+# ১৩. Institute Settings - প্রতিষ্ঠানের সেটিংস
 
 ## সূচিপত্র
 
 - [১৩.১ পরিচিতি](#১৩১-পরিচিতি)
-- [১৩.২ School Settings](#১৩২-school-settings)
+- [১৩.২ Institute Settings](#১৩২-institute-settings)
 - [১৩.৩ Grading Scale - গ্রেডিং স্কেল](#১৩৩-grading-scale---গ্রেডিং-স্কেল)
 - [১৩.৪ Question Bank - প্রশ্নব্যাংক সংযোগ](#১৩৪-question-bank---প্রশ্নব্যাংক-সংযোগ)
 - [১৩.৫ অন্যান্য সেটিংস কোথায়](#১৩৫-অন্যান্য-সেটিংস-কোথায়)
@@ -15,21 +15,21 @@
 
 স্কুলের মৌলিক তথ্য, ডকুমেন্টের চেহারা, গ্রেডের নিয়ম ও বাইরের অ্যাপের সংযোগ এখান থেকে ঠিক করা হয়। নতুন স্কুল সেটআপের সময় **সবার আগে** এগুলো ঠিক করুন।
 
-**মেনু:** বাম পাশের **School Settings** গ্রুপ:
+**মেনু:** বাম পাশের **Institute Settings** গ্রুপ:
 
 | মেনু | কাজ |
 |---|---|
-| School Settings | স্কুলের তথ্য, ছুটির দিন, শিক্ষাবর্ষ, লোগো-স্বাক্ষর, রেজাল্ট, ডকুমেন্ট |
+| Institute Settings | স্কুলের তথ্য, ছুটির দিন, শিক্ষাবর্ষ, লোগো-স্বাক্ষর, রেজাল্ট, ডকুমেন্ট |
 | Grading Scale | গ্রেড ও গ্রেড পয়েন্ট |
 | Question Bank | প্রশ্নব্যাংক অ্যাপের সাথে সংযোগ |
 
-## ১৩.২ School Settings
+## ১৩.২ Institute Settings
 
-**মেনু:** School Settings → School Settings
+**মেনু:** Institute Settings → Institute Settings
 
 সব ঘর পূরণ করে নিচে **Save Settings** চাপুন।
 
-`[স্ক্রিনশট: School Settings]`
+`[স্ক্রিনশট: Institute Settings]`
 
 ### ক. General - সাধারণ
 
@@ -75,7 +75,7 @@
 
 **Attendance Marks - উপস্থিতির নম্বরের সাধারণ ধাপ**
 
-উপস্থিতি থেকে কত নম্বর পাবে (যেমন ৯০% উপস্থিতিতে ১০, ৮০%-এ ৯), সেই টেবিল এখানে **একবার** লিখুন। সব ক্লাস ও সব Result Rule (Half Yearly, Yearly, Pre-test...) এই টেবিল থেকে নম্বর নেয় - নিয়মের উপস্থিতি অংশে **Use the common steps from School Settings** চালু থাকলে। নিয়ম বদলাতে চাইলে শুধু এখানে বদলান।
+উপস্থিতি থেকে কত নম্বর পাবে (যেমন ৯০% উপস্থিতিতে ১০, ৮০%-এ ৯), সেই টেবিল এখানে **একবার** লিখুন। সব ক্লাস ও সব Result Rule (Half Yearly, Yearly, Pre-test...) এই টেবিল থেকে নম্বর নেয় - নিয়মের উপস্থিতি অংশে **Use the common steps from Institute Settings** চালু থাকলে। নিয়ম বদলাতে চাইলে শুধু এখানে বদলান।
 
 | ঘর | বিবরণ |
 |---|---|
@@ -128,7 +128,7 @@
 
 ## ১৩.৩ Grading Scale - গ্রেডিং স্কেল
 
-**মেনু:** School Settings → Grading Scale
+**মেনু:** Institute Settings → Grading Scale
 
 কত নম্বরে কোন গ্রেড ও কত পয়েন্ট, তা এখান থেকে ঠিক হয়।
 
@@ -160,7 +160,7 @@
 
 ## ১৩.৪ Question Bank - প্রশ্নব্যাংক সংযোগ
 
-**মেনু:** School Settings → Question Bank
+**মেনু:** Institute Settings → Question Bank
 
 স্কুল যদি আলাদা **Question Bank** (প্রশ্নব্যাংক) অ্যাপ ব্যবহার করে, এখান থেকে সংযোগ করা যায়। সংযোগের পর:
 
@@ -206,7 +206,7 @@
 উত্তর: Weekend Days-এ শুক্রবার টিক দেওয়া নেই।
 
 **প্রশ্ন: উপস্থিতির নম্বরের ধাপ বদলাতে প্রতিটা Result Rule খুলতে হচ্ছে।**
-উত্তর: School Settings → Result-এর **Attendance Steps**-এ একবার লিখুন, আর প্রতিটা নিয়মের উপস্থিতি অংশে **Use the common steps from School Settings** চালু রাখুন। এরপর বদলাতে শুধু School Settings-এ বদলালেই হবে।
+উত্তর: Institute Settings → Result-এর **Attendance Steps**-এ একবার লিখুন, আর প্রতিটা নিয়মের উপস্থিতি অংশে **Use the common steps from Institute Settings** চালু রাখুন। এরপর বদলাতে শুধু Institute Settings-এ বদলালেই হবে।
 
 **প্রশ্ন: কলেজের সেশন ভুল দেখাচ্ছে।**
 উত্তর: College Session Start Month ঠিক আছে কিনা এবং ক্লাসের Level = College কিনা দেখুন।

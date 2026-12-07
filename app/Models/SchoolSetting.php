@@ -94,7 +94,7 @@ class SchoolSetting extends Model
 
     /**
      * The 3-digit school code that prefixes every Student ID (1–999): the one
-     * set in School Settings, else a numeric CENTRAL_SCHOOL_ID, else 1.
+     * set in Institute Settings, else a numeric CENTRAL_SCHOOL_ID, else 1.
      */
     public static function schoolCode(): int
     {

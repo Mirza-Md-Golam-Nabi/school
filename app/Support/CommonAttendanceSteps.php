@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 
 /**
- * The school's one attendance step table and pass marks (School Settings),
+ * The school's one attendance step table and pass marks (Institute Settings),
  * used by every result rule whose attendance part ticks "use the common
  * steps" - written once instead of in every rule.
  *
@@ -42,7 +42,7 @@ class CommonAttendanceSteps
     ];
 
     /**
-     * The steps as written in School Settings, highest first.
+     * The steps as written in Institute Settings, highest first.
      *
      * @return list<array{min_percent: float, marks: float}>
      */
@@ -54,7 +54,7 @@ class CommonAttendanceSteps
     }
 
     /**
-     * How many marks the School Settings table is written for.
+     * How many marks the Institute Settings table is written for.
      */
     public static function outOf(): float
     {
@@ -123,7 +123,7 @@ class CommonAttendanceSteps
 
         $firstStep = self::steps()[0] ?? null;
 
-        return __('The common attendance steps in School Settings are written for :out_of marks, but attendance here is :marks marks. Change the attendance share so it is :out_of marks. If you leave it, every step is scaled to :marks marks (e.g. :percent% present = :scaled instead of :written).', [
+        return __('The common attendance steps in Institute Settings are written for :out_of marks, but attendance here is :marks marks. Change the attendance share so it is :out_of marks. If you leave it, every step is scaled to :marks marks (e.g. :percent% present = :scaled instead of :written).', [
             'out_of' => self::outOf() + 0,
             'marks' => round($partMarks, 2) + 0,
             'percent' => ($firstStep['min_percent'] ?? 0) + 0,

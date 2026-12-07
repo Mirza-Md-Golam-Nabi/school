@@ -129,7 +129,7 @@ Optional-এর role (`main_optional` / `extra_optional`) GPA হিসাবে
 
 - `session_year` = session যে বছরে **শুরু** হয়
 - School class: জানুয়ারি–ডিসেম্বর, label `2026`
-- College class (`ClassLevel::College`): School Settings-এর college start month (ডিফল্ট জুলাই) থেকে, label `2026-27`
+- College class (`ClassLevel::College`): Institute Settings-এর college start month (ডিফল্ট জুলাই) থেকে, label `2026-27`
 - `currentYearFor($class)`, `yearForDate()`, `periodFor()`, `label()`, `optionsFor()`
 - `Classes::currentSessionYear()`, `sessionLabel()`
 
@@ -191,7 +191,7 @@ Notification settings (`exams` কলাম): `subject_marks_channels` (null = p
 
 ## ১.১০ Subject merge
 
-- Class default: `subject_merges` (`Classes → SubjectMergesRelationManager`); rule কলাম nullable = School Settings default
+- Class default: `subject_merges` (`Classes → SubjectMergesRelationManager`); rule কলাম nullable = Institute Settings default
 - Exam copy: `exam_subject_merges`, rule fully resolved; `CopySubjectMergesToExamAction` exam তৈরির সময়; `SyncClassSubjectMergesAction` class default বদলালে যেসব exam `has_custom_subject_merges = false` ও unpublished সেগুলোতে sync
 - Exam-এ নিজে বদলালে `has_custom_subject_merges = true`; "Apply Class Default" action আবার কপি করে
 - সর্বোচ্চ ২টা subject এক merge-এ (`MergesTwoSubjects`)
@@ -236,13 +236,13 @@ Rules: `MergedPassRule` (combined / each_paper), `MergedComponentPassRule` (comb
 - **Exam component:** কোন exam গুনবে - `ResolveExamResultSources::selectedExamIdsByType()`: exam-এর `result_source_exam_ids` (admin-এর বাছাই) থাকলে সেটা, নাহলে default = একই class + session-এর ওই type-এর exam যাদের `start_date` <= target-এর `start_date`। Target-এর নিজের share সবসময় শুধু এই exam থেকে। প্রতি student × subject percentage; একাধিক exam → component-এর `count_method` (`all` = গড়, `best_n` = সেরা N-এর গড়; null হলে exam type config-এর); absent = ০।
 - **Paper matching:** অন্য exam-এ একই subject না থাকলে - target subject paper হলে তার parent-এর config/result; target subject parent হলে ওই exam-এর তার paper-গুলো একসাথে (marks ও total যোগ, pass = সব paper-এ `isPassedBy`)।
 - **Attendance component:** `ResolveResultAttendanceDays::tally()` একবারে class-এর হিসাব করে, `daysFor()` প্রতি student × subject: (১) এই exam-এর `StudentAttendanceSummary` (Attendance Totals) থাকলে সেটা আগে; (২) নাহলে `attendances` - `ResolveExamResultSources::attendanceFrom()` (exam-এর `attendance_from`, নাহলে session-এর প্রথম দিন) থেকে `attendanceTo()` (`attendance_to`, নাহলে exam `start_date`-এর আগের দিন)। Working days = class-এর distinct date; row না থাকা দিন absent। Present = `present` + (`count_late_as_present` হলে `late`) + (`count_leave_as_present` হলে `leave`)। `AttendanceSetting::attendance_mode` ClassWise হলে subject অনুযায়ী (paper ↔ parent একসাথে), Daily হলে সব subject-এ এক। Marks = `AttendanceMarksMethod::marksFor()` - `proportional` বা `slab` (`attendance_slabs` = `[{min_percent, marks}]`, সর্বোচ্চ যে ধাপে পৌঁছায়)। `must_pass` হলে marks >= `pass_marks`।
-- **সাধারণ উপস্থিতির ধাপ:** `slab` + `use_common_attendance_steps` (`ResultRuleComponent::usesCommonAttendanceSteps()`) হলে component-এর নিজের `attendance_slabs` / `pass_marks` null থাকে; snapshot-এ `resolvedAttendanceSlabs($partMarks)` / `resolvedPassMarks($partMarks)` School Settings-এর টেবিল (`CommonAttendanceSteps::stepsFor()` / `passMarksFor()`) কপি করে, part marks (`weight_percent / 100 × full marks`) টেবিলের `outOf()`-এর সমান না হলে প্রতিটা ধাপ ও পাস নম্বর অনুপাতে scale (২ দশমিক)। Snapshot-এ `uses_common_attendance_steps` flag থাকে। Form toggle নতুন অংশে default চালু; মিল না থাকলে form-এ লাল `TextEntry` সতর্কবার্তা (`CommonAttendanceSteps::mismatchWarning()`) আর Create/Edit-এর পর persistent warning notification (`WarnsAboutCommonAttendanceSteps`) - save আটকায় না। `ResultRule::commonAttendancePartMarks()` সাধারণ ধাপের অংশের নম্বর দেয়।
+- **সাধারণ উপস্থিতির ধাপ:** `slab` + `use_common_attendance_steps` (`ResultRuleComponent::usesCommonAttendanceSteps()`) হলে component-এর নিজের `attendance_slabs` / `pass_marks` null থাকে; snapshot-এ `resolvedAttendanceSlabs($partMarks)` / `resolvedPassMarks($partMarks)` Institute Settings-এর টেবিল (`CommonAttendanceSteps::stepsFor()` / `passMarksFor()`) কপি করে, part marks (`weight_percent / 100 × full marks`) টেবিলের `outOf()`-এর সমান না হলে প্রতিটা ধাপ ও পাস নম্বর অনুপাতে scale (২ দশমিক)। Snapshot-এ `uses_common_attendance_steps` flag থাকে। Form toggle নতুন অংশে default চালু; মিল না থাকলে form-এ লাল `TextEntry` সতর্কবার্তা (`CommonAttendanceSteps::mismatchWarning()`) আর Create/Edit-এর পর persistent warning notification (`WarnsAboutCommonAttendanceSteps`) - save আটকায় না। `ResultRule::commonAttendancePartMarks()` সাধারণ ধাপের অংশের নম্বর দেয়।
 - যে component-এ subject-এর exam-ই হয়নি, `contributes_to_target = false`, বা attendance-এর working days ০, তার weight বাকিদের মধ্যে আনুপাতিক ভাগ: `effectiveWeight = weight / heldWeight × 100`
 - Weighted sum rule-এর full marks-এ; `round_each_component` হলে প্রতিটা অংশ আগে `rounding` অনুযায়ী round, তারপর মোট আবার round → `student_results.final_marks`, প্রতিটা component `result_breakdown`-এ (`source`, `name`, `marks`, `passed`...; attendance-এ `working_days`, `present_days`, `present_percent`)
 - প্রতিবার শুরু থেকে হিসাব - পুরনো weighted result থাকে না
 - Published হলে exam-এ রাখা rule snapshot দিয়ে হিসাব, পরে rule বদলালেও না বদলায়। Snapshot-এ component-এর resolved count method, attendance setting, `round_each_component` ও `display` থাকে; পুরনো snapshot-এ `source` না থাকলে `exam` ধরা হয়।
 
-Validation (`ResultRule::componentsProblem()`): duplicate exam type নয়, attendance component একটার বেশি নয়, মোট ঠিক ১০০%, target type অবশ্যই component। Form থেকে save-এর আগে `ResultRuleComponent::normalizeFormData()` - attendance-এ exam field null, exam-এ attendance field null; সাধারণ ধাপ চালু থাকলে `attendance_slabs` ও `pass_marks` null। `resolvedFullMarks()` → `full_marks` অথবা School Settings `result_full_marks` (ডিফল্ট ১০০)।
+Validation (`ResultRule::componentsProblem()`): duplicate exam type নয়, attendance component একটার বেশি নয়, মোট ঠিক ১০০%, target type অবশ্যই component। Form থেকে save-এর আগে `ResultRuleComponent::normalizeFormData()` - attendance-এ exam field null, exam-এ attendance field null; সাধারণ ধাপ চালু থাকলে `attendance_slabs` ও `pass_marks` null। `resolvedFullMarks()` → `full_marks` অথবা Institute Settings `result_full_marks` (ডিফল্ট ১০০)।
 
 **Exam form:** `ExamForm::resultRuleSection()` - শুধু edit-এ, `ResultRule::forExam()` থাকলে: `result_source_exam_ids` (CheckboxList, `ResolveExamResultSources::options()`; default টিক `defaultExamIds()`), `attendance_from` / `attendance_to` (rule-এ attendance থাকলে)। `EditExam::handleRecordUpdate()` এগুলো save করে।
 

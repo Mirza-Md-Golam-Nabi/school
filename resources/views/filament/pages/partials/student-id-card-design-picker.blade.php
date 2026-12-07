@@ -78,7 +78,7 @@
 
                     @if (! $hasSchoolLogo)
                         <p class="text-xs text-warning-600 dark:text-warning-400">
-                            এখনো কোনো স্কুল লোগো নেই - School Settings থেকে লোগো আপলোড করুন।
+                            এখনো কোনো স্কুল লোগো নেই - Institute Settings থেকে লোগো আপলোড করুন।
                         </p>
                     @else
                         <div class="grid grid-cols-2 gap-1 rounded-lg bg-white p-1 ring-1 ring-gray-950/10 dark:bg-gray-900 dark:ring-white/10">

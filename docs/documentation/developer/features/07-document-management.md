@@ -136,7 +136,7 @@
 
 ## ৭.১১ School settings key
 
-`DocumentSettingsSeeder`: `school_logo`, `school_address`, `school_established_year`, `school_seal`, `principal_signature`, `admit_card_footer_text`, `marksheet_use_watermark` ইত্যাদি। ID card layout / design key-ও `school_settings`-এ। বিস্তারিত [School Settings](13-school-settings.md)।
+`DocumentSettingsSeeder`: `school_logo`, `school_address`, `school_established_year`, `school_seal`, `principal_signature`, `admit_card_footer_text`, `marksheet_use_watermark` ইত্যাদি। ID card layout / design key-ও `school_settings`-এ। বিস্তারিত [Institute Settings](13-school-settings.md)।
 
 ## ৭.১২ টেস্ট
 

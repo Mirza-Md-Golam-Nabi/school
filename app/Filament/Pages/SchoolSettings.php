@@ -44,16 +44,21 @@ class SchoolSettings extends Page
 
     protected string $view = 'filament.pages.school-settings';
 
+    /**
+     * Institute-neutral URL so the same page fits schools, colleges and madrasas.
+     */
+    protected static ?string $slug = 'institute-settings';
+
     /** @var array<string, mixed>|null */
     public ?array $data = [];
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedCog6Tooth;
 
-    protected static string|UnitEnum|null $navigationGroup = 'School Settings';
+    protected static string|UnitEnum|null $navigationGroup = 'Institute Settings';
 
-    protected static ?string $navigationLabel = 'School Settings';
+    protected static ?string $navigationLabel = 'Institute Settings';
 
-    protected static ?string $title = 'School Settings';
+    protected static ?string $title = 'Institute Settings';
 
     public function mount(): void
     {
@@ -215,7 +220,7 @@ class SchoolSettings extends Page
                     ]),
 
                 Section::make('Attendance Marks')
-                    ->description('রেজাল্টের নিয়মে (Result Rules) উপস্থিতির নম্বরের সাধারণ ধাপ - সব ক্লাস ও সব নিয়মের জন্য একবার লিখুন। নিয়মের উপস্থিতি অংশে "Use the common steps from School Settings" চালু থাকলে এই টেবিল থেকে নম্বর বসবে।')
+                    ->description('রেজাল্টের নিয়মে (Result Rules) উপস্থিতির নম্বরের সাধারণ ধাপ - সব ক্লাস ও সব নিয়মের জন্য একবার লিখুন। নিয়মের উপস্থিতি অংশে "Use the common steps from Institute Settings" চালু থাকলে এই টেবিল থেকে নম্বর বসবে।')
                     ->columns(['default' => 1, 'md' => 2])
                     ->schema([
                         TextInput::make(CommonAttendanceSteps::OUT_OF_SETTING)

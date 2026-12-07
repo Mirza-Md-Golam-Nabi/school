@@ -13,7 +13,7 @@ use Carbon\CarbonInterface;
  *
  * A `session_year` is always the year the session STARTS in. School classes
  * run January–December, so session 2026 is Jan 2026 – Dec 2026. College
- * classes (11–12) start in the month set in School Settings (July by
+ * classes (11–12) start in the month set in Institute Settings (July by
  * default), so session 2026 is Jul 2026 – Jun 2027 and is shown as "2026-27".
  */
 class AcademicSession
@@ -36,7 +36,7 @@ class AcademicSession
     }
 
     /**
-     * The college session start month from School Settings, falling back to July.
+     * The college session start month from Institute Settings, falling back to July.
      */
     public static function collegeStartMonth(): int
     {

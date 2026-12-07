@@ -37,7 +37,7 @@ class QuestionBankSettings extends Page
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedLink;
 
-    protected static string|UnitEnum|null $navigationGroup = 'School Settings';
+    protected static string|UnitEnum|null $navigationGroup = 'Institute Settings';
 
     protected static ?string $slug = 'question-bank';
 

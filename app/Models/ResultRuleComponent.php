@@ -18,7 +18,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * An exam part may average all its exams or only the best few (null = the
  * exam type's own count method). An attendance part turns the share of days
  * present into marks - in proportion or by a step table (its own, or the
- * common one in School Settings) - with Late and Leave counted as present
+ * common one in Institute Settings) - with Late and Leave counted as present
  * where the admin ticks them.
  */
 class ResultRuleComponent extends Model
@@ -150,7 +150,7 @@ class ResultRuleComponent extends Model
 
     /**
      * Whether this attendance part takes its steps and pass marks from
-     * School Settings rather than its own table.
+     * Institute Settings rather than its own table.
      */
     public function usesCommonAttendanceSteps(): bool
     {

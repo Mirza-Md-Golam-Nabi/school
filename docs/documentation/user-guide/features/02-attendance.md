@@ -89,7 +89,7 @@
 
 **মনে রাখুন:**
 
-- সাপ্তাহিক ছুটির দিন ঠিক করা হয় **School Settings** থেকে ([School Settings](13-school-settings.md))।
+- সাপ্তাহিক ছুটির দিন ঠিক করা হয় **Institute Settings** থেকে ([Institute Settings](13-school-settings.md))।
 - সরকারি ছুটি যোগ করা হয় **HR & Staff Management → Public Holidays** থেকে ([HR & Staff](08-hr-and-staff.md))।
 - ছুটির দিনগুলো কার্যদিবস হিসেবে গোনা হয় না।
 

@@ -93,7 +93,7 @@ composer run dev            # serve + queue:listen + vite একসাথে
 | `CENTRAL_SIGNATURE_TOLERANCE_SECONDS` | ডিফল্ট ৩০০ - HMAC signature-এর সময় সহনশীলতা |
 | `PLATFORM_NAME` | ডিফল্ট `NextFusion` (`config('central.platform_name')`) - SMS পেজের "... থেকে নির্ধারিত" লেখা ও PDF-এর "Powered by" লাইনে দেখায় |
 
-স্কুল-নির্দিষ্ট বেশিরভাগ সেটিং `.env`-এ নয়, `school_settings` টেবিলে থাকে (দেখুন [School Settings](features/13-school-settings.md))। এগুলো `SchoolSetting::get()` দিয়ে পড়া হয়, আর `SchoolSettingStore` (scoped singleton) এক request-এ এক query-তে সব key লোড করে রাখে।
+স্কুল-নির্দিষ্ট বেশিরভাগ সেটিং `.env`-এ নয়, `school_settings` টেবিলে থাকে (দেখুন [Institute Settings](features/13-school-settings.md))। এগুলো `SchoolSetting::get()` দিয়ে পড়া হয়, আর `SchoolSettingStore` (scoped singleton) এক request-এ এক query-তে সব key লোড করে রাখে।
 
 ## ০.৪ ফোল্ডার কাঠামো
 
@@ -311,7 +311,7 @@ Resource-গুলোতে `canCreate()`/`canEdit()` নয়, `get*Authorizat
 | | 3 | `AccountTransactionResource` | Account Ledger |
 | User Management | 1 | `RoleResource` | Roles & Permissions |
 | Activity Log | - | `ActivityLogResource` | Activity Log |
-| School Settings | - | `SchoolSettings`, `GradeScaleSettings`, `QuestionBankSettings` | School Settings, Grading Scale, Question Bank |
+| Institute Settings | - | `SchoolSettings`, `GradeScaleSettings`, `QuestionBankSettings` | Institute Settings, Grading Scale, Question Bank |
 | (গ্রুপ ছাড়া) | 90 | Question Bank লিংক | Question Bank (সংযুক্ত থাকলে) |
 
 ## ০.৯ Scheduler (Cron)
@@ -407,7 +407,7 @@ Notification (database + webpush): `ExamMarksNotification`, `ExamResultPublished
 | `/api/device` | `throttle:120,1`, `auth.device` | `POST /punches`, `GET /sync-plan`, `POST /sync-report` | ZKTeco bridge থেকে punch ও sync - [Attendance](features/02-attendance.md) |
 | `/api/central` | `throttle:30,1`, `auth.central` | `GET /student-report` | Central অ্যাপ শিক্ষার্থী সংখ্যা টানে |
 | `/api/central` | `throttle:30,1` (Form Request signature যাচাই) | `POST /sms-credit`, `/sms-rate`, `/sms-response-codes`, `/sms-vendors` | SMS ব্যালেন্স রিচার্জ, রেট, response code, vendor sync - [SMS](features/06-sms.md) |
-| `/api/question-bank` | `throttle:60,1`, `auth.question-bank` | `GET /classes`, `GET /classes/{class}/exams`, `GET /exams/{exam}/subjects/{subject}/students`, `POST .../results` | Question Bank অ্যাপের সাথে মার্কস আদান-প্রদান - [School Settings](features/13-school-settings.md) |
+| `/api/question-bank` | `throttle:60,1`, `auth.question-bank` | `GET /classes`, `GET /classes/{class}/exams`, `GET /exams/{exam}/subjects/{subject}/students`, `POST .../results` | Question Bank অ্যাপের সাথে মার্কস আদান-প্রদান - [Institute Settings](features/13-school-settings.md) |
 
 API ও JSON রিকোয়েস্টের exception সবসময় JSON হিসেবে রেন্ডার হয় (`bootstrap/app.php`)।
 

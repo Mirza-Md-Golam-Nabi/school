@@ -67,7 +67,7 @@ class ResultRuleForm
 
                         TextInput::make('full_marks')
                             ->label(__('Full Marks'))
-                            ->helperText(__('The result is out of this many marks. Leave empty to use the School Settings full marks.'))
+                            ->helperText(__('The result is out of this many marks. Leave empty to use the Institute Settings full marks.'))
                             ->placeholder(fn (): string => (string) ResultRule::make()->resolvedFullMarks())
                             ->numeric()
                             ->minValue(1)
@@ -216,8 +216,8 @@ class ResultRuleForm
                 ->required(fn (Get $get): bool => $isAttendance($get) && (bool) $get('must_pass') && ! $usesCommonSteps($get)),
 
             Toggle::make('use_common_attendance_steps')
-                ->label(__('Use the common steps from School Settings'))
-                ->helperText(fn (): string => __('Steps and pass marks written once in School Settings for every rule: :summary', ['summary' => CommonAttendanceSteps::summary()]))
+                ->label(__('Use the common steps from Institute Settings'))
+                ->helperText(fn (): string => __('Steps and pass marks written once in Institute Settings for every rule: :summary', ['summary' => CommonAttendanceSteps::summary()]))
                 ->default(true)
                 ->live()
                 ->visible($isSlab)
