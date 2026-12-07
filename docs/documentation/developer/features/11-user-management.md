@@ -73,7 +73,7 @@ Model Policy একটাও নেই। Policy না থাকলে এব�
 1. `app/Enums/Permissions/{Module}Permission.php`-এ case যোগ
 2. নতুন module হলে `PermissionRegistry`-তে group যোগ (Role form-এ নিজে থেকে দেখাবে)
 3. Resource / Page-এ গেট (`HasEntityPermissions` নাম-convention মেলালে নিজে থেকে কাজ করে)
-4. `php artisan db:seed --class=PermissionSeeder` (firstOrCreate) → `php artisan db:seed --class=ActingAdminRoleSeeder` → `php artisan permission:cache-reset`
+4. `php artisan db:seed --class=PermissionSeeder` (firstOrCreate) → `php artisan db:seed --class=ActingAdminRoleSeeder` → `php artisan permission:cache-reset` (production-এ `deploy.sh` প্রতিবার `db:seed --force` দিয়ে এগুলো নিজেই চালায়)
 5. `RolePermissionEnforcementTest`-এ টেস্ট - "registers every new permission module in the PermissionRegistry" টেস্টও আছে
 
 ## ১১.৬ টেস্ট
