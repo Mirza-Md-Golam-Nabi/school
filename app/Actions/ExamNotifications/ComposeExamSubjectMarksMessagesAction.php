@@ -31,10 +31,16 @@ class ComposeExamSubjectMarksMessagesAction
      * per-subject placeholder ({subject_code}, {mcq}, ...) the guardian gets
      * one SMS per subject; the push stays one per student.
      *
+     * Given student ids, only those students get a message; a subject listed
+     * for a student in $skipSubjectsByStudent is left out of their message
+     * (they already have it).
+     *
      * @param  list<int>  $subjectIds
+     * @param  list<int>|null  $studentIds
+     * @param  array<int, list<int>>  $skipSubjectsByStudent
      * @return array{messages: Collection<int, ExamNotificationMessage>, students_without_marks: int}
      */
-    public function handle(Exam $exam, array $subjectIds): array
+    public function handle(Exam $exam, array $subjectIds, ?array $studentIds = null, array $skipSubjectsByStudent = []): array
     {
         $exam->loadMissing(['examType:id,name', 'class:id,name']);
         $setting = SmsSetting::current();
@@ -50,23 +56,22 @@ class ComposeExamSubjectMarksMessagesAction
             ->sortBy(fn (ExamSubjectConfig $config): array => [(int) $config->subject?->sort_order, (int) $config->subject_id])
             ->values();
 
-        $resultsByStudent = StudentResult::query()
-            ->where('exam_id', $exam->id)
-            ->whereIn('subject_id', $configs->pluck('subject_id'))
-            ->whereHas('student', fn (Builder $query) => $query->active())
-            ->with(['student.user:id,name,phone', 'student.class:id,name'])
-            ->get()
-            ->filter(fn (StudentResult $result): bool => $this->hasMarks($result))
+        $results = $this->resultsWithMarks($exam, $configs->pluck('subject_id')->all(), $studentIds);
+        $resultsByStudent = $results
+            ->reject(fn (StudentResult $result): bool => in_array((int) $result->subject_id, $skipSubjectsByStudent[$result->student_id] ?? [], true))
             ->groupBy('student_id');
 
         $messages = $resultsByStudent
             ->map(function (Collection $results) use ($exam, $configs, $gradeScales, $setting, $language, $isSmsPerSubject): ?ExamNotificationMessage {
                 $resultsBySubject = $results->keyBy('subject_id');
 
-                $subjects = $configs
+                $sentConfigs = $configs
                     ->filter(fn (ExamSubjectConfig $config): bool => $resultsBySubject->has($config->subject_id))
+                    ->values();
+                $subjects = $sentConfigs
                     ->map(fn (ExamSubjectConfig $config): array => $this->subjectValues($config, $resultsBySubject->get($config->subject_id), $gradeScales, $language))
                     ->values();
+                $sentSubjectIds = $sentConfigs->map(fn (ExamSubjectConfig $config): int => (int) $config->subject_id)->all();
 
                 if ($subjects->isEmpty()) {
                     return null;
@@ -89,6 +94,7 @@ class ComposeExamSubjectMarksMessagesAction
                     student: $student,
                     pushBody: "{$examName}: {$marks}",
                     smsTexts: $smsTexts,
+                    smsSubjectIds: $isSmsPerSubject ? array_map(fn (int $subjectId): array => [$subjectId], $sentSubjectIds) : [$sentSubjectIds],
                 );
             })
             ->filter()
@@ -96,8 +102,44 @@ class ComposeExamSubjectMarksMessagesAction
 
         return [
             'messages' => $messages,
-            'students_without_marks' => $this->countStudentsWithoutMarks($exam, $configs, $resultsByStudent),
+            'students_without_marks' => $this->countStudentsWithoutMarks($exam, $configs, $results->groupBy('student_id'), $studentIds),
         ];
+    }
+
+    /**
+     * Active students with marks entered in at least one of the subjects -
+     * the ones the admin can pick to send to - in roll order.
+     *
+     * @param  list<int>  $subjectIds
+     * @return Collection<int, StudentProfile>
+     */
+    public function studentsWithMarks(Exam $exam, array $subjectIds): Collection
+    {
+        return $this->resultsWithMarks($exam, $subjectIds)
+            ->map(fn (StudentResult $result): StudentProfile => $result->student)
+            ->unique('id')
+            ->sortBy(fn (StudentProfile $student): array => [(int) $student->roll_no, (int) $student->id])
+            ->values();
+    }
+
+    /**
+     * The exam's results with marks typed in, for active students.
+     *
+     * @param  list<int>  $subjectIds
+     * @param  list<int>|null  $studentIds
+     * @return Collection<int, StudentResult>
+     */
+    private function resultsWithMarks(Exam $exam, array $subjectIds, ?array $studentIds = null): Collection
+    {
+        return StudentResult::query()
+            ->where('exam_id', $exam->id)
+            ->whereIn('subject_id', $subjectIds)
+            ->when($studentIds !== null, fn (Builder $query) => $query->whereIn('student_id', $studentIds))
+            ->whereHas('student', fn (Builder $query) => $query->active())
+            ->with(['student.user:id,name,phone', 'student.class:id,name'])
+            ->get()
+            ->filter(fn (StudentResult $result): bool => $this->hasMarks($result))
+            ->values();
     }
 
     /**
@@ -187,13 +229,15 @@ class ComposeExamSubjectMarksMessagesAction
     }
 
     /**
-     * Active students of the exam's class still missing marks in at least
-     * one of the chosen subjects - shown to the admin as a warning.
+     * Active students of the exam's class (or of the chosen students) still
+     * missing marks in at least one of the chosen subjects - shown to the
+     * admin as a warning.
      *
      * @param  Collection<int, ExamSubjectConfig>  $configs
      * @param  Collection<int, Collection<int, StudentResult>>  $resultsByStudent
+     * @param  list<int>|null  $studentIds
      */
-    private function countStudentsWithoutMarks(Exam $exam, Collection $configs, Collection $resultsByStudent): int
+    private function countStudentsWithoutMarks(Exam $exam, Collection $configs, Collection $resultsByStudent, ?array $studentIds): int
     {
         if ($configs->isEmpty()) {
             return 0;
@@ -202,6 +246,7 @@ class ComposeExamSubjectMarksMessagesAction
         return StudentProfile::query()
             ->active()
             ->sittingExam($exam)
+            ->when($studentIds !== null, fn (Builder $query) => $query->whereIn('id', $studentIds))
             ->pluck('id')
             ->filter(fn (int $studentId): bool => ($resultsByStudent->get($studentId)?->count() ?? 0) < $configs->count())
             ->count();

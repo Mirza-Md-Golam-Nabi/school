@@ -2,19 +2,23 @@
 
 use App\Actions\ExamNotifications\BuildExamNotificationPreviewAction;
 use App\Actions\ExamNotifications\SendExamNotificationAction;
+use App\Enums\ExamNotificationAudience;
 use App\Enums\ExamNotificationChannel;
 use App\Enums\ExamNotificationKind;
 use App\Enums\Gender;
 use App\Enums\Permissions\AcademicPermission;
 use App\Enums\SmsEvent;
+use App\Enums\SmsStatus;
 use App\Enums\StudentStatus;
 use App\Enums\SubjectType;
 use App\Enums\UserType;
 use App\Filament\Resources\Exams\Pages\EditExam;
+use App\Filament\Resources\Exams\RelationManagers\MeritRankingsRelationManager;
 use App\Filament\Resources\Exams\RelationManagers\SubjectConfigsRelationManager;
 use App\Models\Classes;
 use App\Models\Exam;
 use App\Models\ExamNotificationBatch;
+use App\Models\ExamNotificationRecipient;
 use App\Models\ExamSubjectConfig;
 use App\Models\ExamType;
 use App\Models\Permission;
@@ -286,6 +290,7 @@ it('sends nothing on publish when the exam says not to', function () {
 
 it('saves the exam notification channels and shows the defaults for an exam without a choice', function () {
     test()->actingAs(grantSuperAdmin(examNotificationAdmin()));
+    enableExamSms([SmsEvent::ExamSubjectMarks, SmsEvent::ExamResult]);
 
     Livewire::test(EditExam::class, ['record' => $this->exam->id])
         ->assertSchemaStateSet([
@@ -454,4 +459,223 @@ it('shows only the absent total in a per-subject SMS for a student who missed th
     app(SendExamNotificationAction::class)->handle($this->exam, ExamNotificationKind::SubjectMarks, [$bangla->id], [ExamNotificationChannel::Sms]);
 
     expect(SmsLog::sole()->message)->toBe("SSC'27 Exam Batch\nName: Toha\nRoll: 5\nExam Code: 101\nTotal: অনুপস্থিত (60)\n-\nZHS Coaching Centre");
+});
+
+function examNotificationRanking(Exam $exam, StudentProfile $student, int $rank): StudentMeritRanking
+{
+    return StudentMeritRanking::create(['exam_id' => $exam->id, 'student_id' => $student->id, 'class_id' => $exam->class_id, 'total_marks' => 500, 'gpa' => 4.0, 'class_rank' => $rank]);
+}
+
+it('sends only to the chosen students and records who got it', function () {
+    $math = examNotificationSubject($this->exam, 'Math', 1);
+    $rahim = examNotificationStudent($this->class, 'Rahim', '01711111111', 1);
+    $karim = examNotificationStudent($this->class, 'Karim', '01722222222', 2);
+    examNotificationMarks($this->exam, $math, $rahim, 70);
+    examNotificationMarks($this->exam, $math, $karim, 60);
+    enableExamSms([SmsEvent::ExamSubjectMarks]);
+
+    ['batch' => $batch] = app(SendExamNotificationAction::class)->handle(
+        $this->exam,
+        ExamNotificationKind::SubjectMarks,
+        [$math->id],
+        [ExamNotificationChannel::Push, ExamNotificationChannel::Sms],
+        audience: ExamNotificationAudience::Selected,
+        studentIds: [$karim->id],
+    );
+
+    Notification::assertSentTo($karim->user, ExamMarksNotification::class);
+    Notification::assertNotSentTo($rahim->user, ExamMarksNotification::class);
+
+    $recipient = ExamNotificationRecipient::sole();
+    expect($batch->audience)->toBe(ExamNotificationAudience::Selected)
+        ->and($batch->recipients_count)->toBe(1)
+        ->and(SmsLog::sole()->phone)->toBe('8801722222222')
+        ->and($recipient->student_id)->toBe($karim->id)
+        ->and($recipient->subject_id)->toBe($math->id)
+        ->and($recipient->sms_log_id)->toBe(SmsLog::sole()->id);
+});
+
+it('sends only the subjects a guardian has not had by SMS yet', function () {
+    $math = examNotificationSubject($this->exam, 'Math', 1);
+    $english = examNotificationSubject($this->exam, 'English', 2);
+    $rahim = examNotificationStudent($this->class, 'Rahim', '01711111111', 1);
+    $karim = examNotificationStudent($this->class, 'Karim', '01722222222', 2);
+    foreach ([$rahim, $karim] as $student) {
+        examNotificationMarks($this->exam, $math, $student, 80);
+        examNotificationMarks($this->exam, $english, $student, 60);
+    }
+    enableExamSms([SmsEvent::ExamSubjectMarks]);
+
+    $send = app(SendExamNotificationAction::class);
+    $send->handle($this->exam, ExamNotificationKind::SubjectMarks, [$math->id], [ExamNotificationChannel::Sms], audience: ExamNotificationAudience::Selected, studentIds: [$rahim->id]);
+    $send->handle($this->exam, ExamNotificationKind::SubjectMarks, [$math->id, $english->id], [ExamNotificationChannel::Sms], audience: ExamNotificationAudience::SmsNotReceived);
+
+    $secondSend = SmsLog::query()->orderBy('id')->skip(1)->take(2)->pluck('message', 'phone');
+    expect(SmsLog::count())->toBe(3)
+        ->and($secondSend['8801711111111'])->toContain('English 60/100')
+        ->and($secondSend['8801711111111'])->not->toContain('Math')
+        ->and($secondSend['8801722222222'])->toContain('Math 80/100 (A+), English 60/100');
+
+    ['batch' => $third] = $send->handle($this->exam, ExamNotificationKind::SubjectMarks, [$math->id, $english->id], [ExamNotificationChannel::Sms], audience: ExamNotificationAudience::SmsNotReceived);
+
+    expect($third)->toBeNull()
+        ->and(SmsLog::count())->toBe(3);
+});
+
+it('counts a failed SMS or a push alone as not received', function () {
+    $math = examNotificationSubject($this->exam, 'Math', 1);
+    $rahim = examNotificationStudent($this->class, 'Rahim', '01711111111', 1);
+    $karim = examNotificationStudent($this->class, 'Karim', '01722222222', 2);
+    examNotificationMarks($this->exam, $math, $rahim, 70);
+    examNotificationMarks($this->exam, $math, $karim, 60);
+    enableExamSms([SmsEvent::ExamSubjectMarks]);
+
+    $send = app(SendExamNotificationAction::class);
+    $send->handle($this->exam, ExamNotificationKind::SubjectMarks, [$math->id], [ExamNotificationChannel::Sms], audience: ExamNotificationAudience::Selected, studentIds: [$rahim->id]);
+    $send->handle($this->exam, ExamNotificationKind::SubjectMarks, [$math->id], [ExamNotificationChannel::Push], audience: ExamNotificationAudience::Selected, studentIds: [$karim->id]);
+    SmsLog::sole()->update(['status' => SmsStatus::Failed]);
+
+    $preview = app(BuildExamNotificationPreviewAction::class)->handle($this->exam, ExamNotificationKind::SubjectMarks, [$math->id], [ExamNotificationChannel::Sms], ExamNotificationAudience::SmsNotReceived);
+
+    expect($preview['recipients'])->toBe(2);
+});
+
+it('sends the result only to students without the result SMS', function () {
+    $rahim = examNotificationStudent($this->class, 'Rahim', '01711111111', 1);
+    $karim = examNotificationStudent($this->class, 'Karim', '01722222222', 2);
+    examNotificationRanking($this->exam, $rahim, 1);
+    examNotificationRanking($this->exam, $karim, 2);
+    enableExamSms([SmsEvent::ExamResult]);
+
+    $send = app(SendExamNotificationAction::class);
+    $send->handle($this->exam, ExamNotificationKind::Result, [], [ExamNotificationChannel::Sms], audience: ExamNotificationAudience::Selected, studentIds: [$rahim->id]);
+    $send->handle($this->exam, ExamNotificationKind::Result, [], [ExamNotificationChannel::Sms], audience: ExamNotificationAudience::SmsNotReceived);
+
+    expect(SmsLog::query()->orderBy('id')->pluck('phone')->all())->toBe(['8801711111111', '8801722222222'])
+        ->and(ExamNotificationRecipient::query()->whereNull('subject_id')->count())->toBe(2);
+});
+
+it('links each per-subject SMS to its own subject', function () {
+    $bangla = examNotificationMcqSubject($this->exam, 'Bangla', '101', 1);
+    $english = examNotificationMcqSubject($this->exam, 'English', '107', 2);
+    $toha = examNotificationStudent($this->class, 'Toha', rollNo: 5);
+    examNotificationMarks($this->exam, $bangla, $toha, 20);
+    examNotificationMarks($this->exam, $english, $toha, 25);
+    enableExamSms([SmsEvent::ExamSubjectMarks]);
+    usePerSubjectMarksTemplate();
+
+    app(SendExamNotificationAction::class)->handle($this->exam, ExamNotificationKind::SubjectMarks, [$bangla->id, $english->id], [ExamNotificationChannel::Sms]);
+
+    $logs = SmsLog::query()->orderBy('id')->get();
+    expect(ExamNotificationRecipient::query()->pluck('sms_log_id', 'subject_id')->all())->toBe([
+        $bangla->id => $logs[0]->id,
+        $english->id => $logs[1]->id,
+    ]);
+});
+
+it('shows which chosen students already got it, and sends from before recipients were kept', function () {
+    $math = examNotificationSubject($this->exam, 'Math', 1);
+    $rahim = examNotificationStudent($this->class, 'Rahim', rollNo: 1);
+    examNotificationMarks($this->exam, $math, $rahim, 70);
+    enableExamSms([SmsEvent::ExamSubjectMarks]);
+    ExamNotificationBatch::create(['exam_id' => $this->exam->id, 'kind' => ExamNotificationKind::SubjectMarks, 'subject_ids' => [$math->id], 'channels' => ['sms'], 'sms_status' => 'queued']);
+
+    $preview = app(BuildExamNotificationPreviewAction::class);
+    expect($preview->handle($this->exam, ExamNotificationKind::SubjectMarks, [$math->id], [ExamNotificationChannel::Sms], ExamNotificationAudience::SmsNotReceived)['untracked_sent_at'])->not->toBeNull();
+
+    app(SendExamNotificationAction::class)->handle($this->exam, ExamNotificationKind::SubjectMarks, [$math->id], [ExamNotificationChannel::Push], audience: ExamNotificationAudience::Selected, studentIds: [$rahim->id]);
+
+    $selected = $preview->handle($this->exam, ExamNotificationKind::SubjectMarks, [$math->id], [ExamNotificationChannel::Push], ExamNotificationAudience::Selected, [$rahim->id]);
+    expect($selected['previously_sent'])->toHaveCount(1)
+        ->and($selected['previously_sent'][0])->toStartWith('Rahim (রোল 1)')
+        ->and($selected['last_sent_at'])->toBeNull();
+});
+
+it('lets an admin send one subject\'s marks to chosen students from the subject list', function () {
+    $math = examNotificationSubject($this->exam, 'Math', 1);
+    $rahim = examNotificationStudent($this->class, 'Rahim', rollNo: 1);
+    $karim = examNotificationStudent($this->class, 'Karim', rollNo: 2);
+    examNotificationMarks($this->exam, $math, $rahim, 70);
+    examNotificationMarks($this->exam, $math, $karim, 60);
+    test()->actingAs(examNotificationAdmin());
+
+    $config = ExamSubjectConfig::query()->where('subject_id', $math->id)->sole();
+
+    Livewire::test(SubjectConfigsRelationManager::class, ['ownerRecord' => $this->exam, 'pageClass' => EditExam::class])
+        ->callAction(TestAction::make('sendSubjectMarks')->table($config), ['audience' => 'selected', 'student_ids' => [$karim->id], 'channels' => ['push']])
+        ->assertHasNoFormErrors()
+        ->assertNotified();
+
+    Notification::assertSentTo($karim->user, ExamMarksNotification::class);
+    Notification::assertNotSentTo($rahim->user, ExamMarksNotification::class);
+});
+
+it('requires a student when sending to chosen students', function () {
+    $math = examNotificationSubject($this->exam, 'Math', 1);
+    test()->actingAs(examNotificationAdmin());
+
+    Livewire::test(SubjectConfigsRelationManager::class, ['ownerRecord' => $this->exam, 'pageClass' => EditExam::class])
+        ->callAction(TestAction::make('sendSeveralSubjectMarks')->table(), ['subject_ids' => [$math->id], 'audience' => 'selected', 'student_ids' => [], 'channels' => ['push']])
+        ->assertHasFormErrors(['student_ids' => 'required']);
+
+    expect(ExamNotificationBatch::count())->toBe(0);
+});
+
+it('lets an admin send one student\'s result from Merit Rankings', function () {
+    $rahim = examNotificationStudent($this->class, 'Rahim', rollNo: 1);
+    $karim = examNotificationStudent($this->class, 'Karim', rollNo: 2);
+    examNotificationRanking($this->exam, $rahim, 1);
+    $ranking = examNotificationRanking($this->exam, $karim, 2);
+    test()->actingAs(examNotificationAdmin());
+
+    Livewire::test(MeritRankingsRelationManager::class, ['ownerRecord' => $this->exam, 'pageClass' => EditExam::class])
+        ->assertActionVisible(TestAction::make('sendStudentResult')->table($ranking))
+        ->callAction(TestAction::make('sendStudentResult')->table($ranking), ['channels' => ['push']])
+        ->assertHasNoFormErrors()
+        ->assertNotified();
+
+    Notification::assertSentTo($karim->user, ExamMarksNotification::class);
+    Notification::assertNotSentTo($rahim->user, ExamMarksNotification::class);
+    expect(ExamNotificationBatch::sole()->audience)->toBe(ExamNotificationAudience::Selected);
+});
+
+it('offers no SMS and no "SMS পায়নি" choice while SMS is off', function () {
+    $rahim = examNotificationStudent($this->class, 'Rahim');
+    examNotificationRanking($this->exam, $rahim, 1);
+    test()->actingAs(examNotificationAdmin());
+
+    Livewire::test(EditExam::class, ['record' => $this->exam->id])
+        ->callAction('sendResult', ['channels' => ['sms']])
+        ->assertHasFormErrors(['channels.0']);
+
+    Livewire::test(EditExam::class, ['record' => $this->exam->id])
+        ->callAction('sendResult', ['channels' => ['push'], 'audience' => 'sms_not_received'])
+        ->assertHasFormErrors(['audience']);
+
+    expect(ExamNotificationBatch::count())->toBe(0);
+
+    enableExamSms([SmsEvent::ExamResult]);
+
+    Livewire::test(EditExam::class, ['record' => $this->exam->id])
+        ->callAction('sendResult', ['channels' => ['sms'], 'audience' => 'sms_not_received'])
+        ->assertHasNoFormErrors();
+
+    expect(SmsLog::count())->toBe(1);
+});
+
+it('hides SMS in the exam form while SMS is off and keeps the saved SMS choice', function () {
+    test()->actingAs(grantSuperAdmin(examNotificationAdmin()));
+    $this->exam->update(['subject_marks_channels' => ['push', 'sms']]);
+
+    Livewire::test(EditExam::class, ['record' => $this->exam->id])
+        ->assertSchemaStateSet([
+            'subject_marks_channels' => ['push'],
+            'result_channels' => ['push'],
+        ])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    $exam = $this->exam->fresh();
+    expect($exam->subject_marks_channels)->toBe(['push', 'sms'])
+        ->and($exam->result_channels)->toBe(['push', 'sms']);
 });

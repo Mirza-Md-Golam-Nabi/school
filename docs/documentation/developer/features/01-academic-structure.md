@@ -71,7 +71,8 @@
 | `result_rules`, `result_rule_components`, `result_rule_classes` | rule (`target_exam_type_id`, `full_marks`, `rounding`, `round_each_component`, `show_on_marksheet`, `show_on_tabulation_sheet`, `show_on_result_report`); component (`source` exam/attendance, `exam_type_id` nullable, `weight_percent`, `must_pass`, `count_method`, `best_n_count`, `attendance_method`, `attendance_input` (enum `AttendanceMarksInput`: `calculated` default / `manual_all` / `manual_per_subject`), `attendance_slabs`, `use_common_attendance_steps` bool default false, `count_late_as_present`, `count_leave_as_present`, `pass_marks`, `sort_order`); class pivot - unique `(result_rule_id, class_id)` |
 | `student_attendance_marks` | হাতে লেখা উপস্থিতির নম্বর - `exam_id`, `student_id`, `subject_id` nullable (null = সব subject; paper-এর নম্বর parent subject-এ রাখা), `marks` decimal(6,2), `entered_by`; index `(exam_id, student_id, subject_id)`। Model `StudentAttendanceMark` (activity log `student_attendance_mark`) |
 | `grade_scales` | `letter_grade`, `min_mark`, `max_mark`, `grade_point`, `color` |
-| `exam_notification_batches` | প্রতিটা Send Marks / Send Result batch-এর রেকর্ড |
+| `exam_notification_batches` | প্রতিটা Send Marks / Send Result batch-এর রেকর্ড (`audience`: all / selected / sms_not_received) |
+| `exam_notification_recipients` | প্রতিটা batch-এ কোন student কোন subject (result-এ `subject_id` null) পেল, আর কোন `sms_log_id`-এ |
 | `student_class_history` | promotion / academic history |
 
 ## ১.৩ Permission ও Authorization
@@ -300,10 +301,16 @@ Rank (`calculateTieredRanks`):
 `app/Filament/Resources/Exams/Actions/ExamNotificationActions.php` + `app/Actions/ExamNotifications/*`:
 
 - `canSend()` = admin panel **এবং** `send_exam_notifications`
-- `sendSubjectMarks()` (row), `sendSeveralSubjectMarks()` (header, subject checklist → প্রতি student এক মেসেজ), `sendResult()` (EditExam header; ranking লাগবে)
-- Preview: recipients, push, SMS count / parts / cost বনাম balance, ফোন নম্বর নেই এমন, মার্কস নেই এমন, শেষ পাঠানোর সময়, নমুনা
+- `sendSubjectMarks()` (row), `sendSeveralSubjectMarks()` (header, subject checklist → প্রতি student এক মেসেজ), `sendResult()` (EditExam header; ranking লাগবে), `sendStudentResult()` (`MeritRankingsRelationManager` row - সেই student-কে `Selected` audience-এ)
+- Audience (`ExamNotificationAudience` enum, modal-এ `audience` Radio + `student_ids` multi Select): `All`, `Selected` (options = `ComposeExamNotificationMessagesAction::studentOptions()` - marks আছে / ranking আছে এমন active student), `SmsNotReceived`
+- `ComposeExamNotificationMessagesAction` audience resolve করে `ComposeExamSubjectMarksMessagesAction` (`$studentIds`, `$skipSubjectsByStudent`) / `ComposeExamResultMessagesAction` (`$studentIds`, `$skipStudentIds`)-কে ডাকে; send ও preview দুটোই এটা ব্যবহার করে
+- "SMS পেয়েছে" = `ExamNotificationRecipient::receivedSms()` scope - `sms_logs.status` Pending বা Sent। Push কখনো গোনা হয় না; Failed / `sms_log_id` null = পায়নি। Subject marks-এ per subject skip হয় (message-এ শুধু না পাওয়া subject)
+- `SendExamNotificationAction::recordRecipients()` প্রতিটা send-এ (All-ও) student × subject row লেখে; `SmsBatchResult::$batchId` (queued হলে) দিয়ে `sms_logs` থেকে `phone|message` মিলিয়ে `sms_log_id` বসায়। `ExamNotificationMessage::$smsSubjectIds` বলে কোন SMS text কোন subject বহন করে
+- এই feature-এর আগের batch-এর recipients নেই - preview-এর `untracked_sent_at` এগুলো আলাদা সতর্কবার্তায় দেখায়, "পায়নি" হিসাবে এগুলো ধরা হয় না
+- Preview: recipients, push, SMS count / parts / cost বনাম balance, ফোন নম্বর নেই এমন, মার্কস নেই এমন, শেষ পাঠানোর সময় (`All`-এ class-wide batch, `Selected`-এ `previously_sent` - প্রতি student-এর শেষ সময়, প্রথম ৫ জন), নমুনা
+- `ExamNotificationChannel::availableFor($kind)` - `SmsSetting::isEventEnabled()` false হলে শুধু Push: modal-এ SMS checkbox ও `SmsNotReceived` option লুকানো, `send()` SMS বাদ দেয়; `ExamForm` channel field-এ SMS লুকানো, কিন্তু `dehydrateStateUsing` আগের সংরক্ষিত `sms` রেখে দেয়
 - SMS অভিভাবকের নম্বরে (`BuildsStudentSms::studentPhone` - নিজের নম্বরে fallback); `SmsSetting` event (`ExamSubjectMarks` / `ExamResult`) চালু থাকতে হবে; `QueueSmsBatchAction` দিয়ে all-or-nothing
-- প্রতিটা পাঠানো `exam_notification_batches`-এ - `marks_last_sent_at` কলাম এখান থেকে
+- প্রতিটা পাঠানো `exam_notification_batches`-এ - Subject Configs-এর **Marks Sent** কলাম এখান থেকে (`Selected` audience বাদে)
 - Resend allowed (সতর্কবার্তা সহ)
 - Notification class: `ExamMarksNotification`, `ExamResultPublishedNotification`; trait `NotifiesExamResultPublished`
 - `{failed_subjects}` placeholder ইচ্ছাকৃতভাবে বাদ (optional subject rule-এর কারণে গণনা নির্ভরযোগ্য নয়)

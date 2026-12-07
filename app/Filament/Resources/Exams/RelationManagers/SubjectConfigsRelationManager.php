@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Exams\RelationManagers;
 
 use App\Actions\ApplyExamSubjectTemplatesAction;
 use App\Actions\CopyExamSubjectConfigsAction;
+use App\Enums\ExamNotificationAudience;
 use App\Enums\ExamNotificationKind;
 use App\Filament\Pages\EnterStudentMarks;
 use App\Filament\Resources\Concerns\ExamSubjectMarksFields;
@@ -296,6 +297,7 @@ class SubjectConfigsRelationManager extends RelationManager
         $this->subjectMarksBatches ??= ExamNotificationBatch::query()
             ->where('exam_id', $record->exam_id)
             ->where('kind', ExamNotificationKind::SubjectMarks)
+            ->where('audience', '!=', ExamNotificationAudience::Selected->value)
             ->latest('id')
             ->get();
 

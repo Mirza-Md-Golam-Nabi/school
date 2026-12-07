@@ -80,7 +80,7 @@ class QueueSmsBatchAction
 
             $this->createLogs($deliverable, $locked->ratePerSms(), $batchId);
 
-            return new SmsBatchResult(SmsBatchResult::QUEUED, $deliverable->count(), $invalidCount, $parts, $cost, $locked->currentBalance());
+            return new SmsBatchResult(SmsBatchResult::QUEUED, $deliverable->count(), $invalidCount, $parts, $cost, $locked->currentBalance(), $batchId);
         });
 
         if (! $result->isQueued()) {

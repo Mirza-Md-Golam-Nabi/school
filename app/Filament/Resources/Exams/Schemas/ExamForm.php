@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Exams\Schemas;
 use App\Actions\ResolveExamResultSources;
 use App\Enums\ClassLevel;
 use App\Enums\ExamNotificationChannel;
+use App\Enums\ExamNotificationKind;
 use App\Models\Classes;
 use App\Models\Exam;
 use App\Models\ExamType;
@@ -81,10 +82,10 @@ class ExamForm
                     ->columns(['default' => 1, 'md' => 2])
                     ->columnSpanFull()
                     ->schema([
-                        self::channelsField('subject_marks_channels', 'বিষয়ভিত্তিক মার্ক', [ExamNotificationChannel::Push])
+                        self::channelsField('subject_marks_channels', 'বিষয়ভিত্তিক মার্ক', ExamNotificationKind::SubjectMarks, [ExamNotificationChannel::Push])
                             ->helperText('বিষয়ের তালিকা থেকে "Send Marks" চাপলে এই মাধ্যমগুলো বাছাই করা থাকবে।'),
 
-                        self::channelsField('result_channels', 'সম্পূর্ণ রেজাল্ট', [ExamNotificationChannel::Push, ExamNotificationChannel::Sms])
+                        self::channelsField('result_channels', 'সম্পূর্ণ রেজাল্ট', ExamNotificationKind::Result, [ExamNotificationChannel::Push, ExamNotificationChannel::Sms])
                             ->helperText('"Send Result" চাপলে বা publish করার সময় এই মাধ্যমগুলোতে যাবে।'),
 
                         Toggle::make('notify_result_on_publish')
@@ -160,20 +161,33 @@ class ExamForm
     }
 
     /**
+     * While SMS (or this kind's event) is off in SMS Settings the SMS box is
+     * not shown, and an SMS choice the exam already has is kept on save.
+     *
      * @param  list<ExamNotificationChannel>  $defaults  Used while the exam has no choice stored.
      */
-    private static function channelsField(string $name, string $label, array $defaults): CheckboxList
+    private static function channelsField(string $name, string $label, ExamNotificationKind $kind, array $defaults): CheckboxList
     {
         $defaultValues = array_map(fn (ExamNotificationChannel $channel): string => $channel->value, $defaults);
+        $isSmsHidden = ! in_array(ExamNotificationChannel::Sms, ExamNotificationChannel::availableFor($kind), true);
+        $withoutSms = fn (array $values): array => $isSmsHidden ? array_values(array_diff($values, [ExamNotificationChannel::Sms->value])) : $values;
 
         return CheckboxList::make($name)
             ->label($label)
-            ->options(collect(ExamNotificationChannel::cases())->mapWithKeys(fn (ExamNotificationChannel $channel): array => [$channel->value => $channel->getLabel()])->all())
-            ->default($defaultValues)
-            ->afterStateHydrated(function (CheckboxList $component, ?Exam $record) use ($name, $defaultValues): void {
-                if ($record !== null && $record->getAttribute($name) === null) {
-                    $component->state($defaultValues);
+            ->options(collect(ExamNotificationChannel::availableFor($kind))->mapWithKeys(fn (ExamNotificationChannel $channel): array => [$channel->value => $channel->getLabel()])->all())
+            ->default($withoutSms($defaultValues))
+            ->afterStateHydrated(function (CheckboxList $component, ?Exam $record) use ($name, $defaultValues, $withoutSms): void {
+                if ($record !== null) {
+                    $component->state($withoutSms(array_map('strval', (array) ($record->getAttribute($name) ?? $defaultValues))));
                 }
+            })
+            ->dehydrateStateUsing(function (?array $state, ?Exam $record) use ($name, $defaultValues, $isSmsHidden): array {
+                $state = array_values($state ?? []);
+                $saved = $record === null ? $defaultValues : (array) ($record->getAttribute($name) ?? $defaultValues);
+
+                return $isSmsHidden && in_array(ExamNotificationChannel::Sms->value, $saved, true)
+                    ? [...$state, ExamNotificationChannel::Sms->value]
+                    : $state;
             });
     }
 
