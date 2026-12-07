@@ -17,7 +17,9 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
 use UnitEnum;
 
@@ -36,6 +38,30 @@ class StudentProfileResource extends Resource
     protected static ?int $navigationSort = 1;
 
     protected static ?string $recordTitleAttribute = 'registration_no';
+
+    /**
+     * Page headings and breadcrumbs ("Edit ...", "View ...") show the
+     * student's English name, or the Bangla name when there is none.
+     */
+    public static function getRecordTitle(?Model $record): string|Htmlable|null
+    {
+        if (! $record instanceof StudentProfile) {
+            return parent::getRecordTitle($record);
+        }
+
+        $englishName = trim((string) $record->user?->name);
+        $banglaName = trim((string) $record->name_bn);
+
+        if ($englishName !== '') {
+            return $englishName;
+        }
+
+        if ($banglaName !== '') {
+            return $banglaName;
+        }
+
+        return parent::getRecordTitle($record);
+    }
 
     public static function form(Schema $schema): Schema
     {
