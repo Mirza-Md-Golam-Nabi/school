@@ -38,7 +38,7 @@
             @endif
             <div style="min-width:0;">
                 <div style="font-size:{{ $pt(8.5) }}; font-weight:700; color:{{ $theme['schoolName'] }}; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">{{ $schoolName }}</div>
-                <div style="font-size:{{ $pt(5.2) }}; color:{{ $theme['schoolAddress'] }}; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">{{ $schoolAddress ?: 'School Address' }}</div>
+                <div style="font-size:{{ $pt(5.2) }}; color:{{ $theme['schoolAddress'] }}; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">{{ $schoolAddress ?: 'Institute Address' }}</div>
             </div>
         </div>
 

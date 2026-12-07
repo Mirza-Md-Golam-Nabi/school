@@ -82,7 +82,7 @@ it('prints the student details, exam name and guardian mobile on the compact car
 
     $html = view('documents.admit-card-compact', ['admitCard' => $admitCard])->render();
 
-    expect($html)->toContain('Admit Card', 'Half Yearly (2026)', 'Ayesha Siddika', 'Class Nine', '07', 'Science', 'Rose', 'Student ID', $student->fresh()->idCardNumber(), 'Session', '2026', 'Registration No', '2504000142', 'Mobile No', '01712345678', 'Powered by: Next Fusion')
+    expect($html)->toContain('Admit Card', 'Half Yearly (2026)', 'Ayesha Siddika', 'Class Nine', '07', 'Science', 'Rose', 'Student ID', $student->fresh()->idCardNumber(), 'Session', '2026', 'Registration No', '2504000142', 'Mobile No', '01712345678', 'Powered by: NextFusion')
         ->not->toContain('Examination Routine', 'EXAMINATION ROUTINE');
 
     expect(strpos($html, '>Student ID<'))->toBeLessThan(strpos($html, '>Session<'));
@@ -179,7 +179,7 @@ it('starts each design on its own page in the class sheet', function () {
     $class = Classes::create(['name' => 'Class Three', 'order' => 3]);
     $exam = makeCompactTestExam($class);
 
-    makeCompactTestCard(makeCompactTestStudent($class, 1), $exam, AdmitCardDesign::Simple);
+    makeCompactTestCard(makeCompactTestStudent($class, 1), $exam, AdmitCardDesign::WithRoutine);
     makeCompactTestCard(makeCompactTestStudent($class, 2), $exam);
     makeCompactTestCard(makeCompactTestStudent($class, 3), $exam);
 

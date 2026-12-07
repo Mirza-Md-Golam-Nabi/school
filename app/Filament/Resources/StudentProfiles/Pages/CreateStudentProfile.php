@@ -5,6 +5,7 @@ namespace App\Filament\Resources\StudentProfiles\Pages;
 use App\Actions\CreateStudentProfileAction;
 use App\Filament\Resources\StudentProfiles\Concerns\HasStudentCredentialsModal;
 use App\Filament\Resources\StudentProfiles\StudentProfileResource;
+use App\Models\Classes;
 use App\Models\ClassGroup;
 use App\Models\StudentProfile;
 use Filament\Resources\Pages\CreateRecord;
@@ -40,6 +41,13 @@ class CreateStudentProfile extends CreateRecord
 
     protected function handleRecordCreation(array $data): Model
     {
+        // The session field holds the batch session for Class 9-12.
+        $class = Classes::find($data['current_class_id'] ?? null);
+
+        if ($class) {
+            $data = [...$data, ...$class->sessionColumnsFromEntered(filled($data['session_year'] ?? null) ? (int) $data['session_year'] : null)];
+        }
+
         return app(CreateStudentProfileAction::class)->handle($data);
     }
 

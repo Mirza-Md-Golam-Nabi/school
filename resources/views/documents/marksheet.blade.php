@@ -332,7 +332,7 @@
                     @else
                         <br><br>
                     @endif
-                    {{ __('School Seal') }}
+                    {{ __('Institute Seal') }}
                 </td>
                 <td>
                     @if ($signatureSrc)
@@ -344,7 +344,7 @@
                 </td>
             </tr>
         </table>
-        <div class="powered-by">Powered by: Next Fusion</div>
+        <div class="powered-by">Powered by: {{ config('central.platform_name') }}</div>
     </htmlpagefooter>
 
     <div class="sheet">

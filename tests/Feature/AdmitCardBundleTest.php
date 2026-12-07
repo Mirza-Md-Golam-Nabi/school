@@ -120,7 +120,7 @@ it('does not rebuild a ready bundle when a re-run changes nothing', function () 
     Storage::fake('local');
 
     $exam = makeAdmitCardBundleTestExam();
-    makeAdmitCardBundleTestCard($exam, 1)->update(['design' => 'simple']);
+    makeAdmitCardBundleTestCard($exam, 1)->update(['design' => 'compact']);
 
     Storage::disk('local')->put('bundle.pdf', '%PDF-ready');
     AdmitCardBundle::create(['exam_id' => $exam->id, 'file_path' => 'bundle.pdf', 'card_count' => 1, 'is_generated' => true]);

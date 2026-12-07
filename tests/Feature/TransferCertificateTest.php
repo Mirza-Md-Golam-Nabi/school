@@ -16,6 +16,7 @@ use App\Filament\Resources\TransferCertificates\Pages\ListTransferCertificates;
 use App\Models\Classes;
 use App\Models\FeeType;
 use App\Models\Permission;
+use App\Models\SchoolSetting;
 use App\Models\StudentFeeInvoice;
 use App\Models\StudentProfile;
 use App\Models\TransferCertificate;
@@ -147,6 +148,23 @@ it('builds the PDF, printing "all dues cleared" only when nothing is due', funct
         ->not->toContain('সকল পাওনা পরিশোধিত');
 
     expect(app(BuildTransferCertificatePdfAction::class)->handle($certificate->fresh()))->toStartWith('%PDF');
+});
+
+it('prints the head signatory title and institute seal from the settings in both languages', function () {
+    SchoolSetting::set(SchoolSetting::HEAD_TITLE_SETTING, 'Principal');
+    SchoolSetting::set(SchoolSetting::HEAD_TITLE_BN_SETTING, 'অধ্যক্ষ');
+    $certificate = issueTc($this->student, $this->admin);
+
+    app()->setLocale('bn');
+    $bengali = view('documents.transfer-certificate', ['certificate' => $certificate->fresh()])->render();
+    app()->setLocale('en');
+    $english = view('documents.transfer-certificate', ['certificate' => $certificate->fresh()])->render();
+
+    expect($bengali)->toContain('অধ্যক্ষ-এর স্বাক্ষর')
+        ->toContain('প্রতিষ্ঠানের সীল')
+        ->not->toContain('প্রধান শিক্ষকের স্বাক্ষর')
+        ->and($english)->toContain('Signature of the Principal')
+        ->toContain('Institute Seal');
 });
 
 it('prints the TC in English when asked, then goes back to the earlier locale', function () {

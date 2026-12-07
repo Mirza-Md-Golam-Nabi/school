@@ -17,12 +17,6 @@ class BuildCombinedClassAdmitCardsPdfAction
     use BuildsMpdfDocuments;
 
     /**
-     * Extra room (mm) a row must have before it is written on the current
-     * page, so a slightly taller row (a long name) still fits.
-     */
-    private const ROW_FIT_TOLERANCE_MM = 1.0;
-
-    /**
      * Routine cards are wide and tall: two per A4 page, one above the other.
      */
     private const ROUTINE_CARDS_PER_PAGE = 2;
@@ -34,9 +28,8 @@ class BuildCombinedClassAdmitCardsPdfAction
 
     /**
      * Combine every already-generated admit card for this class + exam into one
-     * PDF sheet - simple cards two side by side per row, four rows (eight
-     * cards) per A4 page; then compact cards three per page; then cards with
-     * the routine two per page. Each design starts on its own page.
+     * PDF sheet - compact cards three per A4 page, then cards with the
+     * routine two per page. Each design starts on its own page.
      */
     public function handle(Classes $class, Exam $exam): string
     {
@@ -97,54 +90,16 @@ class BuildCombinedClassAdmitCardsPdfAction
     {
         $mpdf = $this->makeMpdf();
 
-        $cardsByDesign = $admitCards->groupBy(fn (AdmitCard $admitCard): string => ($admitCard->design ?? AdmitCardDesign::Simple)->value);
-        $simpleCards = $cardsByDesign->get(AdmitCardDesign::Simple->value, collect())->values();
+        $cardsByDesign = $admitCards->groupBy(fn (AdmitCard $admitCard): string => ($admitCard->design ?? AdmitCardDesign::Compact)->value);
         $compactCards = $cardsByDesign->get(AdmitCardDesign::Compact->value, collect())->values();
         $routineCards = $cardsByDesign->get(AdmitCardDesign::WithRoutine->value, collect())->values();
 
-        $this->writeSimpleCards($mpdf, $simpleCards);
-
         $branding = AdmitCardBranding::fromSettings();
 
-        $this->writeStackedCards($mpdf, $compactCards, 'documents.admit-card-compact-sheet', self::COMPACT_CARDS_PER_PAGE, $branding, startOnNewPage: $simpleCards->isNotEmpty());
-        $this->writeStackedCards($mpdf, $routineCards, 'documents.admit-card-routine-sheet', self::ROUTINE_CARDS_PER_PAGE, $branding, startOnNewPage: $simpleCards->isNotEmpty() || $compactCards->isNotEmpty());
+        $this->writeStackedCards($mpdf, $compactCards, 'documents.admit-card-compact-sheet', self::COMPACT_CARDS_PER_PAGE, $branding, startOnNewPage: false);
+        $this->writeStackedCards($mpdf, $routineCards, 'documents.admit-card-routine-sheet', self::ROUTINE_CARDS_PER_PAGE, $branding, startOnNewPage: $compactCards->isNotEmpty());
 
         return $this->outputMpdfString($mpdf);
-    }
-
-    /**
-     * @param  Collection<int, AdmitCard>  $admitCards
-     */
-    private function writeSimpleCards(Mpdf $mpdf, Collection $admitCards): void
-    {
-        // Feed mpdf one row (2 cards) per WriteHTML() call so each call's HTML
-        // stays small; images are local file paths (PdfImage), not base64.
-        // A row goes to a new page only when the tallest row so far no longer
-        // fits, so a page holds as many rows as really fit (four on A4).
-        $pageBottom = $mpdf->h - $mpdf->bMargin;
-        $tallestRowHeight = 0.0;
-
-        foreach ($admitCards->chunk(2)->values() as $rowIndex => $row) {
-            $isFirstRowOnPage = $rowIndex === 0;
-
-            if (! $isFirstRowOnPage && $mpdf->y + $tallestRowHeight > $pageBottom) {
-                $mpdf->AddPage();
-                $isFirstRowOnPage = true;
-            }
-
-            // Before the first write there is no page yet, so nothing to measure from.
-            $rowPage = $mpdf->page;
-            $rowTop = $rowPage > 0 ? $mpdf->y : null;
-
-            $mpdf->WriteHTML(view('documents.admit-card-sheet', [
-                'admitCards' => $row->values(),
-                'isFirstRowOnPage' => $isFirstRowOnPage,
-            ])->render());
-
-            if ($rowTop !== null && $mpdf->page === $rowPage) {
-                $tallestRowHeight = max($tallestRowHeight, $mpdf->y - $rowTop + self::ROW_FIT_TOLERANCE_MM);
-            }
-        }
     }
 
     /**

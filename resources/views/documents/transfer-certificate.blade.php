@@ -42,7 +42,7 @@
         [$t('শাখা', 'Section'), $certificate->section?->name],
         [$t('গ্রুপ', 'Group'), $certificate->group?->display_name],
         [$t('রোল নং', 'Roll No.'), $certificate->roll_no ? $num((string) $certificate->roll_no) : null],
-        [$t('সেশন', 'Session'), $certificate->session_year ? $num((string) $certificate->session_year) : null],
+        [$t('সেশন', 'Session'), $certificate->session_label ? $num($certificate->session_label) : null],
         [$t('সর্বশেষ পরীক্ষা ও ফল', 'Last Examination & Result'), $certificate->last_exam
             ? $certificate->last_exam.($certificate->last_gpa !== null ? ' - '.$t('জিপিএ', 'GPA').' '.$num(number_format((float) $certificate->last_gpa, 2)) : '')
             : null],
@@ -109,7 +109,7 @@
                     @else
                         <br><br>
                     @endif
-                    {{ $t('স্কুলের সিল', 'School Seal') }}
+                    {{ $t('প্রতিষ্ঠানের সীল', 'Institute Seal') }}
                 </td>
                 <td style="text-align: center;">
                     @if ($signatureSrc)
@@ -117,7 +117,7 @@
                     @else
                         <br><br>
                     @endif
-                    {{ $t('প্রধান শিক্ষকের স্বাক্ষর', 'Signature of the '.SchoolSetting::headSignatoryTitle()) }}
+                    {{ $t(SchoolSetting::headSignatoryTitle().'-এর স্বাক্ষর', 'Signature of the '.SchoolSetting::headSignatoryTitle()) }}
                 </td>
             </tr>
         </table>

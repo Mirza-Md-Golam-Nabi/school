@@ -36,7 +36,7 @@
 | ১০ | Fund Management | আয়-ব্যয়ের খাত, ফান্ড লেনদেন, অ্যাকাউন্ট লেজার | [features/10-fund-management.md](features/10-fund-management.md) |
 | ১১ | User Management | রোল ও পারমিশন | [features/11-user-management.md](features/11-user-management.md) |
 | ১২ | Activity Log | কে কখন কী পরিবর্তন করেছে | [features/12-activity-log.md](features/12-activity-log.md) |
-| ১৩ | School Settings | স্কুলের তথ্য, গ্রেডিং স্কেল, প্রশ্নব্যাংক সংযোগ | [features/13-school-settings.md](features/13-school-settings.md) |
+| ১৩ | Institute Settings | স্কুলের তথ্য, গ্রেডিং স্কেল, প্রশ্নব্যাংক সংযোগ | [features/13-school-settings.md](features/13-school-settings.md) |
 
 ---
 

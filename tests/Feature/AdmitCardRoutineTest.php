@@ -178,7 +178,8 @@ it('fits two routine admit cards on each A4 page of the class sheet, even with a
     'twenty-two subjects' => [22],
 ]);
 
-it('prints the routine with dates and subjects but no time, and Powered by Next Fusion', function () {
+it('prints the routine with dates and subjects but no time, and Powered by the platform name', function () {
+    config(['central.platform_name' => 'Acme Edu']);
     $class = Classes::create(['name' => 'Class Three', 'order' => 3]);
     $exam = makeRoutineTestExam($class);
     addRoutineTestSchedule($exam, ['Mathematics' => '2026-01-02', 'English' => '2026-01-03']);
@@ -186,7 +187,7 @@ it('prints the routine with dates and subjects but no time, and Powered by Next 
 
     $html = view('documents.admit-card-routine', ['admitCard' => $admitCard->load('exam.schedules.subject')])->render();
 
-    expect($html)->toContain('EXAMINATION ROUTINE', '02 Jan 2026', 'Mathematics', '03 Jan 2026', 'English', 'Next Fusion')
+    expect($html)->toContain('EXAMINATION ROUTINE', '02 Jan 2026', 'Mathematics', '03 Jan 2026', 'English', 'Acme Edu')
         ->not->toContain('AM', 'PM');
 });
 
@@ -230,30 +231,12 @@ it('prints the student info in বাংলা while the routine stays in Englis
         ->not->toContain('Student Name', 'Class Three');
 });
 
-it('prints the simple card and the class sheet student info in বাংলা', function () {
-    $class = Classes::create(['name' => 'Class Three', 'name_bn' => 'তৃতীয় শ্রেণি', 'order' => 3]);
-    $admitCard = AdmitCard::create([
-        'student_id' => makeRoutineTestStudent($class, 7)->id,
-        'exam_id' => makeRoutineTestExam($class)->id,
-        'page_size' => 'A4',
-        'student_info_language' => 'bn',
-    ]);
-
-    $card = view('documents.admit-card', ['admitCard' => $admitCard])->render();
-    $sheet = view('documents.admit-card-sheet', ['admitCards' => collect([$admitCard])])->render();
-
-    foreach ([$card, $sheet] as $html) {
-        expect($html)->toContain(__('Admit Card', [], 'bn'), __('Roll No', [], 'bn'), __('School Seal', [], 'bn'), __('Photo', [], 'bn'), 'তৃতীয় শ্রেণি', '০৭')
-            ->not->toContain('Roll No', 'Class Three', 'School Seal');
-    }
-});
-
 it('generates existing cards again when only the language changes', function () {
     Queue::fake();
     $class = Classes::create(['name' => 'Class Three', 'order' => 3]);
     $student = makeRoutineTestStudent($class);
     $exam = makeRoutineTestExam($class);
-    $card = AdmitCard::create(['student_id' => $student->id, 'exam_id' => $exam->id, 'page_size' => 'A4', 'design' => AdmitCardDesign::Simple, 'is_generated' => true]);
+    $card = AdmitCard::create(['student_id' => $student->id, 'exam_id' => $exam->id, 'page_size' => 'A4', 'design' => AdmitCardDesign::Compact, 'is_generated' => true]);
 
     $sameLanguages = app(GenerateAdmitCardsForExamAction::class)->handle($exam);
     $result = app(GenerateAdmitCardsForExamAction::class)->handle($exam, studentInfoLanguage: 'bn');
@@ -264,13 +247,6 @@ it('generates existing cards again when only the language changes', function () 
         ->and($card->routine_language)->toBe('en')
         ->and($card->is_generated)->toBeFalse();
     Queue::assertPushed(GenerateAdmitCardPdfJob::class, fn (GenerateAdmitCardPdfJob $job): bool => $job->admitCardId === $card->id);
-});
-
-it('adds Powered by Next Fusion to the simple admit card too', function () {
-    $class = Classes::create(['name' => 'Class Three', 'order' => 3]);
-    $admitCard = AdmitCard::create(['student_id' => makeRoutineTestStudent($class)->id, 'exam_id' => makeRoutineTestExam($class)->id, 'page_size' => 'A4']);
-
-    expect(view('documents.admit-card', ['admitCard' => $admitCard])->render())->toContain('Powered by: Next Fusion');
 });
 
 it('generates no routine card for an exam without an exam schedule', function () {
@@ -292,7 +268,7 @@ it('switches cards of the other design to the chosen one and generates them agai
     $student = makeRoutineTestStudent($class);
     $exam = makeRoutineTestExam($class);
     addRoutineTestSchedule($exam, ['Mathematics' => '2026-01-02']);
-    $card = AdmitCard::create(['student_id' => $student->id, 'exam_id' => $exam->id, 'page_size' => 'A4', 'design' => AdmitCardDesign::Simple, 'is_generated' => true]);
+    $card = AdmitCard::create(['student_id' => $student->id, 'exam_id' => $exam->id, 'page_size' => 'A4', 'design' => AdmitCardDesign::Compact, 'is_generated' => true]);
 
     $result = app(GenerateAdmitCardsForExamAction::class)->handle($exam, pageSize: 'A5', design: AdmitCardDesign::WithRoutine);
 

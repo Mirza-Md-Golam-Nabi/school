@@ -2,6 +2,7 @@
 
 namespace App\Actions;
 
+use App\Models\Classes;
 use App\Models\StudentProfile;
 use Illuminate\Support\Facades\DB;
 use Throwable;
@@ -95,18 +96,25 @@ class UpdateStudentsFromSpreadsheetAction
 
     /**
      * ক্লাস, section (না থাকলে section ছাড়া), সেশন আর রোল মিলিয়ে ঠিক একজন active student।
+     * Class 9-12-এ ফাইলের session_year হলো ব্যাচ সেশন।
      *
      * @param  array<string, mixed>  $data
      * @param  array<int, string>  $errors
      */
     private function findStudent(array $data, array &$errors): ?StudentProfile
     {
+        $class = Classes::find($data['current_class_id']);
+
+        if (! $class) {
+            return null;
+        }
+
         $matches = StudentProfile::query()
             ->with('user')
             ->active()
-            ->where('current_class_id', $data['current_class_id'])
+            ->where('current_class_id', $class->id)
             ->where('current_section_id', $data['current_section_id'])
-            ->where('session_year', $data['session_year'])
+            ->withEnteredSession($class, $data['entered_session_year'])
             ->where('roll_no', $data['roll_no'])
             ->limit(2)
             ->get();
@@ -116,7 +124,7 @@ class UpdateStudentsFromSpreadsheetAction
         }
 
         $errors[] = $matches->isEmpty()
-            ? "roll_no {$data['roll_no']}-এর কোনো student এই ক্লাস/section ও সেশন ({$data['session_year']})-এ পাওয়া যায়নি"
+            ? "roll_no {$data['roll_no']}-এর কোনো student এই ক্লাস/section ও সেশন ({$data['entered_session_year']})-এ পাওয়া যায়নি"
             : "roll_no {$data['roll_no']} এই ক্লাস/section ও সেশনে একাধিক student-এর - Student Profile থেকে আলাদা করে আপডেট করুন";
 
         return null;

@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\BatchYear;
 use App\Enums\ClassLevel;
 use App\Support\ClassDefinitions;
 
@@ -27,7 +28,10 @@ it('defines secondary classes 6 through 10 with sections, and groups only from c
         ->and($classes->every(fn (array $class) => $class['has_section'] === true))->toBeTrue()
         ->and($classes['Class 8']['has_group'])->toBeFalse()
         ->and($classes['Class 9']['has_group'])->toBeTrue()
-        ->and($classes['Class 10']['has_group'])->toBeTrue();
+        ->and($classes['Class 10']['has_group'])->toBeTrue()
+        ->and($classes['Class 8']['batch_year'])->toBeNull()
+        ->and($classes['Class 9']['batch_year'])->toBe(BatchYear::First)
+        ->and($classes['Class 10']['batch_year'])->toBe(BatchYear::Second);
 });
 
 it('defines college classes 11 and 12 with groups but no sections', function () {
@@ -36,5 +40,6 @@ it('defines college classes 11 and 12 with groups but no sections', function () 
     expect($classes->pluck('name')->all())->toBe(['Class 11', 'Class 12'])
         ->and($classes->pluck('level')->unique()->all())->toBe([ClassLevel::College])
         ->and($classes->every(fn (array $class) => $class['has_group'] === true))->toBeTrue()
-        ->and($classes->contains('has_section', true))->toBeFalse();
+        ->and($classes->contains('has_section', true))->toBeFalse()
+        ->and($classes->pluck('batch_year')->all())->toBe([BatchYear::First, BatchYear::Second]);
 });

@@ -21,10 +21,6 @@ class SmsVendorsTable
                 TextColumn::make('name')
                     ->searchable()
                     ->extraAttributes(['class' => ResponsiveText::CLASSES]),
-                TextColumn::make('driver')
-                    ->label('Provider')
-                    ->badge()
-                    ->color('gray'),
                 TextColumn::make('sender_id')
                     ->label('Sender ID')
                     ->copyable()

@@ -95,7 +95,7 @@ Cancelled - enum-এ আছে
 
 ## ৮.৮ Public holiday
 
-`WorkingDaysCalculator::resolveHolidayDates()` - single ও range; `is_recurring` হলে প্রতি বছর একই মাস-দিন। Weekend আলাদা - School Settings `weekend_days`।
+`WorkingDaysCalculator::resolveHolidayDates()` - single ও range; `is_recurring` হলে প্রতি বছর একই মাস-দিন। Weekend আলাদা - Institute Settings `weekend_days`।
 
 ## ৮.৯ টেস্ট
 

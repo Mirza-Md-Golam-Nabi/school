@@ -6,9 +6,11 @@ use App\Enums\StudentConduct;
 use App\Enums\StudentStatus;
 use App\Enums\TransferCertificateReason;
 use App\Enums\TransferCertificateStatus;
+use App\Support\AcademicSession;
 use Database\Factories\TransferCertificateFactory;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -42,6 +44,7 @@ class TransferCertificate extends Model
         'group_id',
         'roll_no',
         'session_year',
+        'batch_session_year',
         'last_exam',
         'last_gpa',
         'dues_amount',
@@ -65,6 +68,7 @@ class TransferCertificate extends Model
         'cancelled_at' => 'datetime',
         'roll_no' => 'integer',
         'session_year' => 'integer',
+        'batch_session_year' => 'integer',
     ];
 
     protected static function booted(): void
@@ -139,6 +143,19 @@ class TransferCertificate extends Model
     public function student(): BelongsTo
     {
         return $this->belongsTo(StudentProfile::class, 'student_id')->withTrashed();
+    }
+
+    /**
+     * The student's session as printed on the certificate - the fixed batch
+     * session ("2025-26") for Class 9-12, else the class's academic year.
+     */
+    protected function sessionLabel(): Attribute
+    {
+        return Attribute::get(fn (): ?string => match (true) {
+            $this->batch_session_year !== null => AcademicSession::batchLabel((int) $this->batch_session_year),
+            $this->session_year === null => null,
+            default => AcademicSession::label((int) $this->session_year, $this->class),
+        });
     }
 
     public function class(): BelongsTo

@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Exams\RelationManagers;
 
 use App\Actions\BuildStudentMarksDetail;
+use App\Filament\Resources\Exams\Actions\ExamNotificationActions;
 use App\Models\GradeScale;
 use App\Models\StudentMeritRanking;
 use Filament\Actions\Action;
@@ -109,6 +110,8 @@ class MeritRankingsRelationManager extends RelationManager
                     ->modalContent(fn (StudentMeritRanking $record): View => $this->buildMarksDetailView($record))
                     ->modalSubmitAction(false)
                     ->modalCancelActionLabel('Close'),
+
+                ExamNotificationActions::sendStudentResult($this->getOwnerRecord()),
             ])
             ->defaultSort(fn (Builder $query): Builder => $query
                 ->orderByRaw('class_rank is null')

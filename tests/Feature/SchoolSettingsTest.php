@@ -13,6 +13,14 @@ use Livewire\Livewire;
 
 uses(RefreshDatabase::class);
 
+it('serves the settings page at an institute-neutral URL and redirects the old one', function () {
+    expect(SchoolSettings::getUrl())->toEndWith('/admin/institute-settings');
+
+    test()->get('/admin/school-settings')
+        ->assertRedirect('/admin/institute-settings')
+        ->assertStatus(301);
+});
+
 it('saves the school established year and marksheet document settings', function () {
     $admin = grantSuperAdmin(User::factory()->create(['user_type' => UserType::Admin, 'is_active' => true]));
     test()->actingAs($admin);

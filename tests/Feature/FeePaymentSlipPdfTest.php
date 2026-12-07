@@ -329,7 +329,7 @@ it("prints the school logo, the head's signature and the receiver's own signatur
         ->toContain('alt="Receiver Signature"')
         ->toContain('alt="Authorized Signature"')
         ->toContain('Head Teacher')
-        ->toMatch('/<div class="powered-by">Powered by: Next Fusion<\/div>\s*<\/htmlpagefooter>/');
+        ->toMatch('/<div class="powered-by">Powered by: NextFusion<\/div>\s*<\/htmlpagefooter>/');
 });
 
 it("uses a teacher receiver's profile signature, and an admin's or staff member's own", function () {

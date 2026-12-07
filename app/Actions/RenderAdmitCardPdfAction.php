@@ -17,12 +17,11 @@ class RenderAdmitCardPdfAction
      */
     public function handle(AdmitCard $admitCard): string
     {
-        $design = $admitCard->design ?? AdmitCardDesign::Simple;
+        $design = $admitCard->design ?? AdmitCardDesign::Compact;
 
-        // The routine and compact cards are wide (the compact one as wide as
-        // A4): on A5 they fill a landscape page, on A4 they sit at the top.
-        $isWideDesign = in_array($design, [AdmitCardDesign::WithRoutine, AdmitCardDesign::Compact], true);
-        $orientation = $isWideDesign && $admitCard->page_size === 'A5' ? 'L' : 'P';
+        // Every design is wide (the compact one as wide as A4): on A5 the
+        // card fills a landscape page, on A4 it sits at the top.
+        $orientation = $admitCard->page_size === 'A5' ? 'L' : 'P';
 
         $mpdf = $this->makeMpdf($admitCard->page_size ?? 'A4', $orientation);
         $mpdf->WriteHTML(view($design->view(), ['admitCard' => $admitCard])->render());

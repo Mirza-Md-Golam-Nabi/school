@@ -47,6 +47,7 @@ class MarksheetsTable
                     ->sortable(),
                 TextColumn::make('student.roll_no')
                     ->label('Roll')
+                    ->searchable()
                     ->sortable(),
                 TextColumn::make('student.section.name')
                     ->label('Section'),
@@ -55,7 +56,8 @@ class MarksheetsTable
                     ->description(fn (Marksheet $record): string => (string) $record->exam?->session_year),
                 IconColumn::make('is_generated')
                     ->label('Generated')
-                    ->boolean(),
+                    ->boolean()
+                    ->alignCenter(),
                 TextColumn::make('file_generated_at')
                     ->label('Generated At')
                     ->dateTime()
@@ -64,8 +66,7 @@ class MarksheetsTable
             ->filters([
                 SelectFilter::make('exam_id')
                     ->label('Exam')
-                    ->relationship('exam', 'id', fn (Builder $query) => $query->with(['examType', 'class']))
-                    ->getOptionLabelFromRecordUsing(fn (Exam $record): string => "{$record->examType?->name} - {$record->session_label}")
+                    ->options(fn (): array => self::examFilterOptions())
                     ->searchable(),
                 TernaryFilter::make('is_generated'),
             ])
@@ -114,6 +115,31 @@ class MarksheetsTable
                     DeleteBulkAction::make(),
                 ]),
             ]);
+    }
+
+    /**
+     * Exams that have at least one marksheet, newest first - optionally only
+     * those with marksheets of students currently in the given class.
+     *
+     * @return array<int, string>
+     */
+    public static function examFilterOptions(?int $classId = null): array
+    {
+        return Exam::query()
+            ->with(['examType', 'class'])
+            ->whereIn('id', Marksheet::query()
+                ->select('exam_id')
+                ->when(
+                    $classId,
+                    fn (Builder $query) => $query->whereHas('student', fn (Builder $query) => $query->where('current_class_id', $classId)),
+                ))
+            ->orderByDesc('start_date')
+            ->get()
+            ->mapWithKeys(fn (Exam $exam): array => [
+                $exam->id => "{$exam->examType?->name} - {$exam->session_label}"
+                    .((int) $exam->class_id !== $classId && $exam->class ? " ({$exam->class->name})" : ''),
+            ])
+            ->all();
     }
 
     /**

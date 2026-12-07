@@ -27,6 +27,8 @@ final readonly class SmsBatchResult
         public int $parts = 0,
         public float $cost = 0,
         public float $balance = 0,
+        /** The sms_logs batch_id of a queued batch. */
+        public ?string $batchId = null,
     ) {}
 
     public function isQueued(): bool

@@ -45,7 +45,7 @@ enum SmsEvent: string implements HasLabel
             self::FeeInvoiceGenerated => 'ফি জেনারেট হলে অভিভাবককে SMS - প্রতি শিক্ষার্থীর জন্য একটা SMS-এ মোট টাকা।',
             self::FeePaymentReceived => 'ফি পরিশোধ হলে অভিভাবককে SMS - এক রসিদে একটা SMS।',
             self::Notice => 'নোটিশ প্রকাশের সময় "Send SMS" চালু থাকলে প্রাপকদের SMS।',
-            self::ExamSubjectMarks => 'পরীক্ষার ভেতর থেকে admin বিষয়ের মার্ক পাঠালে (চ্যানেলে SMS বাছাই থাকলে) অভিভাবককে SMS - কয়েকটা বিষয় একসাথে পাঠালে এক SMS-এ।',
+            self::ExamSubjectMarks => 'পরীক্ষার ভেতর থেকে admin বিষয়ের মার্ক পাঠালে (চ্যানেলে SMS বাছাই থাকলে) অভিভাবককে SMS - কয়েকটা বিষয় একসাথে পাঠালে এক SMS-এ। টেমপ্লেটে {subject}, {subject_code}, {mcq}, {cq}, {practical}, {total} এর মতো বিষয়ের placeholder থাকলে প্রতিটা বিষয়ের জন্য আলাদা SMS যাবে।',
             self::ExamResult => 'পরীক্ষার সম্পূর্ণ রেজাল্ট পাঠালে (চ্যানেলে SMS বাছাই থাকলে) অভিভাবককে SMS - GPA, গ্রেড, মোট নম্বর ও মেধাক্রম।',
         };
     }
@@ -95,6 +95,40 @@ enum SmsEvent: string implements HasLabel
     }
 
     /**
+     * Placeholders that describe one subject. A subject-marks template using
+     * any of them sends one SMS per subject instead of one per student.
+     *
+     * @return array<string, string>
+     */
+    public static function subjectMarksPlaceholders(): array
+    {
+        return [
+            '{subject}' => 'বিষয়ের নাম',
+            '{subject_code}' => 'বিষয় কোড',
+            '{mcq}' => 'MCQ-তে প্রাপ্ত নম্বর',
+            '{mcq_full}' => 'MCQ-এর পূর্ণমান',
+            '{cq}' => 'CQ (লিখিত)-তে প্রাপ্ত নম্বর',
+            '{cq_full}' => 'CQ (লিখিত)-এর পূর্ণমান',
+            '{practical}' => 'ব্যবহারিকে প্রাপ্ত নম্বর',
+            '{practical_full}' => 'ব্যবহারিকের পূর্ণমান',
+            '{total}' => 'বিষয়ে মোট প্রাপ্ত নম্বর',
+            '{total_full}' => 'বিষয়ের পূর্ণমান',
+            '{grade}' => 'বিষয়ের গ্রেড',
+        ];
+    }
+
+    /**
+     * Per-subject placeholders whose whole line is left out of a multi-line
+     * SMS when the subject has no such part (or no grade, when absent).
+     *
+     * @return list<string>
+     */
+    public static function optionalSubjectMarksKeys(): array
+    {
+        return ['mcq', 'mcq_full', 'cq', 'cq_full', 'practical', 'practical_full', 'grade'];
+    }
+
+    /**
      * The placeholders this event's template may use, with what each becomes.
      *
      * @return array<string, string>
@@ -115,7 +149,8 @@ enum SmsEvent: string implements HasLabel
             self::FeeInvoiceGenerated => $student + ['{amount}' => 'মোট টাকা', '{fee_types}' => 'ফি-এর ধরন'] + $school,
             self::FeePaymentReceived => $student + ['{amount}' => 'পরিশোধিত টাকা', '{receipt_no}' => 'রসিদ নং', '{receipt_link}' => 'রসিদ যাচাইয়ের লিংক', '{date}' => 'তারিখ'] + $school,
             self::Notice => ['{title}' => 'নোটিশের শিরোনাম', '{body}' => 'নোটিশের লেখা'] + $school,
-            self::ExamSubjectMarks => $student + ['{class}' => 'ক্লাস', '{roll}' => 'রোল', '{exam}' => 'পরীক্ষার নাম', '{marks}' => 'বিষয়ের নম্বর (যেমন: গণিত 72/100 (A))'] + $school,
+            self::ExamSubjectMarks => $student + ['{class}' => 'ক্লাস', '{roll}' => 'রোল', '{exam}' => 'পরীক্ষার নাম', '{marks}' => 'বিষয়ের নম্বর (যেমন: গণিত 72/100 (A))']
+                + self::subjectMarksPlaceholders() + $school,
             self::ExamResult => $student + ['{class}' => 'ক্লাস', '{roll}' => 'রোল', '{exam}' => 'পরীক্ষার নাম', '{gpa}' => 'GPA', '{grade}' => 'গ্রেড', '{total_marks}' => 'মোট নম্বর', '{position}' => 'মেধাক্রম'] + $school,
         };
     }

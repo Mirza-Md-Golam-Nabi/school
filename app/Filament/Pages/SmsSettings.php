@@ -99,7 +99,7 @@ class SmsSettings extends Page
                                 TextEntry::make('rate_per_sms_display')
                                     ->label('Charge per SMS (৳)')
                                     ->state(fn (): string => '৳'.rtrim(rtrim(number_format(SmsSetting::current()->ratePerSms(), 4), '0'), '.'))
-                                    ->helperText('NextFusion থেকে নির্ধারিত - এখান থেকে বদলানো যায় না।')
+                                    ->helperText(config('central.platform_name').' থেকে নির্ধারিত - এখান থেকে বদলানো যায় না।')
                                     ->weight('bold'),
                             ]),
                         ]),
@@ -149,6 +149,7 @@ class SmsSettings extends Page
                 Textarea::make("templates.{$event->value}")
                     ->label('Template')
                     ->rows(3)
+                    ->autosize()
                     ->maxLength(1000)
                     ->live(onBlur: true)
                     ->visible(fn (Get $get): bool => (bool) $get("events.{$event->value}"))
@@ -169,7 +170,7 @@ class SmsSettings extends Page
 
         foreach (SmsEvent::cases() as $event) {
             if (array_key_exists($event->value, $state['templates'] ?? [])) {
-                $template = trim((string) $state['templates'][$event->value]);
+                $template = trim(str_replace("\r\n", "\n", (string) $state['templates'][$event->value]));
 
                 // An untouched default is stored empty, so it keeps following the default when that changes.
                 $templates[$event->value] = $template === $event->defaultTemplate($language) ? '' : $template;

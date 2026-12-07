@@ -30,7 +30,7 @@ class GradeScaleSettings extends Page
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedAcademicCap;
 
-    protected static string|UnitEnum|null $navigationGroup = 'School Settings';
+    protected static string|UnitEnum|null $navigationGroup = 'Institute Settings';
 
     protected static ?string $navigationLabel = 'Grading Scale';
 

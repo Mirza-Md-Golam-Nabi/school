@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Classes\Schemas;
 
+use App\Enums\BatchYear;
 use App\Enums\ClassLevel;
 use App\Enums\PromotionRollPolicy;
 use App\Models\TeacherProfile;
@@ -55,6 +56,11 @@ class ClassesForm
                     ->default(PromotionRollPolicy::Merit)
                     ->required()
                     ->helperText('এই ক্লাস থেকে promote / repeat করার সময় নতুন রোল কীভাবে বসবে। Promotion পেজে রোল সবসময় হাতে বদলানো যায়।'),
+                Select::make('batch_year')
+                    ->label('Batch Session')
+                    ->options(BatchYear::class)
+                    ->placeholder('নেই - শুধু শিক্ষাবর্ষ দেখাবে')
+                    ->helperText('SSC (Class 9-10) ও HSC (Class 11-12)-এর ক্লাসে ছাত্রের সেশন হলো ভর্তি সেশন, যা promotion-এ বদলায় না। যেমন এখনকার Class 12-এর সেশন 2025-26। অন্য ক্লাসে খালি রাখুন।'),
                 Radio::make('is_active')
                     ->label('Is Active?')
                     ->default(true)

@@ -46,7 +46,6 @@ class StudentProfilesTable
 
                 TextColumn::make('roll_no')
                     ->label('Roll No')
-                    ->numeric()
                     ->searchable()
                     ->sortable(),
 

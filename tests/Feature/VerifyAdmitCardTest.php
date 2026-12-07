@@ -93,13 +93,13 @@ it('leaves the QR code off when the school turns it off', function () {
     SchoolSetting::set(AdmitCard::SHOW_QR_SETTING, '0');
     $admitCard = makeVerifiableAdmitCard();
 
-    $html = view(AdmitCardDesign::Simple->view(), ['admitCard' => $admitCard])->render();
+    $html = view(AdmitCardDesign::Compact->view(), ['admitCard' => $admitCard])->render();
 
     expect($html)->not->toContain('<barcode');
 });
 
 it('renders the admit card pdf with the QR code', function () {
-    $pdf = app(RenderAdmitCardPdfAction::class)->handle(AdmitCardSample::make(AdmitCardDesign::Simple));
+    $pdf = app(RenderAdmitCardPdfAction::class)->handle(AdmitCardSample::make(AdmitCardDesign::Compact));
 
     expect($pdf)->toStartWith('%PDF');
 });

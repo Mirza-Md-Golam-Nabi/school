@@ -55,6 +55,10 @@ Route::get('/{panel}/install', InstallGuideController::class)
     ->whereIn('panel', ['admin', 'student', 'teacher'])
     ->name('install-guide');
 
+// The settings page moved to an institute-neutral URL (schools, colleges and
+// madrasas alike); old bookmarks still land on it.
+Route::permanentRedirect('/admin/school-settings', '/admin/institute-settings');
+
 // Opened by the QR code printed on admit cards: public (exam-hall invigilators
 // scan it without logging in) and throttled so tokens can't be brute-forced.
 Route::get('/verify/admit-card/{token}', VerifyAdmitCardController::class)

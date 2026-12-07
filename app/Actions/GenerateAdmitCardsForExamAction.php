@@ -19,8 +19,10 @@ class GenerateAdmitCardsForExamAction
      * Create an admit card record for every active student in the exam's class
      * and dispatch a PDF generation job for each. A student who already has a
      * card for this exam (unique student_id/exam_id) is skipped - unless the
-     * card is of another design or language, in which case it is switched to
-     * this one and generated again.
+     * card is of another design, language or page size, in which case it is
+     * switched to this one and generated again. With $force every existing
+     * card is generated again, settings changed or not - the same row is
+     * reused, so a student never ends up with two cards.
      *
      * Each student keeps only one admit card: the class's cards of every
      * other exam are deleted (files included) before generating.
@@ -40,9 +42,10 @@ class GenerateAdmitCardsForExamAction
         Exam $exam,
         ?int $generatedBy = null,
         string $pageSize = 'A4',
-        AdmitCardDesign $design = AdmitCardDesign::Simple,
+        AdmitCardDesign $design = AdmitCardDesign::Compact,
         string $routineLanguage = 'en',
         string $studentInfoLanguage = 'en',
+        bool $force = false,
     ): array {
         if ($design === AdmitCardDesign::WithRoutine && ! $exam->schedules()->exists()) {
             return ['created' => 0, 'updated' => 0, 'skipped' => 0, 'without_routine' => true];
@@ -65,13 +68,13 @@ class GenerateAdmitCardsForExamAction
 
         $existingCards = AdmitCard::where('exam_id', $exam->id)
             ->whereIn('student_id', $students->pluck('id'))
-            ->get(['id', 'student_id', 'design', 'routine_language', 'student_info_language'])
+            ->get(['id', 'student_id', 'design', 'page_size', 'routine_language', 'student_info_language'])
             ->keyBy('student_id');
 
         foreach ($students as $student) {
             $existingCard = $existingCards->get($student->id);
 
-            if ($existingCard && $this->matches($existingCard, $design, $languages)) {
+            if ($existingCard && ! $force && $this->matches($existingCard, $design, $pageSize, $languages)) {
                 $skipped++;
 
                 continue;
@@ -105,7 +108,7 @@ class GenerateAdmitCardsForExamAction
             app(QueueAdmitCardBundleAction::class)->handle($exam);
         }
 
-        $this->logGeneration($exam, $created, $updated, $skipped, $pageSize, $design, $languages);
+        $this->logGeneration($exam, $created, $updated, $skipped, $pageSize, $design, $languages, $force);
 
         return ['created' => $created, 'updated' => $updated, 'skipped' => $skipped, 'without_routine' => false];
     }
@@ -165,13 +168,14 @@ class GenerateAdmitCardsForExamAction
     }
 
     /**
-     * Whether an existing card already has this design and these languages.
+     * Whether an existing card already has this design, page size and these languages.
      *
      * @param  array{routine_language: string, student_info_language: string}  $languages
      */
-    private function matches(AdmitCard $admitCard, AdmitCardDesign $design, array $languages): bool
+    private function matches(AdmitCard $admitCard, AdmitCardDesign $design, string $pageSize, array $languages): bool
     {
         return $admitCard->design === $design
+            && $admitCard->page_size === $pageSize
             && $admitCard->routine_language === $languages['routine_language']
             && $admitCard->student_info_language === $languages['student_info_language'];
     }
@@ -198,7 +202,7 @@ class GenerateAdmitCardsForExamAction
     /**
      * @param  array{routine_language: string, student_info_language: string}  $languages
      */
-    private function logGeneration(Exam $exam, int $created, int $updated, int $skipped, string $pageSize, AdmitCardDesign $design, array $languages): void
+    private function logGeneration(Exam $exam, int $created, int $updated, int $skipped, string $pageSize, AdmitCardDesign $design, array $languages, bool $force): void
     {
         $examLabel = $exam->displayLabel();
 
@@ -212,11 +216,12 @@ class GenerateAdmitCardsForExamAction
                     'page_size' => $pageSize,
                     'design' => $design->value,
                     ...$languages,
+                    'force' => $force,
                     'created_count' => $created,
                     'updated_count' => $updated,
                     'skipped_count' => $skipped,
                 ],
             ])
-            ->log("Generated {$created} admit card(s) for \"{$examLabel}\" - ".($updated > 0 ? "{$updated} switched to the new design/language, " : '')."{$skipped} skipped (already exists).");
+            ->log("Generated {$created} admit card(s) for \"{$examLabel}\" - ".($updated > 0 ? "{$updated} regenerated, " : '')."{$skipped} skipped (already exists).");
     }
 }

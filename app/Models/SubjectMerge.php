@@ -20,7 +20,7 @@ use Spatie\Activitylog\Traits\LogsActivity;
  * A class's default subject merge (e.g. Bangla 1st + 2nd paper = Bangla).
  * Copied onto each exam of the class (ExamSubjectMerge) and kept in step
  * until the exam's merges are changed on the exam itself or its result is
- * published. A rule left empty follows School Settings.
+ * published. A rule left empty follows Institute Settings.
  */
 class SubjectMerge extends Model
 {
@@ -69,7 +69,7 @@ class SubjectMerge extends Model
     }
 
     /**
-     * The school's default rules for merged subjects (School Settings).
+     * The school's default rules for merged subjects (Institute Settings).
      *
      * @return array{pass_rule: MergedPassRule, component_pass_rule: MergedComponentPassRule, absent_rule: MergedAbsentRule, rounding: ResultRounding}
      */
@@ -84,7 +84,7 @@ class SubjectMerge extends Model
     }
 
     /**
-     * This merge's rules, with School Settings filling any left empty.
+     * This merge's rules, with Institute Settings filling any left empty.
      *
      * @return array{pass_rule: MergedPassRule, component_pass_rule: MergedComponentPassRule, absent_rule: MergedAbsentRule, rounding: ResultRounding}
      */

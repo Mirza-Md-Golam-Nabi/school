@@ -6,6 +6,7 @@
         $students = $this->getStudents();
         $deviceTotals = $this->getDeviceTotals();
         $savedIds = $this->getSavedStudentIds()->flip();
+        $attendanceMarksMax = $this->getAttendanceMarksForAllMax();
         $inputClass = 'rounded-lg border border-gray-400 bg-white px-2 py-1.5 text-center text-xs shadow-sm transition focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500 sm:text-sm dark:border-gray-500 dark:bg-gray-800 dark:text-white';
         $selectClass = 'w-full rounded-lg border border-gray-300 bg-white px-2 py-1.5 text-xs shadow-sm focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500 sm:text-sm dark:border-gray-600 dark:bg-gray-800 dark:text-white';
     @endphp
@@ -148,6 +149,75 @@
                     <span wire:loading wire:target="save">Saving...</span>
                 </x-filament::button>
             </div>
+
+            @if ($attendanceMarksMax !== null)
+                @php
+                    $missingMarksCount = $students->filter(fn ($student): bool => blank($attendanceMarks[$student->id] ?? null))->count();
+                @endphp
+                <div class="overflow-hidden rounded-xl bg-white shadow-sm ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10">
+                    <div class="border-b border-gray-200 px-3 py-2.5 dark:border-gray-700 sm:px-4">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <x-heroicon-o-academic-cap class="h-4 w-4 text-gray-400" />
+                            <span class="text-xs font-semibold text-gray-900 dark:text-white sm:text-sm">{{ __('Attendance Marks (for the result)') }}</span>
+                            @if ($missingMarksCount > 0)
+                                <x-filament::badge color="warning" size="sm" class="ml-auto">
+                                    {{ __('Attendance marks not given: :count (counted as 0)', ['count' => $missingMarksCount]) }}
+                                </x-filament::badge>
+                            @endif
+                        </div>
+                        <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                            {{ __('This exam\'s result rule takes one attendance number per student, added to every subject. Write it out of :max. An empty box counts as 0.', ['max' => $attendanceMarksMax]) }}
+                        </p>
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-xs sm:text-sm">
+                            <thead>
+                                <tr class="border-b border-gray-200 bg-gray-50 dark:border-gray-700 dark:bg-gray-800/50">
+                                    <th class="w-12 px-2 py-2 text-left text-xs font-semibold uppercase tracking-wide text-gray-500 sm:px-4">Roll</th>
+                                    <th class="px-2 py-2 text-left text-xs font-semibold uppercase tracking-wide text-gray-500 sm:px-4">Student</th>
+                                    <th class="px-2 py-2 text-center text-xs font-semibold uppercase tracking-wide text-gray-500 sm:px-3">
+                                        {{ __('Attendance') }}
+                                        <span class="block font-normal normal-case text-gray-400">/ {{ $attendanceMarksMax }}</span>
+                                    </th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach ($students as $student)
+                                    <tr class="border-b border-gray-100 last:border-0 hover:bg-gray-50 dark:border-gray-800 dark:hover:bg-gray-800/30" wire:key="attendance-marks-{{ $student->id }}">
+                                        <td class="px-2 py-2 text-xs text-gray-500 dark:text-gray-400 sm:px-4">{{ $student->roll_no }}</td>
+                                        <td class="px-2 py-2 font-medium text-gray-900 dark:text-white sm:px-4">{{ $student->user?->name ?? '-' }}</td>
+                                        <td class="px-2 py-1.5 text-center sm:px-3">
+                                            <input
+                                                type="number"
+                                                min="0"
+                                                max="{{ $attendanceMarksMax }}"
+                                                step="0.01"
+                                                wire:model.blur="attendanceMarks.{{ $student->id }}"
+                                                class="{{ $inputClass }} w-16 sm:w-20 @error('attendanceMarks.'.$student->id) border-danger-500 dark:border-danger-500 @enderror"
+                                            >
+                                            @error('attendanceMarks.'.$student->id)
+                                                <p class="mt-1 text-xs text-danger-600 dark:text-danger-400">{{ $message }}</p>
+                                            @enderror
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="flex justify-end border-t border-gray-200 p-3 dark:border-gray-700">
+                        <x-filament::button
+                            wire:click="saveAttendanceMarks"
+                            wire:loading.attr="disabled"
+                            icon="heroicon-o-check"
+                        >
+                            <span wire:loading.remove wire:target="saveAttendanceMarks">{{ __('Save Attendance Marks') }}</span>
+                            <span wire:loading wire:target="saveAttendanceMarks">Saving...</span>
+                        </x-filament::button>
+                    </div>
+                </div>
+            @endif
         @endif
     </div>
 </x-filament-panels::page>

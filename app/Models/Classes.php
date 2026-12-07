@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\BatchYear;
 use App\Enums\ClassLevel;
 use App\Enums\PromotionRollPolicy;
 use App\Models\ClassGroupSubject;
@@ -29,13 +30,14 @@ class Classes extends Model
 
     protected $table = 'classes';
 
-    protected $fillable = ['name', 'name_bn', 'level', 'order', 'class_teacher_id', 'has_section', 'has_group', 'promotion_roll_policy', 'is_active'];
+    protected $fillable = ['name', 'name_bn', 'level', 'order', 'class_teacher_id', 'has_section', 'has_group', 'promotion_roll_policy', 'batch_year', 'is_active'];
 
     protected $casts = [
         'level' => ClassLevel::class,
         'has_section' => 'boolean',
         'has_group' => 'boolean',
         'promotion_roll_policy' => PromotionRollPolicy::class,
+        'batch_year' => BatchYear::class,
         'is_active' => 'boolean',
     ];
 
@@ -83,6 +85,92 @@ class Classes extends Model
     public function sessionLabel(int $year): string
     {
         return AcademicSession::label($year, $this);
+    }
+
+    /**
+     * Whether this class's students carry a fixed batch session (Class 9-12).
+     */
+    public function hasBatchSession(): bool
+    {
+        return $this->batch_year !== null;
+    }
+
+    /**
+     * The batch whose regular students study this class in an academic year -
+     * Class 12 in academic year 2026 is the 2025 (2025-26) batch.
+     */
+    public function batchSessionForAcademicYear(int $academicYear): int
+    {
+        return $academicYear - ($this->batch_year?->offset() ?? 0);
+    }
+
+    /**
+     * The academic year a newly entered student of a batch studies this class
+     * in: the batch's regular year, but never before the class's running
+     * session - a repeater of an older batch sits with the current students.
+     */
+    public function academicYearForBatchSession(int $batchSession): int
+    {
+        return max($batchSession + ($this->batch_year?->offset() ?? 0), $this->currentSessionYear());
+    }
+
+    /**
+     * Splits the session an admin enters (form or Excel `session_year`) into
+     * the stored columns. For Class 9-12 the entered value is the batch
+     * session; for other classes it is the academic year. Blank means the
+     * class's running session.
+     *
+     * @return array{session_year: int, batch_session_year: int|null}
+     */
+    public function sessionColumnsFromEntered(?int $enteredYear): array
+    {
+        if (! $this->hasBatchSession()) {
+            return [
+                'session_year' => $enteredYear ?? $this->currentSessionYear(),
+                'batch_session_year' => null,
+            ];
+        }
+
+        $batchSession = $enteredYear ?? $this->batchSessionForAcademicYear($this->currentSessionYear());
+
+        return [
+            'session_year' => $this->academicYearForBatchSession($batchSession),
+            'batch_session_year' => $batchSession,
+        ];
+    }
+
+    /**
+     * The value shown in the session field (form or Excel) for a student of
+     * this class - the batch session for Class 9-12, else the academic year.
+     */
+    public function enteredSessionFor(StudentProfile $student): ?int
+    {
+        if (! $this->hasBatchSession() || $student->session_year === null) {
+            return $student->session_year;
+        }
+
+        return $student->batch_session_year ?? $this->batchSessionForAcademicYear($student->session_year);
+    }
+
+    /**
+     * Session dropdown options for a student of this class, keyed by the
+     * value the admin enters: batch sessions for Class 9-12, academic years
+     * otherwise.
+     *
+     * @return array<int, string>
+     */
+    public function enteredSessionOptions(): array
+    {
+        if (! $this->hasBatchSession()) {
+            return AcademicSession::optionsFor($this);
+        }
+
+        $to = $this->batchSessionForAcademicYear($this->currentSessionYear() + 1);
+        $from = min($to, AcademicSession::FIRST_SESSION_YEAR - 2);
+
+        return collect(range($to, $from))
+            ->mapWithKeys(fn (int $year): array => [$year => AcademicSession::batchLabel($year)])
+            ->all();
     }
 
     #[Scope]

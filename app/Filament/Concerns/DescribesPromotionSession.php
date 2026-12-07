@@ -2,6 +2,8 @@
 
 namespace App\Filament\Concerns;
 
+use App\Enums\BatchYear;
+use App\Models\Classes;
 use App\Support\AcademicSession;
 
 /**
@@ -20,7 +22,7 @@ trait DescribesPromotionSession
             return null;
         }
 
-        $subheading = 'Session '.$class->sessionLabel($this->year).' → '.$class->sessionLabel($this->year + 1);
+        $subheading = self::promotionSessionText($class, $this->year);
 
         if ($this->year >= $class->currentSessionYear()) {
             $endsOn = AcademicSession::periodFor($this->year, $class)['end']->format('M Y');
@@ -29,5 +31,20 @@ trait DescribesPromotionSession
         }
 
         return $subheading;
+    }
+
+    /**
+     * "Session 2026 → 2027" - or for Class 9-12, whose students keep their
+     * batch session, just the batch: "Session 2025-26", noting on a stage's
+     * first-year class that moving up does not change it.
+     */
+    public static function promotionSessionText(Classes $class, int $year): string
+    {
+        if ($class->hasBatchSession()) {
+            return 'Session '.$class->sessionLabel($year)
+                .($class->batch_year === BatchYear::First ? ' (ব্যাচ সেশন বদলাবে না)' : '');
+        }
+
+        return 'Session '.$class->sessionLabel($year).' → '.$class->sessionLabel($year + 1);
     }
 }

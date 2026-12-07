@@ -91,11 +91,12 @@ it('stores an untouched default template empty so it follows later default chang
 
 it('shows the per-SMS charge but lets no one change it from the panel, not even the super-admin', function (Closure $user) {
     SmsSetting::current()->update(['rate_per_sms' => 0.25]);
+    config(['central.platform_name' => 'Acme Edu']);
     test()->actingAs($user());
 
     Livewire::test(SmsSettings::class)
         ->assertSee('৳0.25')
-        ->assertSee('NextFusion')
+        ->assertSee('Acme Edu থেকে নির্ধারিত')
         ->assertFormFieldDoesNotExist('rate_per_sms')
         ->set('data.rate_per_sms', 0.01)
         ->call('save')
@@ -120,6 +121,7 @@ it('shows the vendors without the API key and lets no one change them, not even 
     Livewire::test(ListSmsVendors::class)
         ->assertCanSeeTableRecords([$vendor])
         ->assertDontSee('very-secret-key')
+        ->assertTableColumnDoesNotExist('driver')
         ->assertSee('NextFusion')
         ->assertActionDoesNotExist(CreateAction::class);
 

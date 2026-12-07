@@ -53,7 +53,7 @@ composer run dev            # serve + queue:listen + vite একসাথে
 1. `RoleSeeder` - `UserType` enum-এর প্রতিটা case থেকে role (`super-admin`, `admin`, `teacher`, `student`, `staff`)
 2. `PermissionSeeder` - `PermissionRegistry`-র সব permission enum
 3. `ActingAdminRoleSeeder` - `super_admin_acting` role (school settings edit ছাড়া সব permission) এবং `acting_admin` role (admin role-এর mirror)
-4. `UserSeeder` - non-production-এ প্রতিটা user type-এর জন্য `{type}@school.com` / `password`; production-এ শুধু `super_admin@school.com`
+4. `UserSeeder` - non-production-এ প্রতিটা user type-এর জন্য `{type}@school.com` / `password`; production-এ শুধু `super_admin@school.com`, এবং তাও কেবল যখন কোনো super admin নেই
 5. `DocumentSettingsSeeder`
 6. `SmsVendorSeeder`
 
@@ -62,6 +62,18 @@ composer run dev            # serve + queue:listen + vite একসাথে
 **মনে রাখুন:** seeder যাচাই করতে `php artisan db:seed` ব্যবহার করুন, `migrate:fresh` নয়।
 
 লোকাল environment-এ প্রতিটা প্যানেলের লগইন ফর্ম seed করা ইউজারের তথ্য দিয়ে আগে থেকে পূরণ থাকে (`Login::mount()`-এ `app()->isLocal()` চেক)।
+
+### ০.২ক Production deploy (`deploy.sh`)
+
+সার্ভারে প্রজেক্ট ফোল্ডারে `bash deploy.sh` চালালে: `git pull` → `composer install` → (প্রথমবার) `.env` তৈরি → `.htaccess` ও `storage:link` → `artisan down` → `migrate` → seed → cache clear/rebuild → `queue:restart` → `artisan up`।
+
+- **প্রতিটা deploy-এ** একটাই কমান্ড: `php artisan db:seed --force` (পুরো `DatabaseSeeder`)। কোন কাজ production-এ নিরাপদ তা seeder নিজেই ঠিক করে - deploy.sh-এ আলাদা `--class` লাগে না।
+- `RoleSeeder`, `PermissionSeeder` (`firstOrCreate`), `DocumentSettingsSeeder` (নতুন key যোগ করে, বিদ্যমান value বদলায় না), `SmsVendorSeeder` (`updateOrCreate`) বারবার চালানো নিরাপদ। `ActingAdminRoleSeeder` প্রতিবার `super_admin_acting` ও `acting_admin` role-এর permission আবার sync করে - ফলে নতুন permission নিজে থেকেই পায়।
+- `UserSeeder` production-এ (`app()->isProduction()`) শুধু তখনই `super_admin@school.com` / `password` তৈরি করে যখন কোনো `is_super_admin` ইউজার নেই। একবার তৈরি হলে email বা password আর কখনো reset হয় না।
+- প্রথম deploy-তে (`.env` নেই) APP_URL, DB_DATABASE, DB_PASSWORD জিজ্ঞেস করে `.env` বানায়, `key:generate` ও `webpush:vapid` চালায়, আর শেষে password বদলানোর সতর্কবার্তা দেখায়। প্রথম deploy মাঝপথে থামলেও পরের run-এ seed আবার চলে, তাই super admin ছাড়া সাইট থেকে যায় না।
+- টেস্ট: `ProductionDatabaseSeederTest`।
+
+**মনে রাখুন:** `DatabaseSeeder`-এ নতুন seeder যোগ করলে সেটাকে বারবার চালানো নিরাপদ বানাতে হবে (শুধু যা নেই তা যোগ করো, admin প্যানেলে বদলানো মান overwrite করো না)। Production-এ আলাদা আচরণ লাগলে `app()->isProduction()` দিয়ে seeder-এর ভেতরেই শর্ত দাও।
 
 ## ০.৩ Environment variable
 
@@ -81,8 +93,9 @@ composer run dev            # serve + queue:listen + vite একসাথে
 | `CENTRAL_URL`, `CENTRAL_SCHOOL_ID`, `CENTRAL_SECRET` | Central অ্যাপের সাথে সংযোগ (student count রিপোর্ট, SMS credit/rate/vendor sync) |
 | `CENTRAL_REPORT_PATH` | ডিফল্ট `/api/school-reports` |
 | `CENTRAL_SIGNATURE_TOLERANCE_SECONDS` | ডিফল্ট ৩০০ - HMAC signature-এর সময় সহনশীলতা |
+| `PLATFORM_NAME` | ডিফল্ট `NextFusion` (`config('central.platform_name')`) - SMS পেজের "... থেকে নির্ধারিত" লেখা ও PDF-এর "Powered by" লাইনে দেখায় |
 
-স্কুল-নির্দিষ্ট বেশিরভাগ সেটিং `.env`-এ নয়, `school_settings` টেবিলে থাকে (দেখুন [School Settings](features/13-school-settings.md))। এগুলো `SchoolSetting::get()` দিয়ে পড়া হয়, আর `SchoolSettingStore` (scoped singleton) এক request-এ এক query-তে সব key লোড করে রাখে।
+স্কুল-নির্দিষ্ট বেশিরভাগ সেটিং `.env`-এ নয়, `school_settings` টেবিলে থাকে (দেখুন [Institute Settings](features/13-school-settings.md))। এগুলো `SchoolSetting::get()` দিয়ে পড়া হয়, আর `SchoolSettingStore` (scoped singleton) এক request-এ এক query-তে সব key লোড করে রাখে।
 
 ## ০.৪ ফোল্ডার কাঠামো
 
@@ -300,7 +313,7 @@ Resource-গুলোতে `canCreate()`/`canEdit()` নয়, `get*Authorizat
 | | 3 | `AccountTransactionResource` | Account Ledger |
 | User Management | 1 | `RoleResource` | Roles & Permissions |
 | Activity Log | - | `ActivityLogResource` | Activity Log |
-| School Settings | - | `SchoolSettings`, `GradeScaleSettings`, `QuestionBankSettings` | School Settings, Grading Scale, Question Bank |
+| Institute Settings | - | `SchoolSettings`, `GradeScaleSettings`, `QuestionBankSettings` | Institute Settings, Grading Scale, Question Bank |
 | (গ্রুপ ছাড়া) | 90 | Question Bank লিংক | Question Bank (সংযুক্ত থাকলে) |
 
 ## ০.৯ Scheduler (Cron)
@@ -320,7 +333,7 @@ Resource-গুলোতে `canCreate()`/`canEdit()` নয়, `get*Authorizat
 | প্রতি রবিবার রাত ২:৩০ | `PrunePdfThumbnails` | ৩০ দিন অব্যবহৃত PDF thumbnail মোছা |
 | প্রতি মাসের ১৫ তারিখ রাত ১২টা | `SendCentralStudentReport` | Central অ্যাপে মোট শিক্ষার্থী সংখ্যা পাঠানো |
 
-অন্যান্য artisan command (manual): `AttachSubject`, `CreateClass`, `CreateSubject`, `CreditSmsBalance`।
+অন্যান্য artisan command (manual): `AttachSubject`, `CreateClass`, `CreateSubject`, `CreditSmsBalance`, `FillBatchSession` (`students:fill-batch-session` - পুরনো Class 9-12 student-এর ব্যাচ সেশন একবার ভরতে)।
 
 ## ০.১০ Queue ও Job
 
@@ -396,7 +409,7 @@ Notification (database + webpush): `ExamMarksNotification`, `ExamResultPublished
 | `/api/device` | `throttle:120,1`, `auth.device` | `POST /punches`, `GET /sync-plan`, `POST /sync-report` | ZKTeco bridge থেকে punch ও sync - [Attendance](features/02-attendance.md) |
 | `/api/central` | `throttle:30,1`, `auth.central` | `GET /student-report` | Central অ্যাপ শিক্ষার্থী সংখ্যা টানে |
 | `/api/central` | `throttle:30,1` (Form Request signature যাচাই) | `POST /sms-credit`, `/sms-rate`, `/sms-response-codes`, `/sms-vendors` | SMS ব্যালেন্স রিচার্জ, রেট, response code, vendor sync - [SMS](features/06-sms.md) |
-| `/api/question-bank` | `throttle:60,1`, `auth.question-bank` | `GET /classes`, `GET /classes/{class}/exams`, `GET /exams/{exam}/subjects/{subject}/students`, `POST .../results` | Question Bank অ্যাপের সাথে মার্কস আদান-প্রদান - [School Settings](features/13-school-settings.md) |
+| `/api/question-bank` | `throttle:60,1`, `auth.question-bank` | `GET /classes`, `GET /classes/{class}/exams`, `GET /exams/{exam}/subjects/{subject}/students`, `POST .../results` | Question Bank অ্যাপের সাথে মার্কস আদান-প্রদান - [Institute Settings](features/13-school-settings.md) |
 
 API ও JSON রিকোয়েস্টের exception সবসময় JSON হিসেবে রেন্ডার হয় (`bootstrap/app.php`)।
 
@@ -456,5 +469,5 @@ API ও JSON রিকোয়েস্টের exception সবসময় J
 
 1. ~~Admin প্যানেলে public registration চালু~~ - **ঠিক করা হয়েছে:** `AdminPanelProvider` থেকে `->registration()` সরানো হয়েছে ও `Admin\Pages\Auth\Register` মুছে ফেলা হয়েছে; `/admin/register` এখন 404 (`AdminAccessControlTest`)। নতুন admin শুধু Super Admin User Management থেকে তৈরি করে।
 2. ~~`Teacher\Pages\Auth\Register` ও `Student\Pages\Auth\Register` অব্যবহৃত পড়ে ছিল~~ - মুছে ফেলা হয়েছে; কোনো প্যানেলে self-registration নেই।
-3. প্রোডাকশন seeder Super Admin-কে `password` পাসওয়ার্ড দেয় - প্রথম লগইনের পরেই বদলাতে হবে।
+3. প্রোডাকশন seeder Super Admin-কে `password` পাসওয়ার্ড দেয় - প্রথম লগইনের পরেই বদলাতে হবে। (বদলানো password পরের deploy-এর `db:seed`-এ আর reset হয় না।)
 4. Payment gateway (bKash ইত্যাদি) এখনো নেই - ইচ্ছাকৃতভাবে স্থগিত।

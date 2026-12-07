@@ -84,9 +84,11 @@ it('puts the school logo above the school name with a border under the header', 
         ->and($html)->toMatch('/\.header \{[^}]*border-bottom/');
 });
 
-it('prints Powered by Next Fusion at the bottom of the page footer', function () {
+it('prints Powered by with the platform name at the bottom of the page footer', function () {
+    config(['central.platform_name' => 'Acme Edu']);
+
     expect(renderPhotoTestMarksheet(null))
-        ->toMatch('/<div class="powered-by">Powered by: Next Fusion<\/div>\s*<\/htmlpagefooter>/');
+        ->toMatch('/<div class="powered-by">Powered by: Acme Edu<\/div>\s*<\/htmlpagefooter>/');
 });
 
 it('prints the student photo above the details in the left column, the title in the right', function () {
@@ -126,18 +128,18 @@ it('prints class and roll no side by side in the student details', function () {
     expect($html)->toMatch('/<td class="label">Class<\/td>\s*<td\s*>Class One<\/td>\s*<td class="label">Roll No<\/td>\s*<td\s*>01<\/td>/');
 });
 
-it('prints the student photo on the simple admit card, or a box to paste one', function (bool $hasPhoto) {
+it('prints the student photo on the compact admit card, or a box to paste one', function (bool $hasPhoto) {
     [, $exam, $student] = makePhotoTestStudent($hasPhoto ? storePhotoTestImage('photo.jpg', 'student-profiles/photos') : null);
-    $admitCard = AdmitCard::create(['student_id' => $student->id, 'exam_id' => $exam->id, 'page_size' => 'A4', 'design' => AdmitCardDesign::Simple]);
+    $admitCard = AdmitCard::create(['student_id' => $student->id, 'exam_id' => $exam->id, 'page_size' => 'A4', 'design' => AdmitCardDesign::Compact]);
 
-    $html = view('documents.admit-card', ['admitCard' => $admitCard])->render();
+    $html = view(AdmitCardDesign::Compact->view(), ['admitCard' => $admitCard])->render();
 
-    expect($html)->toContain('class="photo-cell"');
+    expect($html)->toContain('class="acc-photo-cell"');
 
     if ($hasPhoto) {
-        expect($html)->toContain('alt="Photo"')->not->toContain('class="photo-placeholder"');
+        expect($html)->toContain('alt="Photo"')->not->toContain('class="acc-photo-placeholder"');
     } else {
-        expect($html)->toContain('class="photo-placeholder"')->not->toContain('alt="Photo"');
+        expect($html)->toContain('class="acc-photo-placeholder"')->not->toContain('alt="Photo"');
     }
 })->with([
     'with a photo' => [true],

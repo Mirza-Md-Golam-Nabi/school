@@ -2,11 +2,13 @@
 set -euo pipefail
 
 PHP="/opt/cpanel/ea-php83/root/usr/bin/php"
+BRANCH="dev"
+FIRST_DEPLOY=false
 
 echo "🚀 Deployment started..."
 
 # Pull the latest code from Git
-git pull origin dev
+git pull origin "$BRANCH"
 echo "✅ Git pull done"
 
 # Download composer.phar if it isn't here yet
@@ -73,6 +75,7 @@ if [ ! -f .env ]; then
     # notifications, and users would have to turn them on again.
     "$PHP" artisan webpush:vapid --force
     trap - EXIT
+    FIRST_DEPLOY=true
     echo "✅ .env created"
 fi
 
@@ -101,13 +104,17 @@ echo "✅ Maintenance mode ON"
 "$PHP" artisan migrate --force
 echo "✅ Migration done"
 
-# Add any new permissions (only creates missing ones - never removes a
-# permission or changes which role has it). --force is required in
-# production, otherwise the confirmation prompt fails and stops the deploy
-# while the site is still in maintenance mode.
-"$PHP" artisan db:seed --class=PermissionSeeder --force
+# Seed on every deploy. Each seeder checks for itself what is safe in
+# production: it only adds what is missing (roles, permissions, settings,
+# SMS response codes, the super admin account if there is none yet) and
+# never overwrites what the school changed in the admin panel.
+# --force is required in production, otherwise the confirmation prompt
+# fails and stops the deploy while the site is still in maintenance mode.
+"$PHP" artisan db:seed --force
+echo "✅ Database seeded"
+
 "$PHP" artisan permission:cache-reset
-echo "✅ Permissions synced"
+echo "✅ Permission cache reset"
 
 # Cache clear
 "$PHP" artisan optimize:clear
@@ -125,5 +132,9 @@ echo "✅ Queue restarted"
 
 "$PHP" artisan up
 echo "✅ Maintenance mode OFF"
+
+if [ "$FIRST_DEPLOY" = true ]; then
+    echo "⚠️  Log in to /admin as super_admin@school.com (password: password) and change the password now."
+fi
 
 echo "🎉 Deployment finished!"

@@ -23,7 +23,7 @@ Written in Bengali, with code identifiers in English.
 | ১০ | Fund Management | [features/10-fund-management.md](features/10-fund-management.md) |
 | ১১ | User Management | [features/11-user-management.md](features/11-user-management.md) |
 | ১২ | Activity Log | [features/12-activity-log.md](features/12-activity-log.md) |
-| ১৩ | School Settings | [features/13-school-settings.md](features/13-school-settings.md) |
+| ১৩ | Institute Settings | [features/13-school-settings.md](features/13-school-settings.md) |
 | ১৪ | তিন প্যানেলের কাঠামো (Dashboard, Widget, Scope) | [panels.md](panels.md) |
 
 ## প্রতিটা ফিচার ফাইলের কাঠামো

@@ -15,7 +15,7 @@ use Spatie\Activitylog\Traits\LogsActivity;
 /**
  * One exam's own subject merge - copied from the class's SubjectMerge when
  * the exam is created, with every rule filled in, so later changes to the
- * class default or School Settings never change this exam's result.
+ * class default or Institute Settings never change this exam's result.
  */
 class ExamSubjectMerge extends Model
 {

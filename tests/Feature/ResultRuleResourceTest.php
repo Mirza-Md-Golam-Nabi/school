@@ -208,3 +208,33 @@ it('refuses a second attendance part', function () {
         ->call('create')
         ->assertHasFormErrors(['components']);
 });
+
+it('saves an attendance part whose marks are written by hand, without any days-to-marks settings', function () {
+    Livewire::test(CreateResultRule::class)
+        ->fillForm(semesterRuleFormData($this, [
+            'components' => [
+                ['source' => 'exam', 'exam_type_id' => $this->final->id, 'weight_percent' => 90, 'must_pass' => true],
+                [
+                    'source' => 'attendance',
+                    'weight_percent' => 10,
+                    'must_pass' => true,
+                    'pass_marks' => 3,
+                    'attendance_input' => 'manual_per_subject',
+                    'attendance_method' => 'slab',
+                    'attendance_slabs' => [['min_percent' => 90, 'marks' => 10]],
+                    'count_leave_as_present' => true,
+                ],
+            ],
+        ]))
+        ->call('create')
+        ->assertHasNoFormErrors();
+
+    $attendance = ResultRule::with('components')->sole()->components->last();
+
+    expect($attendance->attendance_input?->value)->toBe('manual_per_subject')
+        ->and($attendance->attendance_method?->value)->toBe('proportional')
+        ->and($attendance->attendance_slabs)->toBeNull()
+        ->and($attendance->count_leave_as_present)->toBeFalse()
+        ->and($attendance->pass_marks)->toBe(3.0)
+        ->and(ResultRule::sole()->snapshot()['components'][1]['attendance_input'])->toBe('manual_per_subject');
+});

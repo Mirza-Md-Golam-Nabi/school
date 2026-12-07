@@ -25,7 +25,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * The form fields and table columns shared by a class's subject merges
- * (rules may be left to School Settings) and an exam's own copy (every rule
+ * (rules may be left to Institute Settings) and an exam's own copy (every rule
  * filled in).
  */
 class SubjectMergeFields
@@ -95,7 +95,7 @@ class SubjectMergeFields
                         ->helperText(fn (Get $get): ?string => self::groupMismatchWarning($classId, $get('first_subject_id'), $get('second_subject_id'))),
                 ]),
             Section::make('Rules')
-                ->description($rulesRequired ? null : 'ফাঁকা রাখলে School Settings-এর নিয়ম খাটবে')
+                ->description($rulesRequired ? null : 'ফাঁকা রাখলে Institute Settings-এর নিয়ম খাটবে')
                 ->columnSpanFull()
                 ->columns(['default' => 1, 'md' => 2])
                 ->schema([

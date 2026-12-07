@@ -33,7 +33,7 @@
         'rightDetails' => collect([
             ['label' => __('Section'), 'value' => $student->section?->name],
             ['label' => __('Student ID'), 'value' => BengaliNumber::localize($student->idCardNumber())],
-            ['label' => __('Session'), 'value' => BengaliNumber::localize((string) $exam->session_label)],
+            ['label' => __('Session'), 'value' => BengaliNumber::localize((string) $student->session_label)],
             ['label' => __('Registration No'), 'value' => BengaliNumber::localize((string) $student->registration_no), 'alwaysShown' => true],
             ['label' => __('Mobile No'), 'value' => BengaliNumber::localize((string) $student->guardian_phone)],
         ])->filter(fn (array $detail): bool => ($detail['alwaysShown'] ?? false) || filled($detail['value']))->values(),
@@ -115,7 +115,7 @@
             @if ($branding->footerText)
                 {{ $branding->footerText }} |
             @endif
-            Powered by: Next Fusion
+            Powered by: {{ config('central.platform_name') }}
         </div>
     </div>
 </div>

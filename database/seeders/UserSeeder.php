@@ -47,23 +47,27 @@ class UserSeeder extends Seeder
     /**
      * Production only gets the super-admin account, with fixed
      * credentials and no Faker dependency.
+     *
+     * deploy.sh runs db:seed on every deploy, so the account is made only
+     * when no super admin exists yet - once one does, its email and
+     * password are never reset back to the defaults.
      */
     private function seedSuperAdmin(): void
     {
-        $user = User::updateOrCreate(
-            ['email' => UserType::SuperAdmin->value.'@school.com'],
-            [
-                'name' => 'Super Admin',
-                'password' => Hash::make('password'),
-                'user_type' => UserType::SuperAdmin,
-                'is_super_admin' => true,
-                'is_active' => true,
-                'email_verified_at' => now(),
-            ]
-        );
-
-        if (! $user->hasRole('super-admin')) {
-            $user->assignRole('super-admin');
+        if (User::query()->where('is_super_admin', true)->exists()) {
+            return;
         }
+
+        $user = User::create([
+            'email' => UserType::SuperAdmin->value.'@school.com',
+            'name' => 'Super Admin',
+            'password' => Hash::make('password'),
+            'user_type' => UserType::SuperAdmin,
+            'is_super_admin' => true,
+            'is_active' => true,
+            'email_verified_at' => now(),
+        ]);
+
+        $user->assignRole('super-admin');
     }
 }

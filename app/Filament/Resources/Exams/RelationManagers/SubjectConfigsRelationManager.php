@@ -3,10 +3,15 @@
 namespace App\Filament\Resources\Exams\RelationManagers;
 
 use App\Actions\ApplyExamSubjectTemplatesAction;
+use App\Actions\CopyExamSubjectConfigsAction;
+use App\Enums\ExamNotificationAudience;
 use App\Enums\ExamNotificationKind;
 use App\Filament\Pages\EnterStudentMarks;
 use App\Filament\Resources\Concerns\ExamSubjectMarksFields;
+use App\Filament\Resources\Concerns\SubjectCopyPreview;
 use App\Filament\Resources\Exams\Actions\ExamNotificationActions;
+use App\Models\Classes;
+use App\Models\Exam;
 use App\Models\ExamNotificationBatch;
 use App\Models\ExamSubjectConfig;
 use App\Models\ResultRule;
@@ -22,6 +27,7 @@ use Filament\Actions\ForceDeleteBulkAction;
 use Filament\Actions\RestoreBulkAction;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Toggle;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Notifications\Notification;
 use Filament\Resources\RelationManagers\RelationManager;
@@ -36,6 +42,7 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
+use Illuminate\Support\Collection;
 
 class SubjectConfigsRelationManager extends RelationManager
 {
@@ -148,6 +155,8 @@ class SubjectConfigsRelationManager extends RelationManager
                         self::notifyClassDefaultApplied($summary);
                     }),
 
+                $this->copyFromExamAction(),
+
                 CreateAction::make()
                     ->modalWidth(Width::Large)
                     ->createAnother(false)
@@ -199,6 +208,87 @@ class SubjectConfigsRelationManager extends RelationManager
     }
 
     /**
+     * Another exam's subject configs - of this class or any other - copied
+     * onto this exam, with a preview of what each subject would do.
+     */
+    private function copyFromExamAction(): Action
+    {
+        /** @var Exam $exam */
+        $exam = $this->getOwnerRecord();
+
+        $preview = new SubjectCopyPreview(
+            function (Get $get) use ($exam): ?Collection {
+                $source = filled($get('source_exam_id')) ? Exam::find($get('source_exam_id')) : null;
+
+                return $source === null || $source->is($exam)
+                    ? null
+                    : app(CopyExamSubjectConfigsAction::class)->plan($source, $exam, (bool) $get('update_existing'));
+            },
+            ['source_exam_id', 'update_existing'],
+        );
+
+        return Action::make('copyFromExam')
+            ->label('Copy From Exam')
+            ->icon(Heroicon::OutlinedDocumentDuplicate)
+            ->color('gray')
+            ->visible(fn (): bool => self::isAdminPanel() && ! $exam->is_published)
+            ->modalHeading('অন্য পরীক্ষা থেকে Subject Configs কপি')
+            ->modalDescription('যেকোনো ক্লাসের যেকোনো পরীক্ষার বিষয় ও নম্বর এই পরীক্ষায় কপি করা যায়। নিচে প্রতিটা বিষয়ের পাশে দেখাবে কপি করলে কী হবে। যে বিষয়ে মার্কস দেওয়া হয়ে গেছে সেটা বদলাবে না, আর এই ক্লাসে পড়ানো হয় না এমন বিষয় বাদ যাবে।')
+            ->modalWidth(Width::TwoExtraLarge)
+            ->modalSubmitActionLabel('Copy')
+            ->fillForm(['source_class_id' => $exam->class_id, 'update_existing' => true])
+            ->schema([
+                Select::make('source_class_id')
+                    ->label('From Class')
+                    ->options(fn (): array => Classes::query()->orderBy('order')->pluck('name', 'id')->all())
+                    ->searchable()
+                    ->live()
+                    ->afterStateUpdated(function (Set $set): void {
+                        $set('source_exam_id', null);
+                        $set('subject_ids', []);
+                    })
+                    ->required(),
+
+                Select::make('source_exam_id')
+                    ->label('From Exam')
+                    ->options(fn (Get $get): array => filled($get('source_class_id'))
+                        ? SubjectCopyPreview::examOptions((int) $get('source_class_id'), exceptExamId: $exam->id)
+                        : [])
+                    ->helperText(fn (Get $get): ?string => filled($get('source_class_id')) && SubjectCopyPreview::examOptions((int) $get('source_class_id'), exceptExamId: $exam->id) === []
+                        ? 'এই ক্লাসে Subject Configs আছে এমন অন্য কোনো পরীক্ষা নেই।'
+                        : null)
+                    ->searchable()
+                    ->live()
+                    ->afterStateUpdated(fn (Get $get, Set $set) => $preview->selectAll($get, $set))
+                    ->required(),
+
+                Toggle::make('update_existing')
+                    ->label('এই পরীক্ষায় আগে থেকে থাকা বিষয়ের নম্বরও বদলাও')
+                    ->helperText('বন্ধ রাখলে শুধু নতুন বিষয় যোগ হবে, আগের বিষয়গুলো যেমন আছে তেমন থাকবে।')
+                    ->live()
+                    ->afterStateUpdated(fn (Get $get, Set $set) => $preview->selectAll($get, $set)),
+
+                ...$preview->components(),
+            ])
+            ->action(function (array $data) use ($exam): void {
+                $source = Exam::query()->whereKeyNot($exam->id)->findOrFail($data['source_exam_id']);
+
+                $summary = app(CopyExamSubjectConfigsAction::class)->handle(
+                    $source,
+                    $exam,
+                    array_map('intval', (array) ($data['subject_ids'] ?? [])),
+                    (bool) ($data['update_existing'] ?? true),
+                );
+
+                Notification::make()
+                    ->title("কপি হয়েছে - {$summary['added']}টা বিষয় যোগ, {$summary['updated']}টা বদলানো হয়েছে।")
+                    ->body($summary['skipped'] === [] ? null : 'কপি হয়নি: '.implode(', ', $summary['skipped']).'।')
+                    ->status($summary['skipped'] === [] ? 'success' : 'warning')
+                    ->send();
+            });
+    }
+
+    /**
      * When this subject's marks last went out, from the exam's sends
      * (loaded once per request).
      */
@@ -207,6 +297,7 @@ class SubjectConfigsRelationManager extends RelationManager
         $this->subjectMarksBatches ??= ExamNotificationBatch::query()
             ->where('exam_id', $record->exam_id)
             ->where('kind', ExamNotificationKind::SubjectMarks)
+            ->where('audience', '!=', ExamNotificationAudience::Selected->value)
             ->latest('id')
             ->get();
 

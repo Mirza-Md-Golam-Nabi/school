@@ -4,6 +4,8 @@ namespace App\Filament\Pages;
 
 use App\Actions\ResolveEligibleStudentsForSubject;
 use App\Enums\Permissions\AcademicPermission;
+use App\Filament\Concerns\EntersAttendanceMarks;
+use App\Filament\Concerns\HasExamMarksSpreadsheetActions;
 use App\Filament\Resources\Exams\ExamResource;
 use App\Models\Exam;
 use App\Models\ExamSubjectConfig;
@@ -21,6 +23,9 @@ use UnitEnum;
 
 class EnterStudentMarks extends Page
 {
+    use EntersAttendanceMarks;
+    use HasExamMarksSpreadsheetActions;
+
     protected string $view = 'filament.shared.enter-student-marks';
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedPencilSquare;
@@ -54,6 +59,12 @@ class EnterStudentMarks extends Page
         abort_unless($this->examId && $this->subjectId && $this->classId, 404);
 
         $this->loadExistingResults();
+        $this->loadAttendanceMarks();
+    }
+
+    protected function authorizeMarksEntry(): void
+    {
+        abort_unless(static::canAccess(), 403);
     }
 
     private function loadExistingResults(): void
@@ -168,6 +179,7 @@ class EnterStudentMarks extends Page
     public function save(): void
     {
         $this->validateMarks();
+        $this->saveAttendanceMarks();
 
         // One query for the rows that already exist, instead of the SELECT
         // that updateOrCreate() would run for every student.

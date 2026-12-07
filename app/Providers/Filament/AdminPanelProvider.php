@@ -75,7 +75,7 @@ class AdminPanelProvider extends PanelProvider
                 'Fund Management',
                 'User Management',
                 'Activity Log',
-                'School Settings',
+                'Institute Settings',
             ])
             ->navigationItems([
                 QuestionBankConnection::navigationItem('school'),

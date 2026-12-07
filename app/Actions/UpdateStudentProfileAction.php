@@ -30,6 +30,7 @@ class UpdateStudentProfileAction
             'current_section_id' => $data['current_section_id'] ?? null,
             'current_group_id' => $data['current_group_id'] ?? null,
             'session_year' => $data['session_year'] ?? null,
+            'batch_session_year' => $data['batch_session_year'] ?? null,
             'gender' => $data['gender'] ?? null,
             'date_of_birth' => $data['date_of_birth'] ?? null,
             'blood_group' => $data['blood_group'] ?? null,

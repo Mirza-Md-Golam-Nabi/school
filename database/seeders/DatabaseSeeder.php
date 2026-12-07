@@ -52,6 +52,10 @@ class DatabaseSeeder extends Seeder
 
     /**
      * Seed the application's database.
+     *
+     * In production deploy.sh runs this on every deploy, so every seeder
+     * here must be safe to run again: add only what is missing and never
+     * overwrite what the school changed in the admin panel.
      */
     public function run(): void
     {

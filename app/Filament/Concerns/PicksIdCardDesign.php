@@ -97,7 +97,7 @@ trait PicksIdCardDesign
                 || $draftLogoColour !== $savedLogoColour,
             'hasSchoolLogo' => IdCardLogo::path() !== null,
             'previewLogo' => IdCardLogo::dataUri($draftLogoColour),
-            'schoolName' => (string) SchoolSetting::get('school_name', 'School Name'),
+            'schoolName' => (string) SchoolSetting::get('school_name', 'Institute Name'),
             'schoolAddress' => (string) SchoolSetting::get('school_address', ''),
             'templates' => array_map(fn (StudentIdCardTemplate $template): array => [
                 'value' => $template->value,
