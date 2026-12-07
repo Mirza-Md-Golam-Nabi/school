@@ -20,11 +20,17 @@ class SmsVendorResponseCode extends Model
         'code',
         'message',
         'is_success',
+        'is_account_error',
     ];
 
+    /**
+     * is_account_error: the provider account itself is unusable (wrong API
+     * key, IP not whitelisted, no balance...), so every SMS through it fails.
+     */
     protected $casts = [
         'driver' => SmsVendorDriver::class,
         'is_success' => 'boolean',
+        'is_account_error' => 'boolean',
     ];
 
     public static function lookup(SmsVendorDriver $driver, string|int|null $code): ?self

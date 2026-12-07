@@ -12,6 +12,7 @@
 - [৬.৬ Segment ও খরচ](#৬৬-segment-ও-খরচ)
 - [৬.৭ Event ও template](#৬৭-event-ও-template)
 - [৬.৮ Vendor ও failover](#৬৮-vendor-ও-failover)
+  - [৬.৮ক অ্যাকাউন্ট সমস্যার alert](#৬৮ক-অ্যাকাউন্ট-সমস্যার-alert)
 - [৬.৯ Recharge ও balance](#৬৯-recharge-ও-balance)
 - [৬.১০ Central API](#৬১০-central-api)
 - [৬.১১ Config ও command](#৬১১-config-ও-command)
@@ -27,9 +28,9 @@
 | Page | `app/Filament/Pages/SmsSettings.php` |
 | Resources | `app/Filament/Resources/{SmsVendors, SmsRechargeRequests, SmsBalanceTransactions, SmsLogs}/` |
 | Concern | `app/Filament/Concerns/HasSmsPermission.php` |
-| Actions (`app/Actions/Sms/`) | `QueueSmsBatchAction` (একমাত্র entry point), `SendAttendanceSmsAction`, `SendFeeInvoiceSmsAction`, `SendFeePaymentSmsAction`, `SendNoticeSmsAction`, `ResolveNoticeSmsRecipientsAction`, `CreditSmsBalanceAction`, `SubmitSmsRechargeRequestAction`, `SyncSmsResponseCodesAction`, `SyncSmsVendorsAction`, `UpdateSmsRateAction`, `Concerns/BuildsStudentSms` |
-| Support (`app/Support/Sms/`) | `SmsGateway` (interface), `BulkSmsBdGateway`, `OutgoingSms`, `SmsBatchResult`, `SmsSendResult`, `SmsSegments`, `SmsWallet`, `BangladeshPhone` |
-| Job | `app/Jobs/SendSmsJob.php` |
+| Actions (`app/Actions/Sms/`) | `QueueSmsBatchAction` (একমাত্র entry point), `ReportSmsVendorProblemAction`, `SendAttendanceSmsAction`, `SendFeeInvoiceSmsAction`, `SendFeePaymentSmsAction`, `SendNoticeSmsAction`, `ResolveNoticeSmsRecipientsAction`, `CreditSmsBalanceAction`, `SubmitSmsRechargeRequestAction`, `SyncSmsResponseCodesAction`, `SyncSmsVendorsAction`, `UpdateSmsRateAction`, `Concerns/BuildsStudentSms` |
+| Support (`app/Support/Sms/`) | `SmsGateway` (interface), `BulkSmsBdGateway`, `OutgoingSms`, `SmsBatchResult`, `SmsSendResult`, `SmsSegments`, `SmsWallet`, `BangladeshPhone`, `SmsAlertRecipients` |
+| Jobs | `app/Jobs/SendSmsJob.php`, `app/Jobs/ReportSmsVendorProblemToCentralJob.php` |
 | Controllers | `CentralSmsCreditController`, `CentralSmsRateController`, `CentralSmsResponseCodesController`, `CentralSmsVendorsController` |
 | Requests | `CreditSmsBalanceRequest`, `UpdateSmsRateRequest`, `SyncSmsResponseCodesRequest`, `SyncSmsVendorsRequest` (body HMAC যাচাই) |
 | Command | `CreditSmsBalance` (`sms:credit`) |
@@ -46,7 +47,7 @@
 | `sms_balance_transactions` | ledger - `type` (recharge / debit / refund), `amount`, `sms_parts`, `balance_after`, `description`, `reference` (credit-এ unique) |
 | `sms_logs` | `recipient_name`, `phone`, `event`, `message`, `parts`, `cost`, `status`, `sms_vendor_id`, `response_code`, `error_message`, `sent_at` |
 | `sms_vendors` | `name`, `driver`, `sender_id`, API credential, `priority`, `is_active` - central থেকে sync |
-| `sms_vendor_response_codes` | driver অনুযায়ী `code`, `is_success`, `message` |
+| `sms_vendor_response_codes` | driver অনুযায়ী `code`, `is_success`, `is_account_error`, `message` |
 | `sms_recharge_requests` | `amount`, `estimated_sms`, `status`, `delivered_at`, `credited_amount`, `requested_by`, `note`, `completed_at` |
 
 ## ৬.৩ Permission
@@ -81,7 +82,8 @@ QueueSmsBatchAction
         ▼
 SendSmsJob → vendor priority অনুযায়ী gateway → response code
   ├─ success → status sent, sent_at
-  └─ fail    → status failed, error_message, refund ledger
+  ├─ vendor fail + is_account_error → ReportSmsVendorProblemAction (তারপর পরের vendor)
+  └─ সব fail → status failed, error_message, refund ledger
 ```
 
 ## ৬.৬ Segment ও খরচ
@@ -113,6 +115,17 @@ SendSmsJob → vendor priority অনুযায়ী gateway → response cod
 - `SmsVendorDriver` - এখন শুধু `bulksmsbd` (`BulkSmsBdGateway`, base URL `SMS_BULKSMSBD_BASE_URL`)। নতুন provider = নতুন enum case + `SmsGateway` implement করা class
 - `priority` অনুযায়ী চেষ্টা; একটা ব্যর্থ হলে পরেরটা
 - `sms_vendor_response_codes`-এর `is_success` ঠিক করে সফল কিনা; `message` ব্যর্থতার কারণ; `sms_logs.response_code`-এ শেষ code
+- `BulkSmsBdGateway` ব্যর্থতার লেখা = `[code] {table message} - {vendor-এর error_message}` (একই হলে একবার) - vendor-এর লেখায় IP-র মতো দরকারি তথ্য থাকে। Vendor কিছু error-এ API key ফেরত পাঠায় (1011), আর connection error-এ URL থাকে - তাই `hideApiKey()` key-কে `GWpL****` করে দেয়; `sms_logs.error_message`-এ পুরো key কখনো যায় না
+
+### ৬.৮ক অ্যাকাউন্ট সমস্যার alert
+
+`is_account_error = true` (central থেকে sync; bulksmsbd-তে 202 ও 1001 ছাড়া সব কোড) মানে vendor অ্যাকাউন্টই অচল - সব নম্বরে SMS আটকাবে। `SmsSendResult::$isAccountError` হলে `SendSmsJob` → `ReportSmsVendorProblemAction`:
+
+- Throttle: `Cache::add("sms:vendor-problem:{vendor_id}:{code}")`, `config('sms.vendor_problem_alert_minutes')` (৬০) - পুরো batch fail হলেও একবার alert
+- `SmsAlertRecipients::get()` (active admin / super-admin / `manage_sms_settings`) - Filament database notification, "SMS Logs" বাটন। `QueueSmsBatchAction`-এর shortfall alert-ও একই recipient helper ব্যবহার করে
+- `CENTRAL_URL` + `CentralSignature::isConfigured()` হলে `ReportSmsVendorProblemToCentralJob` → `POST {CENTRAL_URL}/api/sms-vendor-alerts` (`central.sms_vendor_alert_path`), signed (`X-School-Id`, `X-Timestamp`, `X-Signature`), body: `school_id`, `vendor_central_id`, `vendor_name`, `response_code`, `message`, `occurred_at`; `tries = 3`। Central একই স্কুল + vendor + code-এর খোলা alert থাকলে নতুন রেকর্ড না করে `report_count` বাড়ায়
+- Alert পাঠানোয় exception হলে শুধু `report()` - SMS failover / refund থামে না
+- Sync-এ `is_account_error` না এলে (পুরনো central) code-এর বিদ্যমান flag থাকে; migration বিদ্যমান bulksmsbd কোডে flag বসায়
 
 ## ৬.৯ Recharge ও balance
 
@@ -136,15 +149,19 @@ SendSmsJob → vendor priority অনুযায়ী gateway → response cod
 
 ## ৬.১১ Config ও command
 
-`config/sms.php`: `recharge_request_url`, `drivers.bulksmsbd.base_url`, `provider_balance_cache_seconds` (৬০), `shortfall_alert_minutes` (৬০)।
+`config/sms.php`: `recharge_request_url`, `drivers.bulksmsbd.base_url`, `provider_balance_cache_seconds` (৬০), `shortfall_alert_minutes` (৬০), `vendor_problem_alert_minutes` (৬০)।
+
+`config/central.php`: `sms_vendor_alert_path` (`CENTRAL_SMS_VENDOR_ALERT_PATH`, ডিফল্ট `/api/sms-vendor-alerts`)।
 
 `php artisan sms:credit` - হাতে balance credit (`--help` দেখুন)।
 
 ## ৬.১২ টেস্ট
 
-`SmsAdminPanelTest`, `SmsSendingTest`, `SmsEventNotificationsTest`, `SmsRateTest`, `SmsRechargeTest`, `SmsResponseCodeSyncTest`, `SmsVendorSyncTest`, `ExamMarksNotificationTest`, `CentralStudentReportTest`।
+`SmsAdminPanelTest`, `SmsSendingTest`, `SmsEventNotificationsTest`, `SmsRateTest`, `SmsRechargeTest`, `SmsResponseCodeSyncTest`, `SmsVendorSyncTest`, `SmsVendorProblemAlertTest`, `ExamMarksNotificationTest`, `CentralStudentReportTest`।
 
 ## ৬.১৩ জানা সমস্যা ও সতর্কতা
 
 1. `SMS_RECHARGE_REQUEST_URL` খালি থাকলে recharge request শুধু save হয়, পৌঁছায় না (`delivery_error` = "Recharge request link is not configured yet.") - URL দেওয়ার পর Resend করুন। `.env.example`-এ এটা খালি রাখুন: `${CENTRAL_URL}` খালি হলে মানটা `/api/...` হয়ে যায়, যা খালি ধরা হয় না।
 2. শুধু একটা vendor driver।
+3. bulksmsbd IP whitelist চাইলে (1032) whitelist করতে হয় **সার্ভারের outgoing IP** - cPanel-এর "Shared IP" (inbound) সবসময় এক নয়। সার্ভারে `curl -s https://api.ipify.org` চালিয়ে দেখুন; error_message-এও vendor IP-টা লেখে। হোস্টিং বদলালে আবার whitelist লাগবে।
+4. এই পরিবর্তনের আগের `sms_logs.error_message`-এ vendor-এর ফেরত পাঠানো API key থেকে যেতে পারে (1011) - পুরনো log-এ পরিষ্কার করা হয়নি।

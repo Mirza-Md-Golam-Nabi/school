@@ -2,7 +2,6 @@
 
 namespace App\Actions\Sms;
 
-use App\Enums\Permissions\SmsPermission;
 use App\Enums\SmsBalanceTransactionType;
 use App\Enums\SmsStatus;
 use App\Filament\Resources\SmsRechargeRequests\SmsRechargeRequestResource;
@@ -10,15 +9,14 @@ use App\Jobs\SendSmsJob;
 use App\Models\SmsLog;
 use App\Models\SmsSetting;
 use App\Models\SmsVendor;
-use App\Models\User;
 use App\Support\Sms\BangladeshPhone;
 use App\Support\Sms\OutgoingSms;
+use App\Support\Sms\SmsAlertRecipients;
 use App\Support\Sms\SmsBatchResult;
 use App\Support\Sms\SmsSegments;
 use App\Support\Sms\SmsWallet;
 use Filament\Actions\Action;
 use Filament\Notifications\Notification;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
@@ -188,12 +186,7 @@ class QueueSmsBatchAction
     private function rejected(SmsBatchResult $result, bool $alertAdmins): SmsBatchResult
     {
         if ($alertAdmins && Cache::add(self::SHORTFALL_ALERT_CACHE_KEY, true, now()->addMinutes((int) config('sms.shortfall_alert_minutes')))) {
-            $recipients = User::query()
-                ->where('is_active', true)
-                ->where(fn (Builder $query) => $query
-                    ->whereHas('roles', fn (Builder $role) => $role->whereIn('name', ['admin', 'super-admin']))
-                    ->orWhereHas('roles.permissions', fn (Builder $permission) => $permission->where('name', SmsPermission::MANAGE_SMS_SETTINGS->value)))
-                ->get();
+            $recipients = SmsAlertRecipients::get();
 
             if ($recipients->isNotEmpty()) {
                 Notification::make()

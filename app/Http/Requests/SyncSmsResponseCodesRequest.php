@@ -36,6 +36,7 @@ class SyncSmsResponseCodesRequest extends FormRequest
             'codes.*.code' => ['required', 'string', 'max:20'],
             'codes.*.message' => ['required', 'string', 'max:255'],
             'codes.*.is_success' => ['required', 'boolean'],
+            'codes.*.is_account_error' => ['sometimes', 'boolean'],
         ];
     }
 

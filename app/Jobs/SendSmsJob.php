@@ -2,11 +2,13 @@
 
 namespace App\Jobs;
 
+use App\Actions\Sms\ReportSmsVendorProblemAction;
 use App\Enums\SmsBalanceTransactionType;
 use App\Enums\SmsStatus;
 use App\Models\SmsLog;
 use App\Models\SmsSetting;
 use App\Models\SmsVendor;
+use App\Support\Sms\SmsSendResult;
 use App\Support\Sms\SmsWallet;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -64,9 +66,26 @@ class SendSmsJob implements ShouldQueue
 
             $errors[] = "{$vendor->name}: {$result->error}";
             $lastAttempt = ['sms_vendor_id' => $vendor->id, 'response_code' => $result->responseCode];
+
+            if ($result->isAccountError) {
+                $this->reportVendorProblem($vendor, $result);
+            }
         }
 
         $this->failAndRefund($errors === [] ? 'No active SMS vendor.' : implode(' | ', $errors), $lastAttempt);
+    }
+
+    /**
+     * An alert that can't go out must never stop the SMS from being tried
+     * on the next vendor or refunded.
+     */
+    private function reportVendorProblem(SmsVendor $vendor, SmsSendResult $result): void
+    {
+        try {
+            app(ReportSmsVendorProblemAction::class)->handle($vendor, $result);
+        } catch (Throwable $exception) {
+            report($exception);
+        }
     }
 
     public function failed(?Throwable $exception): void

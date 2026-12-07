@@ -12,6 +12,12 @@ return [
     'report_path' => env('CENTRAL_REPORT_PATH', '/api/school-reports'),
 
     /*
+     * Where an SMS vendor's account-level failure (IP not whitelisted, wrong
+     * API key, no balance...) is reported: {url}{sms_vendor_alert_path}.
+     */
+    'sms_vendor_alert_path' => env('CENTRAL_SMS_VENDOR_ALERT_PATH', '/api/sms-vendor-alerts'),
+
+    /*
      * The identifier the central app gave this school's installation. It is
      * how the central app tells which school a report came from, and which
      * secret to verify the signature with.

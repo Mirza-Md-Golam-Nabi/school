@@ -46,6 +46,20 @@ it('makes the school codes an exact copy of the central list', function () {
         ->and(SmsVendorResponseCode::lookup(SmsVendorDriver::BulkSmsBd, 1032))->toBeNull();
 });
 
+it('copies which codes mean an account problem, keeping the flag when an older central app leaves it out', function () {
+    $this->seed(SmsVendorResponseCodeSeeder::class);
+
+    postResponseCodes(['codes' => [
+        ['driver' => 'bulksmsbd', 'code' => '1032', 'message' => 'ip Not whitelisted', 'is_success' => false],
+        ['driver' => 'bulksmsbd', 'code' => '1040', 'message' => 'Account locked', 'is_success' => false, 'is_account_error' => true],
+        ['driver' => 'bulksmsbd', 'code' => '1007', 'message' => 'Balance Insufficient', 'is_success' => false, 'is_account_error' => false],
+    ]])->assertOk();
+
+    expect(SmsVendorResponseCode::lookup(SmsVendorDriver::BulkSmsBd, 1032)->is_account_error)->toBeTrue()
+        ->and(SmsVendorResponseCode::lookup(SmsVendorDriver::BulkSmsBd, 1040)->is_account_error)->toBeTrue()
+        ->and(SmsVendorResponseCode::lookup(SmsVendorDriver::BulkSmsBd, 1007)->is_account_error)->toBeFalse();
+});
+
 it('rejects codes that are not signed with this school secret', function () {
     $this->seed(SmsVendorResponseCodeSeeder::class);
     $payload = ['codes' => []];

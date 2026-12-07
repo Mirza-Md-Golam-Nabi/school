@@ -27,4 +27,11 @@ return [
      */
     'shortfall_alert_minutes' => 60,
 
+    /*
+     * At most one "SMS provider account problem" alert (to the admins and to
+     * the central app) per vendor and response code in this many minutes, so
+     * a failing batch of hundreds of SMS raises it once.
+     */
+    'vendor_problem_alert_minutes' => 60,
+
 ];

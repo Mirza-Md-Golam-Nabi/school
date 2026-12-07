@@ -31,7 +31,7 @@ class BulkSmsBdGateway implements SmsGateway
                 'message' => $message,
             ]);
         } catch (ConnectionException $exception) {
-            return SmsSendResult::failure('Connection failed: '.$exception->getMessage());
+            return SmsSendResult::failure($this->hideApiKey('Connection failed: '.$exception->getMessage()));
         }
 
         $code = $response->json('response_code');
@@ -48,12 +48,38 @@ class BulkSmsBdGateway implements SmsGateway
             return SmsSendResult::success($messageId === null ? null : (string) $messageId, $code);
         }
 
-        $reason = $known?->message
-            ?: $response->json('error_message')
+        $vendorReason = $response->json('error_message')
             ?: $response->json('success_message')
-            ?: "HTTP {$response->status()}: ".mb_substr($response->body(), 0, 200);
+            ?: ($known ? null : "HTTP {$response->status()}: ".mb_substr($response->body(), 0, 200));
 
-        return SmsSendResult::failure(trim('['.($code ?? '-').'] '.$reason), $code);
+        // Our meaning first, then the provider's own words, which often carry
+        // the detail needed to fix it (e.g. which IP to whitelist).
+        $reason = collect([$known?->message, $vendorReason])
+            ->filter(fn (?string $part): bool => filled($part))
+            ->unique(fn (string $part): string => mb_strtolower(trim($part)))
+            ->implode(' - ');
+
+        return SmsSendResult::failure(
+            $this->hideApiKey(trim('['.($code ?? '-').'] '.$reason)),
+            $code,
+            isAccountError: (bool) $known?->is_account_error,
+        );
+    }
+
+    /**
+     * The provider echoes the API key in some errors (e.g. "user id not found
+     * in this <key> key"), and a failed connection's message carries the
+     * request URL - neither may reach the SMS log, which admins can read.
+     */
+    private function hideApiKey(string $text): string
+    {
+        $apiKey = (string) $this->vendor->api_key;
+
+        if ($apiKey === '') {
+            return $text;
+        }
+
+        return str_replace([$apiKey, rawurlencode($apiKey)], mb_substr($apiKey, 0, 4).'****', $text);
     }
 
     public function balance(): ?float
