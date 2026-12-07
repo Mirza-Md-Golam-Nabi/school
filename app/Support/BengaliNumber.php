@@ -21,6 +21,15 @@ class BengaliNumber
     }
 
     /**
+     * Bengali digits back to Western ones - for numbers typed in Bengali
+     * (e.g. marks in an uploaded Excel file).
+     */
+    public static function toWestern(string $value): string
+    {
+        return strtr($value, array_flip(self::DIGIT_MAP));
+    }
+
+    /**
      * Converts to Bengali digits only when the current app locale is 'bn' -
      * otherwise returns the value unchanged.
      */

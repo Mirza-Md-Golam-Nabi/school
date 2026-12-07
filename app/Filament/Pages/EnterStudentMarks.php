@@ -5,6 +5,7 @@ namespace App\Filament\Pages;
 use App\Actions\ResolveEligibleStudentsForSubject;
 use App\Enums\Permissions\AcademicPermission;
 use App\Filament\Concerns\EntersAttendanceMarks;
+use App\Filament\Concerns\HasExamMarksSpreadsheetActions;
 use App\Filament\Resources\Exams\ExamResource;
 use App\Models\Exam;
 use App\Models\ExamSubjectConfig;
@@ -23,6 +24,7 @@ use UnitEnum;
 class EnterStudentMarks extends Page
 {
     use EntersAttendanceMarks;
+    use HasExamMarksSpreadsheetActions;
 
     protected string $view = 'filament.shared.enter-student-marks';
 
@@ -58,6 +60,11 @@ class EnterStudentMarks extends Page
 
         $this->loadExistingResults();
         $this->loadAttendanceMarks();
+    }
+
+    protected function authorizeMarksEntry(): void
+    {
+        abort_unless(static::canAccess(), 403);
     }
 
     private function loadExistingResults(): void

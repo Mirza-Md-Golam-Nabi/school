@@ -53,7 +53,7 @@ Navigation ম্যাপ: [00-architecture.md ০.৮](00-architecture.md#০�
 | `LeaveApplications` | Leave / 5 | - (Apply for Leave action) |
 | `MySalary` | Salary / 5 | - |
 | `MyProfile` | লুকানো (dashboard profile card থেকে) | - |
-| `EnterStudentMarks` | লুকানো | `isAssignedToTeach(class, subject, exam session)` নইলে 403 |
+| `EnterStudentMarks` | লুকানো | `isAssignedToTeach(class, subject, exam session)` নইলে 403; Excel download / upload action-ও একই চেক (`authorizeMarksEntry()`) |
 
 ### Resources (`app/Filament/Teacher/Resources/`)
 

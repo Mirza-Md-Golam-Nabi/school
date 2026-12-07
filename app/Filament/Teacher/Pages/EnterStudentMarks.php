@@ -4,6 +4,7 @@ namespace App\Filament\Teacher\Pages;
 
 use App\Actions\ResolveEligibleStudentsForSubject;
 use App\Filament\Concerns\EntersAttendanceMarks;
+use App\Filament\Concerns\HasExamMarksSpreadsheetActions;
 use App\Filament\Teacher\Resources\Exams\ExamResource;
 use App\Models\Exam;
 use App\Models\ExamSubjectConfig;
@@ -22,6 +23,7 @@ use UnitEnum;
 class EnterStudentMarks extends Page
 {
     use EntersAttendanceMarks;
+    use HasExamMarksSpreadsheetActions;
 
     protected string $view = 'filament.shared.enter-student-marks';
 
@@ -64,6 +66,11 @@ class EnterStudentMarks extends Page
         $teacherProfile = auth()->user()?->teacherProfile;
 
         return $exam && $teacherProfile?->isAssignedToTeach($this->classId, $this->subjectId, $exam->session_year);
+    }
+
+    protected function authorizeMarksEntry(): void
+    {
+        abort_unless($this->teacherCanEnterMarks(), 403);
     }
 
     private function loadExistingResults(): void
