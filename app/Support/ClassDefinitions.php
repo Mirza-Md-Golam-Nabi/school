@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Enums\BatchYear;
 use App\Enums\ClassLevel;
 
 /**
@@ -73,6 +74,11 @@ class ClassDefinitions
                 'order' => $order,
                 'has_section' => true,
                 'has_group' => $order >= 9,
+                'batch_year' => match ($order) {
+                    9 => BatchYear::First,
+                    10 => BatchYear::Second,
+                    default => null,
+                },
             ])
             ->all();
     }
@@ -92,6 +98,7 @@ class ClassDefinitions
                 'level' => ClassLevel::College,
                 'order' => $order,
                 'has_group' => true,
+                'batch_year' => $order === 11 ? BatchYear::First : BatchYear::Second,
             ])
             ->all();
     }

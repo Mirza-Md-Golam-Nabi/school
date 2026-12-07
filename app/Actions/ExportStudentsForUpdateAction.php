@@ -105,7 +105,7 @@ class ExportStudentsForUpdateAction
             'class' => $class->name,
             'section' => $student->section?->name,
             'group' => $student->group?->name,
-            'session_year' => $student->session_year,
+            'session_year' => $class->enteredSessionFor($student),
             'gender' => $student->gender?->value,
             'registration_no' => $student->registration_no,
             'admission_date' => $student->admission_date?->format('Y-m-d'),

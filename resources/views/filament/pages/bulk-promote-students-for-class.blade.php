@@ -16,7 +16,7 @@
                     <x-filament::icon-button icon="heroicon-o-arrow-left" color="gray" size="sm" label="Back" />
                 </a>
                 <x-filament::badge color="gray" icon="heroicon-o-calendar-days">
-                    Session {{ $this->resolveClass()?->sessionLabel($year) ?? $year }} &rarr; {{ $this->resolveClass()?->sessionLabel($year + 1) ?? $year + 1 }}
+                    {{ $this->resolveClass() ? \App\Filament\Concerns\DescribesPromotionSession::promotionSessionText($this->resolveClass(), $year) : 'Session '.$year.' → '.($year + 1) }}
                 </x-filament::badge>
                 <div class="ml-auto flex flex-wrap items-center gap-2">
                     @foreach (\App\Enums\PromotionStatus::cases() as $status)

@@ -41,7 +41,7 @@
 | টেবিল | নোট |
 |---|---|
 | `users` | `user_type`, `is_active`, `must_change_password` (এখন আর কিছু আটকায় না - ০.৬ দেখুন), `pin` (hashed), `signature` (admin/staff-এর স্বাক্ষর, `public` disk) |
-| `student_profiles` | `user_id`, `student_id_no` (৮ ডিজিট), `name_bn`, `photo`, `roll_no`, `registration_no` (unsigned bigint - বোর্ডের ১০ ডিজিটের নম্বরও চলে; form ও import-এ `max_digits:15`), `session_year`, `current_class_id`, `current_section_id`, `current_group_id`, `admission_date`, `status`, ব্যক্তিগত তথ্য, `birth_certificate_no` (unique), বাবা/মা/অভিভাবকের তথ্য ও ছবি, `guardian_phone`, `id_card_token`, soft delete |
+| `student_profiles` | `user_id`, `student_id_no` (৮ ডিজিট), `name_bn`, `photo`, `roll_no`, `registration_no` (unsigned bigint - বোর্ডের ১০ ডিজিটের নম্বরও চলে; form ও import-এ `max_digits:15`), `session_year` (শিক্ষাবর্ষ), `batch_session_year` (Class 9-12-এর ব্যাচ সেশন, promotion-এ বদলায় না - [Academic ১.৬](01-academic-structure.md)), `current_class_id`, `current_section_id`, `current_group_id`, `admission_date`, `status`, ব্যক্তিগত তথ্য, `birth_certificate_no` (unique), বাবা/মা/অভিভাবকের তথ্য ও ছবি, `guardian_phone`, `id_card_token`, soft delete |
 | `teacher_profiles` | `user_id`, `phone`, `designation`, `department`, `qualification`, `joining_date`, `status`, `default_school_account_id`, `signature`, `id_card_photo_position`, `id_card_token`, ব্যক্তিগত তথ্য, soft delete |
 | `staff_profiles` | `user_id`, `designation`, `joining_date`, `status`, `default_school_account_id`, `id_card_token`, ব্যক্তিগত তথ্য, soft delete |
 | `addresses` | polymorphic `addressable` (`AddressType` present / permanent) |
@@ -112,8 +112,8 @@ Teacher বনাম Staff form পার্থক্য: staff-এ `phone`, `de
 
 Student তালিকা ও class পাতায় **Update (Excel)** action group (`HasStudentImportActions::studentUpdateActionGroup()`):
 
-1. **Download Students File** - `ExportStudentsForUpdateAction`: class (class পাতা থেকে হলে লুকানো) ও ঐচ্ছিক section বেছে চলতি সেশনের active student-দের বর্তমান তথ্যসহ import template (`BuildStudentImportTemplateAction::build($class, forUpdate: true)`)। `roll_no`, `session_year`, `registration_no` number, বাকি সব Text।
-2. **Upload Updated File** - `UpdateStudentsFromSpreadsheetAction`: প্রতিটা row-এর student চেনা হয় class + section + session + `roll_no` দিয়ে (ঠিক একজন active student মিলতে হবে)। খালি ঘর = সেই তথ্য মুছে ফেলা। একই student দুই row-এ, বা `birth_certificate_no` অন্য student-এর / ফাইলের অন্য row-এর হলে error। All-or-nothing, `MAX_ROWS` (১০০০) সীমা; নতুন student কখনো তৈরি হয় না।
+1. **Download Students File** - `ExportStudentsForUpdateAction`: class (class পাতা থেকে হলে লুকানো) ও ঐচ্ছিক section বেছে চলতি সেশনের active student-দের বর্তমান তথ্যসহ import template (`BuildStudentImportTemplateAction::build($class, forUpdate: true)`)। `roll_no`, `session_year`, `registration_no` number, বাকি সব Text। Class 9-12-এ `session_year` কলামে ব্যাচ সেশন (`Classes::enteredSessionFor()`)।
+2. **Upload Updated File** - `UpdateStudentsFromSpreadsheetAction`: প্রতিটা row-এর student চেনা হয় class + section + session + `roll_no` দিয়ে (ঠিক একজন active student মিলতে হবে)। Session মেলানো হয় `StudentProfile::scopeWithEnteredSession()` দিয়ে - Class 9-12-এ ব্যাচ সেশন। খালি ঘর = সেই তথ্য মুছে ফেলা। একই student দুই row-এ, বা `birth_certificate_no` অন্য student-এর / ফাইলের অন্য row-এর হলে error। All-or-nothing, `MAX_ROWS` (১০০০) সীমা; নতুন student কখনো তৈরি হয় না।
 3. Save হয় `CreateStudentProfileAction::updateFromSpreadsheet()` দিয়ে - photo, status, roll, class, section, session বদলায় না; নাম, ব্যক্তিগত/অভিভাবকের তথ্য, address ও optional subject বদলায়।
 
 বড় import-এর আগে device auto-enroll বন্ধ রাখার কথা বিবেচনা করুন (`ATTENDANCE_AUTO_ENROLL`)।
@@ -145,7 +145,7 @@ Student তালিকা ও class পাতায় **Update (Excel)** actio
 `PromoteStudentsAction::handle()` (transaction), প্রতি student:
 
 1. `StudentClassHistory::create` - আগের class, section, group, roll, session, `PromotionStatus`, remarks
-2. Promoted / Repeated → `current_class_id`, section, group, `roll_no` = নতুন, `session_year + 1`, status active; নতুন class-এর optional subject save (`SaveStudentOptionalSubjectsAction`, একাধিক main)
+2. Promoted / Repeated → `current_class_id`, section, group, `roll_no` = নতুন, `session_year + 1`, `batch_session_year` (`batchSessionAfterPromotion()` - নতুন স্তরে নতুন ব্যাচ, নইলে আগেরটা), status active; নতুন class-এর optional subject save (`SaveStudentOptionalSubjectsAction`, একাধিক main)
 3. Graduated / Transferred / Dropped → `StudentStatus` সেই অনুযায়ী (status observer → device enrollment)
 
 Default মান (`PromoteStudentsForClass`, `BulkPromoteStudentsForClass`):

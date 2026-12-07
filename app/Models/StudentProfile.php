@@ -6,10 +6,12 @@ use App\Enums\BloodGroup;
 use App\Enums\Gender;
 use App\Enums\Religion;
 use App\Enums\StudentStatus;
+use App\Support\AcademicSession;
 use App\Traits\HasAcademicSession;
 use App\Traits\HasIdCardToken;
 use App\Traits\LogsRelationLabels;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -38,6 +40,7 @@ class StudentProfile extends Model
         'current_section_id',
         'current_group_id',
         'session_year',
+        'batch_session_year',
         'gender',
         'date_of_birth',
         'blood_group',
@@ -66,10 +69,27 @@ class StudentProfile extends Model
         'date_of_birth' => 'date',
         'admission_date' => 'date',
         'session_year' => 'integer',
+        'batch_session_year' => 'integer',
     ];
 
     protected static function booted(): void
     {
+        // A Class 9-12 student always carries a batch session: when none was
+        // given, the class's regular batch for the student's academic year.
+        static::saving(function (StudentProfile $profile): void {
+            if ($profile->batch_session_year !== null || $profile->session_year === null || $profile->current_class_id === null) {
+                return;
+            }
+
+            $class = $profile->relationLoaded('class') && $profile->class?->id === $profile->current_class_id
+                ? $profile->class
+                : Classes::find($profile->current_class_id);
+
+            if ($class?->hasBatchSession()) {
+                $profile->batch_session_year = $class->batchSessionForAcademicYear($profile->session_year);
+            }
+        });
+
         // The Student ID embeds the primary key, so it can only be set once the row exists.
         static::created(function (StudentProfile $profile): void {
             if (blank($profile->student_id_no)) {
@@ -101,6 +121,19 @@ class StudentProfile extends Model
     public function academicSessionClassColumn(): string
     {
         return 'current_class_id';
+    }
+
+    /**
+     * The student's own session as shown everywhere - the fixed batch
+     * session ("2025-26") for Class 9-12, else the class's academic year.
+     */
+    protected function sessionLabel(): Attribute
+    {
+        return Attribute::get(fn (): string => match (true) {
+            $this->batch_session_year !== null => AcademicSession::batchLabel((int) $this->batch_session_year),
+            $this->session_year === null => '',
+            default => AcademicSession::label((int) $this->session_year, $this->class),
+        });
     }
 
     public function section(): BelongsTo
@@ -232,6 +265,27 @@ class StudentProfile extends Model
     {
         $query->where('current_class_id', $exam->class_id)
             ->where('session_year', $exam->session_year);
+    }
+
+    /**
+     * Students of a class whose session, as the admin enters it in a form or
+     * the Excel `session_year` column, is the given year - the batch session
+     * for Class 9-12 (falling back to the regular batch of the academic year
+     * for rows not backfilled yet), else the academic year.
+     */
+    public function scopeWithEnteredSession(Builder $query, Classes $class, int $enteredYear): void
+    {
+        if (! $class->hasBatchSession()) {
+            $query->where('session_year', $enteredYear);
+
+            return;
+        }
+
+        $query->where(fn (Builder $query) => $query
+            ->where('batch_session_year', $enteredYear)
+            ->orWhere(fn (Builder $query) => $query
+                ->whereNull('batch_session_year')
+                ->where('session_year', $enteredYear + $class->batch_year->offset())));
     }
 
     public function scopeFormer(Builder $query): void

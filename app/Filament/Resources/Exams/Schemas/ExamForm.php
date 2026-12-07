@@ -190,9 +190,14 @@ class ExamForm
      * College when every selected class is a college class, so the session
      * options read "2026-27"; otherwise school sessions.
      */
-    private static function sessionLevelFor(mixed $classIds): ?ClassLevel
+    private static function sessionLevelFor(mixed $classIds): Classes|ClassLevel|null
     {
         $classes = self::selectedClasses($classIds);
+
+        // One class labels its own sessions (Class 12 → "2025-26" batch).
+        if ($classes->count() === 1) {
+            return $classes->first();
+        }
 
         return $classes->isNotEmpty() && $classes->every(fn (Classes $class): bool => $class->isCollege())
             ? ClassLevel::College

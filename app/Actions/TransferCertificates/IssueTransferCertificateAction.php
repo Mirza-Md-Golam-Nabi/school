@@ -56,6 +56,7 @@ class IssueTransferCertificateAction
                 'group_id' => $student->current_group_id,
                 'roll_no' => $student->roll_no,
                 'session_year' => $student->session_year,
+                'batch_session_year' => $student->batch_session_year,
                 'last_exam' => $lastResult['exam'] ?? null,
                 'last_gpa' => $lastResult['gpa'] ?? null,
                 'dues_amount' => $this->feeSummary->handle($student)['totalDue'],

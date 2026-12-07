@@ -12,7 +12,7 @@
         ['স্টুডেন্ট আইডি', BengaliNumber::convert((string) $student?->idCardNumber())],
         ['সর্বশেষ শ্রেণি', $certificate->class?->display_name],
         ['রোল নং', $certificate->roll_no ? BengaliNumber::convert((string) $certificate->roll_no) : null],
-        ['সেশন', $certificate->session_year ? BengaliNumber::convert((string) $certificate->session_year) : null],
+        ['সেশন', $certificate->session_label ? BengaliNumber::convert($certificate->session_label) : null],
         ['দেওয়ার তারিখ', $formatDate($certificate->issue_date)],
         ['প্রতিষ্ঠান ত্যাগের তারিখ', $formatDate($certificate->leaving_date)],
     ])->filter(fn (array $detail): bool => filled($detail[1])) : collect();

@@ -104,7 +104,7 @@ class CreateStudentProfileAction
 
             $profile->update(Arr::except($this->profileData($data), [
                 'photo', 'father_photo', 'mother_photo', 'guardian_photo', 'status',
-                'roll_no', 'current_class_id', 'current_section_id', 'session_year',
+                'roll_no', 'current_class_id', 'current_section_id', 'session_year', 'batch_session_year',
             ]));
 
             $data['current_class_id'] = $profile->current_class_id;
@@ -194,6 +194,7 @@ class CreateStudentProfileAction
             'current_section_id' => $data['current_section_id'] ?? null,
             'current_group_id' => $data['current_group_id'] ?? null,
             'session_year' => $data['session_year'] ?? null,
+            'batch_session_year' => $data['batch_session_year'] ?? null,
             'gender' => $data['gender'] ?? null,
             'date_of_birth' => $data['date_of_birth'] ?? null,
             'blood_group' => $data['blood_group'] ?? null,

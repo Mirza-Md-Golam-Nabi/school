@@ -89,8 +89,11 @@ class StudentProfileForm
 
                             Select::make('session_year')
                                 ->label('Session Year')
-                                ->options(fn (Get $get): array => AcademicSession::optionsFor(Classes::find($get('current_class_id'))))
+                                ->options(fn (Get $get): array => Classes::find($get('current_class_id'))?->enteredSessionOptions() ?? AcademicSession::optionsFor(null))
                                 ->default(fn (): int => AcademicSession::currentYearFor())
+                                ->helperText(fn (Get $get): ?string => Classes::find($get('current_class_id'))?->hasBatchSession()
+                                    ? 'ব্যাচ সেশন (ভর্তি সেশন) - promotion-এ বদলায় না। যেমন এখনকার Class 12-এর ছাত্রের জন্য 2025-26।'
+                                    : null)
                                 ->required(),
 
                             Select::make('current_class_id')
@@ -101,7 +104,8 @@ class StudentProfileForm
                                 ->required()
                                 ->afterStateUpdated(function (Set $set, mixed $state, string $operation) {
                                     if ($operation === 'create') {
-                                        $set('session_year', AcademicSession::currentYearFor(Classes::find($state)));
+                                        $set('session_year', Classes::find($state)?->sessionColumnsFromEntered(null)['batch_session_year']
+                                            ?? AcademicSession::currentYearFor(Classes::find($state)));
                                     }
 
                                     $set('current_section_id', null);

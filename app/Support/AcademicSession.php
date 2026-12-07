@@ -79,15 +79,29 @@ class AcademicSession
 
     /**
      * How a session is shown: "2026" when it fits in one calendar year,
-     * "2026-27" when it runs into the next one.
+     * "2026-27" when it runs into the next one. A class of a two-year board
+     * stage (Class 9-12) shows its regular batch instead - Class 12 in
+     * academic year 2026 is the 2025-26 batch.
      */
     public static function label(int $year, Classes|ClassLevel|null $class = null): string
     {
+        if ($class instanceof Classes && $class->batch_year !== null) {
+            return self::batchLabel($class->batchSessionForAcademicYear($year));
+        }
+
         if (self::startMonthFor($class) === 1) {
             return (string) $year;
         }
 
         return $year.'-'.substr((string) ($year + 1), -2);
+    }
+
+    /**
+     * How a batch session is shown - always "2025-26", for SSC and HSC alike.
+     */
+    public static function batchLabel(int $batchYear): string
+    {
+        return $batchYear.'-'.substr((string) ($batchYear + 1), -2);
     }
 
     /**

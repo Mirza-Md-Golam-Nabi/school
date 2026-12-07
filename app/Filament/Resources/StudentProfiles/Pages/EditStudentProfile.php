@@ -8,6 +8,7 @@ use App\Filament\Concerns\ReissuesIdCardQr;
 use App\Filament\Resources\StudentFeeInvoices\Actions\FeeDefaultActions;
 use App\Filament\Resources\StudentProfiles\Concerns\HasResetPasswordAction;
 use App\Filament\Resources\StudentProfiles\StudentProfileResource;
+use App\Models\Classes;
 use App\Models\ClassGroup;
 use App\Models\StudentProfile;
 use Filament\Actions\DeleteAction;
@@ -50,6 +51,9 @@ class EditStudentProfile extends EditRecord
         $data['name'] = filled($profile->name_bn) && $userName === $profile->name_bn ? null : $userName;
         $data['student_id_no'] = $profile->idCardNumber();
 
+        // Class 9-12: the session field shows the fixed batch session.
+        $data['session_year'] = $profile->class?->enteredSessionFor($profile) ?? $profile->session_year;
+
         $present = $profile->addresses->firstWhere('type', 'present');
         $permanent = $profile->addresses->firstWhere('type', 'permanent');
 
@@ -74,7 +78,39 @@ class EditStudentProfile extends EditRecord
 
     protected function handleRecordUpdate(Model $record, array $data): Model
     {
-        return app(UpdateStudentProfileAction::class)->handle($record, $data);
+        return app(UpdateStudentProfileAction::class)->handle($record, $this->sessionColumns($record, $data));
+    }
+
+    /**
+     * The session field holds the batch session for Class 9-12. When neither
+     * the class nor the entered session changed, the stored academic year is
+     * kept as it is (an SSC batch still sitting its tests after January keeps
+     * its old academic year); otherwise both columns are worked out again.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    private function sessionColumns(StudentProfile $record, array $data): array
+    {
+        $class = Classes::find($data['current_class_id'] ?? null);
+        $enteredYear = filled($data['session_year'] ?? null) ? (int) $data['session_year'] : null;
+
+        if (! $class) {
+            return $data;
+        }
+
+        $unchanged = (int) $data['current_class_id'] === $record->current_class_id
+            && $enteredYear === $class->enteredSessionFor($record);
+
+        if ($unchanged) {
+            return [
+                ...$data,
+                'session_year' => $record->session_year,
+                'batch_session_year' => $class->hasBatchSession() ? $enteredYear : null,
+            ];
+        }
+
+        return [...$data, ...$class->sessionColumnsFromEntered($enteredYear)];
     }
 
     protected function afterSave(): void

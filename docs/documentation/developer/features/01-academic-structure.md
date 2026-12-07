@@ -53,7 +53,7 @@
 |---|---|
 | `subjects` | `name`, `name_bn`, `code` (unique, uppercase), `parent_subject_id` (paper → main), `has_written`, `has_mcq`, `has_practical`, `is_active`, `sort_order`, soft delete |
 | `groups` | `name`, `name_bn`, `is_active`, soft delete। ডিফল্ট group: Science, Business Studies, Humanities - আগের `Commerce` group-এর নাম migration `rename_commerce_group_to_business_studies` দিয়ে `Business Studies` হয়েছে (একই id; `Business Studies` আগে থেকে থাকলে বাদ) |
-| `classes` | `name`, `name_bn`, `level` (`ClassLevel`), `order`, `class_teacher_id`, `has_section`, `has_group`, `promotion_roll_policy`, `is_active`, soft delete |
+| `classes` | `name`, `name_bn`, `level` (`ClassLevel`), `order`, `class_teacher_id`, `has_section`, `has_group`, `promotion_roll_policy`, `batch_year` (`BatchYear`: null / `first` / `second`), `is_active`, soft delete |
 | `sections` | `class_id`, `name`, soft delete |
 | `class_groups` | class ↔ group pivot; `main_optional_count` (ডিফল্ট ১) - এই class + group-এ student কয়টা main optional subject নেবে (HSC Humanities ৩, Science ১, Business Studies ০) |
 | `class_group_subject` | class syllabus - `class_id`, `subject_id`, `group_id` (null = all groups), `subject_type` (`SubjectType`: `compulsory`, `optional` = "Main or 4th", `main_only`, `extra_only` = "4th only") |
@@ -132,6 +132,19 @@ Optional-এর role (`main_optional` / `extra_optional`) GPA হিসাবে
 - College class (`ClassLevel::College`): Institute Settings-এর college start month (ডিফল্ট জুলাই) থেকে, label `2026-27`
 - `currentYearFor($class)`, `yearForDate()`, `periodFor()`, `label()`, `optionsFor()`
 - `Classes::currentSessionYear()`, `sessionLabel()`
+
+### ব্যাচ সেশন (SSC / HSC)
+
+`session_year` সবসময় **শিক্ষাবর্ষ** (exam, fee, attendance, teacher assignment, `sittingExam()` - সব এটা দিয়ে)। Class 9-12-এর student-এর **ব্যাচ সেশন** (ভর্তি সেশন) আলাদা কলামে: `student_profiles.batch_session_year` - promotion-এ বদলায় না।
+
+- `classes.batch_year` (`App\Enums\BatchYear`): `First` (Class 9, 11, offset 0), `Second` (Class 10, 12, offset 1), null (Class 1-8)। `ClassDefinitions` / `create:class` নতুন class-এ বসায়।
+- `AcademicSession::label($year, $class)` - batch class হলে `batchLabel($year - offset)`, তাই Class 12-এর academic year 2026 → `2025-26`, Class 9-এর 2026 → `2026-27`। Exam, section, fee, teacher subject, dropdown, PDF - সব এখান থেকে। `AcademicSession::batchLabel()` সবসময় `YYYY-YY`।
+- `Classes`: `hasBatchSession()`, `batchSessionForAcademicYear()`, `academicYearForBatchSession()` (= `max(batch + offset, currentSessionYear())` - পুরনো ব্যাচের repeater ও জুলাইয়ের আগে ভর্তি দুটোই ঠিক), `sessionColumnsFromEntered()` (form / Excel-এর মান → দুই কলাম), `enteredSessionFor()`, `enteredSessionOptions()`।
+- `StudentProfile`: `session_label` = `batch_session_year` থাকলে batch label, নইলে class label। `saving` hook - batch class-এ `batch_session_year` null থাকলে নিয়মিত ব্যাচ বসায়। `scopeWithEnteredSession($class, $year)` - batch class-এ `batch_session_year` (backfill না হওয়া row-এ `session_year - offset`) দিয়ে খোঁজে।
+- `PromoteStudentsAction::batchSessionAfterPromotion()` - অন্য class থেকে `First` class-এ ঢুকলে নতুন ব্যাচ (= নতুন `session_year`), `Second`-এ ওঠা বা Repeated-এ আগেরটাই, batch ছাড়া class-এ null।
+- `transfer_certificates.batch_session_year` snapshot; `TransferCertificate::session_label`।
+- পুরনো ডেটা: `php artisan students:fill-batch-session [--dry-run]` (`FillBatchSession`) - কোনো class-এ `batch_year` না থাকলে secondary-র প্রথম দুই group class ও college-এর প্রথম দুই class-কে First/Second ধরে; তারপর null `batch_session_year` ভরে - `student_class_history`-তে একই level-এর First class-এর সবচেয়ে পুরনো `session_year` (repeater), নইলে `session_year - offset`। আগে ভরা row বদলায় না। Migration নয় - user-এর সিদ্ধান্ত।
+- টেস্ট: `BatchSessionTest`।
 
 `ExamForm::mixesDifferentCurrentSessions()` - জানুয়ারি–জুনে college ও school-এর current session আলাদা থাকায় একসাথে multi-class exam তৈরি আটকায়।
 

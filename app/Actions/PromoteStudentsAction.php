@@ -2,8 +2,10 @@
 
 namespace App\Actions;
 
+use App\Enums\BatchYear;
 use App\Enums\PromotionStatus;
 use App\Enums\StudentStatus;
+use App\Models\Classes;
 use App\Models\StudentClassHistory;
 use App\Models\StudentProfile;
 use Illuminate\Support\Facades\DB;
@@ -16,10 +18,15 @@ class PromoteStudentsAction
     public function handle(array $promotions, ?int $promotedBy): int
     {
         $students = StudentProfile::whereIn('id', array_map('intval', array_keys($promotions)))
+            ->with('class')
             ->get()
             ->keyBy('id');
 
-        DB::transaction(function () use ($promotions, $students, $promotedBy): void {
+        $targetClasses = Classes::whereIn('id', collect($promotions)->pluck('class_id')->filter()->unique())
+            ->get()
+            ->keyBy('id');
+
+        DB::transaction(function () use ($promotions, $students, $targetClasses, $promotedBy): void {
             foreach ($promotions as $studentId => $data) {
                 $student = $students->get((int) $studentId);
 
@@ -50,6 +57,7 @@ class PromoteStudentsAction
                         'current_group_id' => $data['group_id'] ?: null,
                         'roll_no' => $data['roll_no'],
                         'session_year' => $student->session_year + 1,
+                        'batch_session_year' => $this->batchSessionAfterPromotion($student, $targetClasses->get((int) $data['class_id']), $student->session_year + 1),
                     ]);
 
                     // আগের ক্লাসের selection ইতিহাস হিসেবে অক্ষত থাকে; group ছাড়া
@@ -76,5 +84,34 @@ class PromoteStudentsAction
         });
 
         return count($promotions);
+    }
+
+    /**
+     * The batch session after moving into a class: a new batch when the
+     * student enters a stage's first year from another class (Class 8 → 9,
+     * 10 → 11), otherwise - moving up to the second year or repeating - the
+     * batch stays as it was. Classes without a batch session carry none.
+     */
+    private function batchSessionAfterPromotion(StudentProfile $student, ?Classes $targetClass, int $newSessionYear): ?int
+    {
+        if (! $targetClass?->hasBatchSession()) {
+            return null;
+        }
+
+        $entersNewStage = $targetClass->batch_year === BatchYear::First
+            && $targetClass->id !== $student->current_class_id;
+
+        if ($entersNewStage) {
+            return $newSessionYear;
+        }
+
+        if ($student->batch_session_year !== null) {
+            return $student->batch_session_year;
+        }
+
+        // Not backfilled yet: the regular batch of the class just finished.
+        return $student->class?->hasBatchSession()
+            ? $student->class->batchSessionForAcademicYear($student->session_year)
+            : $targetClass->batchSessionForAcademicYear($newSessionYear);
     }
 }

@@ -48,7 +48,7 @@
 | `marksheets` | `student_id`, `exam_id`, `verification_code` (১৬, unique - QR ও হাতে টাইপ), `file_path`, `is_generated`, `file_generated_at` |
 | `marksheet_bundles` | class + exam + `MarksheetBundleType` (all / passed / failed) + language |
 | profile tables | `id_card_token` (Student / Teacher / Staff) - reissue-এ নতুন |
-| `transfer_certificates` | `student_id`, `tc_no` (`TC-{year}-0001`), `verification_code` (১০ অক্ষর - marksheet / receipt-এর ৮ অক্ষরের সাথে মেলে না), `issue_date`, `leaving_date`, `reason` + `reason_note`, `conduct`, দেওয়ার সময়ের snapshot (`class_id`, `section_id`, `group_id`, `roll_no`, `session_year`, `last_exam`, `last_gpa`, `dues_amount`), `status` (issued / cancelled), `previous_student_status`, `issued_by`, `cancelled_*` |
+| `transfer_certificates` | `student_id`, `tc_no` (`TC-{year}-0001`), `verification_code` (১০ অক্ষর - marksheet / receipt-এর ৮ অক্ষরের সাথে মেলে না), `issue_date`, `leaving_date`, `reason` + `reason_note`, `conduct`, দেওয়ার সময়ের snapshot (`class_id`, `section_id`, `group_id`, `roll_no`, `session_year`, `batch_session_year` - TC-তে `session_label` ছাপা হয়, `last_exam`, `last_gpa`, `dues_amount`), `status` (issued / cancelled), `previous_student_status`, `issued_by`, `cancelled_*` |
 | `school_settings` | document settings ও ID card layout key |
 
 ## ৭.৩ Permission
@@ -63,7 +63,7 @@
 
 - `ManageClassAdmitCards` → Generate: exam (class-এর), page size A4 / A5, design, routine language, student info language
 - Design (`AdmitCardDesign`, `AdmitCardDesignRadio` - ডিফল্ট **Compact**):
-  - `Compact` → `documents.admit-card-compact` (`partials/admit-card-compact-card`) - A4-এর সমান চওড়া, রুটিন ছাড়া, এক পেজে ৩টা (কার্ড ৮৭mm উঁচু)। ডানে QR ও ছবি; বামে নাম, Class, Roll, Group; ডানে Section, Student ID, Session, Registration No (খালি হলেও লাইন থাকে), Mobile No (অভিভাবকের ফোন)। বাকি খালি field বাদ।
+  - `Compact` → `documents.admit-card-compact` (`partials/admit-card-compact-card`) - A4-এর সমান চওড়া, রুটিন ছাড়া, এক পেজে ৩টা (কার্ড ৮৭mm উঁচু)। ডানে QR ও ছবি; বামে নাম, Class, Roll, Group; ডানে Section, Student ID, Session (student-এর নিজের `session_label` - ব্যাচ সেশন), Registration No (খালি হলেও লাইন থাকে), Mobile No (অভিভাবকের ফোন)। বাকি খালি field বাদ।
   - আগের `Simple` design (`documents.admit-card`, `admit-card-sheet`) মুছে ফেলা হয়েছে। Migration `2026_12_06_210117_move_simple_admit_cards_to_compact`: `design = 'simple'` row → `compact` + `is_generated = false` + প্রতিটার `GenerateAdmitCardPdfJob` dispatch; সেই exam-এর `admit_card_bundles.is_generated = false`; `admit_cards.design` default `compact` (`MoveSimpleAdmitCardsToCompactMigrationTest`)। Action / render-এর default design `Compact`
   - `WithRoutine` → `documents.admit-card-routine`
 - কার্ডের লেবেল (Photo, Institute Seal ইত্যাদি) student info language অনুযায়ী অনুবাদ হয় (`lang/bn.json`)

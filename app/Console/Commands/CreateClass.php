@@ -45,6 +45,7 @@ class CreateClass extends Command
                         'order' => $class['order'],
                         'has_section' => $class['has_section'] ?? false,
                         'has_group' => $class['has_group'] ?? false,
+                        'batch_year' => $class['batch_year'] ?? null,
                         'is_active' => true,
                     ]
                 );
