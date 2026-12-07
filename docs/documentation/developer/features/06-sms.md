@@ -103,6 +103,10 @@ SendSmsJob → vendor priority অনুযায়ী gateway → response cod
 - Language বদলালে শুধু default (অপরিবর্তিত) template নতুন ভাষায় বদলায়; custom template থাকে
 - `attendance_absent` manual এবং auto-absent (`MarkAbsentForDateAction`) দুটোতেই
 - আজকের তারিখ ছাড়া attendance SMS নয়
+- `SmsSetting::render($event, $values, $optionalKeys = [])` - template-এর line break রাখে (`\R`-এ ভাগ করে প্রতিটা লাইন trim, ৩+ newline → ২); value-এর ভেতরের whitespace/newline এক space হয়। কয়েক লাইনের template-এ `$optionalKeys`-এর কোনো placeholder-এর value ফাঁকা হলে সেই পুরো লাইন বাদ যায়। SMS Settings save-এ `
+` → `
+`
+- `exam_subject_marks`: `SmsEvent::subjectMarksPlaceholders()` (`{subject}`, `{subject_code}`, `{mcq}`, `{mcq_full}`, `{cq}`, `{cq_full}`, `{practical}`, `{practical_full}`, `{total}`, `{total_full}`, `{grade}`) - template-এ এর যেকোনোটা থাকলে `ComposeExamSubjectMarksMessagesAction` প্রতি student-এর প্রতি বিষয়ে একটা SMS বানায় (`ExamNotificationMessage::$smsTexts` list; push একটাই)। Optional (`SmsEvent::optionalSubjectMarksKeys()`): mcq/cq/practical (+`_full`) ও grade - পরীক্ষায় অংশ নেই (`*_total` ফাঁকা/0) বা পুরো বিষয়ে absent হলে ফাঁকা। Absent হলে `{total}` = অনুপস্থিত / Absent; part-absent (`is_theory_absent` / `is_practical_absent`) হলে সেই অংশে অনুপস্থিত; নম্বর না দেওয়া অংশে `-`। `{subject_code}` = `subjects.code`
 
 ## ৬.৮ Vendor ও failover
 

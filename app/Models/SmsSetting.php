@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\SmsEvent;
 use App\Enums\SmsLanguage;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Str;
 use Spatie\Activitylog\LogOptions;
 use Spatie\Activitylog\Traits\LogsActivity;
 
@@ -71,19 +72,37 @@ class SmsSetting extends Model
     }
 
     /**
-     * The event's template with its placeholders filled in.
+     * The event's template with its placeholders filled in. Line breaks the
+     * admin typed into the template stay (blank lines squeezed to one);
+     * spaces and line breaks inside a value become single spaces. In a
+     * template of several lines, a line holding an optional placeholder
+     * that has no value (a subject without practical) is left out.
      *
      * @param  array<string, string|int|float|null>  $values  Placeholder name (without braces) => value.
+     * @param  list<string>  $optionalKeys  Placeholder names whose line is dropped when empty.
      */
-    public function render(SmsEvent $event, array $values): string
+    public function render(SmsEvent $event, array $values, array $optionalKeys = []): string
     {
         $replacements = ['{school}' => (string) SchoolSetting::get('school_name', '')];
 
         foreach ($values as $key => $value) {
-            $replacements['{'.$key.'}'] = (string) $value;
+            $replacements['{'.$key.'}'] = trim((string) preg_replace('/\s+/u', ' ', (string) $value));
         }
 
-        return trim(preg_replace('/\s+/u', ' ', strtr($this->template($event), $replacements)));
+        $emptyOptionals = collect($optionalKeys)
+            ->filter(fn (string $key): bool => ($replacements['{'.$key.'}'] ?? '') === '')
+            ->map(fn (string $key): string => '{'.$key.'}')
+            ->all();
+
+        $lines = preg_split('/\R/u', $this->template($event));
+        $isMultiLine = count(array_filter($lines, fn (string $line): bool => trim($line) !== '')) > 1;
+
+        $rendered = collect($lines)
+            ->reject(fn (string $line): bool => $isMultiLine && Str::contains($line, $emptyOptionals))
+            ->map(fn (string $line): string => trim((string) preg_replace('/\s+/u', ' ', strtr($line, $replacements))))
+            ->implode("\n");
+
+        return trim((string) preg_replace('/\n{3,}/', "\n\n", $rendered));
     }
 
     public function ratePerSms(): float

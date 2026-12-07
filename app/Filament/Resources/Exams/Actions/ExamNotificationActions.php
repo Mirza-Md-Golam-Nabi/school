@@ -201,7 +201,7 @@ class ExamNotificationActions
         }
 
         $sample = $preview['sms_requested'] && ! $preview['sms_blocked_reason'] ? $preview['sample_sms'] : $preview['sample_push'];
-        $lines[] = '<div class="mt-2 rounded-lg bg-gray-50 p-2 text-xs sm:text-sm dark:bg-white/5"><span class="font-medium">নমুনা:</span> '.e((string) $sample).'</div>';
+        $lines[] = '<div class="mt-2 whitespace-pre-line rounded-lg bg-gray-50 p-2 text-xs sm:text-sm dark:bg-white/5"><span class="font-medium">নমুনা:</span> '.e((string) $sample).'</div>';
 
         return new HtmlString(self::wrap($lines));
     }

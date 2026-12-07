@@ -360,3 +360,98 @@ it('sends the complete result from the exam page', function () {
 
     Notification::assertSentTo($student->user, ExamMarksNotification::class);
 });
+
+/**
+ * A subject with MCQ and CQ (no practical), set up for this exam.
+ */
+function examNotificationMcqSubject(Exam $exam, string $name, string $code, int $sortOrder): Subject
+{
+    $subject = Subject::create(['name' => $name, 'code' => $code, 'has_mcq' => true, 'has_written' => true, 'has_practical' => false, 'is_active' => true, 'sort_order' => $sortOrder]);
+    $subject->classes()->attach($exam->class_id, ['subject_type' => SubjectType::Compulsory->value]);
+
+    ExamSubjectConfig::create([
+        'exam_id' => $exam->id,
+        'subject_id' => $subject->id,
+        'mcq_total' => 30,
+        'written_total' => 30,
+        'total_marks' => 60,
+        'pass_mark' => 20,
+    ]);
+
+    return $subject;
+}
+
+function usePerSubjectMarksTemplate(): void
+{
+    $setting = SmsSetting::current();
+    $setting->fill(['templates' => [SmsEvent::ExamSubjectMarks->value => implode("\r\n", [
+        "SSC'27 Exam Batch",
+        'Name: {name}',
+        'Roll: {roll}',
+        'Exam Code: {subject_code}',
+        'MCQ: {mcq} ({mcq_full})',
+        'CQ: {cq} ({cq_full})',
+        'Practical: {practical} ({practical_full})',
+        'Total: {total} ({total_full})',
+        '-',
+        'ZHS Coaching Centre',
+    ])]])->save();
+}
+
+it('sends one SMS per subject, line by line, when the template uses subject placeholders', function () {
+    $bangla = examNotificationMcqSubject($this->exam, 'Bangla', '101', 1);
+    $english = examNotificationMcqSubject($this->exam, 'English', '107', 2);
+    $toha = examNotificationStudent($this->class, 'Toha', rollNo: 172710);
+
+    foreach ([[$bangla, 17, 10], [$english, 20, 15]] as [$subject, $mcq, $cq]) {
+        StudentResult::create([
+            'exam_id' => $this->exam->id,
+            'subject_id' => $subject->id,
+            'class_id' => $this->class->id,
+            'student_id' => $toha->id,
+            'mcq_marks' => $mcq,
+            'written_marks' => $cq,
+            'total_marks' => $mcq + $cq,
+        ]);
+    }
+
+    enableExamSms([SmsEvent::ExamSubjectMarks]);
+    usePerSubjectMarksTemplate();
+
+    $preview = app(BuildExamNotificationPreviewAction::class)->handle($this->exam, ExamNotificationKind::SubjectMarks, [$bangla->id, $english->id], [ExamNotificationChannel::Sms]);
+    expect($preview['recipients'])->toBe(1)
+        ->and($preview['sms_count'])->toBe(2);
+
+    app(SendExamNotificationAction::class)->handle(
+        $this->exam,
+        ExamNotificationKind::SubjectMarks,
+        [$bangla->id, $english->id],
+        [ExamNotificationChannel::Push, ExamNotificationChannel::Sms],
+    );
+
+    expect(SmsLog::query()->orderBy('id')->pluck('message')->all())->toBe([
+        "SSC'27 Exam Batch\nName: Toha\nRoll: 172710\nExam Code: 101\nMCQ: 17 (30)\nCQ: 10 (30)\nTotal: 27 (60)\n-\nZHS Coaching Centre",
+        "SSC'27 Exam Batch\nName: Toha\nRoll: 172710\nExam Code: 107\nMCQ: 20 (30)\nCQ: 15 (30)\nTotal: 35 (60)\n-\nZHS Coaching Centre",
+    ]);
+
+    Notification::assertSentToTimes($toha->user, ExamMarksNotification::class, 1);
+});
+
+it('shows only the absent total in a per-subject SMS for a student who missed the subject', function () {
+    $bangla = examNotificationMcqSubject($this->exam, 'Bangla', '101', 1);
+    $toha = examNotificationStudent($this->class, 'Toha', rollNo: 5);
+    StudentResult::create([
+        'exam_id' => $this->exam->id,
+        'subject_id' => $bangla->id,
+        'class_id' => $this->class->id,
+        'student_id' => $toha->id,
+        'is_absent' => true,
+    ]);
+
+    enableExamSms([SmsEvent::ExamSubjectMarks]);
+    usePerSubjectMarksTemplate();
+
+    app(SendExamNotificationAction::class)->handle($this->exam, ExamNotificationKind::SubjectMarks, [$bangla->id], [ExamNotificationChannel::Sms]);
+
+    expect(SmsLog::sole()->message)->toBe("SSC'27 Exam Batch\nName: Toha\nRoll: 5\nExam Code: 101\nTotal: অনুপস্থিত (60)\n-\nZHS Coaching Centre");
+});

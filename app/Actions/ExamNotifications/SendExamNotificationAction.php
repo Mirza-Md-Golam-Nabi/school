@@ -111,13 +111,13 @@ class SendExamNotificationAction
         }
 
         return $this->queueSmsBatch->handle(
-            $messages->map(fn (ExamNotificationMessage $message): OutgoingSms => new OutgoingSms(
+            $messages->flatMap(fn (ExamNotificationMessage $message): array => array_map(fn (string $text): OutgoingSms => new OutgoingSms(
                 phone: $this->studentPhone($message->student),
-                message: $message->smsText,
+                message: $text,
                 event: $kind->smsEvent(),
                 sourceId: $exam->id,
                 recipientName: $message->student->user?->name,
-            )),
+            ), $message->smsTexts)),
             alertAdminsOnRejection: false,
         );
     }

@@ -51,10 +51,10 @@ class ComposeExamResultMessagesAction
                 return new ExamNotificationMessage(
                     student: $student,
                     pushBody: $this->pushBody($examName, $values, $language),
-                    smsText: $setting->render(SmsEvent::ExamResult, $this->studentPlaceholders($student) + [
+                    smsTexts: [$setting->render(SmsEvent::ExamResult, $this->studentPlaceholders($student) + [
                         'roll' => (string) $student->roll_no,
                         'exam' => $examName,
-                    ] + $values),
+                    ] + $values)],
                 );
             })
             ->values();

@@ -15,6 +15,7 @@ use App\Models\StudentResult;
 use App\Support\ExamNotifications\ExamNotificationMessage;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
 
 class ComposeExamSubjectMarksMessagesAction
 {
@@ -26,7 +27,9 @@ class ComposeExamSubjectMarksMessagesAction
      * One message per active student carrying their marks in every chosen
      * subject (in the Subjects page order). A subject the student has no
      * marks entered for yet is left out of their message; a student with no
-     * marks in any chosen subject gets nothing.
+     * marks in any chosen subject gets nothing. When the SMS template uses a
+     * per-subject placeholder ({subject_code}, {mcq}, ...) the guardian gets
+     * one SMS per subject; the push stays one per student.
      *
      * @param  list<int>  $subjectIds
      * @return array{messages: Collection<int, ExamNotificationMessage>, students_without_marks: int}
@@ -37,11 +40,12 @@ class ComposeExamSubjectMarksMessagesAction
         $setting = SmsSetting::current();
         $language = $setting->smsLanguage();
         $gradeScales = GradeScale::cached();
+        $isSmsPerSubject = Str::contains($setting->template(SmsEvent::ExamSubjectMarks), array_keys(SmsEvent::subjectMarksPlaceholders()));
 
         $configs = ExamSubjectConfig::query()
             ->where('exam_id', $exam->id)
             ->whereIn('subject_id', $subjectIds)
-            ->with('subject:id,name,name_bn,sort_order')
+            ->with('subject:id,name,name_bn,code,sort_order')
             ->get()
             ->sortBy(fn (ExamSubjectConfig $config): array => [(int) $config->subject?->sort_order, (int) $config->subject_id])
             ->values();
@@ -56,33 +60,35 @@ class ComposeExamSubjectMarksMessagesAction
             ->groupBy('student_id');
 
         $messages = $resultsByStudent
-            ->map(function (Collection $results) use ($exam, $configs, $gradeScales, $setting, $language): ?ExamNotificationMessage {
+            ->map(function (Collection $results) use ($exam, $configs, $gradeScales, $setting, $language, $isSmsPerSubject): ?ExamNotificationMessage {
                 $resultsBySubject = $results->keyBy('subject_id');
 
-                $lines = $configs
-                    ->map(fn (ExamSubjectConfig $config): ?string => $resultsBySubject->has($config->subject_id)
-                        ? $this->markLine($config, $resultsBySubject->get($config->subject_id), $gradeScales, $language)
-                        : null)
-                    ->filter()
+                $subjects = $configs
+                    ->filter(fn (ExamSubjectConfig $config): bool => $resultsBySubject->has($config->subject_id))
+                    ->map(fn (ExamSubjectConfig $config): array => $this->subjectValues($config, $resultsBySubject->get($config->subject_id), $gradeScales, $language))
                     ->values();
 
-                if ($lines->isEmpty()) {
+                if ($subjects->isEmpty()) {
                     return null;
                 }
 
                 /** @var StudentProfile $student */
                 $student = $results->first()->student;
-                $marks = $lines->implode(', ');
+                $marks = $subjects->pluck('marks')->implode(', ');
                 $examName = (string) $exam->examType?->name;
+                $studentValues = $this->studentPlaceholders($student) + [
+                    'roll' => (string) $student->roll_no,
+                    'exam' => $examName,
+                ];
+
+                $smsTexts = $isSmsPerSubject
+                    ? $subjects->map(fn (array $values): string => $setting->render(SmsEvent::ExamSubjectMarks, $studentValues + $values, SmsEvent::optionalSubjectMarksKeys()))->all()
+                    : [$setting->render(SmsEvent::ExamSubjectMarks, $studentValues + ['marks' => $marks])];
 
                 return new ExamNotificationMessage(
                     student: $student,
                     pushBody: "{$examName}: {$marks}",
-                    smsText: $setting->render(SmsEvent::ExamSubjectMarks, $this->studentPlaceholders($student) + [
-                        'roll' => (string) $student->roll_no,
-                        'exam' => $examName,
-                        'marks' => $marks,
-                    ]),
+                    smsTexts: $smsTexts,
                 );
             })
             ->filter()
@@ -95,29 +101,59 @@ class ComposeExamSubjectMarksMessagesAction
     }
 
     /**
-     * "গণিত 72/100 (A)", or "গণিত অনুপস্থিত" for an absent student.
+     * One subject's placeholder values. `marks` is the short line used in a
+     * combined message - "গণিত 72/100 (A)", or "গণিত অনুপস্থিত" for an absent
+     * student. A part the subject doesn't have in this exam, and every part
+     * of a subject the student missed, is left empty so its line drops out
+     * of a multi-line SMS.
      *
      * @param  Collection<int, GradeScale>  $gradeScales
+     * @return array{marks: string, subject: string, subject_code: string, mcq: string, mcq_full: string, cq: string, cq_full: string, practical: string, practical_full: string, total: string, total_full: string, grade: string}
      */
-    private function markLine(ExamSubjectConfig $config, StudentResult $result, Collection $gradeScales, SmsLanguage $language): string
+    private function subjectValues(ExamSubjectConfig $config, StudentResult $result, Collection $gradeScales, SmsLanguage $language): array
     {
         $name = $this->subjectName($config, $language);
+        $absent = $language === SmsLanguage::Bangla ? 'অনুপস্থিত' : 'Absent';
+        $fullMarks = $result->resolveFullMarks((float) ($config->total_marks ?: 100));
+        $isAbsent = ! $result->hasWeightedResult() && $result->is_absent;
+        $grade = $isAbsent ? '' : (string) $this->resolveSubjectOutcome->execute($result, $config, $gradeScales)['grade']?->letter_grade;
+        $total = $isAbsent ? $absent : $this->formatNumber($result->effective_marks);
 
-        if (! $result->hasWeightedResult() && $result->is_absent) {
-            return $name.' '.($language === SmsLanguage::Bangla ? 'অনুপস্থিত' : 'Absent');
+        return [
+            'marks' => $isAbsent
+                ? "{$name} {$absent}"
+                : sprintf('%s %s/%s%s', $name, $total, $this->formatNumber($fullMarks), $grade !== '' ? " ({$grade})" : ''),
+            'subject' => $name,
+            'subject_code' => (string) $config->subject?->code,
+            ...$this->partValues('mcq', $isAbsent ? null : $config->mcq_total, $result->mcq_marks, $result->is_theory_absent, $absent),
+            ...$this->partValues('cq', $isAbsent ? null : $config->written_total, $result->written_marks, $result->is_theory_absent, $absent),
+            ...$this->partValues('practical', $isAbsent ? null : $config->practical_total, $result->practical_marks, $result->is_practical_absent, $absent),
+            'total' => $total,
+            'total_full' => $this->formatNumber($fullMarks),
+            'grade' => $grade,
+        ];
+    }
+
+    /**
+     * A part's obtained and full marks, both empty when the subject has no
+     * such part in this exam (or the student missed the whole subject).
+     *
+     * @return array<string, string>
+     */
+    private function partValues(string $key, mixed $partTotal, ?float $obtained, bool $isAbsent, string $absent): array
+    {
+        if ((float) $partTotal <= 0) {
+            return [$key => '', "{$key}_full" => ''];
         }
 
-        $outcome = $this->resolveSubjectOutcome->execute($result, $config, $gradeScales);
-        $fullMarks = $result->resolveFullMarks((float) ($config->total_marks ?: 100));
-        $grade = $outcome['grade']?->letter_grade;
-
-        return sprintf(
-            '%s %s/%s%s',
-            $name,
-            $this->formatNumber($result->effective_marks),
-            $this->formatNumber($fullMarks),
-            $grade ? " ({$grade})" : '',
-        );
+        return [
+            $key => match (true) {
+                $obtained !== null => $this->formatNumber($obtained),
+                $isAbsent => $absent,
+                default => '-',
+            },
+            "{$key}_full" => $this->formatNumber((float) $partTotal),
+        ];
     }
 
     /**

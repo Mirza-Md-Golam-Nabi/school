@@ -44,6 +44,7 @@ class BuildExamNotificationPreviewAction
         $smsRequested = in_array(ExamNotificationChannel::Sms, $channels, true);
         $smsTexts = $this->deliverableSmsTexts($messages);
         $parts = (int) $smsTexts->sum(fn (string $text): int => SmsSegments::count($text));
+        $withoutPhone = $messages->filter(fn (ExamNotificationMessage $message): bool => BangladeshPhone::normalize($this->studentPhone($message->student)) === null)->count();
 
         return [
             'recipients' => $messages->count(),
@@ -51,19 +52,19 @@ class BuildExamNotificationPreviewAction
             'sms_requested' => $smsRequested,
             'sms_blocked_reason' => $smsRequested ? $this->smsBlockedReason($setting, $kind) : null,
             'sms_count' => $smsTexts->count(),
-            'sms_without_phone' => $messages->count() - $smsTexts->count(),
+            'sms_without_phone' => $withoutPhone,
             'sms_parts' => $parts,
             'sms_cost' => round($parts * $setting->ratePerSms(), 2),
             'sms_balance' => $setting->currentBalance(),
             'sample_push' => $messages->first()?->pushBody,
-            'sample_sms' => $messages->first()?->smsText,
+            'sample_sms' => $messages->first()?->smsTexts[0] ?? null,
             'last_sent_at' => $this->lastSentAt($exam, $kind, $subjectIds),
         ];
     }
 
     /**
-     * SMS texts that would actually go out: one per valid phone number, the
-     * same text to the same number counted once (as the SMS queue does).
+     * SMS texts that would actually go out: those to a valid phone number,
+     * the same text to the same number counted once (as the SMS queue does).
      *
      * @param  Collection<int, ExamNotificationMessage>  $messages
      * @return Collection<int, string>
@@ -71,10 +72,9 @@ class BuildExamNotificationPreviewAction
     private function deliverableSmsTexts(Collection $messages): Collection
     {
         return $messages
-            ->map(fn (ExamNotificationMessage $message): ?array => ($phone = BangladeshPhone::normalize($this->studentPhone($message->student)))
-                ? ['key' => $phone.'|'.$message->smsText, 'text' => $message->smsText]
-                : null)
-            ->filter()
+            ->flatMap(fn (ExamNotificationMessage $message): array => ($phone = BangladeshPhone::normalize($this->studentPhone($message->student)))
+                ? array_map(fn (string $text): array => ['key' => $phone.'|'.$text, 'text' => $text], $message->smsTexts)
+                : [])
             ->unique('key')
             ->pluck('text')
             ->values();
