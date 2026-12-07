@@ -3,6 +3,7 @@
 namespace App\Filament\Teacher\Pages;
 
 use App\Actions\ResolveEligibleStudentsForSubject;
+use App\Filament\Concerns\EntersAttendanceMarks;
 use App\Filament\Teacher\Resources\Exams\ExamResource;
 use App\Models\Exam;
 use App\Models\ExamSubjectConfig;
@@ -20,6 +21,8 @@ use UnitEnum;
 
 class EnterStudentMarks extends Page
 {
+    use EntersAttendanceMarks;
+
     protected string $view = 'filament.shared.enter-student-marks';
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedPencilSquare;
@@ -47,6 +50,7 @@ class EnterStudentMarks extends Page
         abort_unless($this->teacherCanEnterMarks(), 403);
 
         $this->loadExistingResults();
+        $this->loadAttendanceMarks();
     }
 
     /**
@@ -176,6 +180,7 @@ class EnterStudentMarks extends Page
         abort_unless($this->teacherCanEnterMarks(), 403);
 
         $this->validateMarks();
+        $this->saveAttendanceMarks();
 
         // One query for the rows that already exist, instead of the SELECT
         // that updateOrCreate() would run for every student.

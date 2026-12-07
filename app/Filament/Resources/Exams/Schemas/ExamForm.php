@@ -136,25 +136,25 @@ class ExamForm
                 DatePicker::make('attendance_from')
                     ->label(__('Attendance counted from'))
                     ->helperText(__('First day whose attendance counts. At first: the first day of the session.'))
-                    ->visible(fn (?Exam $record): bool => (bool) $rule($record)?->hasAttendanceComponent())
+                    ->visible(fn (?Exam $record): bool => (bool) $rule($record)?->hasCalculatedAttendanceComponent())
                     ->afterStateHydrated(function (DatePicker $component, ?Exam $record) use ($sources): void {
                         if ($record && $record->attendance_from === null) {
                             $component->state($sources->attendanceFrom($record)->toDateString());
                         }
                     })
-                    ->required(fn (?Exam $record): bool => (bool) $rule($record)?->hasAttendanceComponent())
+                    ->required(fn (?Exam $record): bool => (bool) $rule($record)?->hasCalculatedAttendanceComponent())
                     ->beforeOrEqual('attendance_to'),
 
                 DatePicker::make('attendance_to')
                     ->label(__('Attendance counted to'))
                     ->helperText(__('Last day whose attendance counts. At first: the day before the exam starts. A total written on the Attendance Totals page is used instead, where there is one.'))
-                    ->visible(fn (?Exam $record): bool => (bool) $rule($record)?->hasAttendanceComponent())
+                    ->visible(fn (?Exam $record): bool => (bool) $rule($record)?->hasCalculatedAttendanceComponent())
                     ->afterStateHydrated(function (DatePicker $component, ?Exam $record) use ($sources): void {
                         if ($record && $record->attendance_to === null) {
                             $component->state($sources->attendanceTo($record)->toDateString());
                         }
                     })
-                    ->required(fn (?Exam $record): bool => (bool) $rule($record)?->hasAttendanceComponent())
+                    ->required(fn (?Exam $record): bool => (bool) $rule($record)?->hasCalculatedAttendanceComponent())
                     ->afterOrEqual('attendance_from'),
             ]);
     }

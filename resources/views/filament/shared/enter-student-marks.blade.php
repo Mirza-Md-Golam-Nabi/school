@@ -6,6 +6,7 @@
         $hasWritten = $config?->written_total !== null;
         $hasPractical = $config?->practical_total !== null;
         $absencePerPart = $this->marksAbsencePerPart();
+        $attendanceEntry = $this->getAttendanceMarksEntry();
     @endphp
 
     <div class="space-y-3">
@@ -75,6 +76,15 @@
                                     </th>
                                 @endif
                                 <th class="px-4 py-2 text-center text-xs font-semibold uppercase tracking-wide text-gray-500">Total</th>
+                                @if ($attendanceEntry)
+                                    <th class="px-3 py-2 text-center text-xs font-semibold uppercase tracking-wide text-gray-500">
+                                        {{ __('Attendance') }}
+                                        <span class="block text-gray-400 normal-case font-normal">/ {{ $attendanceEntry['max'] }}</span>
+                                        @if ($attendanceEntry['is_shared_by_papers'])
+                                            <span class="block text-gray-400 normal-case font-normal">{{ __(':subject - both papers together', ['subject' => $attendanceEntry['subject_name']]) }}</span>
+                                        @endif
+                                    </th>
+                                @endif
                                 @if ($absencePerPart)
                                     <th class="px-3 py-2 text-center text-xs font-semibold uppercase tracking-wide text-gray-500">
                                         লিখিত Absent
@@ -174,6 +184,22 @@
                                         @endif
                                     </td>
 
+                                    @if ($attendanceEntry)
+                                        <td class="px-3 py-1.5 text-center">
+                                            <input
+                                                type="number"
+                                                min="0"
+                                                max="{{ $attendanceEntry['max'] }}"
+                                                step="0.01"
+                                                wire:model.lazy="attendanceMarks.{{ $student->id }}"
+                                                class="w-20 rounded-lg border border-gray-400 bg-white px-2 py-1.5 text-center text-sm shadow-sm transition focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500 dark:border-gray-500 dark:bg-gray-800 dark:text-white @error('attendanceMarks.'.$student->id) border-danger-500 dark:border-danger-500 @enderror"
+                                            >
+                                            @error('attendanceMarks.'.$student->id)
+                                                <p class="mt-1 text-xs text-danger-600 dark:text-danger-400">{{ $message }}</p>
+                                            @enderror
+                                        </td>
+                                    @endif
+
                                     @if ($absencePerPart)
                                         <td class="px-3 py-2.5 text-center">
                                             <input
@@ -223,6 +249,11 @@
                     @if ($absencePerPart)
                         <x-filament::badge color="warning" icon="heroicon-o-exclamation-circle">
                             আংশিক Absent: {{ $partlyAbsentCount }}
+                        </x-filament::badge>
+                    @endif
+                    @if ($attendanceEntry && ($missingAttendanceCount = $this->getMissingAttendanceMarksCount()) > 0)
+                        <x-filament::badge color="warning" icon="heroicon-o-exclamation-triangle">
+                            {{ __('Attendance marks not given: :count (counted as 0)', ['count' => $missingAttendanceCount]) }}
                         </x-filament::badge>
                     @endif
                 </div>

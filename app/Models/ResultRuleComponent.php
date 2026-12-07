@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\AttendanceMarksInput;
 use App\Enums\AttendanceMarksMethod;
 use App\Enums\CountMethod;
 use App\Enums\ResultComponentSource;
@@ -19,7 +20,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * exam type's own count method). An attendance part turns the share of days
  * present into marks - in proportion or by a step table (its own, or the
  * common one in Institute Settings) - with Late and Leave counted as present
- * where the admin ticks them.
+ * where the admin ticks them; or takes marks written by hand
+ * (StudentAttendanceMark), one number for every subject or one per subject.
  */
 class ResultRuleComponent extends Model
 {
@@ -35,6 +37,7 @@ class ResultRuleComponent extends Model
         'count_method',
         'best_n_count',
         'attendance_method',
+        'attendance_input',
         'attendance_slabs',
         'use_common_attendance_steps',
         'count_late_as_present',
@@ -50,6 +53,7 @@ class ResultRuleComponent extends Model
         'count_method' => CountMethod::class,
         'best_n_count' => 'integer',
         'attendance_method' => AttendanceMarksMethod::class,
+        'attendance_input' => AttendanceMarksInput::class,
         'attendance_slabs' => 'array',
         'use_common_attendance_steps' => 'boolean',
         'count_late_as_present' => 'boolean',
@@ -65,6 +69,7 @@ class ResultRuleComponent extends Model
      */
     protected $attributes = [
         'source' => 'exam',
+        'attendance_input' => 'calculated',
         'use_common_attendance_steps' => false,
         'count_late_as_present' => true,
         'count_leave_as_present' => false,
@@ -108,6 +113,25 @@ class ResultRuleComponent extends Model
         $data['source'] = $source->value;
 
         if ($source === ResultComponentSource::Attendance) {
+            $input = self::attendanceInputOf($data);
+
+            // Marks written by hand: nothing of how days become marks is used.
+            if ($input->isManual()) {
+                return [
+                    ...$data,
+                    'exam_type_id' => null,
+                    'count_method' => null,
+                    'best_n_count' => null,
+                    'attendance_input' => $input->value,
+                    'attendance_method' => AttendanceMarksMethod::Proportional->value,
+                    'attendance_slabs' => null,
+                    'use_common_attendance_steps' => false,
+                    'count_late_as_present' => true,
+                    'count_leave_as_present' => false,
+                    'pass_marks' => ($data['must_pass'] ?? false) ? ($data['pass_marks'] ?? null) : null,
+                ];
+            }
+
             $isSlab = ($data['attendance_method'] ?? null) instanceof AttendanceMarksMethod
                 ? $data['attendance_method'] === AttendanceMarksMethod::Slab
                 : ($data['attendance_method'] ?? null) === AttendanceMarksMethod::Slab->value;
@@ -118,6 +142,7 @@ class ResultRuleComponent extends Model
                 'exam_type_id' => null,
                 'count_method' => null,
                 'best_n_count' => null,
+                'attendance_input' => $input->value,
                 'attendance_method' => $data['attendance_method'] ?? AttendanceMarksMethod::Proportional->value,
                 'attendance_slabs' => $isSlab && ! $usesCommonSteps ? array_values($data['attendance_slabs'] ?? []) : null,
                 'use_common_attendance_steps' => $usesCommonSteps,
@@ -135,12 +160,28 @@ class ResultRuleComponent extends Model
             'count_method' => filled($countMethod) ? $countMethod : null,
             'best_n_count' => $isBestN ? ($data['best_n_count'] ?? null) : null,
             'attendance_method' => null,
+            'attendance_input' => AttendanceMarksInput::Calculated->value,
             'attendance_slabs' => null,
             'use_common_attendance_steps' => false,
             'count_late_as_present' => true,
             'count_leave_as_present' => false,
             'pass_marks' => null,
         ];
+    }
+
+    /**
+     * Where an attendance part as the rule form holds it gets its marks
+     * (enum, string or missing - worked out from the days present).
+     *
+     * @param  array<string, mixed>  $component
+     */
+    public static function attendanceInputOf(array $component): AttendanceMarksInput
+    {
+        $input = $component['attendance_input'] ?? null;
+
+        return $input instanceof AttendanceMarksInput
+            ? $input
+            : (AttendanceMarksInput::tryFrom((string) $input) ?? AttendanceMarksInput::Calculated);
     }
 
     public function isAttendance(): bool
@@ -155,8 +196,17 @@ class ResultRuleComponent extends Model
     public function usesCommonAttendanceSteps(): bool
     {
         return $this->isAttendance()
+            && ! $this->resolvedAttendanceInput()->isManual()
             && $this->attendance_method === AttendanceMarksMethod::Slab
             && $this->use_common_attendance_steps;
+    }
+
+    /**
+     * Where this attendance part gets its marks.
+     */
+    public function resolvedAttendanceInput(): AttendanceMarksInput
+    {
+        return $this->attendance_input ?? AttendanceMarksInput::Calculated;
     }
 
     /**

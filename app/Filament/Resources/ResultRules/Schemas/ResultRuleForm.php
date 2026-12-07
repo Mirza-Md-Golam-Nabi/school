@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\ResultRules\Schemas;
 
+use App\Enums\AttendanceMarksInput;
 use App\Enums\AttendanceMarksMethod;
 use App\Enums\CountMethod;
 use App\Enums\ResultComponentSource;
@@ -140,7 +141,9 @@ class ResultRuleForm
     {
         $isAttendance = fn (Get $get): bool => ResultRuleComponent::sourceOf(['source' => $get('source')]) === ResultComponentSource::Attendance;
         $isExam = fn (Get $get): bool => ! $isAttendance($get);
-        $isSlab = fn (Get $get): bool => $isAttendance($get) && self::enumValue($get('attendance_method')) === AttendanceMarksMethod::Slab->value;
+        $isManualAttendance = fn (Get $get): bool => $isAttendance($get) && ResultRuleComponent::attendanceInputOf(['attendance_input' => $get('attendance_input')])->isManual();
+        $isCalculatedAttendance = fn (Get $get): bool => $isAttendance($get) && ! $isManualAttendance($get);
+        $isSlab = fn (Get $get): bool => $isCalculatedAttendance($get) && self::enumValue($get('attendance_method')) === AttendanceMarksMethod::Slab->value;
         $usesCommonSteps = fn (Get $get): bool => $isSlab($get) && (bool) $get('use_common_attendance_steps');
 
         return [
@@ -197,13 +200,27 @@ class ResultRuleForm
                 ->visible(fn (Get $get): bool => $isExam($get) && self::enumValue($get('count_method')) === CountMethod::BestN->value)
                 ->required(fn (Get $get): bool => $isExam($get) && self::enumValue($get('count_method')) === CountMethod::BestN->value),
 
+            Select::make('attendance_input')
+                ->label(__('Attendance marks come from'))
+                ->helperText(fn (Get $get): string => match (ResultRuleComponent::attendanceInputOf(['attendance_input' => $get('attendance_input')])) {
+                    AttendanceMarksInput::ManualForAll => __('The class teacher writes one number per student on the Attendance Totals page; it counts in every subject.'),
+                    AttendanceMarksInput::ManualPerSubject => __("Each subject's teacher writes the number beside the marks on the Enter Marks page. For a subject with papers, one number on the main subject is shared out equally among its papers."),
+                    default => __('Worked out from the days present, as set below.'),
+                })
+                ->options(AttendanceMarksInput::class)
+                ->default(AttendanceMarksInput::Calculated->value)
+                ->selectablePlaceholder(false)
+                ->visible($isAttendance)
+                ->live()
+                ->columnSpan(['default' => 1, 'md' => 2]),
+
             Select::make('attendance_method')
                 ->label(__('Attendance Marks'))
                 ->options(AttendanceMarksMethod::class)
                 ->default(AttendanceMarksMethod::Proportional->value)
                 ->selectablePlaceholder(false)
-                ->visible($isAttendance)
-                ->required($isAttendance)
+                ->visible($isCalculatedAttendance)
+                ->required($isCalculatedAttendance)
                 ->live()
                 ->columnSpan(['default' => 1, 'md' => 2]),
 
@@ -233,7 +250,7 @@ class ResultRuleForm
                 ->columnSpanFull(),
 
             Grid::make(['default' => 1, 'md' => 2])
-                ->visible($isAttendance)
+                ->visible($isCalculatedAttendance)
                 ->columnSpanFull()
                 ->schema([
                     Checkbox::make('count_late_as_present')

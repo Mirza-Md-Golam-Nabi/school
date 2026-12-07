@@ -264,5 +264,21 @@
     "Use the common steps from Institute Settings": "Institute Settings-এর সাধারণ ধাপ ব্যবহার করুন",
     "Steps and pass marks written once in Institute Settings for every rule: :summary": "সব নিয়মের জন্য Institute Settings-এ একবার লেখা ধাপ ও পাস নম্বর: :summary",
     "Check the attendance marks": "উপস্থিতির নম্বর দেখুন",
-    "The common attendance steps in Institute Settings are written for :out_of marks, but attendance here is :marks marks. Change the attendance share so it is :out_of marks. If you leave it, every step is scaled to :marks marks (e.g. :percent% present = :scaled instead of :written).": "Institute Settings-এর উপস্থিতির ধাপ :out_of নম্বরের হিসাবে লেখা, কিন্তু এই নিয়মে উপস্থিতি :marks নম্বর। উপস্থিতির ভাগ বদলে :out_of নম্বর করুন। না বদলালে সব ধাপের নম্বর :marks নম্বরের অনুপাতে বসবে (যেমন :percent% উপস্থিতিতে :written-এর বদলে :scaled)।"
+    "The common attendance steps in Institute Settings are written for :out_of marks, but attendance here is :marks marks. Change the attendance share so it is :out_of marks. If you leave it, every step is scaled to :marks marks (e.g. :percent% present = :scaled instead of :written).": "Institute Settings-এর উপস্থিতির ধাপ :out_of নম্বরের হিসাবে লেখা, কিন্তু এই নিয়মে উপস্থিতি :marks নম্বর। উপস্থিতির ভাগ বদলে :out_of নম্বর করুন। না বদলালে সব ধাপের নম্বর :marks নম্বরের অনুপাতে বসবে (যেমন :percent% উপস্থিতিতে :written-এর বদলে :scaled)।",
+    "Worked out from the days present": "উপস্থিতির দিন থেকে হিসাব",
+    "Written by hand - one number for every subject": "হাতে লেখা - সব বিষয়ে একই নম্বর",
+    "Written by hand - each subject separately": "হাতে লেখা - প্রতিটা বিষয়ে আলাদা",
+    "Attendance marks come from": "উপস্থিতির নম্বর কোথা থেকে আসবে",
+    "The class teacher writes one number per student on the Attendance Totals page; it counts in every subject.": "Class teacher \"Attendance Totals\" পেজে প্রতি ছাত্রের জন্য একটা নম্বর লিখবেন; সেটা সব বিষয়ে যোগ হবে।",
+    "Each subject's teacher writes the number beside the marks on the Enter Marks page. For a subject with papers, one number on the main subject is shared out equally among its papers.": "বিষয়ের শিক্ষক \"Enter Marks\" পেজে মার্কসের পাশে নম্বর লিখবেন। যে বিষয়ের পেপার আছে, তার মূল বিষয়ে একটা নম্বর লিখলে সেটা পেপারগুলোর মধ্যে সমান ভাগ হবে।",
+    "Worked out from the days present, as set below.": "নিচের নিয়মে উপস্থিতির দিন থেকে হিসাব হবে।",
+    "Attendance marks": "উপস্থিতির নম্বর",
+    ":subject - both papers together": ":subject - সব পেপার মিলিয়ে",
+    "Attendance marks not given: :count (counted as 0)": "উপস্থিতির নম্বর দেওয়া হয়নি: :count (০ ধরা হবে)",
+    "Attendance marks saved": "উপস্থিতির নম্বর সেভ হয়েছে",
+    ":count students have attendance marks.": ":count জন ছাত্রের উপস্থিতির নম্বর সেভ আছে।",
+    "Attendance Marks (for the result)": "উপস্থিতির নম্বর (রেজাল্টের জন্য)",
+    "This exam's result rule takes one attendance number per student, added to every subject. Write it out of :max. An empty box counts as 0.": "এই পরীক্ষার রেজাল্টের নিয়মে প্রতি ছাত্রের একটা উপস্থিতির নম্বর লাগে, যা সব বিষয়ে যোগ হয়। :max-এর মধ্যে লিখুন। ঘর খালি থাকলে ০ ধরা হবে।",
+    "Save Attendance Marks": "উপস্থিতির নম্বর সেভ করুন",
+    "Warning: attendance marks are not given in :count places - they will count as 0.": "সতর্কতা: :count জায়গায় উপস্থিতির নম্বর দেওয়া হয়নি - এগুলো ০ ধরা হবে।"
 }

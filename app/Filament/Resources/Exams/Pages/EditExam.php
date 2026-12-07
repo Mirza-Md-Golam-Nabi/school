@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Exams\Pages;
 
+use App\Actions\Attendance\ResolveManualAttendanceMarks;
 use App\Actions\CalculateExamRankings;
 use App\Actions\CopySubjectMergesToExamAction;
 use App\Filament\Pages\ExamAttendanceTotals;
@@ -34,7 +35,7 @@ class EditExam extends EditRecord
                 ->color('success')
                 ->requiresConfirmation()
                 ->modalHeading('Merit Rankings Calculate করবেন?')
-                ->modalDescription('সব student এর marks থেকে class rank, section rank ও GPA calculate হবে। আগের rankings আপডেট হয়ে যাবে।')
+                ->modalDescription(fn (Exam $record): string => trim('সব student এর marks থেকে class rank, section rank ও GPA calculate হবে। আগের rankings আপডেট হয়ে যাবে। '.self::missingAttendanceMarksWarning($record)))
                 ->modalSubmitActionLabel('হ্যাঁ, Calculate করো')
                 ->action(function (Exam $record, Component $livewire) {
                     $count = app(CalculateExamRankings::class)->execute($record);
@@ -60,6 +61,26 @@ class EditExam extends EditRecord
             ForceDeleteAction::make(),
             RestoreAction::make(),
         ];
+    }
+
+    /**
+     * "Attendance marks not given..." when the exam's result takes
+     * hand-written attendance marks and some are still empty, else ''.
+     */
+    public static function missingAttendanceMarksWarning(Exam $exam): string
+    {
+        $missing = app(ResolveManualAttendanceMarks::class)->missing($exam);
+
+        if ($missing['count'] === 0) {
+            return '';
+        }
+
+        $subjects = collect($missing['subjects'])
+            ->map(fn (int $count, string $subject): string => "{$subject}: {$count}")
+            ->implode(', ');
+
+        return __('Warning: attendance marks are not given in :count places - they will count as 0.', ['count' => $missing['count']])
+            .($subjects !== '' ? " ({$subjects})" : '');
     }
 
     protected function handleRecordUpdate(Model $record, array $data): Model

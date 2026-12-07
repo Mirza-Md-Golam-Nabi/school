@@ -40,7 +40,7 @@
 | Service | `app/Services/WorkingDaysCalculator.php` |
 | Config | `config/attendance.php` |
 | Enums | `AttendanceStatus`, `AttendanceSource`, `AttendanceMode`, `AttendanceDeviceDriver`, `DeviceUserRemovalStatus`, `PunchDirection` |
-| Models | `Attendance`, `AttendanceSetting`, `AttendanceDevice`, `DeviceUser`, `AttendancePunch`, `AttendanceStatusChange`, `AttendanceNotification`, `StudentAttendanceSummary` |
+| Models | `Attendance`, `AttendanceSetting`, `AttendanceDevice`, `DeviceUser`, `AttendancePunch`, `AttendanceStatusChange`, `AttendanceNotification`, `StudentAttendanceSummary`, `StudentAttendanceMark` |
 
 ## ২.২ Database টেবিল
 
@@ -53,6 +53,7 @@
 | `device_users` | `attendance_device_id`, polymorphic `enrollable`, `enroll_id`, `card_number`, `fingerprint_count`, `removal_status`, `removal_due_at`, `removed_at`, `last_seen_on_device_at` |
 | `attendance_punches` | raw punch - device, `enroll_id`, `punched_at`, `verify_type`, `state`, processed flag; duplicate-এর জন্য unique index |
 | `student_attendance_summaries` | exam অনুযায়ী হাতে লেখা মোট উপস্থিতি ও working days |
+| `student_attendance_marks` | Result Rule-এর হাতে লেখা উপস্থিতির নম্বর ([Academic](01-academic-structure.md)) |
 | `attendance_notifications`, `late_penalties` | CLAUDE.md-তে তালিকাভুক্ত; late কোনো penalty-তে যুক্ত নয় |
 
 ## ২.৩ Permission
@@ -191,6 +192,7 @@ Approved leave-এর দিনে `Leave` row আলাদা `RecordLeaveAtten
 - "ডিভাইসের হিসাবে ফেরাও" (`resetToDeviceCount`) exam-এর সব summary মুছে দেয়
 - Marksheet ও attendance ranking summary থাকলে সেটাই দেখায় (`BuildStudentMarksDetailAttendanceSummaryTest`)
 - Result Rule-এর attendance component-ও আগে এই exam-এর summary নেয়, না থাকলে daily rows (`ResolveResultAttendanceDays`, [Academic ১.১১](01-academic-structure.md#১১১-weighted-result-result-rule), `ResultRuleTutorialAttendanceTest`)
+- Exam-এর rule-এর attendance `manual_all` হলে (`getAttendanceMarksForAllMax()` non-null) নিচে আলাদা card: `attendanceMarks` property, `saveAttendanceMarks()` → `SaveStudentAttendanceMarksAction` (`subject_id` null), summary save-এর সাথে মেশে না; rule অন্যরকম হলে method 404 (`ManualAttendanceMarksTest`)
 
 ## ২.১২ Notification ও SMS
 

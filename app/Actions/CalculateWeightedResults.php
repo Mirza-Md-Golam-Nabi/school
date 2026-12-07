@@ -2,7 +2,9 @@
 
 namespace App\Actions;
 
+use App\Actions\Attendance\ResolveManualAttendanceMarks;
 use App\Actions\Attendance\ResolveResultAttendanceDays;
+use App\Enums\AttendanceMarksInput;
 use App\Enums\AttendanceMarksMethod;
 use App\Enums\CountMethod;
 use App\Enums\ResultComponentSource;
@@ -19,6 +21,7 @@ class CalculateWeightedResults
     public function __construct(
         private readonly ResolveExamResultSources $resolveExamResultSources,
         private readonly ResolveResultAttendanceDays $resolveResultAttendanceDays,
+        private readonly ResolveManualAttendanceMarks $resolveManualAttendanceMarks,
     ) {}
 
     /**
@@ -33,7 +36,8 @@ class CalculateWeightedResults
      * 100-mark and a 75-mark Half Yearly both scale to the part's share. An
      * exam held on the main subject (Physics) counts for each of its papers
      * (Physics 1st / 2nd Paper) and the other way round. The attendance part
-     * turns the days present into marks. A part the subject was not examined
+     * turns the days present into marks, or takes the marks written by hand
+     * (a main subject's number shared out among its papers; none = 0). A part the subject was not examined
      * in at all (or switched off with `contributes_to_target`) gives its
      * share to the others in proportion. The weighted sum, out of the rule's
      * full marks, is saved as the result's `final_marks`, with every part in
@@ -114,7 +118,11 @@ class CalculateWeightedResults
         $parentOf = $this->parentSubjectIds($configs->flatten(1)->pluck('subject_id')->merge($targetResults->pluck('subject_id')));
 
         $attendanceComponent = $components->firstWhere('source', ResultComponentSource::Attendance->value);
-        $attendanceTally = $attendanceComponent
+        $attendanceInput = AttendanceMarksInput::tryFrom((string) ($attendanceComponent['attendance_input'] ?? '')) ?? AttendanceMarksInput::Calculated;
+        $manualAttendanceMarks = $attendanceComponent && $attendanceInput->isManual()
+            ? $this->resolveManualAttendanceMarks->marksFor($exam)
+            : null;
+        $attendanceTally = $attendanceComponent && ! $attendanceInput->isManual()
             ? $this->resolveResultAttendanceDays->tally(
                 $exam,
                 $this->resolveExamResultSources->attendanceFrom($exam),
@@ -134,7 +142,9 @@ class CalculateWeightedResults
             }
 
             $parts = $components->map(fn (array $component): array => $component['source'] === ResultComponentSource::Attendance->value
-                ? $this->attendancePart($component, $targetResult, $attendanceTally, $parentOf, $fullMarks)
+                ? ($manualAttendanceMarks !== null
+                    ? $this->manualAttendancePart($component, $attendanceInput, $targetResult, $manualAttendanceMarks, $configs->get($exam->id), $parentOf, $fullMarks)
+                    : $this->attendancePart($component, $targetResult, $attendanceTally, $parentOf, $fullMarks))
                 : $this->examPart(
                     $component,
                     $examIdsByType->get($component['exam_type_id'], []),
@@ -388,6 +398,60 @@ class CalculateWeightedResults
             'working_days' => $days['working_days'],
             'present_days' => $days['present_days'],
             'present_percent' => round($presentPercent, 2),
+        ];
+    }
+
+    /**
+     * The attendance part of one student's subject from marks written by
+     * hand: one number for every subject, or the subject's own - a paper
+     * gets an equal share of its main subject's number. Not written = 0,
+     * flagged as missing.
+     *
+     * @param  array<string, mixed>  $component
+     * @param  Collection<string, float>  $marks  keyed "student_id-subject_id" (0 = every subject)
+     * @param  Collection<int, ExamSubjectConfig>|null  $targetConfigs
+     * @param  Collection<int, int>  $parentOf
+     * @return array<string, mixed>
+     */
+    private function manualAttendancePart(
+        array $component,
+        AttendanceMarksInput $input,
+        StudentResult $targetResult,
+        Collection $marks,
+        ?Collection $targetConfigs,
+        Collection $parentOf,
+        float $fullMarks,
+    ): array {
+        $studentId = (int) $targetResult->student_id;
+        $subjectId = (int) $targetResult->subject_id;
+        $partMarks = (float) $component['weight_percent'] / 100 * $fullMarks;
+
+        if ($input === AttendanceMarksInput::ManualForAll) {
+            $written = $marks->get("{$studentId}-0");
+            $share = 1;
+        } else {
+            $storageId = $parentOf->get($subjectId, $subjectId);
+            $written = $marks->get("{$studentId}-{$storageId}");
+            $share = max(1, ($targetConfigs ?? collect())->keys()
+                ->filter(fn (int|string $id): bool => (int) $id === $storageId || $parentOf->get((int) $id) === $storageId)
+                ->count());
+        }
+
+        $partScored = $written === null ? 0.0 : min($written / $share, $partMarks);
+
+        return [
+            'source' => ResultComponentSource::Attendance->value,
+            'exam_type_id' => null,
+            'name' => $component['name'],
+            'weight_percent' => (float) $component['weight_percent'],
+            'must_pass' => (bool) $component['must_pass'],
+            'held' => $partMarks > 0,
+            'percentage' => $partMarks > 0 ? $partScored / $partMarks * 100 : 0.0,
+            'is_absent' => false,
+            'passed' => $component['must_pass'] ? round($partScored, 2) >= (float) ($component['pass_marks'] ?? 0) : null,
+            'attendance_input' => $input->value,
+            'written_marks' => $written,
+            'is_missing' => $written === null,
         ];
     }
 }

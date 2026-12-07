@@ -2,11 +2,15 @@
 
 namespace App\Filament\Concerns;
 
+use App\Actions\Attendance\ResolveManualAttendanceMarks;
 use App\Actions\Attendance\ResolveStudentAttendanceTotals;
 use App\Actions\Attendance\SaveExamAttendanceSummariesAction;
+use App\Actions\Attendance\SaveStudentAttendanceMarksAction;
+use App\Enums\AttendanceMarksInput;
 use App\Enums\StudentStatus;
 use App\Models\Classes;
 use App\Models\Exam;
+use App\Models\StudentAttendanceMark;
 use App\Models\StudentAttendanceSummary;
 use App\Models\StudentProfile;
 use Filament\Actions\Action;
@@ -21,6 +25,10 @@ use Livewire\Attributes\Url;
  * student's total attendance up to an exam (e.g. when most days were taken on
  * paper), which the marksheet and attendance rankings then show instead of
  * the count of daily attendance rows.
+ *
+ * Where the exam's result rule wants one hand-written attendance number for
+ * every subject, the page also has an "Attendance Marks" box per student,
+ * saved on its own.
  */
 trait ManagesExamAttendanceTotals
 {
@@ -34,6 +42,9 @@ trait ManagesExamAttendanceTotals
 
     /** @var array<int|string, int|string|null> present days keyed by student id */
     public array $presentDays = [];
+
+    /** @var array<int|string, int|float|string|null> hand-written attendance marks keyed by student id */
+    public array $attendanceMarks = [];
 
     /**
      * Whether the logged-in user may write totals for this class.
@@ -223,6 +234,47 @@ trait ManagesExamAttendanceTotals
             ->send();
     }
 
+    /**
+     * The most a student's attendance marks may be, or null when the exam's
+     * result does not take one hand-written number for every subject.
+     */
+    public function getAttendanceMarksForAllMax(): ?float
+    {
+        $exam = $this->resolveExam();
+        $settings = $exam ? app(ResolveManualAttendanceMarks::class)->settingsFor($exam) : null;
+
+        return $settings && $settings['input'] === AttendanceMarksInput::ManualForAll
+            ? $settings['part_marks'] + 0
+            : null;
+    }
+
+    public function saveAttendanceMarks(): void
+    {
+        $exam = $this->resolveExam();
+
+        abort_unless($exam && $this->canManageClass($exam->class_id), 403);
+
+        $maxMarks = $this->getAttendanceMarksForAllMax();
+
+        abort_if($maxMarks === null, 404);
+
+        $this->resetErrorBag();
+
+        $saved = app(SaveStudentAttendanceMarksAction::class)->handle(
+            $exam,
+            null,
+            collect($this->attendanceMarks)->only($this->getStudents()->pluck('id')->all())->all(),
+            $maxMarks,
+            auth()->id(),
+        );
+
+        Notification::make()
+            ->success()
+            ->title(__('Attendance marks saved'))
+            ->body(__(':count students have attendance marks.', ['count' => $saved]))
+            ->send();
+    }
+
     public function resolveExam(): ?Exam
     {
         return $this->examId ? Exam::with(['examType:id,name', 'class:id,name'])->find($this->examId) : null;
@@ -236,10 +288,13 @@ trait ManagesExamAttendanceTotals
     {
         $this->workingDays = null;
         $this->presentDays = [];
+        $this->attendanceMarks = [];
 
         if (! $this->resolveExam()) {
             return;
         }
+
+        $savedMarks = StudentAttendanceMark::where('exam_id', $this->examId)->whereNull('subject_id')->pluck('marks', 'student_id');
 
         $summaries = StudentAttendanceSummary::where('exam_id', $this->examId)->get()->keyBy('student_id');
         $deviceTotals = $this->getDeviceTotals();
@@ -249,6 +304,9 @@ trait ManagesExamAttendanceTotals
         foreach ($this->getStudents() as $student) {
             $this->presentDays[$student->id] = $summaries->get($student->id)?->present_days
                 ?? $deviceTotals['present_days']->get($student->id, 0);
+
+            $marks = $savedMarks->get($student->id);
+            $this->attendanceMarks[$student->id] = $marks === null ? null : (float) $marks + 0;
         }
     }
 }
