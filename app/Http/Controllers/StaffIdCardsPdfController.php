@@ -32,18 +32,25 @@ class StaffIdCardsPdfController extends Controller
     }
 
     /**
-     * Stream one staff member's ID card inline.
+     * Stream one staff member's ID card inline - for the school, or for the
+     * staff member checking their own card.
      */
     public function show(Request $request, StaffProfile $staff, BuildStaffIdCardsPdfAction $action): Response
     {
-        $this->ensureSchoolStaff($request->user());
+        /** @var User $user */
+        $user = $request->user();
+
+        if ($staff->user_id !== $user->id) {
+            $this->ensureSchoolStaff($user);
+            abort_unless($user->can('view_staff_profiles'), 403);
+        }
 
         return $this->pdfResponse($action->handle($staff), "staff-id-card-{$staff->id}.pdf", 'inline');
     }
 
     /**
      * Staff cards carry phone numbers and addresses, so only people who run
-     * the school from the admin panel may print them.
+     * the school from the admin panel may print other staff members' cards.
      */
     private function ensureSchoolStaff(User $user): void
     {

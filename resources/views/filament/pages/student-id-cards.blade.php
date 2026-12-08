@@ -14,6 +14,46 @@
             description="Add active classes first to generate student ID cards."
         />
     @else
+        @php
+            $bundleCountChanged = $allClassesBundle?->isReady() && $allClassesBundle->card_count !== $allClassesCardCount;
+        @endphp
+
+        @if ($allClassesBundle)
+            {{-- Status of the all-classes PDF; polls while the queue job is still building it. --}}
+            <div
+                @if ($allClassesBundle->isGenerating()) wire:poll.5s @endif
+                @class([
+                    'flex items-start gap-3 rounded-xl p-3 text-xs ring-1 sm:text-sm',
+                    'bg-info-50 text-info-700 ring-info-600/20 dark:bg-info-400/10 dark:text-info-400 dark:ring-info-400/30' => $allClassesBundle->isGenerating(),
+                    'bg-danger-50 text-danger-700 ring-danger-600/20 dark:bg-danger-400/10 dark:text-danger-400 dark:ring-danger-400/30' => ! $allClassesBundle->isGenerating() && $allClassesBundle->failed_at !== null,
+                    'bg-warning-50 text-warning-700 ring-warning-600/20 dark:bg-warning-400/10 dark:text-warning-400 dark:ring-warning-400/30' => $bundleCountChanged,
+                    'bg-success-50 text-success-700 ring-success-600/20 dark:bg-success-400/10 dark:text-success-400 dark:ring-success-400/30' => $allClassesBundle->isReady() && ! $bundleCountChanged,
+                    'bg-gray-50 text-gray-700 ring-gray-950/10 dark:bg-white/5 dark:text-gray-300 dark:ring-white/10' => ! $allClassesBundle->isGenerating() && $allClassesBundle->failed_at === null && ! $allClassesBundle->isReady(),
+                ])
+            >
+                @if ($allClassesBundle->isGenerating())
+                    <x-filament::loading-indicator class="h-5 w-5 shrink-0" />
+                    <p>সব ক্লাসের ID card-এর PDF তৈরি হচ্ছে… শেষ হলে notification পাবেন, আর এখানে <strong>Download All</strong> বাটন আসবে।</p>
+                @elseif ($allClassesBundle->failed_at !== null)
+                    <x-heroicon-o-exclamation-triangle class="h-5 w-5 shrink-0" />
+                    <p>সব ক্লাসের PDF তৈরি করা যায়নি ({{ $allClassesBundle->failed_at->format('d M Y, h:i A') }})। <strong>Generate All (PDF)</strong> চেপে আবার চেষ্টা করুন।</p>
+                @elseif ($allClassesBundle->isReady())
+                    <x-heroicon-o-document-check class="h-5 w-5 shrink-0" />
+                    <p>
+                        সব ক্লাসের PDF তৈরি আছে - {{ $allClassesBundle->card_count }}টি কার্ড, তৈরি: {{ $allClassesBundle->file_generated_at->format('d M Y, h:i A') }}।
+                        @if ($bundleCountChanged)
+                            এরপর active student-এর সংখ্যা বদলেছে (এখন {{ $allClassesCardCount }} জন) - নতুন করে তৈরি করতে <strong>Regenerate All (PDF)</strong> চাপুন।
+                        @else
+                            এরপর শিক্ষার্থীর তথ্য, ছবি বা কার্ডের ডিজাইন বদলালে <strong>Regenerate All (PDF)</strong> চাপুন।
+                        @endif
+                    </p>
+                @else
+                    <x-heroicon-o-information-circle class="h-5 w-5 shrink-0" />
+                    <p>শেষবার তৈরির সময় কোনো active ক্লাসে active student ছিল না, তাই PDF তৈরি হয়নি।</p>
+                @endif
+            </div>
+        @endif
+
         <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
             @foreach ($classes as $class)
                 @php

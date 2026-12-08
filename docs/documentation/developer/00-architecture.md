@@ -312,6 +312,7 @@ Resource-গুলোতে `canCreate()`/`canEdit()` নয়, `get*Authorizat
 | User Management | 1 | `RoleResource` | Roles & Permissions |
 | Activity Log | - | `ActivityLogResource` | Activity Log |
 | Institute Settings | - | `SchoolSettings`, `GradeScaleSettings`, `QuestionBankSettings` | Institute Settings, Grading Scale, Question Bank |
+| (গ্রুপ ছাড়া) | 1 | `MyIdCard` (`app/Filament/Pages/MyIdCard.php`) | My ID Card (শুধু যার `staffProfile` আছে - `canAccess`) |
 | (গ্রুপ ছাড়া) | 90 | Question Bank লিংক | Question Bank (সংযুক্ত থাকলে) |
 
 ## ০.৯ Scheduler (Cron)

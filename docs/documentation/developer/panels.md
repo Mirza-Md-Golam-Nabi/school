@@ -41,7 +41,7 @@ Navigation ম্যাপ: [00-architecture.md ০.৮](00-architecture.md#০�
 |---|---|---|
 | `Dashboard` | - | teacher |
 | `Notices` | - / 0 | - |
-| `MyIdCard` | - / 1 | ID card design submit থাকলে (`canAccess`) |
+| `MyIdCard` | - / 1 | teacher profile থাকলে (`canAccess`) |
 | `MySubjects` | Academics / 1 | - |
 | `MyClassStudents` ("আমার ক্লাসের Students") | Academics / 2 | কোনো class-এর class teacher হলে (`canAccess`); নিজের class-এর active student-দের তালিকা + **Reset Password** row action (`ResetStudentPasswordAction`, action-এর ভেতরে class আবার যাচাই, নইলে 403) |
 | `StudentAttendance` | Attendance / 1 | `view_attendance` |
@@ -103,6 +103,7 @@ Exam view-এ admin-এর `SubjectConfigsRelationManager` ব্যবহার
 | Exam attendance totals | `ManagesExamAttendanceTotals` + `filament.shared.exam-attendance-totals` |
 | Class attendance marking | `ManagesClassAttendance` + `SaveClassAttendanceAction` |
 | Fee form + scanner | `ScansStudentIdCard`; teacher form admin form-এর কপি |
+| My ID Card | `PreviewsOwnIdCard` + `filament.pages.my-id-card` - teacher panel-এর `Teacher\Pages\MyIdCard` ও admin panel-এ staff-এর `Pages\MyIdCard` |
 | Notices | `Teacher/Concerns/InteractsWithNotices`, `Student/Concerns/InteractsWithNotices` |
 | PWA / push / locale | সব প্যানেলে render hook ([architecture](00-architecture.md#০১৫-pwa-ও-web-push)) |
 

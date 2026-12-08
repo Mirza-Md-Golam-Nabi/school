@@ -20,7 +20,8 @@ class BuildStaffIdCardsPdfAction
     /**
      * Build an ID card PDF for one staff member, or for every active staff
      * member when none is given. The card shares the teacher card's layout;
-     * the portrait is the staff member's profile photo, centred.
+     * the portrait is the staff member's profile photo, placed where they
+     * set it on their My ID Card page.
      */
     public function handle(?StaffProfile $staff = null, ?StudentIdCardTemplate $template = null): string
     {
@@ -55,7 +56,11 @@ class BuildStaffIdCardsPdfAction
 
             $cards = $pageStaff->values()->map(fn (StaffProfile $profile, int $slot): array => [
                 'person' => $profile,
-                'photo' => $this->photoRenderer->render($profile->user?->avatar, ringColour: $template->photoRing()),
+                'photo' => $this->photoRenderer->render(
+                    $profile->user?->avatar,
+                    ringColour: $template->photoRing(),
+                    position: $profile->idCardPhotoPosition(),
+                ),
                 ...$this->slotOrigin($slot),
             ]);
 

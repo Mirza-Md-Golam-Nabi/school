@@ -9,6 +9,8 @@ use App\Support\Concerns\BuildsMpdfDocuments;
 use App\Support\Concerns\LaysOutIdCardSheets;
 use App\Support\IdCardPhotoRenderer;
 use App\Support\StudentIdCardLayout;
+use Illuminate\Support\Collection;
+use Mpdf\Mpdf;
 
 class BuildClassStudentIdCardsPdfAction
 {
@@ -27,17 +29,86 @@ class BuildClassStudentIdCardsPdfAction
     {
         $template ??= StudentIdCardLayout::template();
 
-        $students = StudentProfile::with(['user', 'class.classGroupSubjects.subject.parent', 'group', 'section', 'addresses', 'optionalSubjects.subject.parent'])
-            ->active()
-            ->where('current_class_id', $class->id)
-            ->orderBy('roll_no')
-            ->get();
+        $students = $this->studentsOfClass($class);
 
         abort_if($students->isEmpty(), 404, 'এই ক্লাসে এখনো কোনো active student নেই।');
 
         $mpdf = $this->makeMpdf('A4', 'L');
 
-        $sharedViewData = [
+        $this->writeCards($mpdf, $students, $template, $this->sharedViewData($template));
+
+        return $this->outputMpdfString($mpdf);
+    }
+
+    /**
+     * Build one PDF holding every active class's ID cards, class by class in
+     * the school's class order, each class starting on a fresh page. The pdf
+     * is null when no active class has an active student.
+     *
+     * @return array{pdf: ?string, card_count: int}
+     */
+    public function buildAllClasses(?StudentIdCardTemplate $template = null): array
+    {
+        $template ??= StudentIdCardLayout::template();
+        $sharedViewData = $this->sharedViewData($template);
+
+        $mpdf = null;
+        $cardCount = 0;
+
+        foreach (Classes::query()->active()->orderBy('order')->get() as $class) {
+            $students = $this->studentsOfClass($class);
+
+            if ($students->isEmpty()) {
+                continue;
+            }
+
+            if ($mpdf === null) {
+                $mpdf = $this->makeMpdf('A4', 'L');
+            } else {
+                $mpdf->AddPage();
+            }
+
+            $this->writeCards($mpdf, $students, $template, $sharedViewData);
+
+            $cardCount += $students->count();
+        }
+
+        return [
+            'pdf' => $mpdf === null ? null : $this->outputMpdfString($mpdf),
+            'card_count' => $cardCount,
+        ];
+    }
+
+    /**
+     * How many cards the all-classes PDF would hold right now - every active
+     * student of an active class.
+     */
+    public function allClassesCardCount(): int
+    {
+        return StudentProfile::query()
+            ->active()
+            ->whereIn('current_class_id', Classes::query()->active()->select('id'))
+            ->count();
+    }
+
+    /**
+     * @return Collection<int, StudentProfile>
+     */
+    private function studentsOfClass(Classes $class): Collection
+    {
+        return StudentProfile::with(['user', 'class.classGroupSubjects.subject.parent', 'group', 'section', 'addresses', 'optionalSubjects.subject.parent'])
+            ->active()
+            ->where('current_class_id', $class->id)
+            ->orderBy('roll_no')
+            ->get();
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function sharedViewData(StudentIdCardTemplate $template): array
+    {
+        return [
             'school' => $this->schoolBranding(StudentIdCardLayout::logoColour()),
             'theme' => $template->theme(),
             'frontBackground' => $template->backgroundDataUri('front', self::CARD_WIDTH, self::CARD_HEIGHT),
@@ -50,7 +121,16 @@ class BuildClassStudentIdCardsPdfAction
             'issueDate' => StudentIdCardLayout::issueDate(),
             'showQrCode' => StudentIdCardLayout::showsQrCode(),
         ];
+    }
 
+    /**
+     * Write the students' cards onto the PDF, starting on its current page.
+     *
+     * @param  Collection<int, StudentProfile>  $students
+     * @param  array<string, mixed>  $sharedViewData
+     */
+    private function writeCards(Mpdf $mpdf, Collection $students, StudentIdCardTemplate $template, array $sharedViewData): void
+    {
         // Every card embeds a base64 portrait, so mpdf is fed one page of cards
         // per WriteHTML() call to keep each call's HTML small.
         foreach ($students->chunk(self::CARDS_PER_PAGE) as $pageIndex => $pageStudents) {
@@ -66,7 +146,5 @@ class BuildClassStudentIdCardsPdfAction
 
             $mpdf->WriteHTML(view('documents.student-id-card-sheet', [...$sharedViewData, 'cards' => $cards])->render());
         }
-
-        return $this->outputMpdfString($mpdf);
     }
 }

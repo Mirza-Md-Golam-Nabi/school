@@ -35,8 +35,6 @@
         'padding:%spx; background:#ffffff; border-radius:9999px;',
         round($frame * $whiteRatio, 2),
     );
-
-    $isBloodGroup = fn (array $detail): bool => $detail['field'] === \App\Enums\TeacherIdCardField::BloodGroup;
 @endphp
 
 <x-filament-panels::page>
@@ -222,10 +220,10 @@
             description="প্রিন্ট করা কার্ড দেখতে প্রায় এমনই হবে। কার্ডে কোন তথ্য থাকবে তা স্কুল ঠিক করে।"
             class="min-w-0 flex-1"
         >
-            <x-slot name="headerEnd">
+            <x-slot name="afterHeader">
                 <x-filament::button
                     tag="a"
-                    :href="route('teacher-id-cards.teacher.view', ['teacher' => $teacher->id])"
+                    :href="$pdfUrl"
                     target="_blank"
                     icon="heroicon-o-document-text"
                     size="xs"
@@ -283,22 +281,22 @@
                     </div>
 
                     <div style="{{ $box(2, 40, 50) }} text-align:center;">
-                        <div style="font-size:{{ $pt(10) }}; font-weight:700; color:{{ $theme['studentName'] }};">{{ $teacher->user?->name }}</div>
-                        <div style="display:inline-block; margin-top:{{ $px(1) }}; padding:{{ $px(0.5) }} {{ $px(3.5) }}; border-radius:9999px; background:{{ $theme['roleBackground'] }}; color:{{ $theme['roleText'] }}; font-size:{{ $pt(5.2) }}; font-weight:700; letter-spacing:{{ $px(0.5) }};">TEACHER</div>
+                        <div style="font-size:{{ $pt(10) }}; font-weight:700; color:{{ $theme['studentName'] }};">{{ $person->user?->name }}</div>
+                        <div style="display:inline-block; margin-top:{{ $px(1) }}; padding:{{ $px(0.5) }} {{ $px(3.5) }}; border-radius:9999px; background:{{ $theme['roleBackground'] }}; color:{{ $theme['roleText'] }}; font-size:{{ $pt(5.2) }}; font-weight:700; letter-spacing:{{ $px(0.5) }};">{{ $role }}</div>
                     </div>
 
                     <div style="{{ $box(6, 52, 42) }}">
                         @foreach ($frontDetails as $detail)
                             <div style="display:flex; align-items:center; padding:{{ $px(0.9) }} 0; border-bottom:1px solid {{ $theme['rowBorder'] }};">
                                 <span style="width:{{ $px(16) }}; flex-shrink:0; font-size:{{ $pt(5.2) }}; font-weight:700; color:{{ $theme['label'] }};">{{ $detail['shortLabel'] }}</span>
-                                <span style="min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:{{ $pt(6.8) }}; font-weight:700; color:{{ $isBloodGroup($detail) ? $theme['highlight'] : $theme['value'] }};">{{ $detail['value'] }}</span>
+                                <span style="min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:{{ $pt(6.8) }}; font-weight:700; color:{{ $detail['isBloodGroup'] ? $theme['highlight'] : $theme['value'] }};">{{ $detail['value'] }}</span>
                             </div>
                         @endforeach
                     </div>
 
-                    @if ($teacher->joining_date)
+                    @if ($person->joining_date)
                         <div style="{{ $box(0, 80.6, 54) }} text-align:center; font-size:{{ $pt(6) }}; font-weight:700; letter-spacing:{{ $px(0.4) }}; color:{{ $theme['footer'] }};">
-                            SINCE <span style="color:{{ $theme['footerAccent'] }};">{{ $teacher->joining_date->year }}</span>
+                            SINCE <span style="color:{{ $theme['footerAccent'] }};">{{ $person->joining_date->year }}</span>
                         </div>
                     @endif
                 </div>
@@ -307,18 +305,18 @@
                 <div class="shrink-0 shadow-md" style="position:relative; overflow:hidden; border-radius:6px; width:{{ $px($cardWidth) }}; height:{{ $px($cardHeight) }};">
                     <img src="{{ $back }}" alt="" style="position:absolute; inset:0; width:100%; height:100%;">
 
-                    <div style="{{ $box(0, 3.9, 54) }} text-align:center; font-size:{{ $pt(7) }}; font-weight:700; letter-spacing:{{ $px(0.5) }}; color:{{ $theme['backTitle'] }};">TEACHER ID CARD</div>
+                    <div style="{{ $box(0, 3.9, 54) }} text-align:center; font-size:{{ $pt(7) }}; font-weight:700; letter-spacing:{{ $px(0.5) }}; color:{{ $theme['backTitle'] }};">{{ $role }} ID CARD</div>
 
                     <div style="{{ $box(5, 17, 44, 32) }} overflow:hidden;">
                         @foreach ($backDetails as $detail)
                             <div style="margin-bottom:{{ $px(1.4) }};">
                                 <div style="font-size:{{ $pt(4.8) }}; font-weight:700; color:{{ $theme['fieldLabel'] }};">{{ $detail['label'] }}</div>
-                                <div style="font-size:{{ $pt(6.8) }}; font-weight:700; word-break:break-word; color:{{ $isBloodGroup($detail) ? $theme['backHighlight'] : $theme['fieldValue'] }};">{{ $detail['value'] }}</div>
+                                <div style="font-size:{{ $pt(6.8) }}; font-weight:700; word-break:break-word; color:{{ $detail['isBloodGroup'] ? $theme['backHighlight'] : $theme['fieldValue'] }};">{{ $detail['value'] }}</div>
                             </div>
                         @endforeach
                     </div>
 
-                    @include('filament.pages.partials.id-card-qr-preview', ['idNumber' => $teacher->idCardNumber(), 'qrImage' => $qrImage])
+                    @include('filament.pages.partials.id-card-qr-preview', ['idNumber' => $person->idCardNumber(), 'qrImage' => $qrImage])
 
                     <div style="{{ $box(5, 65, 22) }} font-size:{{ $pt(5) }}; color:{{ $theme['muted'] }};">
                         ISSUE DATE

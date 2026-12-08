@@ -179,9 +179,17 @@ class EditProfile extends BaseEditProfile
             $data['phone'] = null;
         }
 
+        /** @var User $record */
+        $photoChanged = array_key_exists('avatar', $data) && $data['avatar'] !== $record->avatar;
+
         $record = parent::handleRecordUpdate($record, $data);
 
         app(UpdateOwnStaffProfileAction::class)->handle($profile, $profileData);
+
+        // A new photo has a different shape, so the old placement no longer fits it.
+        if ($photoChanged) {
+            $profile->update(['id_card_photo_position' => null]);
+        }
 
         return $record;
     }

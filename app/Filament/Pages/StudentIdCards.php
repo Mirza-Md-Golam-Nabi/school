@@ -3,6 +3,7 @@
 namespace App\Filament\Pages;
 
 use App\Actions\BuildClassStudentIdCardsPdfAction;
+use App\Actions\QueueStudentIdCardBundleAction;
 use App\Enums\Permissions\ProfilePermission;
 use App\Enums\StudentIdCardField;
 use App\Enums\StudentIdCardValidity;
@@ -11,6 +12,8 @@ use App\Filament\Concerns\ConfiguresIdCardFields;
 use App\Filament\Concerns\PicksIdCardDesign;
 use App\Filament\Concerns\RequiresPermission;
 use App\Models\Classes;
+use App\Models\StudentIdCardBundle;
+use App\Models\User;
 use App\Support\StudentIdCardLayout;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -78,6 +81,8 @@ class StudentIdCards extends Page
     {
         return [
             'classes' => $this->classes(),
+            'allClassesBundle' => StudentIdCardBundle::current(),
+            'allClassesCardCount' => app(BuildClassStudentIdCardsPdfAction::class)->allClassesCardCount(),
             ...$this->designPickerViewData(
                 BuildClassStudentIdCardsPdfAction::CARD_WIDTH,
                 BuildClassStudentIdCardsPdfAction::CARD_HEIGHT,
@@ -138,6 +143,36 @@ class StudentIdCards extends Page
                         ->success()
                         ->send();
                 }),
+
+            Action::make('generateAllClasses')
+                ->label(fn (): string => StudentIdCardBundle::current()?->isReady() ? 'Regenerate All (PDF)' : 'Generate All (PDF)')
+                ->icon(Heroicon::OutlinedDocumentDuplicate)
+                ->color('gray')
+                ->requiresConfirmation()
+                ->modalIcon(Heroicon::OutlinedDocumentDuplicate)
+                ->modalHeading('সব ক্লাসের ID card এক PDF-এ')
+                ->modalDescription('সব active ক্লাসের সব active student-এর ID card ব্যাকগ্রাউন্ডে একটা PDF ফাইলে তৈরি হবে, প্রতিটা ক্লাস নতুন পেজ থেকে। শিক্ষার্থী বেশি হলে কয়েক মিনিট লাগতে পারে - এর মধ্যে অন্য কাজ করতে পারেন। তৈরি হলে notification পাবেন, তারপর Download All চাপুন।')
+                ->modalSubmitActionLabel('Generate')
+                ->visible(fn (): bool => StudentIdCardLayout::hasSubmittedDesign()
+                    && app(BuildClassStudentIdCardsPdfAction::class)->allClassesCardCount() > 0)
+                ->action(function (): void {
+                    /** @var User $user */
+                    $user = auth()->user();
+
+                    app(QueueStudentIdCardBundleAction::class)->handle($user);
+
+                    Notification::make()
+                        ->title('PDF তৈরি শুরু হয়েছে')
+                        ->body('সব ক্লাসের ID card ব্যাকগ্রাউন্ডে তৈরি হচ্ছে। শেষ হলে notification পাবেন।')
+                        ->success()
+                        ->send();
+                }),
+
+            Action::make('downloadAllClasses')
+                ->label('Download All')
+                ->icon(Heroicon::OutlinedArrowDownTray)
+                ->url(fn (): string => route('student-id-cards.all.download'))
+                ->visible(fn (): bool => (bool) StudentIdCardBundle::current()?->isReady()),
         ];
     }
 }

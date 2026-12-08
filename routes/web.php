@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AdmitCardPdfController;
 use App\Http\Controllers\AdmitCardSamplePdfController;
+use App\Http\Controllers\AllStudentIdCardsPdfController;
 use App\Http\Controllers\ClassAdmitCardsPdfController;
 use App\Http\Controllers\ClassAttendanceReportPdfController;
 use App\Http\Controllers\ClassMarksheetsPdfController;
@@ -135,6 +136,10 @@ Route::get('/classes/{class}/seat-plan/download', ClassSeatPlanPdfController::cl
     ->middleware(['auth', 'can:view_admit_cards'])
     ->name('seat-plan.class.download');
 
+Route::get('/student-id-cards/all-classes/download', AllStudentIdCardsPdfController::class)
+    ->middleware(['auth', 'can:view_student_profiles'])
+    ->name('student-id-cards.all.download');
+
 Route::get('/classes/{class}/student-id-cards/view', [ClassStudentIdCardsPdfController::class, 'view'])
     ->middleware(['auth', 'can:view_student_profiles'])
     ->name('student-id-cards.class.view');
@@ -176,7 +181,7 @@ Route::get('/staff-id-cards/download', [StaffIdCardsPdfController::class, 'downl
     ->name('staff-id-cards.download');
 
 Route::get('/staff-id-cards/{staff}/view', [StaffIdCardsPdfController::class, 'show'])
-    ->middleware(['auth', 'can:view_staff_profiles'])
+    ->middleware('auth')
     ->name('staff-id-cards.staff.view');
 
 Route::get('/classes/{class}/attendance-report/{year}/{month}/download', ClassAttendanceReportPdfController::class)

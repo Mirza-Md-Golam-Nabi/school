@@ -73,6 +73,7 @@
 | User Management | Roles & Permissions | [১১. User Management](../features/11-user-management.md) |
 | Activity Log | Activity Log | [১২. Activity Log](../features/12-activity-log.md) |
 | Institute Settings | Institute Settings, Grading Scale, Question Bank | [১৩. Institute Settings](../features/13-school-settings.md) |
+| (গ্রুপ ছাড়া) | My ID Card - শুধু স্টাফ দেখেন, নিজের আইডি কার্ডের প্রিভিউ ও ছবির পজিশন | [৭.৮ Teacher ID Card ও Staff ID Card](../features/07-document-management.md#৭৮-teacher-id-card-ও-staff-id-card) |
 | - | Question Bank (সংযুক্ত থাকলে, নতুন ট্যাবে খোলে) | [১৩.৪](../features/13-school-settings.md#১৩৪-question-bank---প্রশ্নব্যাংক-সংযোগ) |
 
 ## ক.৫ নতুন স্কুল সেটআপের চেকলিস্ট

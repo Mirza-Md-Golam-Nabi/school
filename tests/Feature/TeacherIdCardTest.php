@@ -222,6 +222,7 @@ it('shows the teacher a preview of their card and saves the photo position', fun
         ->assertSee('Nasrin Akter')
         ->assertSee('Head Teacher')
         ->assertSee('TEACHER ID CARD')
+        ->assertSee(route('teacher-id-cards.teacher.view', ['teacher' => $teacher->id]), false)
         ->call('savePhotoPosition', 20, 80, 1.5)
         ->assertNotified();
 

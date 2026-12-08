@@ -6,6 +6,7 @@ use App\Enums\BloodGroup;
 use App\Enums\EmploymentStatus;
 use App\Enums\Gender;
 use App\Enums\Religion;
+use App\Support\IdCardPhotoPosition;
 use App\Support\StaffIdCardLayout;
 use App\Traits\HasIdCardToken;
 use App\Traits\LogsRelationLabels;
@@ -40,6 +41,7 @@ class StaffProfile extends Model
         'joining_date',
         'status',
         'default_school_account_id',
+        'id_card_photo_position',
     ];
 
     protected $casts = [
@@ -49,6 +51,7 @@ class StaffProfile extends Model
         'status' => EmploymentStatus::class,
         'date_of_birth' => 'date',
         'joining_date' => 'date',
+        'id_card_photo_position' => 'array',
     ];
 
     protected static function booted(): void
@@ -132,6 +135,14 @@ class StaffProfile extends Model
         return sprintf('S%03d%04d', SchoolSetting::schoolCode(), (int) $this->id);
     }
 
+    /**
+     * Where the staff member placed their photo inside the ID card frame.
+     */
+    public function idCardPhotoPosition(): IdCardPhotoPosition
+    {
+        return IdCardPhotoPosition::fromArray($this->id_card_photo_position);
+    }
+
     #[Scope]
     protected function active(Builder $query): void
     {
@@ -142,6 +153,7 @@ class StaffProfile extends Model
     {
         return LogOptions::defaults()
             ->logFillable()
+            ->logExcept(['id_card_photo_position'])
             ->logOnlyDirty()
             ->dontSubmitEmptyLogs()
             ->useLogName('staff_profile')
