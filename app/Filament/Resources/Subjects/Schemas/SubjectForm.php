@@ -85,7 +85,7 @@ class SubjectForm
                     ->description('এই সাবজেক্টে কোন কোন পরীক্ষার অংশ আছে তা নির্বাচন করুন।')
                     ->schema([
                         Toggle::make('has_written')
-                            ->label('Written Exam')
+                            ->label('CQ Exam')
                             ->default(true)
                             ->inline(false),
 

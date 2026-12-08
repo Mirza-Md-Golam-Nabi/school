@@ -57,7 +57,7 @@ class ImportExamMarksFromSpreadsheetAction
     {
         $columns = [];
 
-        foreach (['mcq' => 'MCQ', 'written' => 'Written', 'practical' => 'Practical'] as $part => $label) {
+        foreach (['mcq' => 'MCQ', 'written' => 'CQ', 'practical' => 'Practical'] as $part => $label) {
             if ($config?->{"{$part}_total"} !== null) {
                 $columns["{$part}_marks"] = "{$label} (".($config->{"{$part}_total"} + 0).')';
             }
@@ -320,7 +320,8 @@ class ImportExamMarksFromSpreadsheetAction
 
     /**
      * Which file column fills which field (by header text before "("), and
-     * the expected headers that are missing.
+     * the expected headers that are missing. A file downloaded before the
+     * Written part was renamed CQ still has a "Written" header - it fills CQ.
      *
      * @param  list<string>  $headers
      * @param  array<string, string>  $columns
@@ -330,6 +331,10 @@ class ImportExamMarksFromSpreadsheetAction
     {
         $normalize = fn (string $header): string => Str::of($header)->before('(')->lower()->squish()->toString();
         $keyByHeader = collect($columns)->mapWithKeys(fn (string $header, string $key): array => [$normalize($header) => $key]);
+
+        if (array_key_exists('written_marks', $columns)) {
+            $keyByHeader->put('written', 'written_marks');
+        }
 
         $keys = [];
 

@@ -17,7 +17,7 @@ use Illuminate\Database\Eloquent\Model;
 /**
  * The marks fields and columns shared by an exam's subject configs (Exams →
  * Subject Configs) and a class's defaults for them (Classes → Default
- * Subject Configs): name on the exam's papers, MCQ / Written / Practical
+ * Subject Configs): name on the exam's papers, MCQ / CQ / Practical
  * with their own pass marks, share in the result rule, total and pass mark.
  * The form expects a `subject_id` field before it.
  */
@@ -25,7 +25,7 @@ class ExamSubjectMarksFields
 {
     private const PARTS = [
         'mcq' => ['MCQ', 'has_mcq'],
-        'written' => ['Written', 'has_written'],
+        'written' => ['CQ', 'has_written'],
         'practical' => ['Practical', 'has_practical'],
     ];
 
@@ -72,7 +72,7 @@ class ExamSubjectMarksFields
                         ->live(onBlur: true)
                         ->numeric()
                         ->minValue(0)
-                        ->helperText('MCQ + Written + Practical স্বয়ংক্রিয়ভাবে হিসাব হয়')
+                        ->helperText('MCQ + CQ + Practical স্বয়ংক্রিয়ভাবে হিসাব হয়')
                         ->required(),
 
                     TextInput::make('pass_mark')
@@ -86,7 +86,7 @@ class ExamSubjectMarksFields
 
     /**
      * For the subject select's afterStateUpdated: a newly picked subject
-     * turns on the parts (MCQ / Written / Practical) it has.
+     * turns on the parts (MCQ / CQ / Practical) it has.
      */
     public static function turnOnSubjectParts(Set $set, Get $get): void
     {

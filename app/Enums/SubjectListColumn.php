@@ -21,7 +21,7 @@ enum SubjectListColumn: string implements HasLabel
         return match ($this) {
             self::NameBn => 'Name (Bengali)',
             self::Code => 'Code',
-            self::Written => 'Written',
+            self::Written => 'CQ',
             self::Mcq => 'MCQ',
             self::Practical => 'Practical',
             self::Status => 'Status',

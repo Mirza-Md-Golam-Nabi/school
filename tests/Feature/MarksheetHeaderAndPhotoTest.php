@@ -146,9 +146,19 @@ it('prints the student photo on the compact admit card, or a box to paste one', 
     'without a photo' => [false],
 ]);
 
-it('prints a full marks column after the subject, then written, mcq and marks', function () {
+it('prints a full marks column after the subject, then CQ, mcq and marks', function () {
     $html = renderPhotoTestMarksheet(null);
 
-    expect($html)->toMatch('/>Subject<\/th>\s*<th[^>]*>Full Marks<\/th>\s*<th[^>]*>Written<\/th>\s*<th[^>]*>MCQ<\/th>\s*<th[^>]*>Marks<\/th>\s*<th[^>]*>Best<\/th>\s*<th[^>]*>Grade<\/th>\s*<th[^>]*>GP<\/th>/')
+    expect($html)->toMatch('/>Subject<\/th>\s*<th[^>]*>Full Marks<\/th>\s*<th[^>]*>CQ<\/th>\s*<th[^>]*>MCQ<\/th>\s*<th[^>]*>Marks<\/th>\s*<th[^>]*>Best<\/th>\s*<th[^>]*>Grade<\/th>\s*<th[^>]*>GP<\/th>/')
         ->and($html)->toMatch('/<td[^>]*>Bangla<\/td>\s*<td[^>]*>100<\/td>\s*<td[^>]*>80<\/td>\s*<td[^>]*>-<\/td>/');
+});
+
+it('prints CQ, not Written, in a Bengali marksheet too', function () {
+    app()->setLocale('bn');
+
+    $html = renderPhotoTestMarksheet(null);
+
+    expect($html)->toMatch('/<th[^>]*>CQ<\/th>/')
+        ->not->toContain('Written')
+        ->not->toContain('লিখিত');
 });

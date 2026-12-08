@@ -273,7 +273,7 @@ class SchoolSettings extends Page
                             ->options(MergedPassRule::class)
                             ->required(),
                         Select::make(SubjectMerge::COMPONENT_PASS_RULE_SETTING)
-                            ->label('MCQ / Written / Practical Pass')
+                            ->label('MCQ / CQ / Practical Pass')
                             ->helperText('শুধু যৌথ নম্বরে পাশের নিয়মে খাটে')
                             ->options(MergedComponentPassRule::class)
                             ->required(),

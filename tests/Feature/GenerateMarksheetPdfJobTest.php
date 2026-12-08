@@ -230,12 +230,12 @@ it('renders the result rule components into the pdf when a rule applied', functi
     Storage::disk('local')->assertExists($marksheet->file_path);
 });
 
-it('renders separate MCQ, Written, and Practical columns alongside Marks, Best, and Grade', function () {
+it('renders separate MCQ, CQ, and Practical columns alongside Marks, Best, and Grade', function () {
     $class = Classes::create(['name' => 'Class One', 'order' => 1]);
     $examType = ExamType::create(['name' => 'Half Yearly', 'is_active' => true]);
     $exam = makeMarksheetJobTestExam($class->id, $examType);
 
-    // Bangla has MCQ + Written (no Practical); English has only Written.
+    // Bangla has MCQ + CQ (no Practical); English has only CQ.
     $bangla = Subject::create(['name' => 'Bangla', 'has_mcq' => true, 'has_written' => true, 'has_practical' => false, 'is_active' => true]);
     $bangla->classes()->attach($class->id, ['subject_type' => SubjectType::Compulsory->value]);
     $english = Subject::create(['name' => 'English', 'has_mcq' => false, 'has_written' => true, 'has_practical' => false, 'is_active' => true]);
@@ -309,7 +309,7 @@ it('renders separate MCQ, Written, and Practical columns alongside Marks, Best, 
 
     // No subject here has practical marks, so the Practical column is left out.
     expect($html)->toContain('MCQ')
-        ->toContain('Written')
+        ->toContain('>CQ<')
         ->not->toContain('Practical')
         ->toContain('Best')
         ->toContain('Grade');

@@ -23,7 +23,7 @@
                             <x-filament::badge color="info">MCQ / {{ $config->mcq_total }}</x-filament::badge>
                         @endif
                         @if ($hasWritten)
-                            <x-filament::badge color="warning">Written / {{ $config->written_total }}</x-filament::badge>
+                            <x-filament::badge color="warning">CQ / {{ $config->written_total }}</x-filament::badge>
                         @endif
                         @if ($hasPractical)
                             <x-filament::badge color="success">Practical / {{ $config->practical_total }}</x-filament::badge>
@@ -65,7 +65,7 @@
                                 @endif
                                 @if ($hasWritten)
                                     <th class="px-3 py-2 text-center text-xs font-semibold uppercase tracking-wide text-gray-500">
-                                        Written
+                                        CQ
                                         <span class="block text-gray-400 normal-case font-normal">/ {{ $config->written_total }}</span>
                                     </th>
                                 @endif

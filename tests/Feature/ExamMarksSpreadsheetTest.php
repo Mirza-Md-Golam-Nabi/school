@@ -117,7 +117,7 @@ it('downloads the subject\'s students with their saved marks, absence as Yes / N
     $sheet = marksFileDownload($this);
 
     expect($sheet->rangeToArray('A1:F3', null, false, false))->toBe([
-        ['ID', 'Roll', 'Name', 'MCQ (30)', 'Written (70)', 'Absent'],
+        ['ID', 'Roll', 'Name', 'MCQ (30)', 'CQ (70)', 'Absent'],
         [(string) $this->first->id, '1', 'Rahim', 25.0, 50.5, 'No'],
         [(string) $this->second->id, '2', 'Karim', null, null, 'No'],
     ])
@@ -129,7 +129,7 @@ it('saves the uploaded marks, keeps a blank cell\'s marks and clears an absent s
     StudentResult::create(['exam_id' => $this->exam->id, 'subject_id' => $this->subject->id, 'class_id' => $this->class->id, 'student_id' => $this->first->id, 'mcq_marks' => 25, 'written_marks' => 50]);
 
     $sheet = marksFileDownload($this);
-    // Rahim: only MCQ changed, Written left blank (keeps 50).
+    // Rahim: only MCQ changed, CQ left blank (keeps 50).
     $sheet->setCellValue('D2', 28)->setCellValue('E2', null);
     // Karim: Bengali digits.
     $sheet->setCellValue('D3', '২০')->setCellValue('E3', '৬৫.৫');
@@ -169,9 +169,9 @@ it('saves nothing when one row has a mistake, and lists the mistakes', function 
 
     expect(StudentResult::count())->toBe(0);
 })->with([
-    'above full marks' => [fn (Worksheet $sheet) => $sheet->setCellValue('E3', 71), 'Row 3 (Roll 2): Written-এ 0 থেকে 70-এর মধ্যে নম্বর লিখুন।'],
+    'above full marks' => [fn (Worksheet $sheet) => $sheet->setCellValue('E3', 71), 'Row 3 (Roll 2): CQ-এ 0 থেকে 70-এর মধ্যে নম্বর লিখুন।'],
     'not a number' => [fn (Worksheet $sheet) => $sheet->setCellValue('D3', 'abc'), 'Row 3 (Roll 2): MCQ-এ 0 থেকে 30'],
-    'marks while absent' => [fn (Worksheet $sheet) => $sheet->setCellValue('E3', 40)->setCellValue('F3', 'Yes'), 'Written-এ নম্বর আছে কিন্তু শিক্ষার্থী Absent'],
+    'marks while absent' => [fn (Worksheet $sheet) => $sheet->setCellValue('E3', 40)->setCellValue('F3', 'Yes'), 'CQ-এ নম্বর আছে কিন্তু শিক্ষার্থী Absent'],
     'wrong absent value' => [fn (Worksheet $sheet) => $sheet->setCellValue('F3', 'maybe'), 'Absent-এ Yes অথবা No লিখুন।'],
     'student not on the list' => [fn (Worksheet $sheet) => $sheet->setCellValue('A3', '999999'), 'Row 3: এই শিক্ষার্থী এই বিষয়ের তালিকায় নেই'],
     'same student twice' => [fn (Worksheet $sheet, object $test) => $sheet->setCellValue('A3', (string) $test->first->id), 'Row 2-এও আছে'],
@@ -189,6 +189,15 @@ it('refuses a file made for another subject', function () {
     expect(StudentResult::count())->toBe(0);
 });
 
+it('still takes a file downloaded before Written was renamed CQ', function () {
+    $sheet = marksFileDownload($this);
+    $sheet->setCellValue('E1', 'Written (70)')->setCellValue('D2', 20)->setCellValue('E2', 45);
+
+    marksFileUpload($this, $sheet)->assertHasNoActionErrors()->assertNotified('মার্কস আপলোড হয়েছে');
+
+    expect(marksFileResult($this->exam, $this->subject, $this->first)->only(['mcq_marks', 'written_marks']))->toEqual(['mcq_marks' => 20, 'written_marks' => 45]);
+});
+
 it('takes per-part absence and the attendance column, writing a paper\'s attendance on its main subject', function () {
     $halfYearly = $this->exam->examType;
     $rule = ResultRule::factory()->create(['target_exam_type_id' => $halfYearly->id, 'full_marks' => 100]);
@@ -204,7 +213,7 @@ it('takes per-part absence and the attendance column, writing a paper\'s attenda
 
     $sheet = marksFileDownload($this, $paper);
 
-    expect($sheet->rangeToArray('D1:G1', null, false, false)[0])->toBe(['Written (50)', 'Practical (25)', 'Theory Absent', 'Practical Absent'])
+    expect($sheet->rangeToArray('D1:G1', null, false, false)[0])->toBe(['CQ (50)', 'Practical (25)', 'Theory Absent', 'Practical Absent'])
         ->and($sheet->getCell('H1')->getValue())->toBe('Attendance (20)');
 
     $sheet->setCellValue('D2', 40)->setCellValue('G2', 'Yes')->setCellValue('H2', 17);

@@ -61,7 +61,7 @@ class SubjectsTable
                     ->toggleable(),
 
                 IconColumn::make('has_written')
-                    ->label('Written')
+                    ->label('CQ')
                     ->boolean()
                     ->alignCenter(),
 

@@ -106,7 +106,7 @@ class SubjectMergeFields
                         ->default($rulesRequired ? $defaults['pass_rule'] : null)
                         ->required($rulesRequired),
                     Select::make('component_pass_rule')
-                        ->label('MCQ / Written / Practical Pass')
+                        ->label('MCQ / CQ / Practical Pass')
                         ->helperText('শুধু যৌথ নম্বরে পাশের নিয়মে খাটে')
                         ->options(MergedComponentPassRule::class)
                         ->placeholder($rulePlaceholder('component_pass_rule'))
@@ -201,7 +201,7 @@ class SubjectMergeFields
                 ->wrap()
                 ->extraAttributes(['class' => ResponsiveText::CLASSES]),
             $ruleColumn('pass_rule', 'Pass'),
-            $ruleColumn('component_pass_rule', 'MCQ / Written')->toggleable(isToggledHiddenByDefault: true),
+            $ruleColumn('component_pass_rule', 'MCQ / CQ')->toggleable(isToggledHiddenByDefault: true),
             $ruleColumn('absent_rule', 'Absent'),
             $ruleColumn('rounding', 'Rounding')->toggleable(isToggledHiddenByDefault: true),
         ];

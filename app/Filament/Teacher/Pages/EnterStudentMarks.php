@@ -153,7 +153,7 @@ class EnterStudentMarks extends Page
 
         $limits = [
             'mcq_marks' => ['label' => 'MCQ marks', 'max' => $config?->mcq_total],
-            'written_marks' => ['label' => 'Written marks', 'max' => $config?->written_total],
+            'written_marks' => ['label' => 'CQ marks', 'max' => $config?->written_total],
             'practical_marks' => ['label' => 'Practical marks', 'max' => $config?->practical_total],
         ];
 

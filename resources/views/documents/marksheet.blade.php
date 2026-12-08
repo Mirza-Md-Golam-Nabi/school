@@ -437,7 +437,7 @@
                 <tr>
                     <th style="text-align: left;" colspan="{{ $subjectColspan }}">{{ __('Subject') }}</th>
                     <th style="width: {{ $markColumnWidth }}%;">{{ __('Full Marks') }}</th>
-                    <th style="width: {{ $markColumnWidth }}%;">{{ __('Written') }}</th>
+                    <th style="width: {{ $markColumnWidth }}%;">{{ __('CQ') }}</th>
                     <th style="width: {{ $markColumnWidth }}%;">{{ __('MCQ') }}</th>
                     @if ($hasPractical)
                         <th style="width: {{ $markColumnWidth }}%;">{{ __('Practical') }}</th>
