@@ -114,6 +114,9 @@ class SubjectConfigsRelationManager extends RelationManager
     {
         return $table
             ->recordTitleAttribute('subject_id')
+            ->recordUrl(fn (ExamSubjectConfig $record): ?string => ! self::isAdminPanel() && self::canEnterMarks($record)
+                ? self::resolveEnterMarksUrl($record)
+                : null)
             ->columns([
                 TextColumn::make('subject.name')
                     ->label('Subject')

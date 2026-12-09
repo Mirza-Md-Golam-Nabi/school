@@ -99,7 +99,8 @@ Teacher প্যানেলে marks entry ঠিকভাবে সীমি�
 - Paper syllabus-এ শুধু `Compulsory` হতে পারে: `SubjectsRelationManager::subjectTypeSelect()`-এর rule Assign Subject (`recordId`) ও Edit (`subject_id`) দুই জায়গায় non-compulsory paper আটকায়। উল্টোটাও আটকানো - `SubjectForm`-এর `parent_subject_id` rule: যে subject কোনো syllabus-এ non-compulsory, তাকে paper বানানো যায় না। ফলে main/4th তালিকা (`mainOptionalSubjectOptions()` ইত্যাদি) ও `student_optional_subjects`-এ কেবল parent থাকে।
 - পুরনো ডেটা: `MoveOptionalPapersToMainSubjectAction` (migration `2026_12_04_164129_move_optional_subject_papers_to_main_subject`) non-compulsory paper row-কে parent-এ বদলায় (একই class+group-এ parent থাকলে row মোছে), আর `student_optional_subjects`-এর paper choice-ও parent-এ নেয় (একই student+class-এ parent থাকলে মোছে)। Compulsory paper row অপরিবর্তিত। `down()` কিছু ফেরায় না।
 - একই exam-এ parent ও তার paper একসাথে নয় - `SubjectConfigsRelationManager::paperConflict()`।
-- Exam-এর Subject Configs টেবিল (`SubjectConfigsRelationManager`) `->paginated(false)` - সব বিষয় এক পাতায় (টেস্ট: `ExamSubjectNameTest`)।
+- Exam-এর Subject Configs টেবিল (`SubjectConfigsRelationManager`) `->paginated(false)` - সব বিষয় এক পাতায়; admin (`EditExam`) ও teacher (`Teacher\Resources\Exams\Pages\ViewExam`) দুই প্যানেলে একই relation manager (টেস্ট: `ExamSubjectNameTest`, `TeacherEnterMarksRestrictionTest`)।
+- Teacher panel-এ পুরো row-ই Enter Marks link: `->recordUrl()` → `resolveEnterMarksUrl()`, শুধু যেখানে `canEnterMarks()` সত্য (teacher-এর `isAssignedToTeach`); বাকি row-এ `null`। Admin panel-এ row link নেই (টেস্ট: `TeacherEnterMarksRestrictionTest`)।
 - Subject list reorderable (`sort_order`) - marksheet ও result-এর বিষয়ক্রম।
 - Import: `ImportSubjectsFromSpreadsheetAction::COLUMNS`, `MAX_ROWS = 300`, all-or-nothing; ফাইল ৫ MB; নতুন subject বিদ্যমানগুলোর পরে `sort_order` পায়।
 

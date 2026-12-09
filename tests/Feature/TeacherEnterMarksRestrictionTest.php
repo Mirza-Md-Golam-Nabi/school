@@ -163,6 +163,72 @@ it('shows the Enter Marks action only for subjects the teacher is assigned to', 
         ->assertActionHidden(TestAction::make('enterMarks')->table($unassignedConfig));
 });
 
+it('makes the whole row open Enter Marks only for subjects the teacher is assigned to', function () {
+    Filament::setCurrentPanel('teacher');
+
+    $class = createMarksTestClass();
+    $teacher = createMarksTestTeacher('Row Link Teacher');
+    $assignedSubject = createMarksTestSubject($class);
+    $unassignedSubject = createMarksTestSubject($class);
+    $exam = createMarksTestExam($class);
+    assignMarksTestTeacherToSubject($teacher, $class, $assignedSubject, $exam->session_year);
+
+    test()->actingAs($teacher->user);
+
+    $assignedConfig = $exam->subjectConfigs()->create(['subject_id' => $assignedSubject->id, 'total_marks' => 100, 'pass_mark' => 33, 'written_total' => 100]);
+    $unassignedConfig = $exam->subjectConfigs()->create(['subject_id' => $unassignedSubject->id, 'total_marks' => 100, 'pass_mark' => 33, 'written_total' => 100]);
+
+    $table = Livewire::test(SubjectConfigsRelationManager::class, ['ownerRecord' => $exam, 'pageClass' => ViewExam::class])
+        ->instance()
+        ->getTable();
+
+    expect($table->getRecordUrl($assignedConfig))->toBe(route('filament.teacher.pages.enter-student-marks').'?'.http_build_query([
+        'examId' => $exam->id,
+        'subjectId' => $assignedSubject->id,
+        'classId' => $class->id,
+    ]))
+        ->and($table->getRecordUrl($unassignedConfig))->toBeNull();
+});
+
+it('does not turn admin panel subject config rows into Enter Marks links', function () {
+    Filament::setCurrentPanel('admin');
+
+    $class = createMarksTestClass();
+    $subject = createMarksTestSubject($class);
+    $exam = createMarksTestExam($class);
+
+    test()->actingAs(grantSuperAdmin(User::factory()->create(['user_type' => UserType::Admin, 'is_active' => true])));
+
+    $config = $exam->subjectConfigs()->create(['subject_id' => $subject->id, 'total_marks' => 100, 'pass_mark' => 33, 'written_total' => 100]);
+
+    $table = Livewire::test(SubjectConfigsRelationManager::class, ['ownerRecord' => $exam, 'pageClass' => EditExam::class])
+        ->instance()
+        ->getTable();
+
+    expect($table->getRecordUrl($config))->toBeNull();
+});
+
+it('lists every subject config of the exam on one page in the teacher panel', function () {
+    Filament::setCurrentPanel('teacher');
+
+    $class = createMarksTestClass();
+    $teacher = createMarksTestTeacher('Panel Teacher');
+    $exam = createMarksTestExam($class);
+
+    test()->actingAs($teacher->user);
+
+    $configs = collect(range(1, 15))->map(fn (): mixed => $exam->subjectConfigs()->create([
+        'subject_id' => createMarksTestSubject($class)->id,
+        'total_marks' => 100,
+        'pass_mark' => 33,
+        'written_total' => 100,
+    ]));
+
+    Livewire::test(SubjectConfigsRelationManager::class, ['ownerRecord' => $exam, 'pageClass' => ViewExam::class])
+        ->assertCanSeeTableRecords($configs)
+        ->assertCountTableRecords(15);
+});
+
 it('always shows the Enter Marks action to admins regardless of TeacherSubject assignment', function () {
     Filament::setCurrentPanel('admin');
 
