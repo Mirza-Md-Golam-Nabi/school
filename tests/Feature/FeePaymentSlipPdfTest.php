@@ -201,7 +201,7 @@ it("snapshots the student's whole outstanding balance before the payment on ever
 
     // 300 + 200 + 400 + (100 - 40) = 960
     expect($batch->pluck('total_due_before')->map(fn ($due): float => (float) $due)->unique()->all())->toBe([960.0])
-        ->and(FeePayment::slipTotals($batch))->toBe(['total_due' => 960.0, 'paid' => 500.0, 'current_due' => 460.0]);
+        ->and(FeePayment::slipTotals($batch))->toBe(['total_due' => 960.0, 'waiver' => 0.0, 'paid' => 500.0, 'current_due' => 460.0]);
 });
 
 it('prints the total due first, then the paid lines, then the current due', function () {

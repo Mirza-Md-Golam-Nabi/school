@@ -33,6 +33,12 @@ class FeePaymentsTable
                     ->money('BDT')
                     ->alignEnd()
                     ->weight('semibold'),
+                TextColumn::make('waiver_amount')
+                    ->label('Discount')
+                    ->alignEnd()
+                    ->color('warning')
+                    ->formatStateUsing(fn (?string $state): string => (float) $state > 0 ? '৳'.number_format((float) $state, 2) : '-')
+                    ->toggleable(),
                 TextColumn::make('payment_method')
                     ->badge(),
                 TextColumn::make('payment_date')

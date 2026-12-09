@@ -13,16 +13,6 @@ trait ResolvesFeeDiscount
             ->where('session_year', $year)
             ->first();
 
-        if (! $studentDiscount?->discount) {
-            return 0;
-        }
-
-        $discount = $studentDiscount->discount;
-
-        return match ($discount->discount_type->value) {
-            'percent' => round($originalAmount * $discount->discount_value / 100, 2),
-            'fixed' => min($discount->discount_value, $originalAmount),
-            default => 0,
-        };
+        return $studentDiscount?->discount?->amountFor($originalAmount) ?? 0.0;
     }
 }

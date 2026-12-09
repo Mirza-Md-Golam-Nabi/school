@@ -45,6 +45,12 @@ class FeePaymentsTable
                     ->alignEnd()
                     ->weight('semibold')
                     ->color('success'),
+                TextColumn::make('waiver_amount')
+                    ->label('Discount')
+                    ->alignEnd()
+                    ->color('warning')
+                    ->formatStateUsing(fn (?string $state): string => (float) $state > 0 ? '৳'.number_format((float) $state, 2) : '-')
+                    ->toggleable(),
                 TextColumn::make('payment_method')
                     ->label('Method')
                     ->badge()
@@ -106,6 +112,11 @@ class FeePaymentsTable
                                     ->money('BDT')
                                     ->weight('bold')
                                     ->color('success'),
+                                TextEntry::make('waiver_amount')
+                                    ->label('Discount')
+                                    ->money('BDT')
+                                    ->color('warning')
+                                    ->visible(fn (FeePayment $record): bool => (float) $record->waiver_amount > 0),
                                 TextEntry::make('payment_method')
                                     ->label('Method')
                                     ->badge(),

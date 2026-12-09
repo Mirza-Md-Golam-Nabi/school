@@ -73,6 +73,7 @@ class FeePaymentReceivedNotification extends Notification implements ShouldQueue
             ->getDatabaseMessage() + [
                 'receipt_no' => $this->payment->receipt_no,
                 'amount_paid' => (float) $this->payment->amount_paid,
+                'waiver_amount' => (float) $this->payment->waiver_amount,
                 'payment_date' => $this->payment->payment_date?->toDateString(),
                 'payment_method' => $this->payment->payment_method?->value,
                 'invoice_id' => $invoice?->id,
@@ -86,10 +87,16 @@ class FeePaymentReceivedNotification extends Notification implements ShouldQueue
 
     private function buildBody(mixed $invoice): string
     {
-        $amount = '৳'.number_format((float) $this->payment->amount_paid, 2);
+        $paid = (float) $this->payment->amount_paid;
+        $waiver = (float) $this->payment->waiver_amount;
+
+        $amountParts = collect([
+            $paid > 0 || $waiver <= 0 ? '৳'.number_format($paid, 2).' paid' : null,
+            $waiver > 0 ? '৳'.number_format($waiver, 2).' discount' : null,
+        ])->filter()->implode(' + ');
 
         if (! $invoice) {
-            return "{$amount} received. Receipt: {$this->payment->receipt_no}";
+            return "{$amountParts}. Receipt: {$this->payment->receipt_no}";
         }
 
         $period = $invoice->month
@@ -98,6 +105,6 @@ class FeePaymentReceivedNotification extends Notification implements ShouldQueue
 
         $feeType = $invoice->feeType?->name ?? 'Fee';
 
-        return "{$amount} paid for {$feeType} ({$period}). Receipt: {$this->payment->receipt_no}";
+        return "{$amountParts} for {$feeType} ({$period}). Receipt: {$this->payment->receipt_no}";
     }
 }

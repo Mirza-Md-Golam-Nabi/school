@@ -3,6 +3,7 @@
 namespace App\Filament\Teacher\Resources\StudentFeeInvoices\Pages;
 
 use App\Actions\Sms\SendFeeInvoiceSmsAction;
+use App\Filament\Concerns\EnforcesAssignedFeeDiscount;
 use App\Filament\Teacher\Concerns\ScopesToClassTeacherStudents;
 use App\Filament\Teacher\Resources\StudentFeeInvoices\StudentFeeInvoiceResource;
 use App\Models\StudentProfile;
@@ -15,6 +16,7 @@ use Illuminate\Database\Eloquent\Model;
 
 class CreateStudentFeeInvoice extends CreateRecord
 {
+    use EnforcesAssignedFeeDiscount;
     use NotifiesStudentFeeInvoice;
     use ScopesToClassTeacherStudents;
 
@@ -42,6 +44,15 @@ class CreateStudentFeeInvoice extends CreateRecord
         }
 
         return parent::handleRecordCreation($data);
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    protected function mutateFormDataBeforeCreate(array $data): array
+    {
+        return $this->withAssignedDiscount($data);
     }
 
     protected function getCreateFormAction(): Action

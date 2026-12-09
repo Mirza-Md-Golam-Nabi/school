@@ -20,6 +20,11 @@ class SyncFeePaymentAccountTransactionAction
         DB::transaction(function () use ($payment) {
             $this->reverse($payment);
 
+            // A discount-only payment brings no money in, so the account gets nothing.
+            if ((float) $payment->amount_paid <= 0) {
+                return;
+            }
+
             // Query fresh rather than $payment->load(), which would cache the
             // relation on the shared $payment instance and leak a stale
             // invoice snapshot to any other code still holding this object.

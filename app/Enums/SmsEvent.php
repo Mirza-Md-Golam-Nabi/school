@@ -147,7 +147,7 @@ enum SmsEvent: string implements HasLabel
             self::AttendancePresent, self::AttendanceAbsent => $student + ['{class}' => 'ক্লাস', '{date}' => 'তারিখ'] + $school,
             self::DeviceEntry, self::DeviceExit => $student + ['{class}' => 'ক্লাস', '{date}' => 'তারিখ', '{time}' => 'সময়'] + $school,
             self::FeeInvoiceGenerated => $student + ['{amount}' => 'মোট টাকা', '{fee_types}' => 'ফি-এর ধরন'] + $school,
-            self::FeePaymentReceived => $student + ['{amount}' => 'পরিশোধিত টাকা', '{receipt_no}' => 'রসিদ নং', '{receipt_link}' => 'রসিদ যাচাইয়ের লিংক', '{date}' => 'তারিখ'] + $school,
+            self::FeePaymentReceived => $student + ['{amount}' => 'পরিশোধিত টাকা', '{discount}' => 'এই রসিদে দেওয়া ছাড় (Discount)', '{receipt_no}' => 'রসিদ নং', '{receipt_link}' => 'রসিদ যাচাইয়ের লিংক', '{date}' => 'তারিখ'] + $school,
             self::Notice => ['{title}' => 'নোটিশের শিরোনাম', '{body}' => 'নোটিশের লেখা'] + $school,
             self::ExamSubjectMarks => $student + ['{class}' => 'ক্লাস', '{roll}' => 'রোল', '{exam}' => 'পরীক্ষার নাম', '{marks}' => 'বিষয়ের নম্বর (যেমন: গণিত 72/100 (A))']
                 + self::subjectMarksPlaceholders() + $school,

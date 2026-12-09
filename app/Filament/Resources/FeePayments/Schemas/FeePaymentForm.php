@@ -4,8 +4,10 @@ namespace App\Filament\Resources\FeePayments\Schemas;
 
 use App\Enums\PaymentMethod;
 use App\Enums\StudentStatus;
+use App\Filament\Concerns\CollectsFeePaymentWaivers;
 use App\Filament\Concerns\ScansStudentIdCard;
 use App\Models\Classes;
+use App\Models\FeePayment;
 use App\Models\StudentFeeInvoice;
 use App\Models\StudentProfile;
 use Carbon\Carbon;
@@ -21,6 +23,7 @@ use Filament\Schemas\Schema;
 
 class FeePaymentForm
 {
+    use CollectsFeePaymentWaivers;
     use ScansStudentIdCard;
 
     public static function configure(Schema $schema): Schema
@@ -110,6 +113,7 @@ class FeePaymentForm
                             ->live()
                             ->afterStateUpdated(function (Set $set) {
                                 $set('invoice_ids', []);
+                                $set('invoice_waivers', []);
                                 $set('amount_paid', null);
                             })
                             ->columnSpanFull(),
@@ -159,21 +163,10 @@ class FeePaymentForm
                             ->required()
                             ->native(false)
                             ->live()
-                            ->afterStateUpdated(function (Set $set, ?array $state) {
-                                if (empty($state)) {
-                                    $set('amount_paid', null);
-
-                                    return;
-                                }
-
-                                $total = StudentFeeInvoice::with('payments')
-                                    ->whereIn('id', $state)
-                                    ->get()
-                                    ->sum(fn ($inv) => max(0, (float) $inv->net_amount - $inv->getTotalPaidAttribute()));
-
-                                $set('amount_paid', number_format($total, 2, '.', ''));
-                            })
+                            ->afterStateUpdated(fn (Get $get, Set $set, ?array $state) => self::syncInvoiceWaiverRows($get, $set, $state))
                             ->columnSpanFull(),
+
+                        self::invoiceWaiversRepeater(),
                     ]),
 
                 Section::make('Payment Info')
@@ -182,7 +175,9 @@ class FeePaymentForm
                         TextInput::make('amount_paid')
                             ->required()
                             ->numeric()
-                            ->minValue(0.01)
+                            // 0 is allowed when the whole due is given as a discount
+                            ->minValue(fn (string $operation, ?FeePayment $record): float => $operation === 'create' || (float) $record?->waiver_amount > 0 ? 0 : 0.01)
+                            ->helperText(fn (string $operation): ?string => $operation === 'create' ? 'বাছাই করা invoice-এর বকেয়া থেকে Discount বাদে - কম নিলে পুরনো invoice থেকে আগে পরিশোধ হবে।' : null)
                             ->prefix('৳'),
                         Select::make('payment_method')
                             ->options(PaymentMethod::class)
@@ -200,6 +195,7 @@ class FeePaymentForm
                             ->dehydrated()
                             ->searchable()
                             ->native(false),
+                        self::waiverReasonInput(),
                         Textarea::make('remarks')
                             ->nullable()
                             ->rows(2)

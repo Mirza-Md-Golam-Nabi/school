@@ -11,7 +11,11 @@
 
     // Total Due is the student's whole outstanding balance just before this
     // slip was paid; Current Due is what is left after it.
-    ['total_due' => $totalDue, 'paid' => $totalPaid, 'current_due' => $currentDue] = FeePayment::slipTotals($payments);
+    ['total_due' => $totalDue, 'waiver' => $totalWaiver, 'paid' => $totalPaid, 'current_due' => $currentDue] = FeePayment::slipTotals($payments);
+
+    // The Discount column is printed only on slips that gave one.
+    $hasDiscount = $totalWaiver > 0;
+    $labelSpan = $hasDiscount ? 4 : 3;
 
     // Printed in this order, two per row (left, right); a detail with no value is left out.
     $studentDetailRows = collect([
@@ -312,7 +316,7 @@
         <tbody>
             @if ($totalDue !== null)
                 <tr class="summary">
-                    <td colspan="3" class="amount">Total Due</td>
+                    <td colspan="{{ $labelSpan }}" class="amount">Total Due</td>
                     <td class="amount">৳ {{ number_format($totalDue, 2) }}</td>
                 </tr>
             @endif
@@ -320,6 +324,9 @@
                 <th style="width: 30px;">SL</th>
                 <th>Fee Type</th>
                 <th>Period</th>
+                @if ($hasDiscount)
+                    <th class="amount">Discount</th>
+                @endif
                 <th class="amount">Paid Amount</th>
             </tr>
             @foreach ($payments as $index => $payment)
@@ -331,16 +338,25 @@
                             ? Carbon::create()->month($payment->invoice->month)->format('F').' '.$payment->invoice->year
                             : (string) $payment->invoice?->year }}
                     </td>
+                    @if ($hasDiscount)
+                        <td class="amount">{{ (float) $payment->waiver_amount > 0 ? number_format((float) $payment->waiver_amount, 2) : '-' }}</td>
+                    @endif
                     <td class="amount">{{ number_format((float) $payment->amount_paid, 2) }}</td>
                 </tr>
             @endforeach
+            @if ($hasDiscount)
+                <tr class="summary">
+                    <td colspan="{{ $labelSpan }}" class="amount">Total Discount</td>
+                    <td class="amount">৳ {{ number_format($totalWaiver, 2) }}</td>
+                </tr>
+            @endif
             <tr class="summary">
-                <td colspan="3" class="amount">Total Paid</td>
+                <td colspan="{{ $labelSpan }}" class="amount">Total Paid</td>
                 <td class="amount">৳ {{ number_format($totalPaid, 2) }}</td>
             </tr>
             @if ($currentDue !== null)
                 <tr class="summary">
-                    <td colspan="3" class="amount">Current Due</td>
+                    <td colspan="{{ $labelSpan }}" class="amount">Current Due</td>
                     <td class="amount">৳ {{ number_format($currentDue, 2) }}</td>
                 </tr>
             @endif

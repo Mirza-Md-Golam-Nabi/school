@@ -25,8 +25,10 @@ class SendFeePaymentSmsAction
     public function handle(StudentProfile $student, array $payments, string $receiptNo): ?SmsBatchResult
     {
         $setting = SmsSetting::current();
+        $amountPaid = (float) array_sum(array_map(fn (FeePayment $payment): float => (float) $payment->amount_paid, $payments));
 
-        if ($payments === [] || ! $setting->isEventEnabled(SmsEvent::FeePaymentReceived)) {
+        // A receipt that only gave a discount brought no money in - nothing to tell the guardian about.
+        if ($payments === [] || $amountPaid <= 0 || ! $setting->isEventEnabled(SmsEvent::FeePaymentReceived)) {
             return null;
         }
 
@@ -36,7 +38,8 @@ class SendFeePaymentSmsAction
         $sms = new OutgoingSms(
             phone: $this->studentPhone($student),
             message: $setting->render(SmsEvent::FeePaymentReceived, $this->studentPlaceholders($student) + [
-                'amount' => $this->formatTaka((float) array_sum(array_map(fn (FeePayment $payment): float => (float) $payment->amount_paid, $payments))),
+                'amount' => $this->formatTaka($amountPaid),
+                'discount' => $this->formatTaka((float) array_sum(array_map(fn (FeePayment $payment): float => (float) $payment->waiver_amount, $payments))),
                 'receipt_no' => $receiptNo,
                 'receipt_link' => $first->shortVerificationUrl() ?? '',
                 'date' => Carbon::parse($first->payment_date)->format('d/m/Y'),

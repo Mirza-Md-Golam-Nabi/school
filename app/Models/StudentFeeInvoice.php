@@ -106,6 +106,57 @@ class StudentFeeInvoice extends Model
         return max(0, round((float) $this->net_amount - $this->total_paid, 2));
     }
 
+    /**
+     * The status an invoice should have once this much has been paid on it:
+     * an invoice brought down to nothing by a waiver with no cash on it is
+     * Waived, otherwise Paid / Partial / Unpaid by what was paid.
+     */
+    public static function statusForPaidAmount(float $netAmount, float $totalPaid): InvoiceStatus
+    {
+        return match (true) {
+            $totalPaid > 0 && $totalPaid >= $netAmount => InvoiceStatus::Paid,
+            $netAmount <= 0 => InvoiceStatus::Waived,
+            $totalPaid <= 0 => InvoiceStatus::Unpaid,
+            default => InvoiceStatus::Partial,
+        };
+    }
+
+    /**
+     * Add a waiver given at the fee counter: it is taken off the net amount,
+     * and the person who gave it (and the reason, when one was written) is
+     * recorded - an earlier reason is kept above the new one.
+     */
+    public function applyWaiverFromPayment(float $waiver, ?int $waivedBy, ?string $reason): void
+    {
+        $reason = filled($reason) ? trim($reason) : null;
+
+        $this->update([
+            'waiver_amount' => round((float) $this->waiver_amount + $waiver, 2),
+            'net_amount' => round(max(0, (float) $this->net_amount - $waiver), 2),
+            'waiver_by' => $waivedBy ?? $this->waiver_by,
+            'waiver_reason' => $reason === null
+                ? $this->waiver_reason
+                : collect([$this->waiver_reason, $reason])->filter(fn (?string $line): bool => filled($line))->implode("\n"),
+        ]);
+    }
+
+    /**
+     * Undo a counter waiver when its payment is deleted: the amount goes back
+     * on the net amount, and once no waiver is left who gave it and why are
+     * cleared too.
+     */
+    public function restoreWaiverFromPayment(float $waiver): void
+    {
+        $remainingWaiver = round(max(0, (float) $this->waiver_amount - $waiver), 2);
+
+        $this->update([
+            'waiver_amount' => $remainingWaiver,
+            'net_amount' => round((float) $this->net_amount + $waiver, 2),
+            'waiver_by' => $remainingWaiver > 0 ? $this->waiver_by : null,
+            'waiver_reason' => $remainingWaiver > 0 ? $this->waiver_reason : null,
+        ]);
+    }
+
     public function isDefaulted(): bool
     {
         return $this->status === InvoiceStatus::Defaulted;

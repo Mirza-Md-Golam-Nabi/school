@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\StudentFeeInvoices\Pages;
 
 use App\Actions\Sms\SendFeeInvoiceSmsAction;
+use App\Filament\Concerns\EnforcesAssignedFeeDiscount;
 use App\Filament\Resources\StudentFeeInvoices\StudentFeeInvoiceResource;
 use App\Notifications\Concerns\NotifiesStudentFeeInvoice;
 use Filament\Actions\Action;
@@ -10,6 +11,7 @@ use Filament\Resources\Pages\CreateRecord;
 
 class CreateStudentFeeInvoice extends CreateRecord
 {
+    use EnforcesAssignedFeeDiscount;
     use NotifiesStudentFeeInvoice;
 
     protected static string $resource = StudentFeeInvoiceResource::class;
@@ -29,6 +31,15 @@ class CreateStudentFeeInvoice extends CreateRecord
         if ($this->filterClassId) {
             $this->data['class_id_filter'] = $this->filterClassId;
         }
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    protected function mutateFormDataBeforeCreate(array $data): array
+    {
+        return $this->withAssignedDiscount($data);
     }
 
     protected function getCreateFormAction(): Action

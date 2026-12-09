@@ -2,7 +2,6 @@
 
 namespace App\Filament\Teacher\Resources\StudentFeeInvoices\Schemas;
 
-use App\Enums\FeeDiscountType;
 use App\Enums\InvoiceStatus;
 use App\Enums\UserType;
 use App\Filament\Teacher\Concerns\ScopesToClassTeacherStudents;
@@ -81,7 +80,10 @@ class StudentFeeInvoiceForm
                             ->maxValue(2100)
                             ->default(now()->year)
                             ->live(onBlur: true)
-                            ->afterStateUpdated(fn (Get $get, Set $set) => self::checkDuplicate($get, $set)),
+                            ->afterStateUpdated(function (Get $get, Set $set) {
+                                self::refreshAssignedDiscount($get, $set);
+                                self::checkDuplicate($get, $set);
+                            }),
 
                         // Tracks duplicate state - not saved to DB
                         Hidden::make('has_duplicate')
@@ -106,15 +108,16 @@ class StudentFeeInvoiceForm
                             ->minValue(0)
                             ->prefix('৳')
                             ->live(onBlur: true)
-                            ->afterStateUpdated(fn (Get $get, Set $set) => self::recalculateNetAmount($get, $set)),
+                            ->afterStateUpdated(fn (Get $get, Set $set) => self::refreshAssignedDiscount($get, $set)),
 
+                        // Only the student's assigned fee discount (Student Fee Discounts) -
+                        // a one-off reduction goes in Waiver, so reports show it as waived.
                         TextInput::make('discount_amount')
                             ->numeric()
-                            ->minValue(0)
                             ->prefix('৳')
                             ->default(0)
-                            ->live(onBlur: true)
-                            ->afterStateUpdated(fn (Get $get, Set $set) => self::recalculateNetAmount($get, $set)),
+                            ->readOnly()
+                            ->helperText('Student Fee Discounts থেকে নিজে থেকে আসে। এককালীন ছাড়ের জন্য Waiver ব্যবহার করুন।'),
 
                         TextInput::make('fine_amount')
                             ->numeric()
@@ -209,26 +212,28 @@ class StudentFeeInvoiceForm
 
         $originalAmount = (float) ($feeStructure?->amount ?? 0);
 
-        // Discount amount from student fee discount
-        $studentDiscount = StudentFeeDiscount::where('student_id', $studentId)
-            ->where('fee_type_id', $feeTypeId)
-            ->with('discount')
-            ->latest()
-            ->first();
-
-        $discountAmount = 0.0;
-        if ($studentDiscount?->discount) {
-            $disc = $studentDiscount->discount;
-            $discountAmount = $disc->discount_type === FeeDiscountType::Percent
-                ? round($originalAmount * ($disc->discount_value / 100), 2)
-                : min((float) $disc->discount_value, $originalAmount);
-        }
-
         $set('original_amount', $originalAmount);
-        $set('discount_amount', $discountAmount);
         $set('fine_amount', 0);
         $set('waiver_amount', 0);
-        $set('net_amount', max(0, $originalAmount - $discountAmount));
+
+        self::refreshAssignedDiscount($get, $set);
+    }
+
+    /**
+     * Put the student's assigned fee discount for this fee type and year in
+     * the (read-only) Discount box, then work out the net amount again.
+     */
+    private static function refreshAssignedDiscount(Get $get, Set $set): void
+    {
+        $studentId = $get('student_id');
+        $feeTypeId = $get('fee_type_id');
+        $year = $get('year');
+
+        $set('discount_amount', $studentId && $feeTypeId && $year
+            ? StudentFeeDiscount::assignedAmountFor((int) $studentId, (int) $feeTypeId, (int) $year, (float) ($get('original_amount') ?? 0))
+            : 0);
+
+        self::recalculateNetAmount($get, $set);
     }
 
     private static function checkDuplicate(Get $get, Set $set): void

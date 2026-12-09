@@ -26,6 +26,26 @@ class StudentFeeDiscount extends Model
         'session_year' => 'integer',
     ];
 
+    /**
+     * The discount a student's invoice of this fee type and year gets from
+     * the student's assigned fee discount - the same rule the invoice
+     * generators use (the first assignment for that fee type and session),
+     * 0 when none is assigned.
+     */
+    public static function assignedAmountFor(int $studentId, int $feeTypeId, int $year, float $originalAmount): float
+    {
+        $assignedDiscount = static::query()
+            ->with('discount')
+            ->where('student_id', $studentId)
+            ->where('fee_type_id', $feeTypeId)
+            ->where('session_year', $year)
+            ->orderBy('id')
+            ->first()
+            ?->discount;
+
+        return $assignedDiscount ? $assignedDiscount->amountFor($originalAmount) : 0.0;
+    }
+
     public function student(): BelongsTo
     {
         return $this->belongsTo(StudentProfile::class, 'student_id');

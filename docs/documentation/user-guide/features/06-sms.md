@@ -135,6 +135,7 @@
 | `{amount}` | টাকা | ফি |
 | `{fee_types}` | ফি-এর ধরন | Fee Generated |
 | `{receipt_no}` | রসিদ নম্বর | Fee Payment Received |
+| `{discount}` | এই রসিদে দেওয়া ছাড় (Discount), না দিলে 0 | Fee Payment Received |
 | `{receipt_link}` | রসিদ যাচাইয়ের লিংক | Fee Payment Received |
 | `{title}`, `{body}` | নোটিশের শিরোনাম ও লেখা | Notice |
 | `{roll}`, `{exam}` | রোল, পরীক্ষার নাম | পরীক্ষা |

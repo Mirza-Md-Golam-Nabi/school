@@ -67,6 +67,7 @@ trait ScansStudentIdCard
 
                 $selectStudent($set, $student);
                 $set('invoice_ids', []);
+                $set('invoice_waivers', []);
                 $set('amount_paid', null);
 
                 Notification::make()

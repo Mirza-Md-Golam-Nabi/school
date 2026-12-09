@@ -332,7 +332,7 @@ Resource-গুলোতে `canCreate()`/`canEdit()` নয়, `get*Authorizat
 | প্রতি রবিবার রাত ২:৩০ | `PrunePdfThumbnails` | ৩০ দিন অব্যবহৃত PDF thumbnail মোছা |
 | প্রতি মাসের ১৫ তারিখ রাত ১২টা | `SendCentralStudentReport` | Central অ্যাপে মোট শিক্ষার্থী সংখ্যা পাঠানো |
 
-অন্যান্য artisan command (manual): `AttachSubject`, `CreateClass`, `CreateSubject`, `CreditSmsBalance`, `FillBatchSession` (`students:fill-batch-session` - পুরনো Class 9-12 student-এর ব্যাচ সেশন একবার ভরতে)।
+অন্যান্য artisan command (manual): `AttachSubject`, `CreateClass`, `CreateSubject`, `CreditSmsBalance`, `FillBatchSession` (`students:fill-batch-session` - পুরনো Class 9-12 student-এর ব্যাচ সেশন একবার ভরতে), `MoveExtraFeeDiscountToWaiver` (`fees:move-extra-discount-to-waiver` - পুরনো invoice-এর নির্ধারিত ছাড়ের বাড়তি discount waiver-এ সরাতে; `--apply` ছাড়া শুধু তালিকা)।
 
 ## ০.১০ Queue ও Job
 

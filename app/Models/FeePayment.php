@@ -28,6 +28,7 @@ class FeePayment extends Model
         'student_id',
         'invoice_id',
         'amount_paid',
+        'waiver_amount',
         'total_due_before',
         'payment_method',
         'transaction_id',
@@ -38,6 +39,7 @@ class FeePayment extends Model
 
     protected $casts = [
         'amount_paid' => 'decimal:2',
+        'waiver_amount' => 'decimal:2',
         'total_due_before' => 'decimal:2',
         'payment_method' => PaymentMethod::class,
         'payment_date' => 'date',
@@ -76,7 +78,15 @@ class FeePayment extends Model
 
             $invoice = $payment->invoice;
 
-            if (! $invoice || $invoice->status === InvoiceStatus::Waived) {
+            if (! $invoice) {
+                return;
+            }
+
+            $paymentWaiver = (float) $payment->waiver_amount;
+
+            if ($paymentWaiver > 0) {
+                $invoice->restoreWaiverFromPayment($paymentWaiver);
+            } elseif ($invoice->status === InvoiceStatus::Waived) {
                 return;
             }
 
@@ -89,13 +99,7 @@ class FeePayment extends Model
                 return;
             }
 
-            $newStatus = match (true) {
-                $totalPaid <= 0 => InvoiceStatus::Unpaid,
-                $totalPaid >= (float) $invoice->net_amount => InvoiceStatus::Paid,
-                default => InvoiceStatus::Partial,
-            };
-
-            $invoice->update(['status' => $newStatus]);
+            $invoice->update(['status' => StudentFeeInvoice::statusForPaidAmount((float) $invoice->net_amount, $totalPaid)]);
         });
     }
 
@@ -134,22 +138,24 @@ class FeePayment extends Model
 
     /**
      * What a slip's payments add up to: the student's total due just before
-     * the slip was paid (snapshotted at payment time), what the slip paid, and
-     * what is still due after it. The due amounts are null for slips paid
-     * before the snapshot was kept.
+     * the slip was paid (snapshotted at payment time), the discount (waiver)
+     * given at the counter, what the slip paid, and what is still due after
+     * both. The due amounts are null for slips paid before the snapshot was kept.
      *
      * @param  Collection<int, FeePayment>  $payments
-     * @return array{total_due: ?float, paid: float, current_due: ?float}
+     * @return array{total_due: ?float, waiver: float, paid: float, current_due: ?float}
      */
     public static function slipTotals(Collection $payments): array
     {
         $paid = round((float) $payments->sum('amount_paid'), 2);
+        $waiver = round((float) $payments->sum('waiver_amount'), 2);
         $totalDue = $payments->first()?->total_due_before;
 
         return [
             'total_due' => $totalDue === null ? null : (float) $totalDue,
+            'waiver' => $waiver,
             'paid' => $paid,
-            'current_due' => $totalDue === null ? null : max(0, round((float) $totalDue - $paid, 2)),
+            'current_due' => $totalDue === null ? null : max(0, round((float) $totalDue - $waiver - $paid, 2)),
         ];
     }
 

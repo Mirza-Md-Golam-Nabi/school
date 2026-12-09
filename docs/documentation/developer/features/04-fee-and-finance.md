@@ -48,7 +48,7 @@
 | `fee_discounts` | `name`, `discount_type` (percent/fixed), `discount_value` |
 | `student_fee_discounts` | `student_id`, `fee_type_id`, `discount_id`, `session_year`, `approved_by`, `remarks` |
 | `student_fee_invoices` | `student_id`, `fee_type_id`, `month` (one-time-এ null), `year`, `original_amount`, `discount_amount`, `fine_amount`, `waiver_amount`, `net_amount`, `status`, `waiver_by`, `waiver_reason`, `default_amount`, `defaulted_at`, `default_reason` |
-| `fee_payments` | `invoice_id`, `student_id`, `receipt_no` (প্রতি row-এ unique - একই submission-এর row-গুলো একই base receipt, শেষে `/n` suffix), `payment_batch_id` (একই submission), `amount_paid`, `total_due_before` (এই batch নেওয়ার ঠিক আগে student-এর মোট বকেয়া - slip-এর Total Due; পুরনো payment-এ null), `payment_method`, `transaction_id`, `payment_date`, `received_by`, `remarks` |
+| `fee_payments` | `invoice_id`, `student_id`, `receipt_no` (প্রতি row-এ unique - একই submission-এর row-গুলো একই base receipt, শেষে `/n` suffix), `payment_batch_id` (একই submission), `amount_paid` (শুধু-ছাড়ের row-এ 0), `waiver_amount` (এই row-এ counter-এ দেওয়া ছাড় - invoice-এর `waiver_amount`-এ যোগ হয়), `total_due_before` (এই batch নেওয়ার ঠিক আগে student-এর মোট বকেয়া - slip-এর Total Due; পুরনো payment-এ null), `payment_method`, `transaction_id`, `payment_date`, `received_by`, `remarks` |
 | `late_fee_rules` | `class_id`, `fee_type_id`, `grace_days`, `fine_type`, `fine_value`, `is_active` |
 | `school_accounts` | `name`, `current_balance` (opening balance create-এ, পরে auto) |
 | `account_transactions` | ledger - fee payment-এর income এন্ট্রি; বিস্তারিত [Fund Management](10-fund-management.md) |
@@ -80,11 +80,11 @@
 
 Scheduler: `GenerateMonthlyFeeInvoices` - `monthlyOn(1, '07:00')`।
 
-Manual invoice form: `has_duplicate` hidden + Callout - duplicate হলে তৈরি আটকায়; `net_amount = max(0, original − discount + fine − waiver)`; Defaulted status হলে status select disabled (`InvoiceStatus::selectableOptions()`)।
+Manual invoice form: `has_duplicate` hidden + Callout - duplicate হলে তৈরি আটকায়; `net_amount = max(0, original − discount + fine − waiver)`; `discount_amount` **readOnly** - student / fee type / year / original বদলালে `refreshAssignedDiscount()` → `StudentFeeDiscount::assignedAmountFor()` (generator-এর নিয়ম: ঐ student + fee type + `session_year = year`-এর প্রথম assignment; আগে `latest()` ও session ছাড়া ছিল)। Server-side `EnforcesAssignedFeeDiscount` concern (admin ও teacher Create/Edit page-এর `mutateFormDataBeforeCreate/Save`) - create-এ সবসময়, edit-এ student/fee type/year/original বদলালে discount আবার হিসাব, নইলে record-এর discount রাখে; `net_amount`-ও server-এ আবার হিসাব। একবারের ছাড় শুধু waiver দিয়ে; Defaulted status হলে status select disabled (`InvoiceStatus::selectableOptions()`)।
 
 ## ৪.৬ Discount
 
-`ResolvesFeeDiscount::resolveDiscount($student, $feeTypeId, $amount, $sessionYear)`:
+সূত্র এক জায়গায় - `FeeDiscount::amountFor($originalAmount)`; `ResolvesFeeDiscount::resolveDiscount($student, $feeTypeId, $amount, $sessionYear)` (generator), `StudentFeeDiscount::assignedAmountFor()` (invoice form) ও `MoveExtraFeeDiscountToWaiverAction` সবাই এটা ব্যবহার করে:
 
 ```
 percent → round(amount × value / 100, 2)
@@ -93,17 +93,29 @@ fixed   → min(value, amount)
 
 Student-এর সেই fee type + session-এর discount না থাকলে ০। ইতিমধ্যে তৈরি invoice-এ পরে দেওয়া discount retroactively বসে না।
 
+### পুরনো invoice-এর বাড়তি discount → waiver
+
+কিছু স্কুল একবারের ছাড় invoice-এর discount বাড়িয়ে দিয়েছিল - তাতে reconciliation-এ সেটা billed থেকেই বাদ পড়ে, waived-এ আসে না। `php artisan fees:move-extra-discount-to-waiver [--year=YYYY] [--apply]` (`MoveExtraFeeDiscountToWaiver` → `MoveExtraFeeDiscountToWaiverAction`):
+
+- `findExtraDiscounts()` - `discount_amount > 0` এমন প্রতিটা invoice-এ assigned discount = ঐ student + fee type + `session_year = invoice.year`-এর **সব** assignment-এর `amountFor(original)`-এর সর্বোচ্চটা (সবচেয়ে রক্ষণশীল - আসল discount কখনো সরে না); `extra = discount − assigned` ≥ ০.০১ হলে তালিকায়। Assignment না থাকলে পুরো discount extra, তালিকায় "No assigned discount - check"
+- `--apply` ছাড়া শুধু টেবিল (Invoice, Student, Class, Fee Type, Period, Original, Discount, Assigned, To Waiver, Note) ও মোট - কিছু সেভ হয় না
+- `moveToWaiver()` - এক transaction-এ: `discount_amount = assigned`, `waiver_amount += extra`, `waiver_reason`-এ "পুরনো Discount থেকে Waiver-এ সরানো হয়েছে (৳x)" নিচে যোগ; `net_amount`, payment, status, account বদলায় না; প্রতি invoice-এর update activity log-এ থাকে
+- প্রতিটা সাইটে আলাদা চালাতে হয় (প্রতি স্কুলের আলাদা DB); আগে তালিকা স্কুলকে দেখিয়ে নিশ্চিত হয়ে তারপর `--apply`
+
 ## ৪.৭ Payment processing
 
 `ProcessFeePaymentAction`:
 
+- **Counter waiver (Discount):** form-এর `invoice_waivers` (`[['invoice_id', 'waiver'], ...]`, শুধু `invoice_ids`-এর invoice) - প্রতি invoice-এ আগে ছাড় কাটা হয় (`StudentFeeInvoice::applyWaiverFromPayment()` - `waiver_amount += x`, `net_amount -= x`, `waiver_by` = `received_by`, `waiver_reason`-এ ঐচ্ছিক `waiver_reason` নিচে যোগ), তারপর নগদ বণ্টন। ছাড় > সেই invoice-এর বকেয়া → `ValidationException` (`data.invoice_waivers`, transaction rollback); নগদ ০ ও কোনো ছাড় নেই → `ValidationException` (`data.amount_paid`)
 - বাছাই করা invoice-গুলো **oldest-first** বণ্টন
-- প্রতি invoice একটা `FeePayment` - একই `payment_batch_id`, receipt base একই (row-এ `/n` suffix দিয়ে unique); slip ও verification batch ধরে কাজ করে
-- invoice status: সম্পূর্ণ → Paid, আংশিক → Partial
+- প্রতি invoice (নগদ বা ছাড় পেলে) একটা `FeePayment` - একই `payment_batch_id`, receipt base একই (row-এ `/n` suffix দিয়ে unique); slip ও verification batch ধরে কাজ করে
+- invoice status: `StudentFeeInvoice::statusForPaidAmount(net, paid)` - paid > 0 ও paid ≥ net → Paid; net ≤ 0 (নগদ ছাড়া পুরো ছাড়) → Waived; paid ০ → Unpaid; অন্যথায় Partial
 - Defaulted invoice-এ টাকা নেওয়া যায় না (আগে recover)
 - কোনো invoice-এ বাকি না থাকলে `ValidationException`
-- প্রতি paid invoice-এর জন্য student notification; guardian SMS
+- প্রতি paid invoice-এর জন্য student notification (body-তে `৳x paid + ৳y discount`, data-তে `waiver_amount`); guardian SMS (রসিদের মোট নগদ ০ হলে SMS যায় না; `{discount}` placeholder)
 - `receipt_no` ডিফল্ট `'RCP-'.strtoupper(uniqid())`, form-এ `unique(ignoreRecord)`
+
+Form: `CollectsFeePaymentWaivers` concern (admin ও teacher দুই `FeePaymentForm`-এ) - `invoiceWaiversRepeater()` (table repeater, শুধু create-এ; row key `invoice_{id}`, add/delete/reorder বন্ধ; `due` readOnly, `waiver` `maxValue(due)`, `live(onBlur)`), `waiverReasonInput()` (কোনো ছাড় > 0 হলে দেখায়), `syncInvoiceWaiverRows()` (`invoice_ids` বদলালে row আবার তৈরি, আগের লেখা ছাড় রাখে, `amount_paid` = Σ(due − waiver))। `amount_paid` create-এ `minValue(0)`। আলাদা permission নেই - `create_fee_payments` থাকলেই ছাড় দেওয়া যায় (teacher-এর ক্ষেত্রে নিজের ক্লাস)।
 
 Student বাছাই: `ScansStudentIdCard` - USB 2D scanner QR লিংক টাইপ করে Enter চাপে → form submit না করে student বাছাই; হাতে Student ID; ক্যামেরা দিয়ে QR (`FindStudentByScannedCardAction`)। `student_type` (`current` / `former`, dehydrated false) - former student-এর বকেয়া নিতে।
 
@@ -111,8 +123,9 @@ Student বাছাই: `ScansStudentIdCard` - USB 2D scanner QR লিংক �
 
 `FeePayment` model events:
 
-- `updated` (`amount_paid`, `invoice_id`, `payment_date`, `received_by`, `receipt_no` বদলালে) → `SyncFeePaymentAccountTransactionAction::sync()` - পুরনো transaction reverse, fee type-এর বর্তমান fund-এ repost
-- `deleted` → `reverse()` (balance ফেরত), ওই receipt-এর `FeePaymentReceivedNotification` database notification মুছে, invoice status পুনর্হিসাব: Waived হলে কিছু নয়; Defaulted হলে শুধু `default_amount = max(0, net − totalPaid)`; অন্যথায় Unpaid / Partial / Paid
+- `updated` (`amount_paid`, `invoice_id`, `payment_date`, `received_by`, `receipt_no` বদলালে) → `SyncFeePaymentAccountTransactionAction::sync()` - পুরনো transaction reverse, fee type-এর বর্তমান fund-এ repost (`amount_paid` ≤ 0 হলে কোনো transaction নয় - ছাড় টাকা নয়)
+- Edit form-এ ছাড়ের টেবিল দেখায় না - ছাড় বদলাতে payment মুছে আবার নিতে হয়
+- `deleted` → `reverse()` (balance ফেরত), ওই receipt-এর `FeePaymentReceivedNotification` database notification মুছে; row-এ `waiver_amount` > 0 হলে `StudentFeeInvoice::restoreWaiverFromPayment()` (invoice-এর waiver কমায়, net বাড়ায়, waiver ০ হলে `waiver_by` / `waiver_reason` null); তারপর invoice status পুনর্হিসাব: (ছাড়হীন row-এ) Waived হলে কিছু নয়; Defaulted হলে শুধু `default_amount = max(0, net − totalPaid)`; অন্যথায় Unpaid / Partial / Paid
 
 ## ৪.৯ Default ও recover
 
@@ -135,10 +148,10 @@ billed = collected + waived + defaulted + receivable
 ## ৪.১১ Receipt slip ও verification
 
 - `BuildFeePaymentSlipPdfAction` - batch অনুযায়ী slip (`documents.fee-payment-slip`); `setAutoBottomMargin = 'stretch'` যাতে fee-র লাইন footer-এর নিচে না যায়
-- Slip layout: স্কুল লোগো; শিক্ষার্থীর তথ্য `$studentDetailRows` - label => value array এই ক্রমে: Student Name, Student ID, Receipt No., Date, Class, Roll No, Group, Section, Guardian Mobile (`student_profiles.guardian_phone`; public যাচাই পেজে দেখায় না), Payment By, Received By; খালি value বাদ দিয়ে `chunk(2)` করে প্রতি সারিতে বাম-ডান দুটো, শেষ সারিতে একটা থাকলে `colspan="3"`; paid লাইনগুলো; **Total Due → Total Paid → Current Due** (`FeePayment::slipTotals()` - `total_due_before` থেকে, `current_due = max(0, total_due − paid)`); page footer-এ Received By স্বাক্ষর (`User::documentSignaturePath()` - teacher হলে teacher profile-এর, না হলে admin/staff-এর নিজের profile-এ আপলোড করা `users.signature`), QR, Authorized Signature (`principal_signature` + head signatory title) ও "Powered by: {platform name}" (`config('central.platform_name')`, `PLATFORM_NAME`; marksheet ও admit card-এও আছে)
+- Slip layout: স্কুল লোগো; শিক্ষার্থীর তথ্য `$studentDetailRows` - label => value array এই ক্রমে: Student Name, Student ID, Receipt No., Date, Class, Roll No, Group, Section, Guardian Mobile (`student_profiles.guardian_phone`; public যাচাই পেজে দেখায় না), Payment By, Received By; খালি value বাদ দিয়ে `chunk(2)` করে প্রতি সারিতে বাম-ডান দুটো, শেষ সারিতে একটা থাকলে `colspan="3"`; paid লাইনগুলো; **Total Due → (Total Discount) → Total Paid → Current Due** (`FeePayment::slipTotals()` - `total_due_before` থেকে, `waiver` = Σ`waiver_amount`, `current_due = max(0, total_due − waiver − paid)`; `waiver` > 0 হলে লাইনে Discount কলাম ও Total Discount সারি, `$labelSpan` 4); page footer-এ Received By স্বাক্ষর (`User::documentSignaturePath()` - teacher হলে teacher profile-এর, না হলে admin/staff-এর নিজের profile-এ আপলোড করা `users.signature`), QR, Authorized Signature (`principal_signature` + head signatory title) ও "Powered by: {platform name}" (`config('central.platform_name')`, `PLATFORM_NAME`; marksheet ও admit card-এও আছে)
 - `ProcessFeePaymentAction` payment-এর আগে student-এর সব payable invoice-এর outstanding যোগ করে প্রতিটা row-এ `total_due_before` সেভ করে
 - QR + verification code
-- Public: `/verify/receipt/{code}` (`throttle:30,1`), SMS-এর ছোট লিংক `/r/{code}` → redirect; যাচাই পেজেও Total Due / Total Paid / Current Due; পেজের নিচে `route('home')`-এ "হোম পেজে যান" বাটন (`verify-layout`-এর `afterCard` section)
+- Public: `/verify/receipt/{code}` (`throttle:30,1`), SMS-এর ছোট লিংক `/r/{code}` → redirect; যাচাই পেজেও Total Due / মোট ছাড় (থাকলে) / Total Paid / Current Due; পেজের নিচে `route('home')`-এ "হোম পেজে যান" বাটন (`verify-layout`-এর `afterCard` section)
 - `FeePayment`-এ code lookup - সব payment মুছে গেলে unknown
 
 ## ৪.১২ Notification ও SMS
@@ -157,7 +170,7 @@ SMS অভিভাবকের নম্বরে, `SmsSetting`-এ event চ�
 
 ## ৪.১৪ টেস্ট
 
-`GenerateMonthlyFeeInvoicesActionTest`, `GenerateOneTimeFeeInvoicesActionTest`, `GenerateOneTimeFeeInvoicesForAllClassesActionTest`, `FeeStructuresSessionYearCopyTest`, `FeeStructureDueDayNullableTest`, `FeeStructureStatusLabelTest`, `FeeInvoiceDefaultTest`, `FeePaymentDeletionRollbackTest`, `FeePaymentNotificationTest`, `FeePaymentReceivedByFieldTest`, `FeePaymentSlipPdfTest`, `FeePaymentClassFilterTest`, `FeeCounterIdCardScanTest`, `SchoolAccountFeeSyncTest`, `SchoolAccountFormBilingualHelperTextTest`, `FeeTypeFundLinkActivityLogTest`, `StudentFeeDiscountApproverFilterTest`, `StudentFeeInvoiceMonthSelectTest`, `StudentFeeInvoiceNotificationTest`, `StudentFeeInvoiceWaiverByFilterTest`, `EditStudentFeeInvoiceClassPrefillTest`, `ClassInvoicesByStudentTable*Test`, `TeacherFeeCollectionTest`, `TeacherFeeInvoiceCrudTest`, `VerifyFeeReceiptTest`, `ActivityLogFee*Test`।
+`GenerateMonthlyFeeInvoicesActionTest`, `GenerateOneTimeFeeInvoicesActionTest`, `GenerateOneTimeFeeInvoicesForAllClassesActionTest`, `FeeStructuresSessionYearCopyTest`, `FeeStructureDueDayNullableTest`, `FeeStructureStatusLabelTest`, `FeeInvoiceDefaultTest`, `FeePaymentDeletionRollbackTest`, `FeePaymentNotificationTest`, `FeePaymentReceivedByFieldTest`, `FeePaymentSlipPdfTest`, `FeePaymentWaiverTest`, `FeeDiscountToWaiverTest`, `FeePaymentClassFilterTest`, `FeeCounterIdCardScanTest`, `SchoolAccountFeeSyncTest`, `SchoolAccountFormBilingualHelperTextTest`, `FeeTypeFundLinkActivityLogTest`, `StudentFeeDiscountApproverFilterTest`, `StudentFeeInvoiceMonthSelectTest`, `StudentFeeInvoiceNotificationTest`, `StudentFeeInvoiceWaiverByFilterTest`, `EditStudentFeeInvoiceClassPrefillTest`, `ClassInvoicesByStudentTable*Test`, `TeacherFeeCollectionTest`, `TeacherFeeInvoiceCrudTest`, `VerifyFeeReceiptTest`, `ActivityLogFee*Test`।
 
 ## ৪.১৫ জানা সমস্যা ও সতর্কতা
 
