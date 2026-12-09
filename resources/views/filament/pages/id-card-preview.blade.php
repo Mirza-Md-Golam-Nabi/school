@@ -134,7 +134,7 @@
         <x-filament::section
             icon="heroicon-o-arrows-pointing-out"
             heading="ছবির পজিশন"
-            description="ছবি টেনে সরান, নিচের slider দিয়ে zoom করুন। পাশের কার্ডে সাথে সাথে দেখা যাবে - ঠিক হলে Save চাপুন।"
+            :description="'ছবি টেনে সরান, নিচের slider দিয়ে zoom করুন। পাশের কার্ডে সাথে সাথে দেখা যাবে - ঠিক হলে Save চাপুন।'.($isOwnCard ? '' : ' পরে তিনি নিজে My ID Card পেজ থেকে চাইলে আবার বদলাতে পারবেন।')"
             class="lg:w-80 lg:shrink-0"
         >
             @if ($photoUrl)
@@ -203,12 +203,18 @@
                     <div class="flex h-24 w-24 items-center justify-center rounded-full bg-gray-100 dark:bg-gray-800">
                         <x-heroicon-o-user class="h-10 w-10 text-gray-400" />
                     </div>
-                    <p class="text-xs text-gray-600 sm:text-sm dark:text-gray-300">
-                        আপনার এখনো কোনো profile photo নেই - কার্ডে একটা খালি ছবি ছাপা হবে।
-                    </p>
-                    <x-filament::button tag="a" :href="filament()->getProfileUrl()" icon="heroicon-o-camera" size="sm">
-                        Profile Photo যোগ করুন
-                    </x-filament::button>
+                    @if ($isOwnCard)
+                        <p class="text-xs text-gray-600 sm:text-sm dark:text-gray-300">
+                            আপনার এখনো কোনো profile photo নেই - কার্ডে একটা খালি ছবি ছাপা হবে।
+                        </p>
+                        <x-filament::button tag="a" :href="filament()->getProfileUrl()" icon="heroicon-o-camera" size="sm">
+                            Profile Photo যোগ করুন
+                        </x-filament::button>
+                    @else
+                        <p class="text-xs text-gray-600 sm:text-sm dark:text-gray-300">
+                            {{ $person->user?->name }}-এর এখনো কোনো profile photo নেই - কার্ডে একটা খালি ছবি ছাপা হবে। ছবি তিনি নিজের Edit Profile থেকে দিতে পারেন।
+                        </p>
+                    @endif
                 </div>
             @endif
         </x-filament::section>

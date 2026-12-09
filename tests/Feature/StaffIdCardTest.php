@@ -2,11 +2,13 @@
 
 use App\Actions\BuildStaffIdCardsPdfAction;
 use App\Enums\EmploymentStatus;
+use App\Enums\Permissions\ProfilePermission;
 use App\Enums\StaffIdCardField;
 use App\Enums\StudentIdCardTemplate;
 use App\Enums\UserType;
 use App\Filament\Admin\Pages\Auth\EditProfile;
 use App\Filament\Pages\MyIdCard;
+use App\Filament\Pages\StaffIdCardPhoto;
 use App\Filament\Pages\StaffIdCards;
 use App\Models\StaffProfile;
 use App\Models\User;
@@ -17,6 +19,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
+use Spatie\Permission\Models\Permission;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 uses(RefreshDatabase::class);
@@ -186,6 +189,49 @@ it('shows the staff member a preview of their card and saves the photo position'
     Livewire::test(MyIdCard::class)->call('resetPhotoPosition');
 
     expect($staff->refresh()->id_card_photo_position)->toBeNull();
+});
+
+it('lets an admin set a staff member\'s photo position, which the staff member can still change later', function () {
+    Storage::fake('public');
+
+    $avatar = UploadedFile::fake()->image('staff.jpg', 300, 450)->store('staff', 'public');
+    $staff = makeIdCardTestStaff(['designation' => 'Office Assistant'], ['name' => 'Rahima Khatun', 'avatar' => $avatar]);
+
+    Filament::setCurrentPanel('admin');
+    $this->actingAs(makeStaffCardTestAdmin());
+
+    StaffIdCardLayout::submitDesign(StudentIdCardTemplate::Midnight, null);
+
+    Livewire::test(StaffIdCards::class)
+        ->assertSee(StaffIdCardPhoto::getUrlForProfile($staff), false);
+
+    Livewire::withQueryParams(['profile' => $staff->id])
+        ->test(StaffIdCardPhoto::class)
+        ->assertSuccessful()
+        ->assertSee('ID Card Photo - Rahima Khatun')
+        ->assertSee('STAFF ID CARD')
+        ->assertSee(route('staff-id-cards.staff.view', ['staff' => $staff->id]), false)
+        ->call('savePhotoPosition', 10, 60, 2)
+        ->assertNotified('ছবির পজিশন সেভ হয়েছে।');
+
+    expect($staff->refresh()->id_card_photo_position)->toBe(['x' => 10, 'y' => 60, 'zoom' => 2]);
+
+    $this->actingAs($staff->user);
+
+    Livewire::test(MyIdCard::class)->call('savePhotoPosition', 30, 40, 1.2);
+
+    expect($staff->refresh()->id_card_photo_position)->toBe(['x' => 30, 'y' => 40, 'zoom' => 1.2]);
+});
+
+it('keeps the staff id card photo page from users who cannot edit staff profiles', function () {
+    Permission::firstOrCreate(['name' => ProfilePermission::VIEW_STAFF_PROFILES->value, 'guard_name' => 'web']);
+    $viewer = User::factory()->create(['user_type' => UserType::Admin, 'is_active' => true]);
+    $viewer->givePermissionTo(ProfilePermission::VIEW_STAFF_PROFILES->value);
+
+    Filament::setCurrentPanel('admin');
+    $this->actingAs($viewer);
+
+    expect(StaffIdCardPhoto::canAccess())->toBeFalse();
 });
 
 it('hides the my id card page from admin panel users without a staff profile', function () {

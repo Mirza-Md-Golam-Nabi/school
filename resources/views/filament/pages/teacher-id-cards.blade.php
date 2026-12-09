@@ -25,8 +25,12 @@
         <x-filament::section
             icon="heroicon-o-users"
             heading="Teachers"
-            description="কার্ডের ছবি হলো teacher-এর নিজের profile photo - teacher নিজে 'My ID Card' পেজ থেকে ছবির পজিশন ঠিক করতে পারে।"
+            description="কার্ডের ছবি হলো teacher-এর নিজের profile photo - teacher নিজে 'My ID Card' পেজ থেকে ছবির পজিশন ঠিক করতে পারে। আপনিও নামের পাশের ছবির পজিশন বাটন চেপে পজিশন ঠিক করে দিতে পারেন।"
         >
+            @php
+                $canEditPhotoPosition = \App\Filament\Pages\TeacherIdCardPhoto::canAccess();
+            @endphp
+
             <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
                 @foreach ($teachers as $teacher)
                     @php
@@ -54,6 +58,18 @@
                                 @endunless
                             </p>
                         </div>
+
+                        @if ($canEditPhotoPosition && $avatarUrl)
+                            <x-filament::icon-button
+                                tag="a"
+                                :href="\App\Filament\Pages\TeacherIdCardPhoto::getUrlForProfile($teacher)"
+                                icon="heroicon-o-viewfinder-circle"
+                                size="sm"
+                                color="gray"
+                                tooltip="ছবির পজিশন"
+                                label="ছবির পজিশন"
+                            />
+                        @endif
 
                         <x-filament::button
                             tag="a"

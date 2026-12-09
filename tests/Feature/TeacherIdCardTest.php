@@ -3,9 +3,11 @@
 use App\Actions\BuildTeacherIdCardsPdfAction;
 use App\Enums\BloodGroup;
 use App\Enums\EmploymentStatus;
+use App\Enums\Permissions\ProfilePermission;
 use App\Enums\StudentIdCardTemplate;
 use App\Enums\TeacherIdCardField;
 use App\Enums\UserType;
+use App\Filament\Pages\TeacherIdCardPhoto;
 use App\Filament\Pages\TeacherIdCards;
 use App\Filament\Teacher\Pages\Auth\EditProfile;
 use App\Filament\Teacher\Pages\MyIdCard;
@@ -16,11 +18,13 @@ use App\Support\IdCardPhotoRenderer;
 use App\Support\StudentIdCardLayout;
 use App\Support\TeacherIdCardLayout;
 use Filament\Facades\Filament;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Livewire\Livewire;
+use Spatie\Permission\Models\Permission;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 uses(RefreshDatabase::class);
@@ -232,6 +236,71 @@ it('shows the teacher a preview of their card and saves the photo position', fun
 
     expect($teacher->refresh()->id_card_photo_position)->toBeNull();
 });
+
+it('lets an admin set a teacher\'s photo position, which the teacher can still change later', function () {
+    Storage::fake('public');
+
+    $avatar = UploadedFile::fake()->image('teacher.jpg', 300, 450)->store('teachers', 'public');
+    $teacher = makeIdCardTestTeacher(['designation' => 'Head Teacher'], ['name' => 'Nasrin Akter', 'avatar' => $avatar]);
+
+    Filament::setCurrentPanel('admin');
+    $this->actingAs(makeIdCardTestAdmin());
+
+    TeacherIdCardLayout::submitDesign(StudentIdCardTemplate::Midnight, null);
+
+    Livewire::test(TeacherIdCards::class)
+        ->assertSee(TeacherIdCardPhoto::getUrlForProfile($teacher), false);
+
+    Livewire::withQueryParams(['profile' => $teacher->id])
+        ->test(TeacherIdCardPhoto::class)
+        ->assertSuccessful()
+        ->assertSee('ID Card Photo - Nasrin Akter')
+        ->assertSee('TEACHER ID CARD')
+        ->assertSee(route('teacher-id-cards.teacher.view', ['teacher' => $teacher->id]), false)
+        ->call('savePhotoPosition', 10, 60, 2)
+        ->assertNotified('ছবির পজিশন সেভ হয়েছে।');
+
+    expect($teacher->refresh()->id_card_photo_position)->toBe(['x' => 10, 'y' => 60, 'zoom' => 2]);
+
+    Filament::setCurrentPanel('teacher');
+    $this->actingAs($teacher->user);
+
+    Livewire::test(MyIdCard::class)->call('savePhotoPosition', 30, 40, 1.2);
+
+    expect($teacher->refresh()->id_card_photo_position)->toBe(['x' => 30, 'y' => 40, 'zoom' => 1.2]);
+});
+
+it('lets an admin reset a teacher\'s photo position', function () {
+    $teacher = makeIdCardTestTeacher(['id_card_photo_position' => ['x' => 10, 'y' => 60, 'zoom' => 2]]);
+
+    Filament::setCurrentPanel('admin');
+    $this->actingAs(makeIdCardTestAdmin());
+
+    Livewire::withQueryParams(['profile' => $teacher->id])
+        ->test(TeacherIdCardPhoto::class)
+        ->call('resetPhotoPosition')
+        ->assertNotified();
+
+    expect($teacher->refresh()->id_card_photo_position)->toBeNull();
+});
+
+it('keeps the teacher id card photo page from users who cannot edit teacher profiles', function () {
+    Permission::firstOrCreate(['name' => ProfilePermission::VIEW_TEACHER_PROFILES->value, 'guard_name' => 'web']);
+    $viewer = User::factory()->create(['user_type' => UserType::Admin, 'is_active' => true]);
+    $viewer->givePermissionTo(ProfilePermission::VIEW_TEACHER_PROFILES->value);
+
+    Filament::setCurrentPanel('admin');
+    $this->actingAs($viewer);
+
+    expect(TeacherIdCardPhoto::canAccess())->toBeFalse();
+});
+
+it('returns not found for an unknown teacher on the id card photo page', function () {
+    Filament::setCurrentPanel('admin');
+    $this->actingAs(makeIdCardTestAdmin());
+
+    Livewire::withQueryParams(['profile' => 999999])->test(TeacherIdCardPhoto::class);
+})->throws(ModelNotFoundException::class);
 
 it('hides the my id card page from teacher accounts without a profile', function () {
     Filament::setCurrentPanel('teacher');

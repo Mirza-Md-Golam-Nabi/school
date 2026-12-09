@@ -103,7 +103,7 @@ Exam view-এ admin-এর `SubjectConfigsRelationManager` ব্যবহার
 | Exam attendance totals | `ManagesExamAttendanceTotals` + `filament.shared.exam-attendance-totals` |
 | Class attendance marking | `ManagesClassAttendance` + `SaveClassAttendanceAction` |
 | Fee form + scanner | `ScansStudentIdCard`; teacher form admin form-এর কপি |
-| My ID Card | `PreviewsOwnIdCard` + `filament.pages.my-id-card` - teacher panel-এর `Teacher\Pages\MyIdCard` ও admin panel-এ staff-এর `Pages\MyIdCard` |
+| My ID Card | `PreviewsIdCard` + `filament.pages.id-card-preview` - teacher panel-এর `Teacher\Pages\MyIdCard` ও admin panel-এ staff-এর `Pages\MyIdCard`; admin-এর `TeacherIdCardPhoto` / `StaffIdCardPhoto` একই trait ও view (`EditsIdCardPhotoForProfile`) |
 | Notices | `Teacher/Concerns/InteractsWithNotices`, `Student/Concerns/InteractsWithNotices` |
 | PWA / push / locale | সব প্যানেলে render hook ([architecture](00-architecture.md#০১৫-pwa-ও-web-push)) |
 

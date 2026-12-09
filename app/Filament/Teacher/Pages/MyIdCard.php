@@ -2,11 +2,9 @@
 
 namespace App\Filament\Teacher\Pages;
 
-use App\Filament\Concerns\PreviewsOwnIdCard;
-use App\Models\StaffProfile;
+use App\Filament\Concerns\PreviewsIdCard;
 use App\Models\TeacherProfile;
 use App\Models\User;
-use App\Support\TeacherIdCardLayout;
 use BackedEnum;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
@@ -18,9 +16,9 @@ use Filament\Support\Icons\Heroicon;
  */
 class MyIdCard extends Page
 {
-    use PreviewsOwnIdCard;
+    use PreviewsIdCard;
 
-    protected string $view = 'filament.pages.my-id-card';
+    protected string $view = 'filament.pages.id-card-preview';
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedIdentification;
 
@@ -38,7 +36,7 @@ class MyIdCard extends Page
         return $user?->teacherProfile !== null;
     }
 
-    protected function ownIdCardProfile(): TeacherProfile
+    protected function idCardProfile(): TeacherProfile
     {
         /** @var User $user */
         $user = auth()->user();
@@ -48,20 +46,5 @@ class MyIdCard extends Page
         abort_if($profile === null, 403);
 
         return $profile;
-    }
-
-    protected function ownIdCardLayout(): string
-    {
-        return TeacherIdCardLayout::class;
-    }
-
-    protected function ownIdCardRole(): string
-    {
-        return 'TEACHER';
-    }
-
-    protected function ownIdCardPdfUrl(TeacherProfile|StaffProfile $profile): string
-    {
-        return route('teacher-id-cards.teacher.view', ['teacher' => $profile->id]);
     }
 }

@@ -16,48 +16,37 @@ use Filament\Notifications\Notification;
 use Illuminate\Support\Facades\Storage;
 
 /**
- * Shows a teacher or staff member how their own ID card will look and lets
- * them drag and zoom their profile photo inside the round frame, then save
- * that placement for every card printed from now on.
+ * Shows how a teacher's or staff member's ID card will look and lets the
+ * viewer drag and zoom the profile photo inside the round frame, then save
+ * that placement for every card printed from now on. Used both by the
+ * person's own My ID Card page and by the school's admin pages for one person.
  */
-trait PreviewsOwnIdCard
+trait PreviewsIdCard
 {
     /**
-     * The signed-in person's profile, whose card is shown.
+     * The profile whose card is shown and whose photo placement is saved.
      */
-    abstract protected function ownIdCardProfile(): TeacherProfile|StaffProfile;
-
-    /**
-     * @return class-string<TeacherIdCardLayout|StaffIdCardLayout>
-     */
-    abstract protected function ownIdCardLayout(): string;
-
-    /**
-     * The role printed on the card, e.g. TEACHER or STAFF.
-     */
-    abstract protected function ownIdCardRole(): string;
-
-    /**
-     * Where the person's own card opens as a PDF.
-     */
-    abstract protected function ownIdCardPdfUrl(TeacherProfile|StaffProfile $profile): string;
+    abstract protected function idCardProfile(): TeacherProfile|StaffProfile;
 
     public function savePhotoPosition(float $x, float $y, float $zoom): void
     {
+        $profile = $this->idCardProfile();
         $position = new IdCardPhotoPosition($x, $y, $zoom);
 
-        $this->ownIdCardProfile()->update(['id_card_photo_position' => $position->toArray()]);
+        $profile->update(['id_card_photo_position' => $position->toArray()]);
 
         Notification::make()
             ->title('ছবির পজিশন সেভ হয়েছে।')
-            ->body('এখন থেকে আপনার ID কার্ড এই পজিশনেই ছাপা হবে।')
+            ->body($this->isOwnIdCard($profile)
+                ? 'এখন থেকে আপনার ID কার্ড এই পজিশনেই ছাপা হবে।'
+                : 'এখন থেকে '.$profile->user?->name.'-এর ID কার্ড এই পজিশনেই ছাপা হবে।')
             ->success()
             ->send();
     }
 
     public function resetPhotoPosition(): void
     {
-        $this->ownIdCardProfile()->update(['id_card_photo_position' => null]);
+        $this->idCardProfile()->update(['id_card_photo_position' => null]);
 
         Notification::make()
             ->title('ছবির পজিশন ডিফল্টে ফিরে গেছে।')
@@ -70,8 +59,9 @@ trait PreviewsOwnIdCard
      */
     protected function getViewData(): array
     {
-        $profile = $this->ownIdCardProfile()->load(['user', 'addresses']);
-        $layout = $this->ownIdCardLayout();
+        $profile = $this->idCardProfile()->load(['user', 'addresses']);
+        $card = $this->idCardKind($profile);
+        $layout = $card['layout'];
         $template = $layout::template();
         // Teacher and staff cards are printed on the same sheet layout, so share one size.
         $width = BuildStaffIdCardsPdfAction::CARD_WIDTH;
@@ -90,8 +80,9 @@ trait PreviewsOwnIdCard
 
         return [
             'person' => $profile,
-            'role' => $this->ownIdCardRole(),
-            'pdfUrl' => $this->ownIdCardPdfUrl($profile),
+            'isOwnCard' => $this->isOwnIdCard($profile),
+            'role' => $card['role'],
+            'pdfUrl' => $card['pdfUrl'],
             'photoUrl' => $profile->user?->getFilamentAvatarUrl(),
             'position' => $profile->idCardPhotoPosition(),
             'theme' => $template->theme(),
@@ -112,6 +103,34 @@ trait PreviewsOwnIdCard
             'principalSignatureUrl' => $this->publicUrl(SchoolSetting::get('principal_signature')),
             'signatoryTitle' => SchoolSetting::headSignatoryTitle(),
         ];
+    }
+
+    /**
+     * Whether the signed-in user is looking at their own card.
+     */
+    protected function isOwnIdCard(TeacherProfile|StaffProfile $profile): bool
+    {
+        return $profile->user_id === auth()->id();
+    }
+
+    /**
+     * The card layout, the role printed on it and where it opens as a PDF.
+     *
+     * @return array{layout: class-string<TeacherIdCardLayout|StaffIdCardLayout>, role: string, pdfUrl: string}
+     */
+    private function idCardKind(TeacherProfile|StaffProfile $profile): array
+    {
+        return $profile instanceof TeacherProfile
+            ? [
+                'layout' => TeacherIdCardLayout::class,
+                'role' => 'TEACHER',
+                'pdfUrl' => route('teacher-id-cards.teacher.view', ['teacher' => $profile->id]),
+            ]
+            : [
+                'layout' => StaffIdCardLayout::class,
+                'role' => 'STAFF',
+                'pdfUrl' => route('staff-id-cards.staff.view', ['staff' => $profile->id]),
+            ];
     }
 
     private function publicUrl(mixed $path): ?string

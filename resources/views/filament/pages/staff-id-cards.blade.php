@@ -25,8 +25,12 @@
         <x-filament::section
             icon="heroicon-o-users"
             heading="Staff"
-            description="কার্ডের ছবি হলো staff-এর profile photo - staff নিজে প্যানেলের Edit Profile থেকে ছবি দিতে পারে।"
+            description="কার্ডের ছবি হলো staff-এর profile photo - staff নিজে প্যানেলের Edit Profile থেকে ছবি দিতে ও 'My ID Card' পেজ থেকে ছবির পজিশন ঠিক করতে পারে। আপনিও নামের পাশের ছবির পজিশন বাটন চেপে পজিশন ঠিক করে দিতে পারেন।"
         >
+            @php
+                $canEditPhotoPosition = \App\Filament\Pages\StaffIdCardPhoto::canAccess();
+            @endphp
+
             <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
                 @foreach ($staffMembers as $staff)
                     @php
@@ -54,6 +58,18 @@
                                 @endunless
                             </p>
                         </div>
+
+                        @if ($canEditPhotoPosition && $avatarUrl)
+                            <x-filament::icon-button
+                                tag="a"
+                                :href="\App\Filament\Pages\StaffIdCardPhoto::getUrlForProfile($staff)"
+                                icon="heroicon-o-viewfinder-circle"
+                                size="sm"
+                                color="gray"
+                                tooltip="ছবির পজিশন"
+                                label="ছবির পজিশন"
+                            />
+                        @endif
 
                         <x-filament::button
                             tag="a"
