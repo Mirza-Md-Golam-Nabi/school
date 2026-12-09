@@ -143,3 +143,22 @@ it('lets the admin set a subject\'s name for one exam and tells them to regenera
         ->subject_name->toBe('Agriculture Studies')
         ->subject_name_bn->toBe('কৃষিশিক্ষা');
 });
+
+it('lists every subject config of the exam on one page without pagination', function () {
+    Filament::setCurrentPanel('admin');
+    $this->actingAs(grantSuperAdmin(User::factory()->create(['user_type' => UserType::Admin, 'is_active' => true])));
+
+    ['exam' => $exam, 'config' => $config] = makeExamSubjectNameExam();
+
+    $configs = collect(range(1, 14))->map(fn (int $number): ExamSubjectConfig => ExamSubjectConfig::create([
+        'exam_id' => $exam->id,
+        'subject_id' => Subject::create(['name' => "Subject {$number}", 'has_mcq' => false, 'has_written' => true, 'has_practical' => false, 'is_active' => true])->id,
+        'written_total' => 100,
+        'total_marks' => 100,
+        'pass_mark' => 33,
+    ]))->push($config);
+
+    Livewire::test(SubjectConfigsRelationManager::class, ['ownerRecord' => $exam, 'pageClass' => EditExam::class])
+        ->assertCanSeeTableRecords($configs)
+        ->assertCountTableRecords(15);
+});

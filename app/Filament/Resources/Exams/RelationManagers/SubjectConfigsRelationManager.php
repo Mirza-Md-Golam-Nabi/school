@@ -204,7 +204,8 @@ class SubjectConfigsRelationManager extends RelationManager
                 fn (Builder $query) => $query
                     ->with('exam')
                     ->withoutGlobalScopes([SoftDeletingScope::class])
-            );
+            )
+            ->paginated(false);
     }
 
     /**
