@@ -28,6 +28,14 @@ class TransactionCategoriesTable
                 TextColumn::make('type')
                     ->badge()
                     ->sortable(),
+                TextColumn::make('fund_transactions_count')
+                    ->label('Transactions')
+                    ->counts('fundTransactions')
+                    ->badge()
+                    ->color('gray')
+                    ->alignCenter()
+                    ->sortable()
+                    ->extraAttributes(['class' => ResponsiveText::CLASSES]),
                 IconColumn::make('is_active')
                     ->label('Active')
                     ->boolean()
@@ -49,7 +57,8 @@ class TransactionCategoriesTable
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
-                    DeleteBulkAction::make(),
+                    DeleteBulkAction::make()
+                        ->authorizeIndividualRecords(),
                 ]),
             ]);
     }

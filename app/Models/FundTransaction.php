@@ -43,6 +43,8 @@ class FundTransaction extends Model
         static::updated(function (FundTransaction $fundTransaction) {
             if ($fundTransaction->wasChanged(['amount', 'type', 'school_account_id', 'transaction_date'])) {
                 app(SyncFundTransactionAccountTransactionAction::class)->sync($fundTransaction);
+            } elseif ($fundTransaction->wasChanged('title')) {
+                app(SyncFundTransactionAccountTransactionAction::class)->updateDescription($fundTransaction);
             }
         });
 

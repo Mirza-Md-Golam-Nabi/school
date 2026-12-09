@@ -39,6 +39,7 @@ class FinanceOverviewWidget extends Widget
         $end = now()->endOfMonth();
 
         $totals = AccountTransaction::query()
+            ->excludingOpeningBalance()
             ->whereBetween('transaction_date', [$start, $end])
             ->selectRaw('transaction_type, COALESCE(SUM(amount), 0) as total')
             ->groupBy('transaction_type')

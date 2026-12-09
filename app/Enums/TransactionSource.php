@@ -9,6 +9,7 @@ enum TransactionSource: string implements HasLabel
     case FeePayment = 'fee_payment';
     case Salary = 'salary';
     case Other = 'other';
+    case OpeningBalance = 'opening_balance';
 
     public function getLabel(): string
     {
@@ -16,6 +17,7 @@ enum TransactionSource: string implements HasLabel
             self::FeePayment => 'Fee Payment',
             self::Salary => 'Salary',
             self::Other => 'Other',
+            self::OpeningBalance => 'Opening Balance',
         };
     }
 }

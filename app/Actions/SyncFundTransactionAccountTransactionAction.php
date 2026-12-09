@@ -40,6 +40,19 @@ class SyncFundTransactionAccountTransactionAction
     }
 
     /**
+     * Copy the fund transaction's title onto its ledger entry. Used when only
+     * the title changed: the amount did not, so there is nothing to repost.
+     */
+    public function updateDescription(FundTransaction $fundTransaction): void
+    {
+        $transaction = AccountTransaction::where('source_type', TransactionSource::Other)
+            ->where('source_id', $fundTransaction->id)
+            ->first();
+
+        $transaction?->update(['description' => $fundTransaction->title]);
+    }
+
+    /**
      * Remove the fund transaction's account transaction (if any) and undo its balance effect.
      */
     public function reverse(FundTransaction $fundTransaction): void

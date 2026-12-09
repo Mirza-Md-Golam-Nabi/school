@@ -53,6 +53,7 @@ class IncomeExpenseChartWidget extends ChartWidget
             $month = now()->subMonths($monthsAgo);
 
             $totals = AccountTransaction::query()
+                ->excludingOpeningBalance()
                 ->whereBetween('transaction_date', [
                     $month->copy()->startOfMonth(),
                     $month->copy()->endOfMonth(),

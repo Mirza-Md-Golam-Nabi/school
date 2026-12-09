@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\TransactionSource;
 use App\Enums\TransactionType;
 use App\Traits\LogsRelationLabels;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Collection;
@@ -33,6 +34,16 @@ class AccountTransaction extends Model
         'amount' => 'decimal:2',
         'transaction_date' => 'date',
     ];
+
+    /**
+     * Leaves out opening balance entries: they keep the ledger equal to the
+     * account balance, but the money was not earned in the period, so
+     * income/expense totals must not count it.
+     */
+    public function scopeExcludingOpeningBalance(Builder $query): Builder
+    {
+        return $query->where('source_type', '!=', TransactionSource::OpeningBalance);
+    }
 
     public function account(): BelongsTo
     {
@@ -65,6 +76,7 @@ class AccountTransaction extends Model
         return match ($this->source_type) {
             TransactionSource::FeePayment => 'Paid By',
             TransactionSource::Salary => 'Paid To',
+            TransactionSource::OpeningBalance => 'Opening Balance',
             default => $this->transaction_type === TransactionType::Expense ? 'Paid To' : 'Received From',
         };
     }

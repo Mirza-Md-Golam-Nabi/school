@@ -14,6 +14,8 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
+use Illuminate\Auth\Access\Response;
+use Illuminate\Database\Eloquent\Model;
 use UnitEnum;
 
 class SchoolAccountResource extends Resource
@@ -38,6 +40,25 @@ class SchoolAccountResource extends Resource
     public static function table(Table $table): Table
     {
         return SchoolAccountsTable::configure($table);
+    }
+
+    /**
+     * On top of the delete permission, a record that money has moved through
+     * cannot be deleted. Bulk delete checks this per record too
+     * (authorizeIndividualRecords()), and shows the reason for the ones left.
+     */
+    public static function getDeleteAuthorizationResponse(Model $record): Response
+    {
+        $response = static::entityPermissionResponse('delete');
+
+        if ($response->denied()) {
+            return $response;
+        }
+
+        /** @var SchoolAccount $record */
+        return $record->hasLedgerHistory()
+            ? Response::deny('এই account-এ লেনদেন আছে, তাই delete করা যাবে না - delete করলে এর সব হিসাব মুছে যেত।')
+            : Response::allow();
     }
 
     public static function getRelations(): array

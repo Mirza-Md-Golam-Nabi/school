@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\SchoolAccounts\Tables;
 
 use App\Actions\SyncFeeTypeAccountTransactionsAction;
+use App\Enums\TransactionType;
 use App\Filament\Resources\SchoolAccounts\Schemas\FeeTypeResyncPolicyFields;
 use App\Models\FeeType;
 use App\Models\SchoolAccount;
@@ -15,6 +16,7 @@ use Filament\Forms\Components\Select;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\View;
 use Filament\Support\Icons\Heroicon;
+use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 
@@ -23,7 +25,10 @@ class SchoolAccountsTable
     public static function configure(Table $table): Table
     {
         return $table
-            ->modifyQueryUsing(fn ($query) => $query->with('feeTypes'))
+            ->modifyQueryUsing(fn ($query) => $query
+                ->with('feeTypes')
+                ->withSum(['transactions as ledger_income' => fn ($query) => $query->where('transaction_type', TransactionType::Income)], 'amount')
+                ->withSum(['transactions as ledger_expense' => fn ($query) => $query->where('transaction_type', TransactionType::Expense)], 'amount'))
             ->columns([
                 TextColumn::make('name')
                     ->searchable()
@@ -39,6 +44,14 @@ class SchoolAccountsTable
                     ->weight('bold')
                     ->color('success')
                     ->extraAttributes(['class' => FeeTypeResyncPolicyFields::RESPONSIVE_TEXT]),
+                IconColumn::make('ledger_check')
+                    ->label('Ledger')
+                    ->state(fn (SchoolAccount $record): bool => abs(self::ledgerBalance($record) - (float) $record->current_balance) < 0.005)
+                    ->boolean()
+                    ->tooltip(fn (SchoolAccount $record): string => abs(self::ledgerBalance($record) - (float) $record->current_balance) < 0.005
+                        ? 'Ledger-এর হিসাব balance-এর সাথে মিলছে।'
+                        : 'Ledger-এর হিসাব (৳'.number_format(self::ledgerBalance($record), 2).') balance-এর সাথে মিলছে না - developer-কে জানান।')
+                    ->alignCenter(),
                 TextColumn::make('feeTypes.name')
                     ->label('Fee Types')
                     ->badge()
@@ -68,9 +81,19 @@ class SchoolAccountsTable
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
-                    DeleteBulkAction::make(),
+                    DeleteBulkAction::make()
+                        ->authorizeIndividualRecords(),
                 ]),
             ]);
+    }
+
+    /**
+     * Income minus expense in the account's ledger, from the sums loaded
+     * with the table query. See SchoolAccount::ledgerBalance().
+     */
+    private static function ledgerBalance(SchoolAccount $record): float
+    {
+        return round((float) $record->ledger_income - (float) $record->ledger_expense, 2);
     }
 
     protected static function addFeeTypeAction(): Action

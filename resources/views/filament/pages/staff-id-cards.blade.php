@@ -25,7 +25,7 @@
         <x-filament::section
             icon="heroicon-o-users"
             heading="Staff"
-            description="কার্ডের ছবি হলো staff-এর profile photo - staff নিজে প্যানেলের Edit Profile থেকে ছবি দিতে ও 'My ID Card' পেজ থেকে ছবির পজিশন ঠিক করতে পারে। আপনিও নামের পাশের ছবির পজিশন বাটন চেপে পজিশন ঠিক করে দিতে পারেন।"
+            description="কার্ডের ছবি হলো staff-এর profile photo - staff নিজে প্যানেলের Edit Profile থেকে ছবি দিতে ও 'My ID Card' পেজ থেকে ছবির পজিশন ঠিক করতে পারে। আপনিও নামের পাশের ⋮ মেনু থেকে 'ছবির পজিশন' চেপে পজিশন ঠিক করে দিতে পারেন।"
         >
             @php
                 $canEditPhotoPosition = \App\Filament\Pages\StaffIdCardPhoto::canAccess();
@@ -59,28 +59,37 @@
                             </p>
                         </div>
 
-                        @if ($canEditPhotoPosition && $avatarUrl)
-                            <x-filament::icon-button
-                                tag="a"
-                                :href="\App\Filament\Pages\StaffIdCardPhoto::getUrlForProfile($staff)"
-                                icon="heroicon-o-viewfinder-circle"
-                                size="sm"
-                                color="gray"
-                                tooltip="ছবির পজিশন"
-                                label="ছবির পজিশন"
-                            />
-                        @endif
+                        <x-filament::dropdown placement="bottom-end">
+                            <x-slot name="trigger">
+                                <x-filament::icon-button
+                                    icon="heroicon-m-ellipsis-vertical"
+                                    size="sm"
+                                    color="gray"
+                                    label="আরও অপশন"
+                                />
+                            </x-slot>
 
-                        <x-filament::button
-                            tag="a"
-                            :href="route('staff-id-cards.staff.view', ['staff' => $staff->id])"
-                            target="_blank"
-                            icon="heroicon-o-eye"
-                            size="xs"
-                            color="gray"
-                        >
-                            View
-                        </x-filament::button>
+                            <x-filament::dropdown.list>
+                                <x-filament::dropdown.list.item
+                                    tag="a"
+                                    :href="route('staff-id-cards.staff.view', ['staff' => $staff->id])"
+                                    target="_blank"
+                                    icon="heroicon-o-eye"
+                                >
+                                    View
+                                </x-filament::dropdown.list.item>
+
+                                @if ($canEditPhotoPosition && $avatarUrl)
+                                    <x-filament::dropdown.list.item
+                                        tag="a"
+                                        :href="\App\Filament\Pages\StaffIdCardPhoto::getUrlForProfile($staff)"
+                                        icon="heroicon-o-viewfinder-circle"
+                                    >
+                                        ছবির পজিশন
+                                    </x-filament::dropdown.list.item>
+                                @endif
+                            </x-filament::dropdown.list>
+                        </x-filament::dropdown>
                     </div>
                 @endforeach
             </div>

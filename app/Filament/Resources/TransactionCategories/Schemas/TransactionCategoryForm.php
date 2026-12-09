@@ -4,6 +4,7 @@ namespace App\Filament\Resources\TransactionCategories\Schemas;
 
 use App\Enums\TransactionType;
 use App\Filament\Resources\Concerns\ResponsiveText;
+use App\Models\TransactionCategory;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
@@ -26,6 +27,10 @@ class TransactionCategoryForm
                     ->options(TransactionType::class)
                     ->required()
                     ->native(false)
+                    ->disabled(fn (?TransactionCategory $record): bool => $record?->fundTransactions()->exists() ?? false)
+                    ->helperText(fn (?TransactionCategory $record): ?string => $record?->fundTransactions()->exists()
+                        ? 'এই category-তে লেনদেন আছে, তাই Type বদলানো যাবে না। অন্য Type লাগলে নতুন category তৈরি করুন।'
+                        : null)
                     ->extraAttributes(['class' => ResponsiveText::CLASSES]),
                 Toggle::make('is_active')
                     ->default(true),

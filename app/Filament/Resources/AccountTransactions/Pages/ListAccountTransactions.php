@@ -28,7 +28,8 @@ class ListAccountTransactions extends ListRecords
     {
         return parent::table($table)
             ->modifyQueryUsing(fn (Builder $query) => $query
-                ->when($this->type, fn (Builder $query, string $type) => $query->where('transaction_type', $type))
+                // The type link comes from the income/expense totals, which leave out opening balances.
+                ->when($this->type, fn (Builder $query, string $type) => $query->where('transaction_type', $type)->excludingOpeningBalance())
                 ->when($this->from, fn (Builder $query, string $date) => $query->where('transaction_date', '>=', Carbon::parse($date)->toDateString()))
                 ->when($this->until, fn (Builder $query, string $date) => $query->where('transaction_date', '<', Carbon::parse($date)->addDay()->toDateString()))
             );

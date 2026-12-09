@@ -64,7 +64,8 @@
 - `fee_types.school_account_id` - একটা fee type সর্বোচ্চ একটা fund-এ
 - Account form-এ শুধু unassigned (বা এই account-এর) fee type দেখায়; অন্য fund থেকে সরাতে table-এর "+" (`addFeeType`) action
 - `FeeTypeResyncPolicyFields`: `resync_mode` = `all` / `years` (+ `resync_years`) / `none` - `SyncFeeTypeAccountTransactionsAction` পুরনো payment-এর account transaction নতুন fund-এ সরায়
-- `current_balance` create-এ opening balance; edit-এ disabled - payment/transaction থেকে auto
+- `current_balance` create-এ opening balance (ledger-এ `opening_balance` এন্ট্রিও হয়); edit-এ disabled - payment/transaction থেকে auto
+- লেনদেন থাকা account delete করা যায় না (`SchoolAccount::hasLedgerHistory()`), তালিকায় **Ledger** মেলানোর কলাম - বিস্তারিত [Fund Management ১০.৫ক](10-fund-management.md#১০৫ক-ledger-এর-নির্ভুলতা-রক্ষা)
 
 ## ৪.৫ Invoice generation
 

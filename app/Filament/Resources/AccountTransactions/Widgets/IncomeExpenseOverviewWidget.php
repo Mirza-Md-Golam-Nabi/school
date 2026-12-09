@@ -49,6 +49,7 @@ class IncomeExpenseOverviewWidget extends Widget
         $end = Carbon::parse($this->endDate)->endOfDay();
 
         $totals = AccountTransaction::query()
+            ->excludingOpeningBalance()
             ->whereBetween('transaction_date', [$start, $end])
             ->selectRaw('transaction_type, COALESCE(SUM(amount), 0) as total')
             ->groupBy('transaction_type')
