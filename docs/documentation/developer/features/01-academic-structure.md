@@ -53,7 +53,7 @@
 |---|---|
 | `subjects` | `name`, `name_bn`, `code` (unique, uppercase), `parent_subject_id` (paper → main), `has_written` (UI-তে সব জায়গায় লেবেল "CQ" - কলাম ও `written_*` নাম অপরিবর্তিত; বাংলা মার্কশিটেও "CQ"), `has_mcq`, `has_practical`, `is_active`, `sort_order`, soft delete |
 | `groups` | `name`, `name_bn`, `is_active`, soft delete। ডিফল্ট group: Science, Business Studies, Humanities - আগের `Commerce` group-এর নাম migration `rename_commerce_group_to_business_studies` দিয়ে `Business Studies` হয়েছে (একই id; `Business Studies` আগে থেকে থাকলে বাদ) |
-| `classes` | `name`, `name_bn`, `level` (`ClassLevel`), `order`, `class_teacher_id`, `has_section`, `has_group`, `promotion_roll_policy`, `batch_year` (`BatchYear`: null / `first` / `second`), `is_active`, soft delete |
+| `classes` | `name`, `name_bn`, `level` (`ClassLevel`), `order`, `class_teacher_id`, `class_teacher_can_create_students` / `class_teacher_can_edit_students` (bool, default true - Teacher প্যানেলে class teacher student যোগ / এডিট করতে পারবেন কি না, দেখুন [03](03-user-profile.md#৩৪-student-তৈরি-ও-user-account)), `has_section`, `has_group`, `promotion_roll_policy`, `batch_year` (`BatchYear`: null / `first` / `second`), `is_active`, soft delete |
 | `sections` | `class_id`, `name`, soft delete |
 | `class_groups` | class ↔ group pivot; `main_optional_count` (ডিফল্ট ১) - এই class + group-এ student কয়টা main optional subject নেবে (HSC Humanities ৩, Science ১, Business Studies ০) |
 | `class_group_subject` | class syllabus - `class_id`, `subject_id`, `group_id` (null = all groups), `subject_type` (`SubjectType`: `compulsory`, `optional` = "Main or 4th", `main_only`, `extra_only` = "4th only") |

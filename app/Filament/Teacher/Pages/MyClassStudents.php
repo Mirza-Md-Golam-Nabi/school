@@ -3,6 +3,9 @@
 namespace App\Filament\Teacher\Pages;
 
 use App\Actions\ResetStudentPasswordAction;
+use App\Enums\StudentStatus;
+use App\Filament\Resources\StudentProfiles\Concerns\HasStudentCredentialsModal;
+use App\Filament\Teacher\Resources\StudentProfiles\StudentProfileResource;
 use App\Models\Classes;
 use App\Models\StudentProfile;
 use BackedEnum;
@@ -20,10 +23,13 @@ use UnitEnum;
 
 /**
  * Lists the students of the classes the logged-in teacher is class teacher
- * of, so the class teacher can reset a student's forgotten password.
+ * of. The class teacher can reset a student's forgotten password, and - when
+ * the admin keeps it switched on for that class - add new students and edit
+ * a student's details (status included, Student ID excluded).
  */
 class MyClassStudents extends Page implements HasTable
 {
+    use HasStudentCredentialsModal;
     use InteractsWithTable;
 
     protected string $view = 'filament.teacher.pages.my-class-students';
@@ -43,12 +49,52 @@ class MyClassStudents extends Page implements HasTable
         return static::classTeacherClassIds() !== [];
     }
 
+    public function mount(): void
+    {
+        $credentials = session()->pull('generated_student_credentials');
+
+        if ($credentials) {
+            // Actions aren't cached yet during mount(), so mountAction() here would
+            // silently no-op - the page view mounts defaultAction via wire:init.
+            $this->defaultAction = 'studentCredentials';
+            $this->defaultActionArguments = $credentials;
+        }
+    }
+
     /**
      * IDs of the classes the logged-in teacher is class teacher of.
      *
      * @return list<int>
      */
     public static function classTeacherClassIds(): array
+    {
+        return static::classTeacherClassIdsWhere();
+    }
+
+    /**
+     * Class-teacher classes where the admin lets the class teacher add new students.
+     *
+     * @return list<int>
+     */
+    public static function classIdsWhereStudentsCanBeCreated(): array
+    {
+        return static::classTeacherClassIdsWhere('class_teacher_can_create_students');
+    }
+
+    /**
+     * Class-teacher classes where the admin lets the class teacher edit students.
+     *
+     * @return list<int>
+     */
+    public static function classIdsWhereStudentsCanBeEdited(): array
+    {
+        return static::classTeacherClassIdsWhere('class_teacher_can_edit_students');
+    }
+
+    /**
+     * @return list<int>
+     */
+    private static function classTeacherClassIdsWhere(?string $permissionColumn = null): array
     {
         $teacherId = Auth::user()?->teacherProfile?->id;
 
@@ -58,8 +104,22 @@ class MyClassStudents extends Page implements HasTable
 
         return Classes::query()
             ->where('class_teacher_id', $teacherId)
+            ->when($permissionColumn, fn ($query) => $query->where($permissionColumn, true))
             ->pluck('id')
             ->all();
+    }
+
+    protected function getHeaderActions(): array
+    {
+        return [
+            Action::make('createStudent')
+                ->label('নতুন Student')
+                ->icon(Heroicon::OutlinedPlus)
+                ->url(fn (): string => StudentProfileResource::getUrl('create', array_filter([
+                    'classId' => $this->tableFilters['current_class_id']['value'] ?? null,
+                ])))
+                ->visible(fn (): bool => StudentProfileResource::canCreate()),
+        ];
     }
 
     public function table(Table $table): Table
@@ -69,7 +129,6 @@ class MyClassStudents extends Page implements HasTable
         return $table
             ->query(
                 StudentProfile::query()
-                    ->active()
                     ->whereIn('current_class_id', $classIds)
                     ->with(['user', 'class', 'section'])
             )
@@ -95,14 +154,29 @@ class MyClassStudents extends Page implements HasTable
                 TextColumn::make('section.name')
                     ->label('Section')
                     ->placeholder('-'),
+
+                TextColumn::make('status')
+                    ->label('Status')
+                    ->badge(),
             ])
             ->filters([
                 SelectFilter::make('current_class_id')
                     ->label('Class')
                     ->options(fn (): array => Classes::query()->whereIn('id', $classIds)->orderBy('order')->get()->pluck('display_name', 'id')->all())
                     ->visible(count($classIds) > 1),
+
+                SelectFilter::make('status')
+                    ->label('Status')
+                    ->options(StudentStatus::class)
+                    ->default(StudentStatus::Active->value),
             ])
             ->recordActions([
+                Action::make('edit')
+                    ->label('Edit')
+                    ->icon(Heroicon::OutlinedPencilSquare)
+                    ->url(fn (StudentProfile $record): string => StudentProfileResource::getUrl('edit', ['record' => $record]))
+                    ->visible(fn (StudentProfile $record): bool => StudentProfileResource::canEdit($record)),
+
                 Action::make('resetPassword')
                     ->label('Reset Password')
                     ->icon(Heroicon::OutlinedKey)

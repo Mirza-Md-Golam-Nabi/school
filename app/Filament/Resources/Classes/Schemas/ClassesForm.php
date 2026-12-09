@@ -6,6 +6,7 @@ use App\Enums\BatchYear;
 use App\Enums\ClassLevel;
 use App\Enums\PromotionRollPolicy;
 use App\Models\TeacherProfile;
+use Filament\Forms\Components\Checkbox;
 use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
@@ -36,6 +37,14 @@ class ClassesForm
                     ->options(fn () => TeacherProfile::dropdownOptions())
                     ->searchable()
                     ->helperText('This teacher is authorized to mark attendance for this class. If another teacher marks it instead, admins and this teacher are notified.'),
+                Checkbox::make('class_teacher_can_create_students')
+                    ->label('ক্লাস টিচার নতুন Student তৈরি করতে পারবেন')
+                    ->default(true)
+                    ->helperText('চালু থাকলে Teacher প্যানেলের "আমার ক্লাসের Students" পেজ থেকে ক্লাস টিচার এই ক্লাসে নতুন student যোগ করতে পারবেন।'),
+                Checkbox::make('class_teacher_can_edit_students')
+                    ->label('ক্লাস টিচার Student-এর তথ্য এডিট করতে পারবেন')
+                    ->default(true)
+                    ->helperText('চালু থাকলে ক্লাস টিচার এই ক্লাসের student-এর তথ্য ও Status বদলাতে পারবেন। Student ID বদলানো বা student মুছে ফেলা যাবে না।'),
                 Radio::make('has_section')
                     ->label('Has Section?')
                     ->required()

@@ -12,6 +12,7 @@ use App\Models\ClassGroupSubject;
 use App\Models\Section as SectionModel;
 use App\Models\StudentProfile;
 use App\Support\AcademicSession;
+use Closure;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
@@ -28,7 +29,12 @@ use Illuminate\Validation\Rule;
 
 class StudentProfileForm
 {
-    public static function configure(Schema $schema): Schema
+    /**
+     * @param  (Closure(string): list<int>)|null  $allowedClassIdsUsing  Limits the Class select to these class IDs for the
+     *                                                                   given form operation ('create' / 'edit') - the Teacher
+     *                                                                   panel passes the class teacher's own classes; null = all.
+     */
+    public static function configure(Schema $schema, ?Closure $allowedClassIdsUsing = null): Schema
     {
         return $schema
             ->components([
@@ -98,7 +104,10 @@ class StudentProfileForm
 
                             Select::make('current_class_id')
                                 ->label('Class')
-                                ->options(fn () => Classes::orderBy('order')->pluck('name', 'id'))
+                                ->options(fn (string $operation) => Classes::query()
+                                    ->when($allowedClassIdsUsing !== null, fn ($query) => $query->whereIn('id', $allowedClassIdsUsing($operation)))
+                                    ->orderBy('order')
+                                    ->pluck('name', 'id'))
                                 ->searchable()
                                 ->live()
                                 ->required()

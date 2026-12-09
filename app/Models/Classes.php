@@ -30,7 +30,7 @@ class Classes extends Model
 
     protected $table = 'classes';
 
-    protected $fillable = ['name', 'name_bn', 'level', 'order', 'class_teacher_id', 'has_section', 'has_group', 'promotion_roll_policy', 'batch_year', 'is_active'];
+    protected $fillable = ['name', 'name_bn', 'level', 'order', 'class_teacher_id', 'class_teacher_can_create_students', 'class_teacher_can_edit_students', 'has_section', 'has_group', 'promotion_roll_policy', 'batch_year', 'is_active'];
 
     protected $casts = [
         'level' => ClassLevel::class,
@@ -39,6 +39,8 @@ class Classes extends Model
         'promotion_roll_policy' => PromotionRollPolicy::class,
         'batch_year' => BatchYear::class,
         'is_active' => 'boolean',
+        'class_teacher_can_create_students' => 'boolean',
+        'class_teacher_can_edit_students' => 'boolean',
     ];
 
     /**

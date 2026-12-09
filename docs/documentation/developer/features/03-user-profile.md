@@ -72,7 +72,14 @@ Photo: `public` disk, `student-profiles/photos`, `visibility('public')`, ৬০�
 Password reset - `ResetStudentPasswordAction` (`DEFAULT_PASSWORD = 'password'`): password `password`, PIN null। দুই জায়গা থেকে ডাকা হয়:
 
 - Admin: `HasResetPasswordAction` (student profile পাতা)
-- Class teacher: Teacher প্যানেলের `MyClassStudents` পাতা - শুধু যে class-এর class teacher (`Classes.class_teacher_id`), সেই class-এর active student; action-এর ভেতরে আবার class যাচাই করে 403 ([panels](../panels.md))
+- Class teacher: Teacher প্যানেলের `MyClassStudents` পাতা - শুধু যে class-এর class teacher (`Classes.class_teacher_id`), সেই class-এর student (Status filter, default Active); action-এর ভেতরে আবার class যাচাই করে 403 ([panels](../panels.md))
+
+Class teacher student তৈরি / এডিট - `App\Filament\Teacher\Resources\StudentProfiles\StudentProfileResource` (navigation নেই, index নেই - `getIndexUrl()` `MyClassStudents`-এ ফেরায়):
+
+- Per-class অনুমতি: `classes.class_teacher_can_create_students` / `class_teacher_can_edit_students` (default true, admin Class ফর্মে checkbox)। Class ID তালিকা: `MyClassStudents::classIdsWhereStudentsCanBeCreated()` / `classIdsWhereStudentsCanBeEdited()`।
+- Authorization: `get{Create,Edit}AuthorizationResponse()` ওই তালিকা দিয়ে; delete সবসময় deny; `getEloquentQuery()` শুধু class teacher-এর class (অন্য class-এর record 404)।
+- Form: admin-এর `StudentProfileForm::configure($schema, $allowedClassIdsUsing)` - Class select শুধু অনুমোদিত class (create-এ create-allowed, edit-এ edit-allowed)। Student ID `disabled` + `dehydrated(false)`।
+- Pages admin page extend করে: `CreateStudentProfile` - class ও birth certificate যাচাই (অন্য class-এর student-এর birth certificate হলে `Halt`, নইলে `CreateStudentProfileAction` সেই student-কে টেনে এনে password রিসেট করত), credentials flash করে `MyClassStudents`-এ modal (`HasStudentCredentialsModal`); `EditStudentProfile` - header action নেই, নতুন class অনুমোদিত না হলে `Halt`।
 
 প্রথম লগইনে পাসওয়ার্ড বা PIN বদল আর বাধ্যতামূলক নয় ([architecture ০.৬](../00-architecture.md#০৬-অথেন্টিকেশন))।
 
@@ -171,7 +178,7 @@ Landing page year options: চলতি ও আগের বছর; ডিফল
 
 ## ৩.১১ টেস্ট
 
-`StudentIdLoginTest`, `StudentPasswordRecoveryTest`, `StudentEditProfileTest`, `StudentMyProfileTest`, `StudentBanglaNameTest`, `StudentOfficialPhotoTest`, `StudentOptionalSubjectSelectionTest`, `StudentProfileCreateClassPrefillTest`, `StudentProfilePromoteRowActionTest`, `StudentProfilesTableClassGroupFilterTest`, `StudentSpreadsheetImportTest`, `StudentSpreadsheetUpdateTest`, `MultipleMainOptionalSubjectsTest`, `ClassTeacherResetStudentPasswordTest`, `StaffAccountSelfServiceTest`, `StudentStatusInactiveTest`, `StudentsByClassCurrentSessionOnlyTest`, `ListStudentProfilesCurrentSessionCountTest`, `ViewStudentProfileTest`, `StudentProfileRecordTitleTest`, `ViewStudentProfileSubjectsTabTest`, `GroupStudentCountsWidgetTest`, `TeacherSpreadsheetImportTest`, `TeacherProfilePhoneAndSelfEditTest`, `TeacherProfilesTableSortTest`, `TeacherSignatureUploadTest`, `TeacherMyProfileTest`, `PromoteStudentsActionTest`, `PromoteStudentsForClassTest`, `BulkPromoteStudentsForClassTest`, `PromoteStudentsLandingPageTest`, `PromoteStudentsFeeCollectionTest`, `PromotionRollPolicyTest`, `ActivityLogProfilesTest`, `BuildClassStudentListPdfActionTest`, `BuildTeacherListPdfActionTest`।
+`StudentIdLoginTest`, `StudentPasswordRecoveryTest`, `StudentEditProfileTest`, `StudentMyProfileTest`, `StudentBanglaNameTest`, `StudentOfficialPhotoTest`, `StudentOptionalSubjectSelectionTest`, `StudentProfileCreateClassPrefillTest`, `StudentProfilePromoteRowActionTest`, `StudentProfilesTableClassGroupFilterTest`, `StudentSpreadsheetImportTest`, `StudentSpreadsheetUpdateTest`, `MultipleMainOptionalSubjectsTest`, `ClassTeacherResetStudentPasswordTest`, `ClassTeacherManageStudentsTest`, `StaffAccountSelfServiceTest`, `StudentStatusInactiveTest`, `StudentsByClassCurrentSessionOnlyTest`, `ListStudentProfilesCurrentSessionCountTest`, `ViewStudentProfileTest`, `StudentProfileRecordTitleTest`, `ViewStudentProfileSubjectsTabTest`, `GroupStudentCountsWidgetTest`, `TeacherSpreadsheetImportTest`, `TeacherProfilePhoneAndSelfEditTest`, `TeacherProfilesTableSortTest`, `TeacherSignatureUploadTest`, `TeacherMyProfileTest`, `PromoteStudentsActionTest`, `PromoteStudentsForClassTest`, `BulkPromoteStudentsForClassTest`, `PromoteStudentsLandingPageTest`, `PromoteStudentsFeeCollectionTest`, `PromotionRollPolicyTest`, `ActivityLogProfilesTest`, `BuildClassStudentListPdfActionTest`, `BuildTeacherListPdfActionTest`।
 
 ## ৩.১২ জানা সমস্যা ও সতর্কতা
 
