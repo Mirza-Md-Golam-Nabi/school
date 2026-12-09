@@ -415,11 +415,15 @@ Active ছাড়া অন্য স্ট্যাটাসে উপস্�
 |---|---|
 | Fees to Collect | নতুন ক্লাস ও নতুন শিক্ষাবর্ষের কোন কোন ফি (যেমন ভর্তি ফি, সেশন ফি) |
 | Months (Monthly Fees) | মাসিক ফি হলে কোন কোন মাস |
-| Total Payable | মোট দেয় (ছাড় ও আগে দেওয়া টাকা বাদে) |
-| Amount Received | কত টাকা পেলেন। কম দিলে বাকিটা বকেয়া থাকবে। ০ বা খালি রাখলে শুধু ইনভয়েস তৈরি হবে। |
-| Payment Method, Receipt No., Payment Date, Transaction / Cheque No. | পেমেন্টের তথ্য |
+| Total Payable | মোট দেয় (নির্ধারিত ছাড় ও আগে দেওয়া টাকা বাদে) |
+| Discount (ঐচ্ছিক) | প্রতিটা ফি ও মাসের একটা সারি - **Due** আর **Discount** ঘর। কোনো ফি-তে ছাড় দিতে চাইলে Discount ঘরে টাকার অঙ্ক লিখুন (বকেয়া পর্যন্ত)। ছাড়টা ইনভয়েসে **মওকুফ (Waiver)** হিসেবে জমা হয়। |
+| Amount Received | কত টাকা পেলেন - Discount বাদ দিয়ে নিজে থেকে বসে। কম দিলে বাকিটা বকেয়া থাকবে। ০ বা খালি রাখলে (আর কোনো Discount না দিলে) শুধু ইনভয়েস তৈরি হবে। |
+| Discount Reason | কোনো Discount দিলে দেখায় - কেন ছাড় দেওয়া হলো (ঐচ্ছিক) |
+| Payment Method, Receipt No., Payment Date, Transaction / Cheque No. | পেমেন্টের তথ্য - টাকা নিলে বা Discount দিলে লাগে |
 
-**সাবমিট** করুন। ফি নেওয়া হলে *"Fee payment recorded"* আসবে, সাথে **Download Payment Slip** বাটন।
+**সাবমিট** করুন। ফি নেওয়া হলে (বা শুধু Discount দিলে) *"Fee payment recorded"* আসবে, সাথে **Download Payment Slip** বাটন।
+
+**মনে রাখুন:** পুরো ফি ছাড় দিলে টাকা ০ রেখেও promote করা যায় - সেই ইনভয়েস **Waived** হয়, আর রসিদে শুধু ছাড় দেখায়। ছাড়ের বাকি নিয়ম Collect Fee-র মতোই ([Fee & Finance ৪.১২ক](04-fee-and-finance.md#৪১২ক-টাকা-নেওয়ার-সময়-ছাড়-discount))।
 
 ### সবাইকে একসাথে (Bulk Promote)
 

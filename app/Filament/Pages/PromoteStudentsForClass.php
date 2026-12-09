@@ -10,6 +10,7 @@ use App\Enums\ExamConfigType;
 use App\Enums\PaymentMethod;
 use App\Enums\Permissions\ProfilePermission;
 use App\Enums\PromotionStatus;
+use App\Filament\Concerns\CollectsFeePaymentWaivers;
 use App\Filament\Concerns\DescribesPromotionSession;
 use App\Filament\Concerns\RequiresPermission;
 use App\Filament\Resources\StudentFeeInvoices\Actions\FeeDefaultActions;
@@ -48,6 +49,7 @@ use Livewire\Attributes\Url;
 
 class PromoteStudentsForClass extends Page implements HasTable
 {
+    use CollectsFeePaymentWaivers;
     use DescribesPromotionSession;
     use InteractsWithTable;
     use RequiresPermission;
@@ -180,6 +182,8 @@ class PromoteStudentsForClass extends Page implements HasTable
                     'remarks' => null,
                     'fee_structure_ids' => [],
                     'fee_months' => [1],
+                    'fee_waivers' => [],
+                    'waiver_reason' => null,
                     'amount_paid' => null,
                     'payment_method' => PaymentMethod::Cash->value,
                     'receipt_no' => 'RCP-'.strtoupper(uniqid()),
@@ -361,6 +365,8 @@ class PromoteStudentsForClass extends Page implements HasTable
                         (array) ($data['fee_months'] ?? []),
                         [
                             'amount_paid' => $data['amount_paid'] ?? null,
+                            'waivers' => self::waiversByKey($data['fee_waivers'] ?? [], 'line_key'),
+                            'waiver_reason' => $data['waiver_reason'] ?? null,
                             'receipt_no' => $data['receipt_no'] ?? null,
                             'payment_method' => $data['payment_method'] ?? null,
                             'payment_date' => $data['payment_date'] ?? null,
@@ -427,19 +433,24 @@ class PromoteStudentsForClass extends Page implements HasTable
 
                 TextEntry::make('fee_total_payable')
                     ->label('Total Payable')
-                    ->helperText('Discount এবং আগে পরিশোধ করা টাকা বাদ দিয়ে')
+                    ->helperText('নির্ধারিত Discount এবং আগে পরিশোধ করা টাকা বাদ দিয়ে')
                     ->state(fn (Get $get, StudentProfile $record): string => '৳'.number_format($this->feePayableTotal($get, $record), 2))
                     ->visible(fn (Get $get): bool => $this->hasFeeSelected($get)),
 
+                self::feeWaiversRepeater('fee_waivers', 'line_key')
+                    ->visible(fn (Get $get): bool => $this->hasFeeSelected($get) && filled($get('fee_waivers'))),
+
                 TextInput::make('amount_paid')
                     ->label('Amount Received')
-                    ->helperText('কম দিলে বাকিটা due থাকবে; ০ বা খালি রাখলে শুধু ইনভয়েস তৈরি হবে।')
+                    ->helperText('Discount বাদ দিয়ে নিজে থেকে বসে। কম দিলে বাকিটা due থাকবে; ০ বা খালি রাখলে (আর কোনো Discount না দিলে) শুধু ইনভয়েস তৈরি হবে।')
                     ->numeric()
                     ->prefix('৳')
                     ->minValue(0)
-                    ->maxValue(fn (Get $get, StudentProfile $record): float => $this->feePayableTotal($get, $record))
+                    ->maxValue(fn (Get $get, StudentProfile $record): float => max(0, round($this->feePayableTotal($get, $record) - self::totalWaiver($get('fee_waivers')), 2)))
                     ->live(onBlur: true)
                     ->visible(fn (Get $get): bool => $this->hasFeeSelected($get)),
+
+                self::waiverReasonInput('fee_waivers'),
 
                 Select::make('payment_method')
                     ->label('Payment Method')
@@ -480,6 +491,7 @@ class PromoteStudentsForClass extends Page implements HasTable
         $set('main_optional_subject_ids', $optionalDefaults['main_optional_subject_ids']);
         $set('extra_optional_subject_id', $optionalDefaults['extra_optional_subject_id']);
         $set('fee_structure_ids', []);
+        $set('fee_waivers', []);
         $set('amount_paid', null);
     }
 
@@ -531,9 +543,13 @@ class PromoteStudentsForClass extends Page implements HasTable
                 ->exists();
     }
 
+    /**
+     * Cash or a discount makes a receipt, so both need the payment details.
+     */
     private function isReceivingPayment(Get $get): bool
     {
-        return $this->hasFeeSelected($get) && (float) $get('amount_paid') > 0;
+        return $this->hasFeeSelected($get)
+            && ((float) $get('amount_paid') > 0 || self::totalWaiver($get('fee_waivers')) > 0);
     }
 
     private function feePayableTotal(Get $get, StudentProfile $record): float
@@ -551,11 +567,23 @@ class PromoteStudentsForClass extends Page implements HasTable
         );
     }
 
+    /**
+     * Rebuild the Discount rows for the selected fees and months, and fill the
+     * amount with what is left to pay after them.
+     */
     private function syncFeeAmount(Set $set, Get $get, StudentProfile $record): void
     {
-        $set('amount_paid', $this->hasFeeSelected($get)
-            ? number_format($this->feePayableTotal($get, $record), 2, '.', '')
-            : null);
+        $lines = $get('class_id') && $this->hasFeeSelected($get)
+            ? $this->collectPromotionFees()->payableLines(
+                $record,
+                (int) $get('class_id'),
+                $this->feeSessionYear($record),
+                (array) $get('fee_structure_ids'),
+                (array) $get('fee_months'),
+            )
+            : [];
+
+        self::syncFeeWaiverRows($get, $set, 'fee_waivers', 'line_key', 'line_', $lines);
     }
 
     /**

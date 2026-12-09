@@ -14,19 +14,34 @@ use Filament\Schemas\Components\Utilities\Set;
 use Filament\Support\Enums\Alignment;
 
 /**
- * The "Discount" part of the fee collection form: one row per selected
- * invoice with its due and an optional discount (stored as a waiver on the
- * invoice). The Amount box is kept at the selected dues minus the discounts.
+ * The "Discount" part of a fee collection form: one row per fee being paid
+ * with its due and an optional discount (stored as a waiver on the invoice).
+ * The Amount box is kept at the dues minus the discounts. The fee counter
+ * keys its rows by invoice; promotion, whose invoices don't exist yet, by
+ * fee line.
  */
 trait CollectsFeePaymentWaivers
 {
+    /**
+     * The fee counter's discount table - one row per selected invoice.
+     */
     protected static function invoiceWaiversRepeater(): Repeater
     {
-        return Repeater::make('invoice_waivers')
+        return self::feeWaiversRepeater('invoice_waivers', 'invoice_id')
+            ->visible(fn (Get $get, string $operation): bool => $operation === 'create' && filled($get('invoice_ids')));
+    }
+
+    /**
+     * @param  string  $name  the repeater's state path (top level of the form)
+     * @param  string  $keyField  the hidden field naming what each row is for
+     */
+    protected static function feeWaiversRepeater(string $name, string $keyField): Repeater
+    {
+        return Repeater::make($name)
             ->label('Discount (ঐচ্ছিক)')
-            ->helperText('কোনো invoice-এ ছাড় দিতে চাইলে Discount ঘরে টাকার অঙ্ক লিখুন - বকেয়া পর্যন্ত দেওয়া যায়। ছাড় না দিলে ফাঁকা রাখুন।')
+            ->helperText('কোনো ফি-তে ছাড় দিতে চাইলে Discount ঘরে টাকার অঙ্ক লিখুন - বকেয়া পর্যন্ত দেওয়া যায়। ছাড় না দিলে ফাঁকা রাখুন।')
             ->table([
-                TableColumn::make('Invoice'),
+                TableColumn::make('Fee'),
                 TableColumn::make('Due')
                     ->alignment(Alignment::End)
                     ->width('9rem'),
@@ -35,7 +50,7 @@ trait CollectsFeePaymentWaivers
                     ->width('10rem'),
             ])
             ->schema([
-                Hidden::make('invoice_id'),
+                Hidden::make($keyField),
                 TextInput::make('invoice')
                     ->hiddenLabel()
                     ->readOnly()
@@ -54,23 +69,25 @@ trait CollectsFeePaymentWaivers
                     ->prefix('৳')
                     ->placeholder('0')
                     ->live(onBlur: true)
-                    ->afterStateUpdated(fn (Get $get, Set $set) => self::recalculateAmountAfterWaivers($get, $set, '../../')),
+                    ->afterStateUpdated(fn (Get $get, Set $set) => self::recalculateAmountAfterWaivers($get, $set, '../../', $name)),
             ])
             ->addable(false)
             ->deletable(false)
             ->reorderable(false)
-            ->visible(fn (Get $get, string $operation): bool => $operation === 'create' && filled($get('invoice_ids')))
             ->columnSpanFull();
     }
 
-    protected static function waiverReasonInput(): Textarea
+    /**
+     * Shown once any row has a discount.
+     */
+    protected static function waiverReasonInput(string $repeaterName = 'invoice_waivers'): Textarea
     {
         return Textarea::make('waiver_reason')
             ->label('Discount Reason')
             ->helperText('ঐচ্ছিক - কেন ছাড় দেওয়া হলো (invoice-এর Waiver Reason-এ জমা থাকবে)।')
             ->nullable()
             ->rows(2)
-            ->visible(fn (Get $get, string $operation): bool => $operation === 'create' && self::totalWaiver($get('invoice_waivers')) > 0)
+            ->visible(fn (Get $get): bool => self::totalWaiver($get($repeaterName)) > 0)
             ->columnSpanFull();
     }
 
@@ -85,44 +102,73 @@ trait CollectsFeePaymentWaivers
     {
         $invoiceIds = array_values(array_filter((array) $invoiceIds));
 
-        if ($invoiceIds === []) {
-            $set('invoice_waivers', []);
-            $set('amount_paid', null);
-
-            return;
-        }
-
-        $typedWaivers = collect((array) ($get('invoice_waivers') ?? []))
-            ->filter(fn (mixed $row): bool => is_array($row) && filled($row['invoice_id'] ?? null))
-            ->mapWithKeys(fn (array $row): array => [(int) $row['invoice_id'] => $row['waiver'] ?? null]);
-
-        $rows = StudentFeeInvoice::with(['feeType', 'payments'])
+        $rows = $invoiceIds === [] ? [] : StudentFeeInvoice::with(['feeType', 'payments'])
             ->whereIn('id', $invoiceIds)
             ->orderBy('year')
             ->orderByRaw('COALESCE(month, 13)')
             ->orderBy('id')
             ->get()
-            ->mapWithKeys(fn (StudentFeeInvoice $invoice): array => ["invoice_{$invoice->id}" => [
-                'invoice_id' => $invoice->id,
-                'invoice' => ($invoice->feeType?->name ?? 'Fee').' | '.($invoice->month
+            ->map(fn (StudentFeeInvoice $invoice): array => [
+                'key' => $invoice->id,
+                'label' => ($invoice->feeType?->name ?? 'Fee').' | '.($invoice->month
                     ? Carbon::createFromFormat('!m', (string) $invoice->month)->format('M').' '.$invoice->year
                     : (string) $invoice->year),
-                'due' => number_format($invoice->outstanding_amount, 2, '.', ''),
-                'waiver' => $typedWaivers[$invoice->id] ?? null,
+                'due' => $invoice->outstanding_amount,
+            ])
+            ->all();
+
+        self::syncFeeWaiverRows($get, $set, 'invoice_waivers', 'invoice_id', 'invoice_', $rows);
+    }
+
+    /**
+     * Put one discount row per fee line in the repeater, keeping a discount
+     * already typed for a line that is still there, and refill the Amount
+     * box (empty when there is no line).
+     *
+     * @param  string  $rowKeyPrefix  each row's state key is this plus the line key ('invoice_12')
+     * @param  list<array{key: int|string, label: string, due: float}>  $lines
+     */
+    protected static function syncFeeWaiverRows(Get $get, Set $set, string $repeaterName, string $keyField, string $rowKeyPrefix, array $lines): void
+    {
+        $typedWaivers = collect((array) ($get($repeaterName) ?? []))
+            ->filter(fn (mixed $row): bool => is_array($row) && filled($row[$keyField] ?? null))
+            ->mapWithKeys(fn (array $row): array => [(string) $row[$keyField] => $row['waiver'] ?? null]);
+
+        $rows = collect($lines)
+            ->mapWithKeys(fn (array $line): array => [$rowKeyPrefix.str_replace('-', '_', (string) $line['key']) => [
+                $keyField => $line['key'],
+                'invoice' => $line['label'],
+                'due' => number_format($line['due'], 2, '.', ''),
+                'waiver' => $typedWaivers[(string) $line['key']] ?? null,
             ]])
             ->all();
 
-        $set('invoice_waivers', $rows);
-        $set('amount_paid', self::amountAfterWaivers($rows));
+        $set($repeaterName, $rows);
+        $set('amount_paid', $rows === [] ? null : self::amountAfterWaivers($rows));
     }
 
     /**
      * Refill the Amount box after a discount changed. $pathToForm leads from
      * where the field sits back to the form's top level ('../../' from a row).
      */
-    protected static function recalculateAmountAfterWaivers(Get $get, Set $set, string $pathToForm = ''): void
+    protected static function recalculateAmountAfterWaivers(Get $get, Set $set, string $pathToForm = '', string $repeaterName = 'invoice_waivers'): void
     {
-        $set($pathToForm.'amount_paid', self::amountAfterWaivers((array) ($get($pathToForm.'invoice_waivers') ?? [])));
+        $set($pathToForm.'amount_paid', self::amountAfterWaivers((array) ($get($pathToForm.$repeaterName) ?? [])));
+    }
+
+    /**
+     * The discount typed on each row, keyed by what the row is for - blank
+     * and zero discounts left out.
+     *
+     * @return array<string, float>
+     */
+    protected static function waiversByKey(mixed $rows, string $keyField): array
+    {
+        return collect(is_array($rows) ? $rows : [])
+            ->filter(fn (mixed $row): bool => is_array($row) && filled($row[$keyField] ?? null))
+            ->mapWithKeys(fn (array $row): array => [(string) $row[$keyField] => round(max(0, (float) ($row['waiver'] ?? 0)), 2)])
+            ->filter(fn (float $waiver): bool => $waiver > 0)
+            ->all();
     }
 
     /**
@@ -137,7 +183,7 @@ trait CollectsFeePaymentWaivers
         return number_format($amount, 2, '.', '');
     }
 
-    private static function totalWaiver(mixed $rows): float
+    protected static function totalWaiver(mixed $rows): float
     {
         return (float) collect(is_array($rows) ? $rows : [])
             ->filter(fn (mixed $row): bool => is_array($row))

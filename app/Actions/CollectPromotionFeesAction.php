@@ -10,6 +10,7 @@ use App\Models\FeeType;
 use App\Models\StudentFeeInvoice;
 use App\Models\StudentProfile;
 use App\Notifications\Concerns\NotifiesStudentFeeInvoice;
+use Carbon\Carbon;
 use Illuminate\Support\Collection;
 
 class CollectPromotionFeesAction
@@ -62,49 +63,65 @@ class CollectPromotionFeesAction
     }
 
     /**
-     * নির্বাচিত প্রতিটা ফি-র ইনভয়েস তৈরি করে (আগে থেকে থাকলে সেটাই ব্যবহার
-     * হয়), তারপর দেওয়া টাকা সেই ইনভয়েসগুলোর বিপরীতে জমা করে। টাকা না দিলে
-     * বা কম দিলে ইনভয়েসগুলো unpaid/partial হিসেবে due থেকে যায়।
+     * বকেয়া আছে এমন প্রতিটা ফি-লাইন - promote মডালের Discount টেবিলের সারি।
+     * key = "{fee structure id}-{month, one-time হলে 0}", handle()-এর waivers এই key ধরে আসে।
      *
      * @param  array<int, int|string>  $feeStructureIds
      * @param  array<int, int|string>  $months
-     * @param  array{amount_paid?: float|string|null, receipt_no?: ?string, payment_method?: mixed, payment_date?: mixed, transaction_id?: ?string, received_by?: ?int, remarks?: ?string}  $payment
+     * @return list<array{key: string, label: string, due: float}>
+     */
+    public function payableLines(StudentProfile $student, int $classId, int $sessionYear, array $feeStructureIds, array $months): array
+    {
+        return $this->resolveLines($student, $classId, $sessionYear, $feeStructureIds, $months)
+            ->filter(fn (array $line): bool => $line['due'] > 0)
+            ->map(fn (array $line): array => [
+                'key' => $line['key'],
+                'label' => $line['structure']->feeType->name.' | '.($line['month']
+                    ? Carbon::createFromFormat('!m', (string) $line['month'])->format('M').' '.$sessionYear
+                    : (string) $sessionYear),
+                'due' => $line['due'],
+            ])
+            ->values()
+            ->all();
+    }
+
+    /**
+     * নির্বাচিত প্রতিটা ফি-র ইনভয়েস তৈরি করে (আগে থেকে থাকলে সেটাই ব্যবহার
+     * হয়), তারপর দেওয়া ছাড় (waiver) ও টাকা সেই ইনভয়েসগুলোর বিপরীতে জমা করে।
+     * টাকা না দিলে বা কম দিলে ইনভয়েসগুলো unpaid/partial হিসেবে due থেকে যায়।
+     * কোনো লাইনের ছাড় তার বকেয়ার বেশি হলে বকেয়া পর্যন্তই ধরা হয়।
+     *
+     * @param  array<int, int|string>  $feeStructureIds
+     * @param  array<int, int|string>  $months
+     * @param  array{amount_paid?: float|string|null, waivers?: array<string, float|string|null>, waiver_reason?: ?string, receipt_no?: ?string, payment_method?: mixed, payment_date?: mixed, transaction_id?: ?string, received_by?: ?int, remarks?: ?string}  $payment  waivers keyed by payableLines()' key
      */
     public function handle(StudentProfile $student, int $classId, int $sessionYear, array $feeStructureIds, array $months, array $payment): ?FeePayment
     {
         $lines = $this->resolveLines($student, $classId, $sessionYear, $feeStructureIds, $months);
+        $invoiceWaivers = [];
 
-        $payableInvoiceIds = $lines->map(function (array $line) use ($student, $sessionYear): ?int {
-            if ($line['invoice']) {
-                return $line['due'] > 0 ? $line['invoice']->id : null;
+        $payableInvoiceIds = $lines->map(function (array $line) use ($student, $sessionYear, $payment, &$invoiceWaivers): ?int {
+            $invoiceId = $this->invoiceIdForLine($line, $student, $sessionYear);
+            $waiver = round(min($line['due'], max(0, (float) ($payment['waivers'][$line['key']] ?? 0))), 2);
+
+            if ($invoiceId !== null && $waiver > 0) {
+                $invoiceWaivers[] = ['invoice_id' => $invoiceId, 'waiver' => $waiver];
             }
 
-            $invoice = StudentFeeInvoice::create([
-                'student_id' => $student->id,
-                'fee_type_id' => $line['structure']->fee_type_id,
-                'month' => $line['month'],
-                'year' => $sessionYear,
-                'original_amount' => $line['structure']->amount,
-                'discount_amount' => $line['discount'],
-                'fine_amount' => 0,
-                'waiver_amount' => 0,
-                'net_amount' => $line['due'],
-                'status' => InvoiceStatus::Unpaid,
-            ]);
-
-            $this->notifyFeeInvoiceGenerated($invoice, $student->user);
-
-            return $line['due'] > 0 ? $invoice->id : null;
+            return $invoiceId;
         })->filter()->values();
 
-        $amountPaid = min((float) ($payment['amount_paid'] ?? 0), (float) $lines->sum('due'));
+        $totalWaiver = (float) collect($invoiceWaivers)->sum('waiver');
+        $amountPaid = round(min(max(0, (float) ($payment['amount_paid'] ?? 0)), (float) $lines->sum('due') - $totalWaiver), 2);
 
-        if ($amountPaid <= 0) {
+        if ($amountPaid <= 0 && $totalWaiver <= 0) {
             return null;
         }
 
         return $this->processFeePayment->handle([
             'invoice_ids' => $payableInvoiceIds->all(),
+            'invoice_waivers' => $invoiceWaivers,
+            'waiver_reason' => $payment['waiver_reason'] ?? null,
             'amount_paid' => $amountPaid,
             'receipt_no' => $payment['receipt_no'],
             'student_id' => $student->id,
@@ -117,12 +134,42 @@ class CollectPromotionFeesAction
     }
 
     /**
+     * The line's invoice - created now (student notified) when there is none
+     * yet - or null when nothing is left to pay on it.
+     *
+     * @param  array{key: string, structure: FeeStructure, month: ?int, invoice: ?StudentFeeInvoice, discount: float, due: float}  $line
+     */
+    private function invoiceIdForLine(array $line, StudentProfile $student, int $sessionYear): ?int
+    {
+        if ($line['invoice']) {
+            return $line['due'] > 0 ? $line['invoice']->id : null;
+        }
+
+        $invoice = StudentFeeInvoice::create([
+            'student_id' => $student->id,
+            'fee_type_id' => $line['structure']->fee_type_id,
+            'month' => $line['month'],
+            'year' => $sessionYear,
+            'original_amount' => $line['structure']->amount,
+            'discount_amount' => $line['discount'],
+            'fine_amount' => 0,
+            'waiver_amount' => 0,
+            'net_amount' => $line['due'],
+            'status' => InvoiceStatus::Unpaid,
+        ]);
+
+        $this->notifyFeeInvoiceGenerated($invoice, $student->user);
+
+        return $line['due'] > 0 ? $invoice->id : null;
+    }
+
+    /**
      * One-time ফি-র জন্য একটা লাইন (month null), মাসিক ফি-র জন্য নির্বাচিত
      * প্রতিটা মাসে একটা করে লাইন।
      *
      * @param  array<int, int|string>  $feeStructureIds
      * @param  array<int, int|string>  $months
-     * @return Collection<int, array{structure: FeeStructure, month: ?int, invoice: ?StudentFeeInvoice, discount: float, due: float}>
+     * @return Collection<int, array{key: string, structure: FeeStructure, month: ?int, invoice: ?StudentFeeInvoice, discount: float, due: float}>
      */
     private function resolveLines(StudentProfile $student, int $classId, int $sessionYear, array $feeStructureIds, array $months): Collection
     {
@@ -152,18 +199,20 @@ class CollectPromotionFeesAction
 
             return array_map(function (?int $month) use ($structure, $student, $sessionYear, $existingInvoices): array {
                 $invoice = $existingInvoices->get($structure->fee_type_id.'-'.($month ?? 0));
+                $key = $structure->id.'-'.($month ?? 0);
 
                 if ($invoice) {
                     $due = in_array($invoice->status, [InvoiceStatus::Waived, InvoiceStatus::Defaulted], true)
                         ? 0.0
                         : max(0, (float) $invoice->net_amount - (float) $invoice->payments->sum('amount_paid'));
 
-                    return ['structure' => $structure, 'month' => $month, 'invoice' => $invoice, 'discount' => (float) $invoice->discount_amount, 'due' => $due];
+                    return ['key' => $key, 'structure' => $structure, 'month' => $month, 'invoice' => $invoice, 'discount' => (float) $invoice->discount_amount, 'due' => $due];
                 }
 
                 $discount = $this->resolveDiscount($student, $structure->fee_type_id, (float) $structure->amount, $sessionYear);
 
                 return [
+                    'key' => $key,
                     'structure' => $structure,
                     'month' => $month,
                     'invoice' => null,

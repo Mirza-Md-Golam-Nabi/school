@@ -165,7 +165,7 @@ Default মান (`PromoteStudentsForClass`, `BulkPromoteStudentsForClass`):
 - Duplicate roll (একই class + section + session) → warning notification, block নয়
 - Fee default বকেয়া → confirmation-এ সতর্কবার্তা (`FeeDefaultActions::defaultedDuesWarning`), block নয়
 
-Row action-এ ঐচ্ছিক fee collection (`CollectPromotionFeesAction`): target class ও **পরের session year**-এর fee structure থেকে বাছাই, monthly-র জন্য মাস, total payable (discount ও আগের পেমেন্ট বাদ), কম পেমেন্টে বাকিটা due, ০ হলে শুধু invoice; সফল হলে slip ডাউনলোড বাটন। Target class বদলালে নির্ভরশীল সব field (fee সহ) reset।
+Row action-এ ঐচ্ছিক fee collection (`CollectPromotionFeesAction`): target class ও **পরের session year**-এর fee structure থেকে বাছাই, monthly-র জন্য মাস, total payable (discount ও আগের পেমেন্ট বাদ), কম পেমেন্টে বাকিটা due, ০ হলে শুধু invoice; **counter discount (waiver):** `fee_waivers` table repeater (`CollectsFeePaymentWaivers::feeWaiversRepeater('fee_waivers', 'line_key')`, row key `line_{structureId}_{month|0}`) - `CollectPromotionFeesAction::payableLines()` (due > 0 লাইন, key `"{structureId}-{month|0}"`) থেকে `syncFeeAmount()`-এ তৈরি, `amount_paid` = Σ(due − waiver), `maxValue` = total − waiver; `handle()`-এর `$payment['waivers']` (line key → টাকা, বকেয়া পর্যন্ত clamp) invoice তৈরির পর invoice id-তে map হয়ে `ProcessFeePaymentAction`-এর `invoice_waivers`-এ যায়, সাথে `waiver_reason`; নগদ ০ কিন্তু ছাড় থাকলেও payment হয় (শুধু-ছাড়ের রসিদ) - তখনও receipt/method/date লাগে (`isReceivingPayment()`); সফল হলে slip ডাউনলোড বাটন। Target class বদলালে নির্ভরশীল সব field (fee সহ) reset।
 
 Landing page year options: চলতি ও আগের বছর; ডিফল্ট আগের বছর। `getNavigationItemActiveRoutePattern()` sub-page-এও "Promote" মেনু highlight রাখে।
 

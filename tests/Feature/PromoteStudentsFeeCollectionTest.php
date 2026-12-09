@@ -316,3 +316,120 @@ it('rejects an amount larger than the total payable', function () {
     expect($student->fresh()->current_class_id)->toBe($fromClass->id)
         ->and(StudentFeeInvoice::count())->toBe(0);
 });
+
+it('gives a discount on one fee line as a waiver and takes the rest in cash', function () {
+    $class = Classes::create(['name' => 'Fee Class 6', 'order' => 6]);
+    $year = now()->year + 1;
+    $student = makePromotionFeeTestStudent($class, $year - 1);
+    $session = makePromotionFeeTestStructure($class, $year, 'Session Charge', false, 1000);
+    $tuition = makePromotionFeeTestStructure($class, $year, 'Tuition Fee', true, 500);
+
+    $lines = app(CollectPromotionFeesAction::class)->payableLines($student, $class->id, $year, [$session->id, $tuition->id], [1]);
+
+    expect(collect($lines)->pluck('key')->sort()->values()->all())->toBe(collect(["{$session->id}-0", "{$tuition->id}-1"])->sort()->values()->all());
+
+    $payment = app(CollectPromotionFeesAction::class)->handle(
+        $student,
+        $class->id,
+        $year,
+        [$session->id, $tuition->id],
+        [1],
+        promotionFeeTestPayment(1200) + ['waivers' => ["{$session->id}-0" => 300], 'waiver_reason' => 'Promotion ছাড়'],
+    );
+
+    $sessionInvoice = StudentFeeInvoice::where('fee_type_id', $session->fee_type_id)->sole();
+
+    expect($sessionInvoice)
+        ->waiver_amount->toBe('300.00')
+        ->net_amount->toBe('700.00')
+        ->waiver_reason->toBe('Promotion ছাড়')
+        ->status->toBe(InvoiceStatus::Paid)
+        ->and(StudentFeeInvoice::where('fee_type_id', $tuition->fee_type_id)->sole()->status)->toBe(InvoiceStatus::Paid)
+        ->and((float) FeePayment::where('payment_batch_id', $payment->payment_batch_id)->sum('amount_paid'))->toBe(1200.0)
+        ->and((float) FeePayment::where('payment_batch_id', $payment->payment_batch_id)->sum('waiver_amount'))->toBe(300.0);
+});
+
+it('records a discount-only receipt when the whole fee is waived without cash', function () {
+    $class = Classes::create(['name' => 'Fee Class 6', 'order' => 6]);
+    $year = now()->year + 1;
+    $student = makePromotionFeeTestStudent($class, $year - 1);
+    $session = makePromotionFeeTestStructure($class, $year, 'Session Charge', false, 1000);
+
+    $payment = app(CollectPromotionFeesAction::class)->handle(
+        $student,
+        $class->id,
+        $year,
+        [$session->id],
+        [],
+        promotionFeeTestPayment(0) + ['waivers' => ["{$session->id}-0" => 5000]],
+    );
+
+    expect($payment)
+        ->amount_paid->toBe('0.00')
+        ->waiver_amount->toBe('1000.00')
+        ->and(StudentFeeInvoice::sole()->status)->toBe(InvoiceStatus::Waived);
+});
+
+it('lowers the amount as a discount is typed in the promote modal and saves it', function () {
+    $this->actingAs(grantSuperAdmin(User::factory()->create(['user_type' => UserType::Admin, 'is_active' => true])));
+
+    $fromClass = Classes::create(['name' => 'Fee Promote Class 5', 'order' => 5]);
+    $toClass = Classes::create(['name' => 'Fee Promote Class 6', 'order' => 6]);
+    $year = now()->year;
+    $student = makePromotionFeeTestStudent($fromClass, $year);
+    $session = makePromotionFeeTestStructure($toClass, $year + 1, 'Session Charge', false, 1000);
+    $tuition = makePromotionFeeTestStructure($toClass, $year + 1, 'Tuition Fee', true, 500);
+
+    Livewire::test(PromoteStudentsForClass::class, ['classId' => $fromClass->id, 'year' => $year])
+        ->mountAction(TestAction::make('promote')->table($student))
+        ->fillForm([
+            'status' => 'promoted',
+            'class_id' => $toClass->id,
+            'roll_no' => 3,
+            'fee_months' => [1],
+            'fee_structure_ids' => [$session->id, $tuition->id],
+        ])
+        ->assertSchemaStateSet(['amount_paid' => '1500.00'])
+        ->set("mountedActions.0.data.fee_waivers.line_{$tuition->id}_1.waiver", 500)
+        ->assertSchemaStateSet(['amount_paid' => '1000.00'])
+        ->fillForm([
+            'payment_method' => PaymentMethod::Cash->value,
+            'receipt_no' => 'RCP-PROMO-DISCOUNT',
+            'payment_date' => now()->toDateString(),
+        ])
+        ->callMountedAction()
+        ->assertHasNoActionErrors();
+
+    expect(StudentFeeInvoice::where('fee_type_id', $tuition->fee_type_id)->sole())
+        ->status->toBe(InvoiceStatus::Waived)
+        ->waiver_amount->toBe('500.00')
+        ->and(StudentFeeInvoice::where('fee_type_id', $session->fee_type_id)->sole()->status)->toBe(InvoiceStatus::Paid)
+        ->and((float) FeePayment::where('student_id', $student->id)->sum('amount_paid'))->toBe(1000.0);
+});
+
+it('asks for the receipt details when only a discount is given in the promote modal', function () {
+    $this->actingAs(grantSuperAdmin(User::factory()->create(['user_type' => UserType::Admin, 'is_active' => true])));
+
+    $fromClass = Classes::create(['name' => 'Fee Promote Class 5', 'order' => 5]);
+    $toClass = Classes::create(['name' => 'Fee Promote Class 6', 'order' => 6]);
+    $year = now()->year;
+    $student = makePromotionFeeTestStudent($fromClass, $year);
+    $session = makePromotionFeeTestStructure($toClass, $year + 1, 'Session Charge', false, 1000);
+
+    Livewire::test(PromoteStudentsForClass::class, ['classId' => $fromClass->id, 'year' => $year])
+        ->mountAction(TestAction::make('promote')->table($student))
+        ->fillForm([
+            'status' => 'promoted',
+            'class_id' => $toClass->id,
+            'roll_no' => 3,
+            'fee_structure_ids' => [$session->id],
+        ])
+        ->set("mountedActions.0.data.fee_waivers.line_{$session->id}_0.waiver", 1000)
+        ->assertSchemaStateSet(['amount_paid' => '0.00'])
+        ->fillForm(['receipt_no' => null, 'payment_method' => null])
+        ->callMountedAction()
+        ->assertHasActionErrors(['receipt_no' => 'required', 'payment_method' => 'required']);
+
+    expect($student->fresh()->current_class_id)->toBe($fromClass->id)
+        ->and(StudentFeeInvoice::count())->toBe(0);
+});
