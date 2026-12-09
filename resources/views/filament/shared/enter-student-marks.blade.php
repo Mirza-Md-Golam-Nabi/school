@@ -9,12 +9,45 @@
         $attendanceEntry = $this->getAttendanceMarksEntry();
     @endphp
 
-    <div class="space-y-3">
+    @include('filament.shared.marks-entry-draft-script')
+
+    <div
+        class="space-y-3"
+        x-data="marksEntryDraft(@js(auth()->id().':'.$this->examId.':'.$this->subjectId.':'.$this->classId))"
+        x-on:input="record()"
+        x-on:change="record()"
+        x-on:marks-saved.window="saved()"
+    >
+
+        {{-- Unsaved draft from an earlier visit (power cut, closed tab ...) --}}
+        <div wire:ignore>
+            <div
+                x-show="pending"
+                x-cloak
+                class="flex flex-col gap-3 rounded-xl bg-warning-50 p-3 ring-1 ring-warning-600/20 sm:flex-row sm:items-center dark:bg-warning-400/10 dark:ring-warning-400/30"
+            >
+                <div class="flex flex-1 items-start gap-2">
+                    <x-heroicon-o-exclamation-triangle class="mt-0.5 h-5 w-5 shrink-0 text-warning-600 dark:text-warning-400" />
+                    <p class="text-xs text-warning-800 sm:text-sm dark:text-warning-200">
+                        এই ব্রাউজারে আগের একটি অসংরক্ষিত খসড়া পাওয়া গেছে - <strong x-text="pendingCount"></strong> জনের মার্কস
+                        (শেষ পরিবর্তন: <span x-text="pendingSavedAt"></span>)। ফিরিয়ে আনলে খসড়ার নম্বরগুলো ঘরে বসবে, তারপর Save Marks চাপতে হবে।
+                    </p>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    <x-filament::button size="sm" color="warning" icon="heroicon-o-arrow-uturn-left" x-on:click="restore()">
+                        খসড়া ফিরিয়ে আনুন
+                    </x-filament::button>
+                    <x-filament::button size="sm" color="gray" icon="heroicon-o-trash" x-on:click="discard()">
+                        খসড়া মুছে ফেলুন
+                    </x-filament::button>
+                </div>
+            </div>
+        </div>
 
         {{-- Top Bar --}}
         <div class="rounded-xl bg-white shadow-sm ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10">
             <div class="flex flex-wrap items-center gap-2 px-3 py-2.5">
-                <a href="{{ $this->getBackUrl() }}">
+                <a href="{{ $this->getBackUrl() }}" x-on:click="confirmLeave($event)">
                     <x-filament::icon-button icon="heroicon-o-arrow-left" color="gray" size="sm" label="Back" />
                 </a>
                 <div class="flex flex-wrap items-center gap-2 ml-auto">
@@ -126,6 +159,7 @@
                                                 max="{{ $config->mcq_total }}"
                                                 step="0.1"
                                                 wire:model.lazy="marks.{{ $student->id }}.mcq_marks"
+                                                data-draft-field="marks.{{ $student->id }}.mcq_marks"
                                                 @disabled($isTheoryAbsent)
                                                 class="w-20 rounded-lg border border-gray-400 bg-white px-2 py-1.5 text-center text-sm shadow-sm transition focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500 disabled:cursor-not-allowed disabled:border-gray-200 disabled:bg-gray-100 disabled:text-gray-400 dark:border-gray-500 dark:bg-gray-800 dark:text-white dark:disabled:border-gray-700 dark:disabled:bg-gray-900 dark:disabled:text-gray-600 @error('marks.'.$student->id.'.mcq_marks') border-danger-500 dark:border-danger-500 @enderror"
                                             >
@@ -143,6 +177,7 @@
                                                 max="{{ $config->written_total }}"
                                                 step="0.1"
                                                 wire:model.lazy="marks.{{ $student->id }}.written_marks"
+                                                data-draft-field="marks.{{ $student->id }}.written_marks"
                                                 @disabled($isTheoryAbsent)
                                                 class="w-20 rounded-lg border border-gray-400 bg-white px-2 py-1.5 text-center text-sm shadow-sm transition focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500 disabled:cursor-not-allowed disabled:border-gray-200 disabled:bg-gray-100 disabled:text-gray-400 dark:border-gray-500 dark:bg-gray-800 dark:text-white dark:disabled:border-gray-700 dark:disabled:bg-gray-900 dark:disabled:text-gray-600 @error('marks.'.$student->id.'.written_marks') border-danger-500 dark:border-danger-500 @enderror"
                                             >
@@ -160,6 +195,7 @@
                                                 max="{{ $config->practical_total }}"
                                                 step="0.1"
                                                 wire:model.lazy="marks.{{ $student->id }}.practical_marks"
+                                                data-draft-field="marks.{{ $student->id }}.practical_marks"
                                                 @disabled($isPracticalAbsent)
                                                 class="w-20 rounded-lg border border-gray-400 bg-white px-2 py-1.5 text-center text-sm shadow-sm transition focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500 disabled:cursor-not-allowed disabled:border-gray-200 disabled:bg-gray-100 disabled:text-gray-400 dark:border-gray-500 dark:bg-gray-800 dark:text-white dark:disabled:border-gray-700 dark:disabled:bg-gray-900 dark:disabled:text-gray-600 @error('marks.'.$student->id.'.practical_marks') border-danger-500 dark:border-danger-500 @enderror"
                                             >
@@ -192,6 +228,7 @@
                                                 max="{{ $attendanceEntry['max'] }}"
                                                 step="0.01"
                                                 wire:model.lazy="attendanceMarks.{{ $student->id }}"
+                                                data-draft-field="attendanceMarks.{{ $student->id }}"
                                                 class="w-20 rounded-lg border border-gray-400 bg-white px-2 py-1.5 text-center text-sm shadow-sm transition focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500 dark:border-gray-500 dark:bg-gray-800 dark:text-white @error('attendanceMarks.'.$student->id) border-danger-500 dark:border-danger-500 @enderror"
                                             >
                                             @error('attendanceMarks.'.$student->id)
@@ -205,6 +242,7 @@
                                             <input
                                                 type="checkbox"
                                                 wire:model.live="marks.{{ $student->id }}.is_theory_absent"
+                                                data-draft-field="marks.{{ $student->id }}.is_theory_absent"
                                                 class="h-4 w-4 rounded border-gray-300 text-danger-600 focus:ring-danger-500 dark:border-gray-600"
                                             >
                                         </td>
@@ -212,6 +250,7 @@
                                             <input
                                                 type="checkbox"
                                                 wire:model.live="marks.{{ $student->id }}.is_practical_absent"
+                                                data-draft-field="marks.{{ $student->id }}.is_practical_absent"
                                                 class="h-4 w-4 rounded border-gray-300 text-danger-600 focus:ring-danger-500 dark:border-gray-600"
                                             >
                                         </td>
@@ -220,6 +259,7 @@
                                             <input
                                                 type="checkbox"
                                                 wire:model.live="marks.{{ $student->id }}.is_absent"
+                                                data-draft-field="marks.{{ $student->id }}.is_absent"
                                                 class="h-4 w-4 rounded border-gray-300 text-danger-600 focus:ring-danger-500 dark:border-gray-600"
                                             >
                                         </td>
@@ -256,6 +296,13 @@
                             {{ __('Attendance marks not given: :count (counted as 0)', ['count' => $missingAttendanceCount]) }}
                         </x-filament::badge>
                     @endif
+                    <div wire:ignore>
+                        <div x-show="unsavedCount > 0" x-cloak>
+                            <x-filament::badge color="warning" icon="heroicon-o-cloud-arrow-up">
+                                অসংরক্ষিত: <span x-text="unsavedCount"></span> জন
+                            </x-filament::badge>
+                        </div>
+                    </div>
                 </div>
                 <x-filament::button
                     wire:click="save"

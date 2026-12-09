@@ -117,6 +117,7 @@ trait HasExamMarksSpreadsheetActions
                 $this->marks = [];
                 $this->loadExistingResults();
                 $this->loadAttendanceMarks();
+                $this->dispatch('marks-saved');
 
                 $body = "{$result['saved']} জনের মার্কস সেভ হয়েছে (Absent: {$result['absent']})।";
 

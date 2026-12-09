@@ -134,7 +134,7 @@ it('saves the uploaded marks, keeps a blank cell\'s marks and clears an absent s
     // Karim: Bengali digits.
     $sheet->setCellValue('D3', '২০')->setCellValue('E3', '৬৫.৫');
 
-    marksFileUpload($this, $sheet)->assertHasNoActionErrors()->assertNotified('মার্কস আপলোড হয়েছে');
+    marksFileUpload($this, $sheet)->assertHasNoActionErrors()->assertNotified('মার্কস আপলোড হয়েছে')->assertDispatched('marks-saved');
 
     expect(marksFileResult($this->exam, $this->subject, $this->first)->only(['mcq_marks', 'written_marks']))->toEqual(['mcq_marks' => 28, 'written_marks' => 50])
         ->and(marksFileResult($this->exam, $this->subject, $this->second)->only(['mcq_marks', 'written_marks']))->toEqual(['mcq_marks' => 20, 'written_marks' => 65.5]);
@@ -165,7 +165,7 @@ it('saves nothing when one row has a mistake, and lists the mistakes', function 
         ->and($result['errors'][0])->toContain($message)
         ->and(StudentResult::count())->toBe(0);
 
-    marksFileUpload($this, $sheet)->assertNotified('আপলোড হয়নি - ফাইলে 1টা ভুল আছে');
+    marksFileUpload($this, $sheet)->assertNotified('আপলোড হয়নি - ফাইলে 1টা ভুল আছে')->assertNotDispatched('marks-saved');
 
     expect(StudentResult::count())->toBe(0);
 })->with([

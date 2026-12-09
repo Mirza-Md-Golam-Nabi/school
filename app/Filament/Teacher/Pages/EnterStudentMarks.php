@@ -212,6 +212,8 @@ class EnterStudentMarks extends Page
             ])->save();
         }
 
+        $this->dispatch('marks-saved');
+
         Notification::make()
             ->success()
             ->title('মার্ক্স সফলভাবে সেভ হয়েছে')
