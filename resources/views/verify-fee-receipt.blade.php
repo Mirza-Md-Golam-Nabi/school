@@ -96,7 +96,7 @@
                         <tr>
                             <td>{{ $payment->invoice?->feeType?->name ?? '-' }}</td>
                             <td>{{ $period($payment) }}</td>
-                            <td class="num">{{ $formatTaka((float) $payment->amount_paid) }}@if ((float) $payment->waiver_amount > 0)<br><small>ছাড়: {{ $formatTaka((float) $payment->waiver_amount) }}</small>@endif</td>
+                            <td class="num">{{ $formatTaka((float) $payment->amount_paid) }}</td>
                         </tr>
                     @endforeach
                     @if ($totals['waiver'] > 0)

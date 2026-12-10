@@ -67,7 +67,7 @@ function waiverReportCollect(StudentProfile $student, StudentFeeInvoice $invoice
     return app(ProcessFeePaymentAction::class)->handle([
         'student_id' => $student->id,
         'invoice_ids' => [$invoice->id],
-        'invoice_waivers' => [['invoice_id' => $invoice->id, 'waiver' => $waiver]],
+        'total_waiver' => $waiver,
         'waiver_reason' => $reason,
         'amount_paid' => $cash,
         'receipt_no' => 'RCP-'.str()->random(6),

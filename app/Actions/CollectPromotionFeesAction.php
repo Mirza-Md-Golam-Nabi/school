@@ -10,7 +10,6 @@ use App\Models\FeeType;
 use App\Models\StudentFeeInvoice;
 use App\Models\StudentProfile;
 use App\Notifications\Concerns\NotifiesStudentFeeInvoice;
-use Carbon\Carbon;
 use Illuminate\Support\Collection;
 
 class CollectPromotionFeesAction
@@ -63,56 +62,28 @@ class CollectPromotionFeesAction
     }
 
     /**
-     * বকেয়া আছে এমন প্রতিটা ফি-লাইন - promote মডালের Discount টেবিলের সারি।
-     * key = "{fee structure id}-{month, one-time হলে 0}", handle()-এর waivers এই key ধরে আসে।
-     *
-     * @param  array<int, int|string>  $feeStructureIds
-     * @param  array<int, int|string>  $months
-     * @return list<array{key: string, label: string, due: float}>
-     */
-    public function payableLines(StudentProfile $student, int $classId, int $sessionYear, array $feeStructureIds, array $months): array
-    {
-        return $this->resolveLines($student, $classId, $sessionYear, $feeStructureIds, $months)
-            ->filter(fn (array $line): bool => $line['due'] > 0)
-            ->map(fn (array $line): array => [
-                'key' => $line['key'],
-                'label' => $line['structure']->feeType->name.' | '.($line['month']
-                    ? Carbon::createFromFormat('!m', (string) $line['month'])->format('M').' '.$sessionYear
-                    : (string) $sessionYear),
-                'due' => $line['due'],
-            ])
-            ->values()
-            ->all();
-    }
-
-    /**
      * নির্বাচিত প্রতিটা ফি-র ইনভয়েস তৈরি করে (আগে থেকে থাকলে সেটাই ব্যবহার
      * হয়), তারপর দেওয়া ছাড় (waiver) ও টাকা সেই ইনভয়েসগুলোর বিপরীতে জমা করে।
      * টাকা না দিলে বা কম দিলে ইনভয়েসগুলো unpaid/partial হিসেবে due থেকে যায়।
-     * কোনো লাইনের ছাড় তার বকেয়ার বেশি হলে বকেয়া পর্যন্তই ধরা হয়।
+     * ছাড় মোট বিলের উপর - মোট বকেয়ার বেশি হলে বকেয়া পর্যন্তই ধরা হয়, আর
+     * ProcessFeePaymentAction সেটা সবচেয়ে নতুন ইনভয়েস থেকে ভাগ করে।
      *
      * @param  array<int, int|string>  $feeStructureIds
      * @param  array<int, int|string>  $months
-     * @param  array{amount_paid?: float|string|null, waivers?: array<string, float|string|null>, waiver_reason?: ?string, receipt_no?: ?string, payment_method?: mixed, payment_date?: mixed, transaction_id?: ?string, received_by?: ?int, remarks?: ?string}  $payment  waivers keyed by payableLines()' key
+     * @param  array{amount_paid?: float|string|null, total_waiver?: float|string|null, waiver_reason?: ?string, receipt_no?: ?string, payment_method?: mixed, payment_date?: mixed, transaction_id?: ?string, received_by?: ?int, remarks?: ?string}  $payment
      */
     public function handle(StudentProfile $student, int $classId, int $sessionYear, array $feeStructureIds, array $months, array $payment): ?FeePayment
     {
         $lines = $this->resolveLines($student, $classId, $sessionYear, $feeStructureIds, $months);
-        $invoiceWaivers = [];
+        $totalDue = round((float) $lines->sum('due'), 2);
+        $totalWaiver = round(min($totalDue, max(0, (float) ($payment['total_waiver'] ?? 0))), 2);
 
-        $payableInvoiceIds = $lines->map(function (array $line) use ($student, $sessionYear, $payment, &$invoiceWaivers): ?int {
-            $invoiceId = $this->invoiceIdForLine($line, $student, $sessionYear);
-            $waiver = round(min($line['due'], max(0, (float) ($payment['waivers'][$line['key']] ?? 0))), 2);
+        $payableInvoiceIds = $lines
+            ->map(fn (array $line): ?int => $this->invoiceIdForLine($line, $student, $sessionYear))
+            ->filter()
+            ->values();
 
-            if ($invoiceId !== null && $waiver > 0) {
-                $invoiceWaivers[] = ['invoice_id' => $invoiceId, 'waiver' => $waiver];
-            }
-
-            return $invoiceId;
-        })->filter()->values();
-
-        $totalWaiver = (float) collect($invoiceWaivers)->sum('waiver');
-        $amountPaid = round(min(max(0, (float) ($payment['amount_paid'] ?? 0)), (float) $lines->sum('due') - $totalWaiver), 2);
+        $amountPaid = round(min(max(0, (float) ($payment['amount_paid'] ?? 0)), $totalDue - $totalWaiver), 2);
 
         if ($amountPaid <= 0 && $totalWaiver <= 0) {
             return null;
@@ -120,7 +91,7 @@ class CollectPromotionFeesAction
 
         return $this->processFeePayment->handle([
             'invoice_ids' => $payableInvoiceIds->all(),
-            'invoice_waivers' => $invoiceWaivers,
+            'total_waiver' => $totalWaiver,
             'waiver_reason' => $payment['waiver_reason'] ?? null,
             'amount_paid' => $amountPaid,
             'receipt_no' => $payment['receipt_no'],

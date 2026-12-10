@@ -9,6 +9,7 @@ use App\Models\FeePayment;
 use App\Models\StudentFeeInvoice;
 use App\Models\StudentProfile;
 use App\Notifications\FeePaymentReceivedNotification;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -19,24 +20,25 @@ class ProcessFeePaymentAction
     public function __construct(private SendFeePaymentSmsAction $sendFeePaymentSms) {}
 
     /**
-     * Take each invoice's discount (waiver) given at the counter off its due
-     * first, then distribute the cash across the invoices oldest-first.
+     * The discount (waiver) given at the counter is on the total bill: it is
+     * spread over the invoices newest-first, each taking up to its due, and
+     * then the cash is distributed across what is left oldest-first.
      * Creates one FeePayment record per invoice that got cash or a discount,
      * and updates invoice statuses.
      *
-     * @param  array{student_id: int|string, invoice_ids?: array<int, int|string>, invoice_waivers?: array<array-key, array{invoice_id?: int|string|null, waiver?: float|string|null}>, waiver_reason?: ?string, amount_paid: float|string|null, receipt_no: string, payment_method: mixed, transaction_id?: ?string, payment_date: mixed, received_by?: ?int, remarks?: ?string}  $data
+     * @param  array{student_id: int|string, invoice_ids?: array<int, int|string>, total_waiver?: float|string|null, waiver_reason?: ?string, amount_paid: float|string|null, receipt_no: string, payment_method: mixed, transaction_id?: ?string, payment_date: mixed, received_by?: ?int, remarks?: ?string}  $data
      *
-     * @throws ValidationException when nothing is paid or discounted, a discount is more than its invoice's due, or none of the given invoices has anything left to pay
+     * @throws ValidationException when nothing is paid or discounted, the discount is more than the total due, or none of the given invoices has anything left to pay
      */
     public function handle(array $data): FeePayment
     {
         $invoiceIds = (array) ($data['invoice_ids'] ?? []);
         $remaining = max(0, (float) ($data['amount_paid'] ?? 0));
-        $waivers = $this->waiversByInvoice($data);
+        $totalWaiver = round(max(0, (float) ($data['total_waiver'] ?? 0)), 2);
 
-        if ($remaining <= 0 && $waivers === []) {
+        if ($remaining <= 0 && $totalWaiver <= 0) {
             throw ValidationException::withMessages([
-                'data.amount_paid' => 'টাকার পরিমাণ দিন, অথবা অন্তত একটা invoice-এ Discount দিন।',
+                'data.amount_paid' => 'টাকার পরিমাণ দিন, অথবা Discount দিন।',
             ]);
         }
 
@@ -48,6 +50,8 @@ class ProcessFeePaymentAction
             ->orderByRaw('COALESCE(month, 13)')
             ->orderBy('id')
             ->get();
+
+        $waivers = $this->spreadWaiverNewestFirst($invoices, $totalWaiver);
 
         $firstPayment = null;
         $payments = [];
@@ -69,12 +73,6 @@ class ProcessFeePaymentAction
 
                 if ($due <= 0) {
                     continue;
-                }
-
-                if ($waiver > $due) {
-                    throw ValidationException::withMessages([
-                        'data.invoice_waivers' => 'Discount কোনো invoice-এর বকেয়ার (৳'.number_format($due, 2).') বেশি হতে পারে না।',
-                    ]);
                 }
 
                 if ($waiver > 0) {
@@ -154,21 +152,46 @@ class ProcessFeePaymentAction
     }
 
     /**
-     * The discount entered for each invoice on the form, keyed by invoice id -
-     * blank and zero discounts left out, and only for invoices being paid.
+     * Each invoice's share of the discount, keyed by invoice id: the newest
+     * invoice (by year, then month, a fee without a month last in its year)
+     * takes up to its whole due first, then the one before it, and so on.
      *
-     * @param  array<string, mixed>  $data
+     * @param  Collection<int, StudentFeeInvoice>  $invoices  oldest first
      * @return array<int, float>
+     *
+     * @throws ValidationException when the discount is more than the invoices' total due
      */
-    private function waiversByInvoice(array $data): array
+    private function spreadWaiverNewestFirst(Collection $invoices, float $totalWaiver): array
     {
-        $invoiceIds = array_map('intval', (array) ($data['invoice_ids'] ?? []));
+        if ($totalWaiver <= 0) {
+            return [];
+        }
 
-        return collect((array) ($data['invoice_waivers'] ?? []))
-            ->filter(fn (mixed $row): bool => is_array($row) && filled($row['invoice_id'] ?? null))
-            ->mapWithKeys(fn (array $row): array => [(int) $row['invoice_id'] => round(max(0, (float) ($row['waiver'] ?? 0)), 2)])
-            ->filter(fn (float $waiver, int $invoiceId): bool => $waiver > 0 && in_array($invoiceId, $invoiceIds, true))
-            ->all();
+        $totalDue = round((float) $invoices->sum(fn (StudentFeeInvoice $invoice): float => $invoice->outstanding_amount), 2);
+
+        if ($totalWaiver > $totalDue) {
+            throw ValidationException::withMessages([
+                'data.total_waiver' => 'Discount মোট বকেয়ার (৳'.number_format($totalDue, 2).') বেশি হতে পারে না।',
+            ]);
+        }
+
+        $waivers = [];
+        $left = $totalWaiver;
+
+        foreach ($invoices->reverse() as $invoice) {
+            if ($left <= 0) {
+                break;
+            }
+
+            $share = round(min($left, $invoice->outstanding_amount), 2);
+
+            if ($share > 0) {
+                $waivers[$invoice->id] = $share;
+                $left = round($left - $share, 2);
+            }
+        }
+
+        return $waivers;
     }
 
     /**

@@ -182,7 +182,7 @@ class PromoteStudentsForClass extends Page implements HasTable
                     'remarks' => null,
                     'fee_structure_ids' => [],
                     'fee_months' => [1],
-                    'fee_waivers' => [],
+                    'total_waiver' => null,
                     'waiver_reason' => null,
                     'amount_paid' => null,
                     'payment_method' => PaymentMethod::Cash->value,
@@ -365,7 +365,7 @@ class PromoteStudentsForClass extends Page implements HasTable
                         (array) ($data['fee_months'] ?? []),
                         [
                             'amount_paid' => $data['amount_paid'] ?? null,
-                            'waivers' => self::waiversByKey($data['fee_waivers'] ?? [], 'line_key'),
+                            'total_waiver' => $data['total_waiver'] ?? null,
                             'waiver_reason' => $data['waiver_reason'] ?? null,
                             'receipt_no' => $data['receipt_no'] ?? null,
                             'payment_method' => $data['payment_method'] ?? null,
@@ -437,8 +437,8 @@ class PromoteStudentsForClass extends Page implements HasTable
                     ->state(fn (Get $get, StudentProfile $record): string => '৳'.number_format($this->feePayableTotal($get, $record), 2))
                     ->visible(fn (Get $get): bool => $this->hasFeeSelected($get)),
 
-                self::feeWaiversRepeater('fee_waivers', 'line_key')
-                    ->visible(fn (Get $get): bool => $this->hasFeeSelected($get) && filled($get('fee_waivers'))),
+                self::totalWaiverInput(fn (Get $get, StudentProfile $record): float => $this->feePayableTotal($get, $record))
+                    ->visible(fn (Get $get): bool => $this->hasFeeSelected($get)),
 
                 TextInput::make('amount_paid')
                     ->label('Amount Received')
@@ -446,11 +446,11 @@ class PromoteStudentsForClass extends Page implements HasTable
                     ->numeric()
                     ->prefix('৳')
                     ->minValue(0)
-                    ->maxValue(fn (Get $get, StudentProfile $record): float => max(0, round($this->feePayableTotal($get, $record) - self::totalWaiver($get('fee_waivers')), 2)))
+                    ->maxValue(fn (Get $get, StudentProfile $record): float => max(0, round($this->feePayableTotal($get, $record) - (float) $get('total_waiver'), 2)))
                     ->live(onBlur: true)
                     ->visible(fn (Get $get): bool => $this->hasFeeSelected($get)),
 
-                self::waiverReasonInput('fee_waivers'),
+                self::waiverReasonInput(),
 
                 Select::make('payment_method')
                     ->label('Payment Method')
@@ -491,7 +491,7 @@ class PromoteStudentsForClass extends Page implements HasTable
         $set('main_optional_subject_ids', $optionalDefaults['main_optional_subject_ids']);
         $set('extra_optional_subject_id', $optionalDefaults['extra_optional_subject_id']);
         $set('fee_structure_ids', []);
-        $set('fee_waivers', []);
+        $set('total_waiver', null);
         $set('amount_paid', null);
     }
 
@@ -549,7 +549,7 @@ class PromoteStudentsForClass extends Page implements HasTable
     private function isReceivingPayment(Get $get): bool
     {
         return $this->hasFeeSelected($get)
-            && ((float) $get('amount_paid') > 0 || self::totalWaiver($get('fee_waivers')) > 0);
+            && ((float) $get('amount_paid') > 0 || (float) $get('total_waiver') > 0);
     }
 
     private function feePayableTotal(Get $get, StudentProfile $record): float
@@ -568,22 +568,19 @@ class PromoteStudentsForClass extends Page implements HasTable
     }
 
     /**
-     * Rebuild the Discount rows for the selected fees and months, and fill the
-     * amount with what is left to pay after them.
+     * Fill the amount with the total payable for the selected fees and
+     * months, less any discount already typed (empty when no fee is chosen).
      */
     private function syncFeeAmount(Set $set, Get $get, StudentProfile $record): void
     {
-        $lines = $get('class_id') && $this->hasFeeSelected($get)
-            ? $this->collectPromotionFees()->payableLines(
-                $record,
-                (int) $get('class_id'),
-                $this->feeSessionYear($record),
-                (array) $get('fee_structure_ids'),
-                (array) $get('fee_months'),
-            )
-            : [];
+        if (! $this->hasFeeSelected($get)) {
+            $set('total_waiver', null);
+            $set('amount_paid', null);
 
-        self::syncFeeWaiverRows($get, $set, 'fee_waivers', 'line_key', 'line_', $lines);
+            return;
+        }
+
+        $set('amount_paid', self::amountAfterWaiver($this->feePayableTotal($get, $record), $get('total_waiver')));
     }
 
     /**

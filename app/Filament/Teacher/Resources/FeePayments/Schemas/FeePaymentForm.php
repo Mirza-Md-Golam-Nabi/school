@@ -67,11 +67,7 @@ class FeePaymentForm
                             ->required()
                             ->native(false)
                             ->live()
-                            ->afterStateUpdated(function (Set $set) {
-                                $set('invoice_ids', []);
-                                $set('invoice_waivers', []);
-                                $set('amount_paid', null);
-                            })
+                            ->afterStateUpdated(fn (Set $set) => self::resetFeePaymentTotals($set))
                             ->columnSpanFull(),
 
                         View::make('filament.resources.fee-payments.invoice-summary')
@@ -118,10 +114,11 @@ class FeePaymentForm
                             ->required()
                             ->native(false)
                             ->live()
-                            ->afterStateUpdated(fn (Get $get, Set $set, ?array $state) => self::syncInvoiceWaiverRows($get, $set, $state))
+                            ->afterStateUpdated(fn (Get $get, Set $set, ?array $state) => self::syncSelectedInvoicesTotal($get, $set, $state))
                             ->columnSpanFull(),
 
-                        self::invoiceWaiversRepeater(),
+                        ...self::selectedInvoicesTotalComponents(),
+                        self::invoiceTotalWaiverInput(),
                     ]),
 
                 Section::make('Payment Info')
@@ -132,7 +129,7 @@ class FeePaymentForm
                             ->numeric()
                             // 0 is allowed when the whole due is given as a discount
                             ->minValue(fn (string $operation, ?FeePayment $record): float => $operation === 'create' || (float) $record?->waiver_amount > 0 ? 0 : 0.01)
-                            ->helperText(fn (string $operation): ?string => $operation === 'create' ? 'বাছাই করা invoice-এর বকেয়া থেকে Discount বাদে - কম নিলে পুরনো invoice থেকে আগে পরিশোধ হবে।' : null)
+                            ->helperText(fn (string $operation): ?string => $operation === 'create' ? 'মোট বিল থেকে Discount বাদে - কম নিলে পুরনো invoice থেকে আগে পরিশোধ হবে।' : null)
                             ->prefix('৳'),
                         Select::make('payment_method')
                             ->options(PaymentMethod::class)

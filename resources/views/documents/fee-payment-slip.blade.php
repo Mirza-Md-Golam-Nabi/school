@@ -13,9 +13,9 @@
     // slip was paid; Current Due is what is left after it.
     ['total_due' => $totalDue, 'waiver' => $totalWaiver, 'paid' => $totalPaid, 'current_due' => $currentDue] = FeePayment::slipTotals($payments);
 
-    // The Discount column is printed only on slips that gave one.
+    // The discount is given on the whole bill, so only its total is printed.
     $hasDiscount = $totalWaiver > 0;
-    $labelSpan = $hasDiscount ? 4 : 3;
+    $labelSpan = 3;
 
     // Printed in this order, two per row (left, right); a detail with no value is left out.
     $studentDetailRows = collect([
@@ -324,9 +324,6 @@
                 <th style="width: 30px;">SL</th>
                 <th>Fee Type</th>
                 <th>Period</th>
-                @if ($hasDiscount)
-                    <th class="amount">Discount</th>
-                @endif
                 <th class="amount">Paid Amount</th>
             </tr>
             @foreach ($payments as $index => $payment)
@@ -338,9 +335,6 @@
                             ? Carbon::create()->month($payment->invoice->month)->format('F').' '.$payment->invoice->year
                             : (string) $payment->invoice?->year }}
                     </td>
-                    @if ($hasDiscount)
-                        <td class="amount">{{ (float) $payment->waiver_amount > 0 ? number_format((float) $payment->waiver_amount, 2) : '-' }}</td>
-                    @endif
                     <td class="amount">{{ number_format((float) $payment->amount_paid, 2) }}</td>
                 </tr>
             @endforeach
