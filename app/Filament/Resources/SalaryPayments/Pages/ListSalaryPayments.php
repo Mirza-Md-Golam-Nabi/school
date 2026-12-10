@@ -6,6 +6,7 @@ use App\Actions\ProcessPayrollBatchPaymentAction;
 use App\Enums\PaymentMethod;
 use App\Filament\Resources\Concerns\ResponsiveText;
 use App\Filament\Resources\SalaryPayments\SalaryPaymentResource;
+use App\Filament\Resources\SalaryPayments\Schemas\SalaryAccountBalanceHint;
 use App\Models\SalaryInvoice;
 use Carbon\Carbon;
 use Filament\Actions\Action;
@@ -18,6 +19,7 @@ use Filament\Infolists\Components\TextEntry;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ListRecords;
 use Filament\Schemas\Components\Utilities\Get;
+use Illuminate\Support\HtmlString;
 
 class ListSalaryPayments extends ListRecords
 {
@@ -99,6 +101,11 @@ class ListSalaryPayments extends ListRecords
                         ->searchable()
                         ->preload()
                         ->native(false)
+                        ->live()
+                        ->helperText(fn (Get $get): ?HtmlString => SalaryAccountBalanceHint::text(
+                            $get('school_account_id'),
+                            empty(array_filter((array) ($get('invoice_ids') ?? []))) ? 0 : app(ProcessPayrollBatchPaymentAction::class)->totalDue(array_filter((array) $get('invoice_ids'))),
+                        ))
                         ->extraAttributes(['class' => ResponsiveText::CLASSES]),
                     Select::make('payment_method')
                         ->options(PaymentMethod::class)

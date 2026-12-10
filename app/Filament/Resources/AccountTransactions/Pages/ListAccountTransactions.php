@@ -2,37 +2,60 @@
 
 namespace App\Filament\Resources\AccountTransactions\Pages;
 
+use App\Enums\LedgerPeriod;
 use App\Filament\Resources\AccountTransactions\AccountTransactionResource;
 use App\Filament\Resources\AccountTransactions\Widgets\IncomeExpenseOverviewWidget;
 use App\Filament\Resources\AccountTransactions\Widgets\TransactionTypeBreakdownWidget;
+use Filament\Pages\Concerns\ExposesTableToWidgets;
 use Filament\Resources\Pages\ListRecords;
-use Filament\Tables\Table;
-use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Support\Carbon;
-use Livewire\Attributes\Url;
+use Livewire\Attributes\On;
 
+/**
+ * The table's filters (period, account, type, source) are the one source of
+ * truth for the whole page: the header widgets read the same filtered query
+ * (ExposesTableToWidgets), so the totals always match the rows below.
+ */
 class ListAccountTransactions extends ListRecords
 {
+    use ExposesTableToWidgets;
+
     protected static string $resource = AccountTransactionResource::class;
 
-    #[Url(as: 'type')]
-    public ?string $type = null;
-
-    #[Url(as: 'from')]
-    public ?string $from = null;
-
-    #[Url(as: 'until')]
-    public ?string $until = null;
-
-    public function table(Table $table): Table
+    /**
+     * The overview widget's quick period buttons (Today, This Month...).
+     */
+    #[On('ledger-period-selected')]
+    public function selectLedgerPeriod(string $period): void
     {
-        return parent::table($table)
-            ->modifyQueryUsing(fn (Builder $query) => $query
-                // The type link comes from the income/expense totals, which leave out opening balances.
-                ->when($this->type, fn (Builder $query, string $type) => $query->where('transaction_type', $type)->excludingOpeningBalance())
-                ->when($this->from, fn (Builder $query, string $date) => $query->where('transaction_date', '>=', Carbon::parse($date)->toDateString()))
-                ->when($this->until, fn (Builder $query, string $date) => $query->where('transaction_date', '<', Carbon::parse($date)->addDay()->toDateString()))
-            );
+        $this->setLedgerFilter('transaction_date', [
+            'period' => LedgerPeriod::tryFrom($period)?->value ?? LedgerPeriod::ThisMonth->value,
+            'from' => null,
+            'until' => null,
+        ]);
+    }
+
+    /**
+     * The overview's Income / Expense cards and the breakdown's "All
+     * Transactions" link.
+     */
+    #[On('ledger-type-selected')]
+    public function selectLedgerType(?string $type = null): void
+    {
+        $this->setLedgerFilter('transaction_type', ['value' => $type]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $state
+     */
+    private function setLedgerFilter(string $name, array $state): void
+    {
+        $filters = $this->tableFilters ?? [];
+        $filters[$name] = $state;
+
+        $this->tableFilters = $filters;
+        $this->tableDeferredFilters = $filters;
+
+        $this->handleTableFilterUpdates();
     }
 
     protected function getHeaderWidgets(): array

@@ -94,6 +94,8 @@ Default account: teacher / staff profile-এর `default_school_account_id`।
 
 `SalaryPayment` model event → `SyncSalaryPaymentAccountTransactionAction::sync()` - account-এ expense এন্ট্রি; update-এ reverse + repost, delete-এ reverse। বিস্তারিত [Fund Management](10-fund-management.md)।
 
+Balance hint: `SalaryPayments/Schemas/SalaryAccountBalanceHint::text($accountId, $amount, $returning = 0)` - account-এর balance, বা পরে negative হলে লাল সতর্কতা (আটকায় না)। `SalaryPaymentForm` (account live, `amount_paid` `live(onBlur)`), `SalaryPaymentEditForm` (একই account হলে record-এর amount `returning`), `ListSalaryPayments` batch modal (বাছাই করা invoice-এর মোট due)।
+
 ## ৯.৯ Notification
 
 invoice তৈরি → `SalaryInvoiceGeneratedNotification`; payment → `SalaryPaymentReceivedNotification` (teacher / staff user)।

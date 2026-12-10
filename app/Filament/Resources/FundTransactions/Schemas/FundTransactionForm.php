@@ -86,7 +86,7 @@ class FundTransactionForm
                     ->disk('local')
                     ->directory('fund-transaction-attachments')
                     ->maxSize(5120)
-                    ->helperText('আপলোড করা ফাইল প্রাইভেট থাকবে - শুধু admin/staff দেখতে পারবে।')
+                    ->helperText('আপলোড করা ফাইল প্রাইভেট থাকবে - শুধু যাদের Fund Transactions দেখার অনুমতি আছে তারা দেখতে পারবেন।')
                     ->nullable(),
                 Textarea::make('description')
                     ->nullable()

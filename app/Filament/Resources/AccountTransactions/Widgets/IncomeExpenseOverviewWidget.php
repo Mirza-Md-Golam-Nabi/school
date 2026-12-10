@@ -2,36 +2,46 @@
 
 namespace App\Filament\Resources\AccountTransactions\Widgets;
 
+use App\Enums\LedgerPeriod;
 use App\Enums\TransactionType;
-use App\Filament\Resources\AccountTransactions\AccountTransactionResource;
+use App\Filament\Resources\AccountTransactions\Pages\ListAccountTransactions;
 use App\Models\AccountTransaction;
+use App\Models\SchoolAccount;
+use Filament\Widgets\Concerns\InteractsWithPageTable;
 use Filament\Widgets\Widget;
-use Illuminate\Support\Carbon;
-use Livewire\Attributes\Url;
+use Illuminate\Database\Eloquent\Builder;
 
+/**
+ * Income and expense totals of whatever the ledger table below is showing
+ * (period, account, source). Opening balances and transfers are never
+ * counted. The period buttons and the two cards set the table's filters,
+ * so the totals and the rows always agree.
+ */
 class IncomeExpenseOverviewWidget extends Widget
 {
+    use InteractsWithPageTable;
+
     protected string $view = 'filament.resources.account-transactions.widgets.income-expense-overview';
 
     protected static ?int $sort = -2;
 
-    protected int|string|array $columnSpan = 'full';
+    protected int|string|array $columnSpan = ['default' => 'full'];
 
     protected static bool $isLazy = false;
 
-    #[Url(as: 'type')]
-    public ?string $type = null;
-
-    #[Url(as: 'from')]
-    public string $startDate = '';
-
-    #[Url(as: 'until')]
-    public string $endDate = '';
-
-    public function mount(): void
+    protected function getTablePage(): string
     {
-        $this->startDate = $this->startDate ?: now()->toDateString();
-        $this->endDate = $this->endDate ?: now()->toDateString();
+        return ListAccountTransactions::class;
+    }
+
+    public function selectPeriod(string $period): void
+    {
+        $this->dispatch('ledger-period-selected', period: $period);
+    }
+
+    public function selectType(string $type): void
+    {
+        $this->dispatch('ledger-type-selected', type: $type);
     }
 
     /**
@@ -41,37 +51,37 @@ class IncomeExpenseOverviewWidget extends Widget
     {
         // Once a single type has been picked, the breakdown widget below takes over
         // - this overview (both types side by side) has nothing left to add.
-        if (filled($this->type)) {
+        if (filled($this->tableFilters['transaction_type']['value'] ?? null)) {
             return ['isVisible' => false];
         }
 
-        $start = Carbon::parse($this->startDate)->startOfDay();
-        $end = Carbon::parse($this->endDate)->endOfDay();
-
         $totals = AccountTransaction::query()
-            ->excludingOpeningBalance()
-            ->whereBetween('transaction_date', [$start, $end])
+            ->whereIn('id', self::filteredIds($this->getPageTableQuery()))
+            ->incomeOrExpenseOnly()
             ->selectRaw('transaction_type, COALESCE(SUM(amount), 0) as total')
             ->groupBy('transaction_type')
             ->pluck('total', 'transaction_type');
 
+        $periodState = $this->tableFilters['transaction_date'] ?? null;
+        $accountId = $this->tableFilters['account_id']['value'] ?? null;
+
         return [
             'isVisible' => true,
-            'startDate' => $this->startDate,
-            'endDate' => $this->endDate,
+            'periods' => array_filter(LedgerPeriod::cases(), fn (LedgerPeriod $period): bool => $period !== LedgerPeriod::Custom),
+            'activePeriod' => LedgerPeriod::fromState($periodState),
+            'rangeLabel' => LedgerPeriod::rangeLabel(LedgerPeriod::rangeFromState($periodState)),
+            'accountName' => filled($accountId) ? SchoolAccount::whereKey($accountId)->value('name') : null,
             'income' => (float) ($totals[TransactionType::Income->value] ?? 0),
             'expense' => (float) ($totals[TransactionType::Expense->value] ?? 0),
-            'incomeUrl' => $this->detailUrl(TransactionType::Income),
-            'expenseUrl' => $this->detailUrl(TransactionType::Expense),
         ];
     }
 
-    private function detailUrl(TransactionType $type): string
+    /**
+     * The filtered table query, reduced to its IDs - so totals can be grouped
+     * without the table's own sorting and eager loads getting in the way.
+     */
+    public static function filteredIds(Builder $tableQuery): Builder
     {
-        return AccountTransactionResource::getUrl('index', [
-            'type' => $type->value,
-            'from' => $this->startDate,
-            'until' => $this->endDate,
-        ]);
+        return $tableQuery->reorder()->select('account_transactions.id');
     }
 }

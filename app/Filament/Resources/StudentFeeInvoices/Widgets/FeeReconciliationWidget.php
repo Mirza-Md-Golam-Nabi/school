@@ -3,6 +3,11 @@
 namespace App\Filament\Resources\StudentFeeInvoices\Widgets;
 
 use App\Actions\CalculateFeeReconciliationAction;
+use App\Filament\Pages\FeeWaiverReport;
+use App\Models\StudentFeeInvoice;
+use Filament\Schemas\Components\Component;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\View;
 use Filament\Widgets\StatsOverviewWidget;
 use Filament\Widgets\StatsOverviewWidget\Stat;
 
@@ -22,13 +27,44 @@ class FeeReconciliationWidget extends StatsOverviewWidget
         'xl' => 5,
     ];
 
-    protected ?string $heading = 'Fee হিসাব (সব সময়ের)';
+    /**
+     * Invoice session year; null = every year.
+     */
+    public ?int $year = null;
 
     protected ?string $description = 'মোট বিল = আদায় + মওকুফ + Default + আদায়যোগ্য বকেয়া';
 
+    protected function getHeading(): ?string
+    {
+        return $this->year ? "Fee হিসাব ({$this->year} সালের invoice)" : 'Fee হিসাব (সব সময়ের)';
+    }
+
+    /**
+     * The stats section, with a year picker and a link to the waiver report
+     * beside its heading.
+     */
+    public function getSectionContentComponent(): Component
+    {
+        /** @var Section $section */
+        $section = parent::getSectionContentComponent();
+
+        return $section->afterHeader([
+            View::make('filament.resources.student-fee-invoices.widgets.fee-reconciliation-header')
+                ->viewData([
+                    'years' => StudentFeeInvoice::query()->distinct()->orderByDesc('year')->pluck('year'),
+                    'reportUrl' => FeeWaiverReport::canAccess() ? FeeWaiverReport::getUrl() : null,
+                ]),
+        ]);
+    }
+
+    public function updatedYear(): void
+    {
+        $this->cachedStats = null;
+    }
+
     protected function getStats(): array
     {
-        $summary = app(CalculateFeeReconciliationAction::class)->handle();
+        $summary = app(CalculateFeeReconciliationAction::class)->handle($this->year);
 
         $compact = ['class' => '!py-3 !px-3 sm:!px-4'];
 

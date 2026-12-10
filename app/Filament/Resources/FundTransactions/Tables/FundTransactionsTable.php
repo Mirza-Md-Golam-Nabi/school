@@ -2,7 +2,9 @@
 
 namespace App\Filament\Resources\FundTransactions\Tables;
 
+use App\Enums\LedgerPeriod;
 use App\Enums\TransactionType;
+use App\Filament\Resources\AccountTransactions\Tables\AccountTransactionsTable;
 use App\Filament\Resources\Concerns\ResponsiveText;
 use App\Models\FundTransaction;
 use App\Models\SchoolAccount;
@@ -11,9 +13,12 @@ use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
+use Filament\Tables\Columns\Summarizers\Sum;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Enums\FiltersLayout;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 
 class FundTransactionsTable
 {
@@ -23,7 +28,7 @@ class FundTransactionsTable
             ->defaultSort('transaction_date', 'desc')
             ->columns([
                 TextColumn::make('title')
-                    ->searchable()
+                    ->searchable(['title', 'party_name', 'description'])
                     ->weight('semibold')
                     ->extraAttributes(['class' => ResponsiveText::CLASSES]),
                 TextColumn::make('category.name')
@@ -35,6 +40,18 @@ class FundTransactionsTable
                     ->money('BDT')
                     ->alignEnd()
                     ->weight('semibold')
+                    // Income and expense are added up separately - one total
+                    // of both together would mean nothing.
+                    ->summarize([
+                        Sum::make('income_total')
+                            ->label('Income')
+                            ->money('BDT')
+                            ->query(fn (QueryBuilder $query): QueryBuilder => $query->where('type', TransactionType::Income->value)),
+                        Sum::make('expense_total')
+                            ->label('Expense')
+                            ->money('BDT')
+                            ->query(fn (QueryBuilder $query): QueryBuilder => $query->where('type', TransactionType::Expense->value)),
+                    ])
                     ->extraAttributes(['class' => ResponsiveText::CLASSES]),
                 TextColumn::make('schoolAccount.name')
                     ->label('Account')
@@ -54,6 +71,7 @@ class FundTransactionsTable
                     ->extraAttributes(['class' => ResponsiveText::CLASSES]),
             ])
             ->filters([
+                AccountTransactionsTable::periodFilter(default: LedgerPeriod::AllTime),
                 SelectFilter::make('type')
                     ->options(TransactionType::class),
                 SelectFilter::make('transaction_category_id')
@@ -63,6 +81,8 @@ class FundTransactionsTable
                     ->label('Account')
                     ->options(fn () => SchoolAccount::pluck('name', 'id')),
             ])
+            ->filtersLayout(FiltersLayout::AboveContentCollapsible)
+            ->deferFilters(false)
             ->recordActions([
                 Action::make('viewAttachment')
                     ->label('Attachment')

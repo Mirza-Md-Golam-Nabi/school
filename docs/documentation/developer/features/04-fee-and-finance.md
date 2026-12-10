@@ -14,6 +14,7 @@
 - [৪.৮ Payment update / delete](#৪৮-payment-update--delete)
 - [৪.৯ Default ও recover](#৪৯-default-ও-recover)
 - [৪.১০ Reconciliation ও dues](#৪১০-reconciliation-ও-dues)
+- [৪.১০ক Waiver ইতিহাস ও Waiver Report](#৪১০ক-waiver-ইতিহাস-ও-waiver-report)
 - [৪.১১ Receipt slip ও verification](#৪১১-receipt-slip-ও-verification)
 - [৪.১২ Notification ও SMS](#৪১২-notification-ও-sms)
 - [৪.১৩ Teacher panel fee](#৪১৩-teacher-panel-fee)
@@ -28,16 +29,17 @@
 |---|---|
 | Resources | `app/Filament/Resources/{FeeTypes, FeeDiscounts, StudentFeeDiscounts, SchoolAccounts, FeeStructures, StudentFeeInvoices, FeePayments, LateFeeRules}/` |
 | Class-card pages | `ManageClassFeeStructures`, `ManageClassStudentFeeDiscounts`, `ManageClassStudentFeeInvoices`, `ManageClassFeePayments` (class cards-এর stat: `AttachClassFee*StatsAction`) |
-| Invoice extras | `StudentFeeInvoices/Actions/FeeDefaultActions.php`, `Tables/ClassInvoicesByStudentTable.php`, `Widgets/ClassInvoiceDuesSummaryWidget.php`, `Widgets/FeeReconciliationWidget.php` |
+| Invoice extras | `StudentFeeInvoices/Actions/FeeDefaultActions.php`, `Tables/ClassInvoicesByStudentTable.php`, `Widgets/ClassInvoiceDuesSummaryWidget.php`, `Widgets/FeeReconciliationWidget.php` (+ view `filament.resources.student-fee-invoices.widgets.fee-reconciliation-header`) |
+| Waiver report | `app/Filament/Pages/FeeWaiverReport.php` (view `filament.pages.fee-waiver-report`), PDF view `documents.fee-waiver-report` |
 | School account form | `SchoolAccounts/Schemas/SchoolAccountForm.php`, `FeeTypeResyncPolicyFields.php`, table-এর `addFeeType` action, view `filament.resources.school-accounts.fee-type-assignment-summary` |
 | Payment form | `FeePayments/Schemas/FeePaymentForm.php` (+ `ScansStudentIdCard`), view `filament.resources.fee-payments.invoice-summary` |
-| Actions | `GenerateMonthlyFeeInvoicesAction`, `GenerateOneTimeFeeInvoicesAction`, `GenerateOneTimeFeeInvoicesForAllClassesAction`, `CopyFeeStructuresToSessionYearAction`, `ProcessFeePaymentAction`, `SyncFeePaymentAccountTransactionAction`, `SyncFeeTypeAccountTransactionsAction`, `MarkFeeInvoicesAsDefaultAction`, `RecoverDefaultedFeeInvoicesAction`, `CalculateFeeDuesAction`, `CalculateFeeReconciliationAction`, `BuildStudentFeeSummaryAction`, `BuildFeePaymentSlipPdfAction`, `CollectPromotionFeesAction`, `FindStudentByScannedCardAction`, `Concerns/ResolvesFeeDiscount` |
+| Actions | `GenerateMonthlyFeeInvoicesAction`, `GenerateOneTimeFeeInvoicesAction`, `GenerateOneTimeFeeInvoicesForAllClassesAction`, `CopyFeeStructuresToSessionYearAction`, `ProcessFeePaymentAction`, `SyncFeePaymentAccountTransactionAction`, `SyncFeeTypeAccountTransactionsAction`, `MarkFeeInvoicesAsDefaultAction`, `RecoverDefaultedFeeInvoicesAction`, `CalculateFeeDuesAction`, `CalculateFeeReconciliationAction`, `BuildStudentFeeSummaryAction`, `BuildFeePaymentSlipPdfAction`, `CollectPromotionFeesAction`, `FindStudentByScannedCardAction`, `RecordFeeWaiverAction`, `BackfillFeeWaiversAction`, `BuildFeeWaiverReportAction`, `ExportFeeWaiverReportAction`, `Concerns/ResolvesFeeDiscount` |
 | SMS | `app/Actions/Sms/SendFeeInvoiceSmsAction`, `SendFeePaymentSmsAction` |
 | Notifications | `StudentFeeInvoiceGeneratedNotification`, `StudentFeeInvoiceUpdatedNotification`, `FeePaymentReceivedNotification`, `Concerns/NotifiesStudentFeeInvoice` |
 | Controllers | `FeePaymentSlipPdfController` (`/fee-payments/{batchId}/slip`), `VerifyFeeReceiptController` (`/verify/receipt/{code}`, `/r/{code}`) |
-| Command | `GenerateMonthlyFeeInvoices` (মাসের ১ তারিখ ০৭:০০) |
-| Models | `FeeType`, `FeeStructure`, `FeeDiscount`, `StudentFeeDiscount`, `StudentFeeInvoice`, `FeePayment`, `LateFeeRule`, `SchoolAccount`, `AccountTransaction` |
-| Enums | `InvoiceStatus`, `PaymentMethod`, `FeeDiscountType`, `FineType`, `TransactionType`, `TransactionSource` |
+| Command | `GenerateMonthlyFeeInvoices` (মাসের ১ তারিখ ০৭:০০), `BackfillFeeWaivers` (`fees:backfill-waivers`) |
+| Models | `FeeType`, `FeeStructure`, `FeeDiscount`, `StudentFeeDiscount`, `StudentFeeInvoice`, `FeePayment`, `LateFeeRule`, `SchoolAccount`, `AccountTransaction`, `FeeWaiver` |
+| Enums | `InvoiceStatus`, `PaymentMethod`, `FeeDiscountType`, `FineType`, `TransactionType`, `TransactionSource`, `FeeWaiverSource` |
 
 ## ৪.২ Database টেবিল
 
@@ -49,6 +51,7 @@
 | `student_fee_discounts` | `student_id`, `fee_type_id`, `discount_id`, `session_year`, `approved_by`, `remarks` |
 | `student_fee_invoices` | `student_id`, `fee_type_id`, `month` (one-time-এ null), `year`, `original_amount`, `discount_amount`, `fine_amount`, `waiver_amount`, `net_amount`, `status`, `waiver_by`, `waiver_reason`, `default_amount`, `defaulted_at`, `default_reason` |
 | `fee_payments` | `invoice_id`, `student_id`, `receipt_no` (প্রতি row-এ unique - একই submission-এর row-গুলো একই base receipt, শেষে `/n` suffix), `payment_batch_id` (একই submission), `amount_paid` (শুধু-ছাড়ের row-এ 0), `waiver_amount` (এই row-এ counter-এ দেওয়া ছাড় - invoice-এর `waiver_amount`-এ যোগ হয়), `total_due_before` (এই batch নেওয়ার ঠিক আগে student-এর মোট বকেয়া - slip-এর Total Due; পুরনো payment-এ null), `payment_method`, `transaction_id`, `payment_date`, `received_by`, `remarks` |
+| `fee_waivers` | waiver-এর ঘটনা-লগ: `invoice_id` (cascade), `fee_payment_id` (nullable, cascade - counter waiver), `amount` (বাড়লে +, কমলে/মুছলে −), `source` (`counter` / `invoice` / `old_discount`), `reason`, `given_by`, `given_at` (date), `is_estimated` (backfill-এর আনুমানিক row); index (`given_at`, `given_by`)। প্রতি invoice-এর Σ`amount` = `waiver_amount` |
 | `late_fee_rules` | `class_id`, `fee_type_id`, `grace_days`, `fine_type`, `fine_value`, `is_active` |
 | `school_accounts` | `name`, `current_balance` (opening balance create-এ, পরে auto) |
 | `account_transactions` | ledger - fee payment-এর income এন্ট্রি; বিস্তারিত [Fund Management](10-fund-management.md) |
@@ -146,6 +149,24 @@ billed = collected + waived + defaulted + receivable
 
 `FeeReconciliationWidget` - `ListStudentFeeInvoices` header-এ, সব সময়ের। `ClassInvoiceDuesSummaryWidget` - class পাতায় Unpaid / Partial / Defaulted / Total Outstanding (partial-এর বাকি = net − paid)। `CalculateFeeDuesAction` - dashboard-এর আদায়যোগ্য ও default বকেয়া।
 
+`FeeReconciliationWidget`-এ public `?int $year` (null = সব সময়ের) - `getSectionContentComponent()`-এর `afterHeader`-এ native select (`wire:model.live="year"`) ও Waiver Report-এর লিংক; `updatedYear()` cached stats মুছে দেয়, `CalculateFeeReconciliationAction::handle($this->year)`।
+
+## ৪.১০ক Waiver ইতিহাস ও Waiver Report
+
+**রেকর্ড করা (`RecordFeeWaiverAction`):** invoice-এর `waiver_amount` যতবার বদলায়, ততবার একটা `fee_waivers` row (পার্থক্যটুকু)।
+- Invoice-এর `created` (waiver > 0) ও `updated` (`waiver_amount` বদলালে) hook → `recordInvoiceChange($invoice, $previousWaiver)`; source = `$invoice->waiverSource ?? Invoice`, `given_by` = বাড়লে `waiver_by` (না থাকলে auth user), কমলে auth user; `given_at` = আজ
+- Counter waiver: `applyWaiverFromPayment()` / `restoreWaiverFromPayment()` transient `$waiverRecordedByPayment = true` দিয়ে hook বন্ধ রাখে; `ProcessFeePaymentAction` payment তৈরির পরে `Counter` row লেখে (`payment_date`, `received_by`, `waiver_reason`, `fee_payment_id`)। Payment delete → `FeePayment` `deleted` hook তার waiver row মুছে দেয়
+- `MoveExtraFeeDiscountToWaiverAction` update-এর আগে `$invoice->waiverSource = FeeWaiverSource::OldDiscount` দেয়
+
+**পুরনো ডেটা (`fees:backfill-waivers [--apply]`, `BackfillFeeWaiversAction`):** `findMissing()` - যে invoice-এ Σ`fee_waivers.amount` ≠ `waiver_amount`। `--apply` ছাড়া শুধু তালিকা। `backfill()` - waiver থাকা payment-গুলো সঠিক `Counter` row (payment-এর তারিখ ও receiver); বাকিটা একটা `is_estimated = true` row, `given_at` = invoice-এর `updated_at`, reason-এ পুরনো-discount marker থাকলে source `OldDiscount`। Idempotent - বারবার চালানো যায়।
+
+**Report (`BuildFeeWaiverReportAction`):** filter `year`, `class_id`, `section_id`, `fee_type_id`, `given_by`, `from`, `until`।
+- Class = `COALESCE(student_class_history.class_id, students.current_class_id)` (history join: `student_id` + `session_year = invoices.year`) - `CLASS_COLUMN` / `SECTION_COLUMN`
+- `summary()` → `discount` (invoice-এর `discount_amount`, তারিখ filter খাটে না), `waiver` (`fee_waivers`, `given_at` দিয়ে), `default` (`status = Defaulted`, `defaulted_at` দিয়ে), `total`
+- `byClass()`, `byFeeType()` (তিনটা আলাদা কলাম), `byGiver()` (count + waiver); `waiverQuery()` table-এর জন্য
+- `FeeWaiverReport` page - Fee & Finance, sort 9, `canAccess` = `view_student_fee_invoices`। Filter-গুলো no-op query (শুধু state) - page-এর উপরে `getTableFiltersForm()` render হয়, `reportFilters()` state পড়ে action-এ দেয়; Date Given = `AccountTransactionsTable::periodFilter('fee_waivers.given_at', AllTime, 'given_at')`। `waiver_amount > 0` অথচ কোনো `fee_waivers` row নেই এমন invoice থাকলে (`hasMissingWaivers`) হলুদ সতর্কবার্তা
+- `ExportFeeWaiverReportAction` - `pdf()` (A4 landscape), `spreadsheet()` (Summary / Waivers / Discounts / Defaults শিট), `fileName()`
+
 ## ৪.১১ Receipt slip ও verification
 
 - `BuildFeePaymentSlipPdfAction` - batch অনুযায়ী slip (`documents.fee-payment-slip`); `setAutoBottomMargin = 'stretch'` যাতে fee-র লাইন footer-এর নিচে না যায়
@@ -171,7 +192,7 @@ SMS অভিভাবকের নম্বরে, `SmsSetting`-এ event চ�
 
 ## ৪.১৪ টেস্ট
 
-`GenerateMonthlyFeeInvoicesActionTest`, `GenerateOneTimeFeeInvoicesActionTest`, `GenerateOneTimeFeeInvoicesForAllClassesActionTest`, `FeeStructuresSessionYearCopyTest`, `FeeStructureDueDayNullableTest`, `FeeStructureStatusLabelTest`, `FeeInvoiceDefaultTest`, `FeePaymentDeletionRollbackTest`, `FeePaymentNotificationTest`, `FeePaymentReceivedByFieldTest`, `FeePaymentSlipPdfTest`, `FeePaymentWaiverTest`, `FeeDiscountToWaiverTest`, `FeePaymentClassFilterTest`, `FeeCounterIdCardScanTest`, `SchoolAccountFeeSyncTest`, `SchoolAccountFormBilingualHelperTextTest`, `FeeTypeFundLinkActivityLogTest`, `StudentFeeDiscountApproverFilterTest`, `StudentFeeInvoiceMonthSelectTest`, `StudentFeeInvoiceNotificationTest`, `StudentFeeInvoiceWaiverByFilterTest`, `EditStudentFeeInvoiceClassPrefillTest`, `ClassInvoicesByStudentTable*Test`, `TeacherFeeCollectionTest`, `TeacherFeeInvoiceCrudTest`, `VerifyFeeReceiptTest`, `ActivityLogFee*Test`।
+`GenerateMonthlyFeeInvoicesActionTest`, `GenerateOneTimeFeeInvoicesActionTest`, `GenerateOneTimeFeeInvoicesForAllClassesActionTest`, `FeeStructuresSessionYearCopyTest`, `FeeStructureDueDayNullableTest`, `FeeStructureStatusLabelTest`, `FeeInvoiceDefaultTest`, `FeePaymentDeletionRollbackTest`, `FeePaymentNotificationTest`, `FeePaymentReceivedByFieldTest`, `FeePaymentSlipPdfTest`, `FeePaymentWaiverTest`, `FeeDiscountToWaiverTest`, `FeePaymentClassFilterTest`, `FeeCounterIdCardScanTest`, `SchoolAccountFeeSyncTest`, `SchoolAccountFormBilingualHelperTextTest`, `FeeTypeFundLinkActivityLogTest`, `StudentFeeDiscountApproverFilterTest`, `StudentFeeInvoiceMonthSelectTest`, `StudentFeeInvoiceNotificationTest`, `StudentFeeInvoiceWaiverByFilterTest`, `EditStudentFeeInvoiceClassPrefillTest`, `ClassInvoicesByStudentTable*Test`, `TeacherFeeCollectionTest`, `TeacherFeeInvoiceCrudTest`, `VerifyFeeReceiptTest`, `ActivityLogFee*Test`, `FeeWaiverReportTest`।
 
 ## ৪.১৫ জানা সমস্যা ও সতর্কতা
 

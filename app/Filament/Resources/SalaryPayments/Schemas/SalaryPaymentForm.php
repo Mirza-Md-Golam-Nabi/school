@@ -15,6 +15,7 @@ use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
+use Illuminate\Support\HtmlString;
 
 class SalaryPaymentForm
 {
@@ -101,6 +102,7 @@ class SalaryPaymentForm
                             ->numeric()
                             ->minValue(1)
                             ->prefix('৳')
+                            ->live(onBlur: true)
                             ->helperText('পুরো due amount না মিললেও partial payment হিসেবে জমা হবে - oldest invoice আগে পূর্ণ হবে।')
                             ->extraAttributes(['class' => ResponsiveText::CLASSES]),
                         Select::make('school_account_id')
@@ -110,6 +112,8 @@ class SalaryPaymentForm
                             ->searchable()
                             ->preload()
                             ->native(false)
+                            ->live()
+                            ->helperText(fn (Get $get): ?HtmlString => SalaryAccountBalanceHint::text($get('school_account_id'), (float) $get('amount_paid')))
                             ->extraAttributes(['class' => ResponsiveText::CLASSES]),
                         Select::make('payment_method')
                             ->options(PaymentMethod::class)

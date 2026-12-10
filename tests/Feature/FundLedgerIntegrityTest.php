@@ -4,6 +4,7 @@ use App\Enums\TransactionSource;
 use App\Enums\TransactionType;
 use App\Enums\UserType;
 use App\Filament\Resources\AccountTransactions\Widgets\IncomeExpenseOverviewWidget;
+use App\Filament\Resources\FundTransactions\Pages\CreateFundTransaction;
 use App\Filament\Resources\FundTransactions\Pages\EditFundTransaction;
 use App\Filament\Resources\SchoolAccounts\Pages\EditSchoolAccount;
 use App\Filament\Resources\SchoolAccounts\Pages\ListSchoolAccounts;
@@ -61,7 +62,7 @@ it('keeps an old transaction\'s type when it is edited after its category type w
 });
 
 it('takes the new category\'s type when a transaction is moved to another category', function () {
-    $account = SchoolAccount::create(['name' => 'Main Fund', 'current_balance' => 0]);
+    $account = SchoolAccount::create(['name' => 'Main Fund', 'current_balance' => 20000]);
     $income = ledgerTestCategory(TransactionType::Income);
     $expense = ledgerTestCategory(TransactionType::Expense, 'Maintenance');
     $fundTransaction = ledgerTestFundTransaction($account, $income, 5000);
@@ -72,7 +73,56 @@ it('takes the new category\'s type when a transaction is moved to another catego
         ->assertHasNoFormErrors();
 
     expect($fundTransaction->fresh()->type)->toBe(TransactionType::Expense)
-        ->and((float) $account->fresh()->current_balance)->toBe(-5000.0);
+        ->and((float) $account->fresh()->current_balance)->toBe(15000.0);
+});
+
+it('refuses an expense that would take the account below zero', function () {
+    $account = SchoolAccount::create(['name' => 'Main Fund', 'current_balance' => 1000]);
+    $expense = ledgerTestCategory(TransactionType::Expense, 'Maintenance');
+
+    Livewire::test(CreateFundTransaction::class)
+        ->fillForm([
+            'transaction_category_id' => $expense->id,
+            'school_account_id' => $account->id,
+            'title' => 'Roof repair',
+            'amount' => 1500,
+            'transaction_date' => now()->toDateString(),
+        ])
+        ->call('create')
+        ->assertHasErrors(['data.amount']);
+
+    expect(FundTransaction::count())->toBe(0)
+        ->and((float) $account->fresh()->current_balance)->toBe(1000.0);
+
+    Livewire::test(CreateFundTransaction::class)
+        ->fillForm([
+            'transaction_category_id' => $expense->id,
+            'school_account_id' => $account->id,
+            'title' => 'Roof repair',
+            'amount' => 1000,
+            'transaction_date' => now()->toDateString(),
+        ])
+        ->call('create')
+        ->assertHasNoFormErrors();
+
+    expect((float) $account->fresh()->current_balance)->toBe(0.0);
+});
+
+it('refuses an edit that raises an expense beyond what the account holds', function () {
+    $account = SchoolAccount::create(['name' => 'Main Fund', 'current_balance' => 1000]);
+    $fundTransaction = ledgerTestFundTransaction($account, ledgerTestCategory(TransactionType::Expense, 'Maintenance'), 800);
+
+    Livewire::test(EditFundTransaction::class, ['record' => $fundTransaction->id])
+        ->fillForm(['amount' => 1000])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    Livewire::test(EditFundTransaction::class, ['record' => $fundTransaction->id])
+        ->fillForm(['amount' => 1001])
+        ->call('save')
+        ->assertHasErrors(['data.amount']);
+
+    expect((float) $account->fresh()->current_balance)->toBe(0.0);
 });
 
 it('locks the type of a category that already has transactions', function () {

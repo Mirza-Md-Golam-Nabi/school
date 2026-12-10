@@ -62,4 +62,9 @@ enum FeePermission: string
     case CREATE_FUND_TRANSACTIONS = 'create_fund_transactions';
     case EDIT_FUND_TRANSACTIONS = 'edit_fund_transactions';
     case DELETE_FUND_TRANSACTIONS = 'delete_fund_transactions';
+
+    case VIEW_ACCOUNT_TRANSFERS = 'view_account_transfers';
+    case CREATE_ACCOUNT_TRANSFERS = 'create_account_transfers';
+    case EDIT_ACCOUNT_TRANSFERS = 'edit_account_transfers';
+    case DELETE_ACCOUNT_TRANSFERS = 'delete_account_transfers';
 }

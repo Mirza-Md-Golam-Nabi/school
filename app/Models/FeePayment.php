@@ -72,6 +72,9 @@ class FeePayment extends Model
         static::deleted(function (FeePayment $payment) {
             app(SyncFeePaymentAccountTransactionAction::class)->reverse($payment);
 
+            // The waiver given with this payment is undone below (restoreWaiverFromPayment).
+            FeeWaiver::where('fee_payment_id', $payment->id)->delete();
+
             DatabaseNotification::where('type', FeePaymentReceivedNotification::class)
                 ->where('data->receipt_no', $payment->receipt_no)
                 ->delete();

@@ -14,7 +14,7 @@ use Illuminate\Support\Carbon;
  * itself is not touched: it already holds the opening amount.
  *
  * Opening balance entries are not income - income/expense totals skip
- * them (see AccountTransaction::scopeExcludingOpeningBalance()).
+ * them (see AccountTransaction::scopeIncomeOrExpenseOnly()).
  */
 class PostSchoolAccountOpeningBalanceAction
 {

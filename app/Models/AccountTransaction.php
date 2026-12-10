@@ -36,13 +36,14 @@ class AccountTransaction extends Model
     ];
 
     /**
-     * Leaves out opening balance entries: they keep the ledger equal to the
-     * account balance, but the money was not earned in the period, so
-     * income/expense totals must not count it.
+     * Leaves out money that only moved inside the school - opening balances
+     * and transfers between accounts. They keep each account's ledger equal
+     * to its balance, but were not earned or spent, so income/expense totals
+     * must not count them.
      */
-    public function scopeExcludingOpeningBalance(Builder $query): Builder
+    public function scopeIncomeOrExpenseOnly(Builder $query): Builder
     {
-        return $query->where('source_type', '!=', TransactionSource::OpeningBalance);
+        return $query->whereNotIn('source_type', [TransactionSource::OpeningBalance, TransactionSource::Transfer]);
     }
 
     public function account(): BelongsTo
@@ -67,6 +68,7 @@ class AccountTransaction extends Model
             TransactionSource::FeePayment => $this->resolveFeePaymentPartyLabel(),
             TransactionSource::Salary => $this->resolveSalaryPartyLabel(),
             TransactionSource::Other => $this->resolveFundTransactionPartyLabel(),
+            TransactionSource::Transfer => self::transferPartyLabel($this, AccountTransfer::with(['fromAccount:id,name', 'toAccount:id,name'])->find($this->source_id)),
             default => null,
         };
     }
@@ -103,6 +105,7 @@ class AccountTransaction extends Model
         $feePaymentIds = $sourceIdsFor(TransactionSource::FeePayment);
         $salaryPaymentIds = $sourceIdsFor(TransactionSource::Salary);
         $fundTransactionIds = $sourceIdsFor(TransactionSource::Other);
+        $transferIds = $sourceIdsFor(TransactionSource::Transfer);
 
         $feePayments = $feePaymentIds->isEmpty() ? collect() : FeePayment::query()
             ->with(['student:id,user_id,roll_no,current_class_id', 'student.user:id,name', 'student.class:id,name'])
@@ -121,12 +124,19 @@ class AccountTransaction extends Model
             ->get(['id', 'party_name', 'title'])
             ->keyBy('id');
 
+        $transfers = $transferIds->isEmpty() ? collect() : AccountTransfer::query()
+            ->with(['fromAccount:id,name', 'toAccount:id,name'])
+            ->whereIn('id', $transferIds)
+            ->get(['id', 'from_account_id', 'to_account_id'])
+            ->keyBy('id');
+
         return $transactions
             ->mapWithKeys(fn (self $transaction): array => [
                 $transaction->getKey() => match ($transaction->source_type) {
                     TransactionSource::FeePayment => self::feePaymentPartyLabel($feePayments->get($transaction->source_id)),
                     TransactionSource::Salary => self::salaryPartyLabel($salaryPayments->get($transaction->source_id)),
                     TransactionSource::Other => self::fundTransactionPartyLabel($fundTransactions->get($transaction->source_id)),
+                    TransactionSource::Transfer => self::transferPartyLabel($transaction, $transfers->get($transaction->source_id)),
                     default => null,
                 },
             ])
@@ -175,6 +185,21 @@ class AccountTransaction extends Model
         }
 
         return null;
+    }
+
+    /**
+     * The other account of a transfer: where the money went for the outgoing
+     * entry, where it came from for the incoming one.
+     */
+    private static function transferPartyLabel(self $transaction, ?AccountTransfer $transfer): ?string
+    {
+        if (! $transfer) {
+            return null;
+        }
+
+        return $transaction->transaction_type === TransactionType::Expense
+            ? $transfer->toAccount?->name
+            : $transfer->fromAccount?->name;
     }
 
     private static function fundTransactionPartyLabel(?FundTransaction $fundTransaction): ?string

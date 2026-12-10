@@ -12,7 +12,9 @@ use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
+use Illuminate\Support\HtmlString;
 
 class SalaryPaymentEditForm
 {
@@ -40,6 +42,7 @@ class SalaryPaymentEditForm
                             ->required()
                             ->numeric()
                             ->minValue(0.01)
+                            ->live(onBlur: true)
                             ->prefix('৳')
                             ->extraAttributes(['class' => ResponsiveText::CLASSES]),
                         Select::make('school_account_id')
@@ -49,6 +52,12 @@ class SalaryPaymentEditForm
                             ->searchable()
                             ->preload()
                             ->native(false)
+                            ->live()
+                            ->helperText(fn (Get $get, ?SalaryPayment $record): ?HtmlString => SalaryAccountBalanceHint::text(
+                                $get('school_account_id'),
+                                (float) $get('amount_paid'),
+                                $record && (int) $record->school_account_id === (int) $get('school_account_id') ? (float) $record->amount_paid : 0,
+                            ))
                             ->extraAttributes(['class' => ResponsiveText::CLASSES]),
                         Select::make('payment_method')
                             ->options(PaymentMethod::class)

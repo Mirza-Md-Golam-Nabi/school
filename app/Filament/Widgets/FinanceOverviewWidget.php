@@ -3,6 +3,7 @@
 namespace App\Filament\Widgets;
 
 use App\Actions\CalculateFeeDuesAction;
+use App\Enums\LedgerPeriod;
 use App\Enums\TransactionType;
 use App\Filament\Resources\AccountTransactions\AccountTransactionResource;
 use App\Filament\Resources\StudentFeeInvoices\StudentFeeInvoiceResource;
@@ -39,7 +40,7 @@ class FinanceOverviewWidget extends Widget
         $end = now()->endOfMonth();
 
         $totals = AccountTransaction::query()
-            ->excludingOpeningBalance()
+            ->incomeOrExpenseOnly()
             ->whereBetween('transaction_date', [$start, $end])
             ->selectRaw('transaction_type, COALESCE(SUM(amount), 0) as total')
             ->groupBy('transaction_type')
@@ -58,8 +59,7 @@ class FinanceOverviewWidget extends Widget
             'totalDue' => $dues['total_due'],
             'totalDefaulted' => $dues['total_defaulted'],
             'transactionsUrl' => AccountTransactionResource::getUrl('index', [
-                'from' => $start->toDateString(),
-                'until' => now()->toDateString(),
+                'filters' => ['transaction_date' => ['period' => LedgerPeriod::ThisMonth->value]],
             ]),
             'duesUrl' => StudentFeeInvoiceResource::getUrl('index'),
         ];

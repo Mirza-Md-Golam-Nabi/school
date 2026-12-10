@@ -2,6 +2,7 @@
 
 namespace App\Actions;
 
+use App\Enums\FeeWaiverSource;
 use App\Models\StudentFeeDiscount;
 use App\Models\StudentFeeInvoice;
 use Illuminate\Support\Collection;
@@ -69,6 +70,8 @@ class MoveExtraFeeDiscountToWaiverAction
         DB::transaction(function () use ($extraDiscounts): void {
             foreach ($extraDiscounts as ['invoice' => $invoice, 'assigned' => $assigned, 'extra' => $extra]) {
                 $note = self::WAIVER_REASON.' (৳'.number_format($extra, 2).')';
+
+                $invoice->waiverSource = FeeWaiverSource::OldDiscount;
 
                 $invoice->update([
                     'discount_amount' => $assigned,

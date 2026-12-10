@@ -3,11 +3,13 @@
 namespace App\Actions;
 
 use App\Actions\Sms\SendFeePaymentSmsAction;
+use App\Enums\FeeWaiverSource;
 use App\Enums\InvoiceStatus;
 use App\Models\FeePayment;
 use App\Models\StudentFeeInvoice;
 use App\Models\StudentProfile;
 use App\Notifications\FeePaymentReceivedNotification;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -104,6 +106,18 @@ class ProcessFeePaymentAction
                     'received_by' => $data['received_by'] ?? null,
                     'remarks' => $data['remarks'] ?? null,
                 ]);
+
+                if ($waiver > 0) {
+                    app(RecordFeeWaiverAction::class)->handle(
+                        $invoice,
+                        $waiver,
+                        FeeWaiverSource::Counter,
+                        isset($data['received_by']) ? (int) $data['received_by'] : auth()->id(),
+                        $data['waiver_reason'] ?? null,
+                        Carbon::parse($data['payment_date']),
+                        $payment,
+                    );
+                }
 
                 if ($firstPayment === null) {
                     $firstPayment = $payment;

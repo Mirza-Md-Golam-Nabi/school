@@ -63,13 +63,13 @@
 | Academic Structure | Subjects, Groups, Classes, Exam Types, Exams, Result Rules | [১. Academic Structure](../features/01-academic-structure.md) |
 | Attendance | Student Attendance, Teacher Attendance, Staff Attendance, Attendance Ranking, Attendance Totals, Late Arrivals, Attendance Devices, Settings | [২. Attendance](../features/02-attendance.md) |
 | User Profile | Students, Teachers, Staff, Promote | [৩. User Profile](../features/03-user-profile.md) |
-| Fee & Finance | Fee Types, Fee Discounts, Student Discounts, School Accounts, Fee Structures, Fee Invoices, Fee Payments | [৪. Fee & Finance](../features/04-fee-and-finance.md) |
+| Fee & Finance | Fee Types, Fee Discounts, Student Discounts, School Accounts, Fee Structures, Fee Invoices, Fee Payments, Waiver Report | [৪. Fee & Finance](../features/04-fee-and-finance.md) |
 | Communication | Notices | [৫. Communication](../features/05-communication.md) |
 | SMS | SMS Settings, SMS Vendors, Recharge Requests, Balance History, SMS Logs | [৬. SMS](../features/06-sms.md) |
 | Document Management | Admit Cards, Marksheets, Seat Plan, Student ID Card, Teacher ID Card, Staff ID Card, Attendance Report | [৭. Document Management](../features/07-document-management.md) |
 | HR & Staff Management | Leave Types, Leave Applications, Acting Admins, Public Holidays | [৮. HR & Staff](../features/08-hr-and-staff.md) |
 | Salary Management | Salary Components, Salary Structures, Salary Invoices, Salary Payments, Bulk Payments | [৯. Salary](../features/09-salary-management.md) |
-| Fund Management | Transaction Categories, Fund Transactions, Account Ledger | [১০. Fund Management](../features/10-fund-management.md) |
+| Fund Management | Transaction Categories, Fund Transactions, Account Transfers, Account Ledger, Account Statement | [১০. Fund Management](../features/10-fund-management.md) |
 | User Management | Roles & Permissions | [১১. User Management](../features/11-user-management.md) |
 | Activity Log | Activity Log | [১২. Activity Log](../features/12-activity-log.md) |
 | Institute Settings | Institute Settings, Grading Scale, Question Bank | [১৩. Institute Settings](../features/13-school-settings.md) |
@@ -124,7 +124,9 @@
 | বেতন প্রদান | Salary Management → Salary Payments → Payroll Batch Payment | |
 | মাসিক উপস্থিতি রিপোর্ট | Document Management → Attendance Report | |
 | SMS ব্যালেন্স দেখা | SMS → SMS Settings | |
-| আয়-ব্যয় মেলানো | Fund Management → Account Ledger | |
+| আয়-ব্যয় মেলানো | Fund Management → Account Ledger | শুরুতে এই মাস দেখায় |
+| মাসিক অ্যাকাউন্ট বিবরণী | Fund Management → Account Statement | PDF / Excel নামিয়ে রাখুন |
+| মওকুফের হিসাব | Fee & Finance → Waiver Report | কে, কাকে, কত মওকুফ দিয়েছেন |
 
 ## ক.৮ পরীক্ষার মৌসুমের কাজ
 

@@ -8,8 +8,17 @@ use App\Models\TransactionCategory;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
+use Spatie\Permission\Models\Permission;
 
 uses(RefreshDatabase::class);
+
+function giveFundTransactionViewPermission(User $user): User
+{
+    Permission::firstOrCreate(['name' => 'view_fund_transactions', 'guard_name' => 'web']);
+    $user->givePermissionTo('view_fund_transactions');
+
+    return $user;
+}
 
 function createAttachmentTestTransaction(?string $attachmentPath): FundTransaction
 {
@@ -27,19 +36,31 @@ function createAttachmentTestTransaction(?string $attachmentPath): FundTransacti
     ]);
 }
 
-it('lets an admin view an existing attachment', function () {
+it('lets an admin with the fund transactions permission view an existing attachment', function () {
     Storage::fake('local');
     Storage::disk('local')->put('fund-transaction-attachments/receipt.pdf', 'pdf content');
 
     $fundTransaction = createAttachmentTestTransaction('fund-transaction-attachments/receipt.pdf');
-    $admin = User::factory()->create(['user_type' => UserType::Admin, 'is_active' => true]);
+    $admin = giveFundTransactionViewPermission(User::factory()->create(['user_type' => UserType::Admin, 'is_active' => true]));
 
     $response = $this->actingAs($admin)->get(route('fund-transactions.attachment', $fundTransaction));
 
     $response->assertOk();
 });
 
-it('lets staff view an existing attachment', function () {
+it('lets staff with the fund transactions permission view an existing attachment', function () {
+    Storage::fake('local');
+    Storage::disk('local')->put('fund-transaction-attachments/receipt.pdf', 'pdf content');
+
+    $fundTransaction = createAttachmentTestTransaction('fund-transaction-attachments/receipt.pdf');
+    $staff = giveFundTransactionViewPermission(User::factory()->create(['user_type' => UserType::Staff, 'is_active' => true]));
+
+    $response = $this->actingAs($staff)->get(route('fund-transactions.attachment', $fundTransaction));
+
+    $response->assertOk();
+});
+
+it('forbids staff without the fund transactions permission from viewing an attachment', function () {
     Storage::fake('local');
     Storage::disk('local')->put('fund-transaction-attachments/receipt.pdf', 'pdf content');
 
@@ -48,7 +69,7 @@ it('lets staff view an existing attachment', function () {
 
     $response = $this->actingAs($staff)->get(route('fund-transactions.attachment', $fundTransaction));
 
-    $response->assertOk();
+    $response->assertForbidden();
 });
 
 it('forbids a teacher from viewing a fund transaction attachment', function () {
@@ -88,7 +109,7 @@ it('rejects a guest instead of exposing the attachment', function () {
 
 it('returns 404 when the fund transaction has no attachment', function () {
     $fundTransaction = createAttachmentTestTransaction(null);
-    $admin = User::factory()->create(['user_type' => UserType::Admin, 'is_active' => true]);
+    $admin = giveFundTransactionViewPermission(User::factory()->create(['user_type' => UserType::Admin, 'is_active' => true]));
 
     $response = $this->actingAs($admin)->get(route('fund-transactions.attachment', $fundTransaction));
 
@@ -99,7 +120,7 @@ it('returns 404 when the attachment path is set but the file is missing from dis
     Storage::fake('local');
 
     $fundTransaction = createAttachmentTestTransaction('fund-transaction-attachments/missing.pdf');
-    $admin = User::factory()->create(['user_type' => UserType::Admin, 'is_active' => true]);
+    $admin = giveFundTransactionViewPermission(User::factory()->create(['user_type' => UserType::Admin, 'is_active' => true]));
 
     $response = $this->actingAs($admin)->get(route('fund-transactions.attachment', $fundTransaction));
 

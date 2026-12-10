@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Actions\RecordFeeWaiverAction;
+use App\Enums\FeeWaiverSource;
 use App\Enums\InvoiceStatus;
 use App\Traits\LogsRelationLabels;
 use Carbon\Carbon;
@@ -48,6 +50,38 @@ class StudentFeeInvoice extends Model
         'defaulted_at' => 'datetime',
         'status' => InvoiceStatus::class,
     ];
+
+    /**
+     * Set while the fee counter changes the waiver - the payment records its
+     * own waiver row (with the payment's date and reason), so the invoice
+     * must not record the same change again.
+     */
+    public bool $waiverRecordedByPayment = false;
+
+    /**
+     * Where the next waiver change comes from, when it is not the invoice form.
+     */
+    public ?FeeWaiverSource $waiverSource = null;
+
+    protected static function booted(): void
+    {
+        static::created(function (StudentFeeInvoice $invoice): void {
+            if (! $invoice->waiverRecordedByPayment && (float) $invoice->waiver_amount > 0) {
+                app(RecordFeeWaiverAction::class)->recordInvoiceChange($invoice, 0);
+            }
+        });
+
+        static::updated(function (StudentFeeInvoice $invoice): void {
+            if (! $invoice->waiverRecordedByPayment && $invoice->wasChanged('waiver_amount')) {
+                app(RecordFeeWaiverAction::class)->recordInvoiceChange($invoice, (float) $invoice->getOriginal('waiver_amount'));
+            }
+        });
+    }
+
+    public function feeWaivers(): HasMany
+    {
+        return $this->hasMany(FeeWaiver::class, 'invoice_id');
+    }
 
     public function student(): BelongsTo
     {
@@ -130,6 +164,8 @@ class StudentFeeInvoice extends Model
     {
         $reason = filled($reason) ? trim($reason) : null;
 
+        $this->waiverRecordedByPayment = true;
+
         $this->update([
             'waiver_amount' => round((float) $this->waiver_amount + $waiver, 2),
             'net_amount' => round(max(0, (float) $this->net_amount - $waiver), 2),
@@ -138,6 +174,8 @@ class StudentFeeInvoice extends Model
                 ? $this->waiver_reason
                 : collect([$this->waiver_reason, $reason])->filter(fn (?string $line): bool => filled($line))->implode("\n"),
         ]);
+
+        $this->waiverRecordedByPayment = false;
     }
 
     /**
@@ -149,12 +187,16 @@ class StudentFeeInvoice extends Model
     {
         $remainingWaiver = round(max(0, (float) $this->waiver_amount - $waiver), 2);
 
+        $this->waiverRecordedByPayment = true;
+
         $this->update([
             'waiver_amount' => $remainingWaiver,
             'net_amount' => round((float) $this->net_amount + $waiver, 2),
             'waiver_by' => $remainingWaiver > 0 ? $this->waiver_by : null,
             'waiver_reason' => $remainingWaiver > 0 ? $this->waiver_reason : null,
         ]);
+
+        $this->waiverRecordedByPayment = false;
     }
 
     public function isDefaulted(): bool
