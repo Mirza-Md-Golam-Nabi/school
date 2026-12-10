@@ -28,16 +28,25 @@ class BuildExamMarksSpreadsheetAction
     /**
      * @param  Collection<int, mixed>  $students
      * @param  array{storage_subject_id: int, max: float}|null  $attendanceEntry
+     * @param  list<array{exam_id: int, label: string, storage_subject_id: int, parts: array<string, array{label: string, max: float}>, is_locked: bool}>  $combinedEntries  Tutorial-1 / Tutorial-2... columns, when the exam enters them together
      * @return string xlsx contents
      */
-    public function handle(Exam $exam, int $subjectId, int $classId, Collection $students, ?ExamSubjectConfig $config, bool $absenceIsPerPart, ?array $attendanceEntry): string
+    public function handle(Exam $exam, int $subjectId, int $classId, Collection $students, ?ExamSubjectConfig $config, bool $absenceIsPerPart, ?array $attendanceEntry, array $combinedEntries = []): string
     {
-        $columns = ImportExamMarksFromSpreadsheetAction::columnsFor($config, $absenceIsPerPart, $attendanceEntry);
+        $columns = ImportExamMarksFromSpreadsheetAction::columnsFor($config, $absenceIsPerPart, $attendanceEntry, $combinedEntries);
 
         $results = StudentResult::where('exam_id', $exam->id)
             ->where('subject_id', $subjectId)
             ->get()
             ->keyBy('student_id');
+
+        // exam_id → student_id → result, for the combined columns
+        $combinedResults = collect($combinedEntries)->mapWithKeys(fn (array $entry): array => [
+            $entry['exam_id'] => StudentResult::where('exam_id', $entry['exam_id'])
+                ->where('subject_id', $entry['storage_subject_id'])
+                ->get()
+                ->keyBy('student_id'),
+        ]);
 
         $attendanceMarks = $attendanceEntry
             ? StudentAttendanceMark::where('exam_id', $exam->id)->where('subject_id', $attendanceEntry['storage_subject_id'])->pluck('marks', 'student_id')
@@ -53,10 +62,17 @@ class BuildExamMarksSpreadsheetAction
             $row = [(string) $student->id, (string) $student->roll_no, (string) ($student->user?->name ?? '-')];
 
             foreach (array_keys($columns) as $key) {
+                [$columnResult, $field] = ImportExamMarksFromSpreadsheetAction::isCombinedColumn($key)
+                    ? [
+                        $combinedResults->get((int) explode('.', $key)[1])?->get($student->id),
+                        explode('.', $key)[2],
+                    ]
+                    : [$result, $key];
+
                 $row[] = match (true) {
                     $key === 'attendance_marks' => $this->number($attendanceMarks->get($student->id)),
-                    str_starts_with($key, 'is_') => $result?->{$key} ? 'Yes' : 'No',
-                    default => $this->number($result?->{$key}),
+                    ImportExamMarksFromSpreadsheetAction::isYesNoColumn($key) => $columnResult?->{$field} ? 'Yes' : 'No',
+                    default => $this->number($columnResult?->{$field}),
                 };
             }
 
@@ -72,7 +88,7 @@ class BuildExamMarksSpreadsheetAction
             }
         }
 
-        $this->format($sheet, $columns, count($rows));
+        $this->format($sheet, $columns, count($rows), $this->lockedColumnKeys($combinedEntries));
         $this->addInfoSheet($spreadsheet, $exam, $subjectId, $classId);
 
         $spreadsheet->setActiveSheetIndex(0);
@@ -110,9 +126,29 @@ class BuildExamMarksSpreadsheetAction
     }
 
     /**
-     * @param  array<string, string>  $columns
+     * The columns of combined exams whose result is published - shown in
+     * grey, and not read back on upload.
+     *
+     * @param  list<array{exam_id: int, parts: array<string, mixed>, is_locked: bool}>  $combinedEntries
+     * @return list<string>
      */
-    private function format(Worksheet $sheet, array $columns, int $rowCount): void
+    private function lockedColumnKeys(array $combinedEntries): array
+    {
+        return collect($combinedEntries)
+            ->filter(fn (array $entry): bool => $entry['is_locked'])
+            ->flatMap(fn (array $entry): array => array_map(
+                fn (string $field): string => ImportExamMarksFromSpreadsheetAction::COMBINED_PREFIX.$entry['exam_id'].'.'.$field,
+                [...array_keys($entry['parts']), 'is_absent'],
+            ))
+            ->values()
+            ->all();
+    }
+
+    /**
+     * @param  array<string, string>  $columns
+     * @param  list<string>  $lockedKeys
+     */
+    private function format(Worksheet $sheet, array $columns, int $rowCount, array $lockedKeys = []): void
     {
         $lastColumn = Coordinate::stringFromColumnIndex(3 + count($columns));
 
@@ -127,7 +163,13 @@ class BuildExamMarksSpreadsheetAction
             $column = Coordinate::stringFromColumnIndex($index + 4);
             $sheet->getColumnDimension($column)->setWidth(16);
 
-            if (! str_starts_with($key, 'is_') || $rowCount < 2) {
+            if (in_array($key, $lockedKeys, true)) {
+                $sheet->getStyle("{$column}1:{$column}{$rowCount}")->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setRGB('E5E7EB');
+
+                continue;
+            }
+
+            if (! ImportExamMarksFromSpreadsheetAction::isYesNoColumn($key) || $rowCount < 2) {
                 continue;
             }
 

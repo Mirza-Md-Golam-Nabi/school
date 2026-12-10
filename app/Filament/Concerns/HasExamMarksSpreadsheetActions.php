@@ -18,7 +18,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  *
  * Expects the page's $examId, $subjectId, $classId, getStudents(),
  * getSubjectConfig(), marksAbsencePerPart(), getAttendanceMarksEntry(),
- * loadExistingResults() and loadAttendanceMarks().
+ * getCombinedMarksEntries(), isMarksEntryLocked(), refuseLockedMarksEntry(),
+ * loadExistingResults(), loadAttendanceMarks() and loadCombinedMarks().
  */
 trait HasExamMarksSpreadsheetActions
 {
@@ -56,6 +57,7 @@ trait HasExamMarksSpreadsheetActions
                     $this->getSubjectConfig(),
                     $this->marksAbsencePerPart(),
                     $this->getAttendanceMarksEntry(),
+                    $this->getCombinedMarksEntries(),
                 );
 
                 return response()->streamDownload(
@@ -74,6 +76,7 @@ trait HasExamMarksSpreadsheetActions
             ->modalHeading('Upload Marks from Excel')
             ->modalDescription('এই পেজের "Download Excel" থেকে নেওয়া ফাইলে নম্বর লিখে এখানে আপলোড করুন। খালি ঘরের নম্বর যেমন আছে তেমন থাকবে। ফাইলে একটা ভুল থাকলেও কিছুই সেভ হবে না - ভুলগুলো দেখানো হবে।')
             ->modalSubmitActionLabel('Upload')
+            ->hidden(fn (): bool => $this->isMarksEntryLocked())
             ->schema([
                 FileUpload::make('file')
                     ->label('Excel File (.xlsx)')
@@ -84,6 +87,10 @@ trait HasExamMarksSpreadsheetActions
             ])
             ->action(function (array $data): void {
                 $this->authorizeMarksEntry();
+
+                if ($this->refuseLockedMarksEntry()) {
+                    return;
+                }
 
                 $file = $data['file'];
 
@@ -97,6 +104,7 @@ trait HasExamMarksSpreadsheetActions
                     $this->marksAbsencePerPart(),
                     $this->getAttendanceMarksEntry(),
                     auth()->id(),
+                    $this->getCombinedMarksEntries(),
                 );
 
                 if ($result['errors'] !== []) {
@@ -117,12 +125,21 @@ trait HasExamMarksSpreadsheetActions
                 $this->marks = [];
                 $this->loadExistingResults();
                 $this->loadAttendanceMarks();
+                $this->loadCombinedMarks();
                 $this->dispatch('marks-saved');
 
                 $body = "{$result['saved']} জনের মার্কস সেভ হয়েছে (Absent: {$result['absent']})।";
 
                 if ($this->getAttendanceMarksEntry()) {
                     $body .= " {$result['attendance']} জনের উপস্থিতির নম্বর সেভ হয়েছে।";
+                }
+
+                if ($this->getCombinedMarksEntries() !== []) {
+                    $body .= " টিউটোরিয়ালের কলাম থেকে {$result['combined']}টা মার্ক সেভ হয়েছে।";
+                }
+
+                if ($result['locked_columns'] !== []) {
+                    $body .= ' '.implode(', ', $result['locked_columns']).'-এর রেজাল্ট প্রকাশিত, তাই সেই কলামের নম্বর সেভ হয়নি।';
                 }
 
                 Notification::make()

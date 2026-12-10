@@ -44,16 +44,28 @@ class ImportExamMarksFromSpreadsheetAction
      */
     public const NO_VALUES = ['no', 'n', 'না'];
 
-    public function __construct(private readonly SaveStudentAttendanceMarksAction $saveStudentAttendanceMarks) {}
+    /**
+     * Start of the keys of the columns of exams entered together with this
+     * one: "combined.{exam_id}.{field}".
+     */
+    public const COMBINED_PREFIX = 'combined.';
+
+    public function __construct(
+        private readonly SaveStudentAttendanceMarksAction $saveStudentAttendanceMarks,
+        private readonly SaveCombinedExamMarksAction $saveCombinedExamMarks,
+    ) {}
 
     /**
      * The file's columns after ID / Roll / Name, keyed by the field each
      * fills, with their header text - the same for download and upload.
+     * After the exam's own columns come those of the exams entered together
+     * with it (Tutorial-1 / Tutorial-2...), when the exam has that setting on.
      *
      * @param  array{storage_subject_id: int, max: float}|null  $attendanceEntry  the Enter Marks page's attendance column
+     * @param  list<array{exam_id: int, label: string, parts: array<string, array{label: string, max: float}>}>  $combinedEntries  from ResolveCombinedMarksEntryExams::entriesFor()
      * @return array<string, string>
      */
-    public static function columnsFor(?ExamSubjectConfig $config, bool $absenceIsPerPart, ?array $attendanceEntry): array
+    public static function columnsFor(?ExamSubjectConfig $config, bool $absenceIsPerPart, ?array $attendanceEntry, array $combinedEntries = []): array
     {
         $columns = [];
 
@@ -74,13 +86,38 @@ class ImportExamMarksFromSpreadsheetAction
             $columns['attendance_marks'] = 'Attendance ('.($attendanceEntry['max'] + 0).')';
         }
 
+        foreach ($combinedEntries as $entry) {
+            $prefix = self::COMBINED_PREFIX.$entry['exam_id'].'.';
+
+            foreach ($entry['parts'] as $field => $part) {
+                $name = count($entry['parts']) > 1 ? "{$entry['label']} {$part['label']}" : $entry['label'];
+                $columns[$prefix.$field] = "{$name} (".($part['max'] + 0).')';
+            }
+
+            $columns[$prefix.'is_absent'] = "{$entry['label']} Absent";
+        }
+
         return $columns;
+    }
+
+    /**
+     * Whether a column takes Yes / No (an absence) rather than a number.
+     */
+    public static function isYesNoColumn(string $key): bool
+    {
+        return str_starts_with($key, 'is_') || str_ends_with($key, '.is_absent');
+    }
+
+    public static function isCombinedColumn(string $key): bool
+    {
+        return str_starts_with($key, self::COMBINED_PREFIX);
     }
 
     /**
      * @param  Collection<int, mixed>  $students  the subject's students, as on the Enter Marks page
      * @param  array{storage_subject_id: int, max: float}|null  $attendanceEntry
-     * @return array{saved: int, absent: int, attendance: int, errors: list<string>}
+     * @param  list<array{exam_id: int, label: string, storage_subject_id: int, parts: array<string, array{label: string, max: float}>, is_locked: bool}>  $combinedEntries
+     * @return array{saved: int, absent: int, attendance: int, combined: int, locked_columns: list<string>, errors: list<string>}
      */
     public function handle(
         string $path,
@@ -92,8 +129,9 @@ class ImportExamMarksFromSpreadsheetAction
         bool $absenceIsPerPart,
         ?array $attendanceEntry,
         ?int $enteredBy,
+        array $combinedEntries = [],
     ): array {
-        $fail = fn (string ...$errors): array => ['saved' => 0, 'absent' => 0, 'attendance' => 0, 'errors' => array_values($errors)];
+        $fail = fn (string ...$errors): array => ['saved' => 0, 'absent' => 0, 'attendance' => 0, 'combined' => 0, 'locked_columns' => [], 'errors' => array_values($errors)];
 
         try {
             $file = $this->read($path);
@@ -105,8 +143,16 @@ class ImportExamMarksFromSpreadsheetAction
             return $fail('এই ফাইলটা অন্য পরীক্ষা বা অন্য বিষয়ের। এই পেজের "Download Excel" থেকে ফাইল নিয়ে সেটাতে নম্বর লিখুন।');
         }
 
-        $columns = self::columnsFor($config, $absenceIsPerPart, $attendanceEntry);
+        $columns = self::columnsFor($config, $absenceIsPerPart, $attendanceEntry, $combinedEntries);
         $headerKeys = $this->headerKeys($file['headers'], $columns);
+
+        // A file without the combined columns (downloaded before the setting
+        // was turned on) still fills the exam's own marks.
+        $headerKeys['missing'] = array_values(array_intersect($headerKeys['missing'], array_filter(
+            $columns,
+            fn (string $key): bool => ! self::isCombinedColumn($key),
+            ARRAY_FILTER_USE_KEY,
+        )));
 
         if ($headerKeys['missing'] !== []) {
             return $fail('ফাইলে এই কলামগুলো নেই: '.implode(', ', $headerKeys['missing']).'। বিষয়ের নম্বর বিভাজন বদলে থাকলে নতুন করে ফাইল ডাউনলোড করুন।');
@@ -119,9 +165,20 @@ class ImportExamMarksFromSpreadsheetAction
             ->get()
             ->keyBy('student_id');
 
+        // exam_id → student_id → saved result, for the open combined columns
+        $combinedExisting = collect($combinedEntries)
+            ->reject(fn (array $entry): bool => $entry['is_locked'])
+            ->mapWithKeys(fn (array $entry): array => [$entry['exam_id'] => StudentResult::where('exam_id', $entry['exam_id'])
+                ->where('subject_id', $entry['storage_subject_id'])
+                ->whereIn('student_id', $studentsById->keys())
+                ->get()
+                ->keyBy('student_id')]);
+
         $errors = [];
         $changes = [];
         $attendanceMarks = [];
+        $combinedMarks = [];
+        $lockedColumns = [];
         $seenRows = [];
 
         foreach ($file['rows'] as $rowNumber => $cells) {
@@ -146,9 +203,36 @@ class ImportExamMarksFromSpreadsheetAction
             $seenRows[$studentId] = $rowNumber;
 
             $values = [];
+            $combinedValues = [];
 
             foreach ($headerKeys['keys'] as $index => $key) {
-                $values[$key] = $cells['values'][$index] ?? null;
+                if (self::isCombinedColumn($key)) {
+                    $combinedValues[$key] = $cells['values'][$index] ?? null;
+                } else {
+                    $values[$key] = $cells['values'][$index] ?? null;
+                }
+            }
+
+            foreach ($combinedEntries as $entry) {
+                $prefix = self::COMBINED_PREFIX.$entry['exam_id'].'.';
+                $entryValues = collect($combinedValues)
+                    ->filter(fn (?string $value, string $key): bool => str_starts_with($key, $prefix))
+                    ->mapWithKeys(fn (?string $value, string $key): array => [substr($key, strlen($prefix)) => $value])
+                    ->all();
+
+                if ($entry['is_locked']) {
+                    if (array_filter($entryValues, fn (?string $value): bool => $value !== null) !== []) {
+                        $lockedColumns[$entry['label']] = $entry['label'];
+                    }
+
+                    continue;
+                }
+
+                $mark = $this->resolveCombinedRow($entry, $entryValues, $combinedExisting->get($entry['exam_id'])?->get($studentId), $label, $errors);
+
+                if ($mark !== null) {
+                    $combinedMarks[$entry['exam_id']][$studentId] = $mark;
+                }
             }
 
             $row = $this->resolveRow($values, $columns, $config, $attendanceEntry, $absenceIsPerPart, $existing->get($studentId), $label, $errors);
@@ -170,7 +254,9 @@ class ImportExamMarksFromSpreadsheetAction
             return $fail(...$errors);
         }
 
-        DB::transaction(function () use ($changes, $existing, $exam, $subjectId, $classId, $attendanceEntry, $attendanceMarks, $enteredBy): void {
+        $combinedSaved = 0;
+
+        DB::transaction(function () use ($changes, $existing, $exam, $subjectId, $classId, $attendanceEntry, $attendanceMarks, $enteredBy, $combinedEntries, $combinedMarks, $studentsById, &$combinedSaved): void {
             foreach ($changes as $studentId => $attributes) {
                 ($existing->get($studentId) ?? new StudentResult([
                     'exam_id' => $exam->id,
@@ -182,14 +268,96 @@ class ImportExamMarksFromSpreadsheetAction
             if ($attendanceEntry && $attendanceMarks !== []) {
                 $this->saveStudentAttendanceMarks->handle($exam, $attendanceEntry['storage_subject_id'], $attendanceMarks, $attendanceEntry['max'], $enteredBy);
             }
+
+            if ($combinedMarks !== []) {
+                $combinedSaved = $this->saveCombinedExamMarks->handle(
+                    $combinedEntries,
+                    $classId,
+                    $combinedMarks,
+                    $studentsById->keys()->map(fn (mixed $id): int => (int) $id)->all(),
+                );
+            }
         });
 
         return [
             'saved' => count($changes),
             'absent' => collect($changes)->filter(fn (array $attributes): bool => $attributes['is_absent'] || $attributes['is_theory_absent'] || $attributes['is_practical_absent'])->count(),
             'attendance' => count($attendanceMarks),
+            'combined' => $combinedSaved,
+            'locked_columns' => array_values($lockedColumns),
             'errors' => [],
         ];
+    }
+
+    /**
+     * One student's cells of a combined column (Tutorial-1...) on top of
+     * their saved result there: the boxes to save (blank = as saved), or
+     * null with the mistakes added to $errors.
+     *
+     * @param  array{exam_id: int, label: string, parts: array<string, array{label: string, max: float}>}  $entry
+     * @param  array<string, ?string>  $values  field → cell
+     * @param  list<string>  $errors
+     * @return array<string, mixed>|null
+     */
+    private function resolveCombinedRow(array $entry, array $values, ?StudentResult $existing, string $label, array &$errors): ?array
+    {
+        $rowErrors = [];
+        $mark = ['is_absent' => (bool) $existing?->is_absent];
+        $writtenMarks = [];
+
+        foreach (array_keys($entry['parts']) as $field) {
+            $mark[$field] = $existing?->{$field};
+        }
+
+        foreach ($values as $field => $value) {
+            if ($value === null) {
+                continue;
+            }
+
+            if ($field === 'is_absent') {
+                $flag = $this->resolveYesNo($value);
+
+                if ($flag === null) {
+                    $rowErrors[] = "{$entry['label']} Absent-এ Yes অথবা No লিখুন।";
+                } else {
+                    $mark['is_absent'] = $flag;
+                }
+
+                continue;
+            }
+
+            $part = $entry['parts'][$field] ?? null;
+
+            if ($part === null) {
+                continue;
+            }
+
+            $header = count($entry['parts']) > 1 ? "{$entry['label']} {$part['label']}" : $entry['label'];
+            $number = $this->resolveNumber($value);
+
+            if ($number === null || $number < 0 || $number > $part['max']) {
+                $rowErrors[] = "{$header}-এ 0 থেকে ".($part['max'] + 0).'-এর মধ্যে নম্বর লিখুন।';
+
+                continue;
+            }
+
+            $mark[$field] = $number;
+            $writtenMarks[$field] = $header;
+        }
+
+        $attributes = $this->saveCombinedExamMarks->attributesFor($entry, $mark, $existing);
+
+        foreach ($writtenMarks as $field => $header) {
+            if ($attributes[$field] === null) {
+                $rowErrors[] = "{$header}-এ নম্বর আছে কিন্তু শিক্ষার্থী Absent - নম্বর দিতে হলে {$entry['label']} Absent \"No\" করুন।";
+            }
+        }
+
+        foreach ($rowErrors as $rowError) {
+            $errors[] = "{$label}: {$rowError}";
+        }
+
+        return $rowErrors === [] ? $mark : null;
     }
 
     /**

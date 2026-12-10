@@ -3,7 +3,8 @@
     but not yet saved survive a power cut, a closed tab or a stray Back press.
 
     Every box carrying `data-draft-field="marks.{id}.mcq_marks"` (or
-    `attendanceMarks.{id}`) is copied to localStorage on each keystroke - only
+    `attendanceMarks.{id}`, or `combinedMarks.{exam id}.{id}.written_marks` for a
+    Tutorial column) is copied to localStorage on each keystroke - only
     the boxes that differ from the last saved (server) values. On the next visit
     a still-different draft is offered back through a banner; it is never filled
     in silently. A `marks-saved` event from the page (Save Marks / Excel upload)
@@ -111,7 +112,7 @@
                 },
 
                 serverValue: function (path) {
-                    var data = { marks: this.$wire.marks, attendanceMarks: this.$wire.attendanceMarks };
+                    var data = { marks: this.$wire.marks, attendanceMarks: this.$wire.attendanceMarks, combinedMarks: this.$wire.combinedMarks };
 
                     return path.split('.').reduce(function (value, key) {
                         return value === null || value === undefined ? undefined : value[key];
@@ -162,7 +163,10 @@
                     var students = {};
 
                     Object.keys(entries).forEach(function (key) {
-                        students[key.split('.')[1]] = true;
+                        var parts = key.split('.');
+
+                        // combinedMarks.{exam id}.{student id}.{field}
+                        students[parts[0] === 'combinedMarks' ? parts[2] : parts[1]] = true;
                     });
 
                     return Object.keys(students).length;

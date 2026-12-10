@@ -5,7 +5,9 @@ namespace App\Filament\Pages;
 use App\Actions\ResolveEligibleStudentsForSubject;
 use App\Enums\Permissions\AcademicPermission;
 use App\Filament\Concerns\EntersAttendanceMarks;
+use App\Filament\Concerns\EntersCombinedExamMarks;
 use App\Filament\Concerns\HasExamMarksSpreadsheetActions;
+use App\Filament\Concerns\LocksPublishedExamMarks;
 use App\Filament\Resources\Exams\ExamResource;
 use App\Models\Exam;
 use App\Models\ExamSubjectConfig;
@@ -24,7 +26,9 @@ use UnitEnum;
 class EnterStudentMarks extends Page
 {
     use EntersAttendanceMarks;
+    use EntersCombinedExamMarks;
     use HasExamMarksSpreadsheetActions;
+    use LocksPublishedExamMarks;
 
     protected string $view = 'filament.shared.enter-student-marks';
 
@@ -60,6 +64,7 @@ class EnterStudentMarks extends Page
 
         $this->loadExistingResults();
         $this->loadAttendanceMarks();
+        $this->loadCombinedMarks();
     }
 
     protected function authorizeMarksEntry(): void
@@ -178,7 +183,14 @@ class EnterStudentMarks extends Page
 
     public function save(): void
     {
+        abort_unless(static::canAccess(), 403);
+
+        if ($this->refuseLockedMarksEntry()) {
+            return;
+        }
+
         $this->validateMarks();
+        $this->validateCombinedMarks();
         $this->saveAttendanceMarks();
 
         // One query for the rows that already exist, instead of the SELECT
@@ -203,6 +215,8 @@ class EnterStudentMarks extends Page
                 ...StudentResult::markEntryAttributes($mark, $perPart),
             ])->save();
         }
+
+        $this->saveCombinedMarks();
 
         $this->dispatch('marks-saved');
 

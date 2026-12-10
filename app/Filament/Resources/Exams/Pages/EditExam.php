@@ -5,6 +5,8 @@ namespace App\Filament\Resources\Exams\Pages;
 use App\Actions\Attendance\ResolveManualAttendanceMarks;
 use App\Actions\CalculateExamRankings;
 use App\Actions\CopySubjectMergesToExamAction;
+use App\Actions\PublishCombinedMarksEntryExamsAction;
+use App\Actions\ResolveCombinedMarksEntryExams;
 use App\Filament\Pages\ExamAttendanceTotals;
 use App\Filament\Resources\Exams\Actions\ExamNotificationActions;
 use App\Filament\Resources\Exams\ExamResource;
@@ -35,15 +37,27 @@ class EditExam extends EditRecord
                 ->color('success')
                 ->requiresConfirmation()
                 ->modalHeading('Merit Rankings Calculate করবেন?')
-                ->modalDescription(fn (Exam $record): string => trim('সব student এর marks থেকে class rank, section rank ও GPA calculate হবে। আগের rankings আপডেট হয়ে যাবে। '.self::missingAttendanceMarksWarning($record)))
+                ->modalDescription(fn (Exam $record): string => trim('সব student এর marks থেকে class rank, section rank ও GPA calculate হবে। আগের rankings আপডেট হয়ে যাবে। '.self::combinedExamsRankingNote($record).' '.self::missingAttendanceMarksWarning($record)))
                 ->modalSubmitActionLabel('হ্যাঁ, Calculate করো')
                 ->action(function (Exam $record, Component $livewire) {
+                    $combinedExams = self::combinedExamsToRank($record);
+
+                    foreach ($combinedExams as $combinedExam) {
+                        app(CalculateExamRankings::class)->execute($combinedExam);
+                    }
+
                     $count = app(CalculateExamRankings::class)->execute($record);
+
+                    $body = "{$count} জন student এর ranking সেভ হয়েছে।";
+
+                    if ($combinedExams !== []) {
+                        $body .= ' সাথে '.implode(', ', array_keys($combinedExams)).'-এর ranking-ও তৈরি হয়েছে।';
+                    }
 
                     Notification::make()
                         ->success()
                         ->title('Rankings Calculate সম্পন্ন')
-                        ->body("{$count} জন student এর ranking সেভ হয়েছে।")
+                        ->body($body)
                         ->send();
 
                     $livewire->dispatch('$refresh');
@@ -61,6 +75,35 @@ class EditExam extends EditRecord
             ForceDeleteAction::make(),
             RestoreAction::make(),
         ];
+    }
+
+    /**
+     * The exams entered together with this one (Tutorial-1, Tutorial-2...)
+     * whose rankings are calculated along with its own - those not yet
+     * published, since a published result is left as it is.
+     *
+     * @return array<string, Exam> label → exam
+     */
+    public static function combinedExamsToRank(Exam $exam): array
+    {
+        $resolver = app(ResolveCombinedMarksEntryExams::class);
+        $sourceExams = $resolver->sourceExams($exam);
+        $labels = $resolver->labels($sourceExams);
+
+        return $sourceExams
+            ->reject(fn (Exam $sourceExam): bool => $sourceExam->is_published)
+            ->mapWithKeys(fn (Exam $sourceExam): array => [$labels[$sourceExam->id] => $sourceExam])
+            ->all();
+    }
+
+    /**
+     * "Tutorial-1, Tutorial-2-এর ranking-ও তৈরি হবে।" for the confirmation, else ''.
+     */
+    public static function combinedExamsRankingNote(Exam $exam): string
+    {
+        $labels = array_keys(self::combinedExamsToRank($exam));
+
+        return $labels === [] ? '' : 'এর সাথে '.implode(', ', $labels).'-এর ranking-ও তৈরি হবে।';
     }
 
     /**
@@ -103,6 +146,9 @@ class EditExam extends EditRecord
             'result_source_exam_ids' => array_key_exists('result_source_exam_ids', $data)
                 ? array_values(array_map('intval', (array) $data['result_source_exam_ids']))
                 : $record->result_source_exam_ids,
+            'combined_marks_entry' => array_key_exists('combined_marks_entry', $data)
+                ? (bool) $data['combined_marks_entry']
+                : $record->combined_marks_entry,
             'attendance_from' => $data['attendance_from'] ?? $record->attendance_from,
             'attendance_to' => $data['attendance_to'] ?? $record->attendance_to,
         ]);
@@ -115,6 +161,10 @@ class EditExam extends EditRecord
         // Only a genuine false→true flip is worth notifying students about -
         // not a resave of an already-published exam.
         if (! $wasPublished && $willBePublished) {
+            // Tutorials entered together with it go out with it - quietly,
+            // its own result notification is enough.
+            app(PublishCombinedMarksEntryExamsAction::class)->handle($record);
+
             $this->notifyExamResultPublished($record);
         }
 

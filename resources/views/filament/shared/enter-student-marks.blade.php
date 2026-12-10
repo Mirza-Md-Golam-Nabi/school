@@ -7,6 +7,9 @@
         $hasPractical = $config?->practical_total !== null;
         $absencePerPart = $this->marksAbsencePerPart();
         $attendanceEntry = $this->getAttendanceMarksEntry();
+        $combinedEntries = $this->getCombinedMarksEntries();
+        $isLocked = $this->isMarksEntryLocked();
+        $inputClass = 'w-20 rounded-lg border border-gray-400 bg-white px-2 py-1.5 text-center text-sm shadow-sm transition focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500 disabled:cursor-not-allowed disabled:border-gray-200 disabled:bg-gray-100 disabled:text-gray-400 dark:border-gray-500 dark:bg-gray-800 dark:text-white dark:disabled:border-gray-700 dark:disabled:bg-gray-900 dark:disabled:text-gray-600';
     @endphp
 
     @include('filament.shared.marks-entry-draft-script')
@@ -43,6 +46,16 @@
                 </div>
             </div>
         </div>
+
+        @if ($isLocked)
+            <div class="flex items-start gap-2 rounded-xl bg-danger-50 p-3 ring-1 ring-danger-600/20 dark:bg-danger-400/10 dark:ring-danger-400/30">
+                <x-heroicon-o-lock-closed class="mt-0.5 h-5 w-5 shrink-0 text-danger-600 dark:text-danger-400" />
+                <p class="text-xs text-danger-800 sm:text-sm dark:text-danger-200">
+                    এই পরীক্ষার রেজাল্ট প্রকাশিত হয়েছে, তাই মার্কস লক করা আছে - শুধু দেখা যাবে, বদলানো বা Excel আপলোড করা যাবে না।
+                    কোনো মার্ক ঠিক করতে হলে এডমিন আগে পরীক্ষাটার Published বন্ধ করবেন।
+                </p>
+            </div>
+        @endif
 
         {{-- Top Bar --}}
         <div class="rounded-xl bg-white shadow-sm ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10">
@@ -129,6 +142,32 @@
                                 @else
                                     <th class="px-4 py-2 text-center text-xs font-semibold uppercase tracking-wide text-gray-500">Absent</th>
                                 @endif
+                                @foreach ($combinedEntries as $combinedEntry)
+                                    @foreach ($combinedEntry['parts'] as $field => $part)
+                                        <th @class([
+                                            'bg-primary-50/60 px-3 py-2 text-center text-xs font-semibold uppercase tracking-wide text-primary-700 dark:bg-primary-400/10 dark:text-primary-300',
+                                            'border-l border-gray-200 dark:border-gray-700' => $loop->first,
+                                        ])>
+                                            {{ $combinedEntry['label'] }}{{ count($combinedEntry['parts']) > 1 ? ' '.$part['label'] : '' }}
+                                            <span class="block text-gray-400 normal-case font-normal">/ {{ $part['max'] }}</span>
+                                            @if ($loop->first && $combinedEntry['date'])
+                                                <span class="block text-gray-400 normal-case font-normal">{{ $combinedEntry['date'] }}</span>
+                                            @endif
+                                            @if ($loop->first && $combinedEntry['is_shared_by_papers'])
+                                                <span class="block text-gray-400 normal-case font-normal">{{ $combinedEntry['subject_name'] }} - দুই পত্র একসাথে</span>
+                                            @endif
+                                            @if ($loop->first && $combinedEntry['is_locked'])
+                                                <span class="mt-0.5 inline-flex items-center gap-0.5 text-danger-600 normal-case font-normal dark:text-danger-400">
+                                                    <x-heroicon-m-lock-closed class="h-3 w-3" /> প্রকাশিত
+                                                </span>
+                                            @endif
+                                        </th>
+                                    @endforeach
+                                    <th class="bg-primary-50/60 px-3 py-2 text-center text-xs font-semibold uppercase tracking-wide text-primary-700 dark:bg-primary-400/10 dark:text-primary-300">
+                                        {{ $combinedEntry['label'] }}
+                                        <span class="block text-gray-400 normal-case font-normal">Absent</span>
+                                    </th>
+                                @endforeach
                             </tr>
                         </thead>
                         <tbody>
@@ -160,7 +199,7 @@
                                                 step="0.1"
                                                 wire:model.lazy="marks.{{ $student->id }}.mcq_marks"
                                                 data-draft-field="marks.{{ $student->id }}.mcq_marks"
-                                                @disabled($isTheoryAbsent)
+                                                @disabled($isLocked || $isTheoryAbsent)
                                                 class="w-20 rounded-lg border border-gray-400 bg-white px-2 py-1.5 text-center text-sm shadow-sm transition focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500 disabled:cursor-not-allowed disabled:border-gray-200 disabled:bg-gray-100 disabled:text-gray-400 dark:border-gray-500 dark:bg-gray-800 dark:text-white dark:disabled:border-gray-700 dark:disabled:bg-gray-900 dark:disabled:text-gray-600 @error('marks.'.$student->id.'.mcq_marks') border-danger-500 dark:border-danger-500 @enderror"
                                             >
                                             @error('marks.'.$student->id.'.mcq_marks')
@@ -178,7 +217,7 @@
                                                 step="0.1"
                                                 wire:model.lazy="marks.{{ $student->id }}.written_marks"
                                                 data-draft-field="marks.{{ $student->id }}.written_marks"
-                                                @disabled($isTheoryAbsent)
+                                                @disabled($isLocked || $isTheoryAbsent)
                                                 class="w-20 rounded-lg border border-gray-400 bg-white px-2 py-1.5 text-center text-sm shadow-sm transition focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500 disabled:cursor-not-allowed disabled:border-gray-200 disabled:bg-gray-100 disabled:text-gray-400 dark:border-gray-500 dark:bg-gray-800 dark:text-white dark:disabled:border-gray-700 dark:disabled:bg-gray-900 dark:disabled:text-gray-600 @error('marks.'.$student->id.'.written_marks') border-danger-500 dark:border-danger-500 @enderror"
                                             >
                                             @error('marks.'.$student->id.'.written_marks')
@@ -196,7 +235,7 @@
                                                 step="0.1"
                                                 wire:model.lazy="marks.{{ $student->id }}.practical_marks"
                                                 data-draft-field="marks.{{ $student->id }}.practical_marks"
-                                                @disabled($isPracticalAbsent)
+                                                @disabled($isLocked || $isPracticalAbsent)
                                                 class="w-20 rounded-lg border border-gray-400 bg-white px-2 py-1.5 text-center text-sm shadow-sm transition focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500 disabled:cursor-not-allowed disabled:border-gray-200 disabled:bg-gray-100 disabled:text-gray-400 dark:border-gray-500 dark:bg-gray-800 dark:text-white dark:disabled:border-gray-700 dark:disabled:bg-gray-900 dark:disabled:text-gray-600 @error('marks.'.$student->id.'.practical_marks') border-danger-500 dark:border-danger-500 @enderror"
                                             >
                                             @error('marks.'.$student->id.'.practical_marks')
@@ -229,7 +268,8 @@
                                                 step="0.01"
                                                 wire:model.lazy="attendanceMarks.{{ $student->id }}"
                                                 data-draft-field="attendanceMarks.{{ $student->id }}"
-                                                class="w-20 rounded-lg border border-gray-400 bg-white px-2 py-1.5 text-center text-sm shadow-sm transition focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500 dark:border-gray-500 dark:bg-gray-800 dark:text-white @error('attendanceMarks.'.$student->id) border-danger-500 dark:border-danger-500 @enderror"
+                                                @disabled($isLocked)
+                                                class="{{ $inputClass }} @error('attendanceMarks.'.$student->id) border-danger-500 dark:border-danger-500 @enderror"
                                             >
                                             @error('attendanceMarks.'.$student->id)
                                                 <p class="mt-1 text-xs text-danger-600 dark:text-danger-400">{{ $message }}</p>
@@ -243,6 +283,7 @@
                                                 type="checkbox"
                                                 wire:model.live="marks.{{ $student->id }}.is_theory_absent"
                                                 data-draft-field="marks.{{ $student->id }}.is_theory_absent"
+                                                @disabled($isLocked)
                                                 class="h-4 w-4 rounded border-gray-300 text-danger-600 focus:ring-danger-500 dark:border-gray-600"
                                             >
                                         </td>
@@ -251,6 +292,7 @@
                                                 type="checkbox"
                                                 wire:model.live="marks.{{ $student->id }}.is_practical_absent"
                                                 data-draft-field="marks.{{ $student->id }}.is_practical_absent"
+                                                @disabled($isLocked)
                                                 class="h-4 w-4 rounded border-gray-300 text-danger-600 focus:ring-danger-500 dark:border-gray-600"
                                             >
                                         </td>
@@ -260,10 +302,48 @@
                                                 type="checkbox"
                                                 wire:model.live="marks.{{ $student->id }}.is_absent"
                                                 data-draft-field="marks.{{ $student->id }}.is_absent"
+                                                @disabled($isLocked)
                                                 class="h-4 w-4 rounded border-gray-300 text-danger-600 focus:ring-danger-500 dark:border-gray-600"
                                             >
                                         </td>
                                     @endif
+
+                                    @foreach ($combinedEntries as $combinedEntry)
+                                        @php
+                                            $combinedPath = 'combinedMarks.'.$combinedEntry['exam_id'].'.'.$student->id;
+                                            $isCombinedLocked = $isLocked || $combinedEntry['is_locked'];
+                                            $isCombinedAbsent = (bool) ($combinedMarks[$combinedEntry['exam_id']][$student->id]['is_absent'] ?? false);
+                                        @endphp
+                                        @foreach ($combinedEntry['parts'] as $field => $part)
+                                            <td @class([
+                                                'px-3 py-1.5 text-center',
+                                                'border-l border-gray-200 dark:border-gray-700' => $loop->first,
+                                            ])>
+                                                <input
+                                                    type="number"
+                                                    min="0"
+                                                    max="{{ $part['max'] }}"
+                                                    step="0.1"
+                                                    wire:model.lazy="{{ $combinedPath }}.{{ $field }}"
+                                                    data-draft-field="{{ $combinedPath }}.{{ $field }}"
+                                                    @disabled($isCombinedLocked || $isCombinedAbsent)
+                                                    class="{{ $inputClass }} @error($combinedPath.'.'.$field) border-danger-500 dark:border-danger-500 @enderror"
+                                                >
+                                                @error($combinedPath.'.'.$field)
+                                                    <p class="mt-1 text-xs text-danger-600 dark:text-danger-400">{{ $message }}</p>
+                                                @enderror
+                                            </td>
+                                        @endforeach
+                                        <td class="px-3 py-2.5 text-center">
+                                            <input
+                                                type="checkbox"
+                                                wire:model.live="{{ $combinedPath }}.is_absent"
+                                                data-draft-field="{{ $combinedPath }}.is_absent"
+                                                @disabled($isCombinedLocked)
+                                                class="h-4 w-4 rounded border-gray-300 text-danger-600 focus:ring-danger-500 dark:border-gray-600"
+                                            >
+                                        </td>
+                                    @endforeach
                                 </tr>
                             @endforeach
                         </tbody>
@@ -304,14 +384,20 @@
                         </div>
                     </div>
                 </div>
-                <x-filament::button
-                    wire:click="save"
-                    wire:loading.attr="disabled"
-                    icon="heroicon-o-check"
-                >
-                    <span wire:loading.remove wire:target="save">Save Marks</span>
-                    <span wire:loading wire:target="save">Saving...</span>
-                </x-filament::button>
+                @if ($isLocked)
+                    <x-filament::badge color="danger" icon="heroicon-o-lock-closed">
+                        রেজাল্ট প্রকাশিত - লক করা
+                    </x-filament::badge>
+                @else
+                    <x-filament::button
+                        wire:click="save"
+                        wire:loading.attr="disabled"
+                        icon="heroicon-o-check"
+                    >
+                        <span wire:loading.remove wire:target="save">Save Marks</span>
+                        <span wire:loading wire:target="save">Saving...</span>
+                    </x-filament::button>
+                @endif
             </div>
         @endif
     </div>

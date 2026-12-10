@@ -51,6 +51,7 @@ class Exam extends Model
         'has_custom_subject_merges',
         'result_rule_snapshot',
         'result_source_exam_ids',
+        'combined_marks_entry',
         'attendance_from',
         'attendance_to',
     ];
@@ -70,6 +71,7 @@ class Exam extends Model
         'session_year' => 'integer',
         'result_rule_snapshot' => 'array',
         'result_source_exam_ids' => 'array',
+        'combined_marks_entry' => 'boolean',
         'attendance_from' => 'date:Y-m-d',
         'attendance_to' => 'date:Y-m-d',
     ];

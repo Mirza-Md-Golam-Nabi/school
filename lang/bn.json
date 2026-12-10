@@ -215,6 +215,8 @@
     "Down - always down (82.9 → 82)": "Down - সবসময় নিচে (৮২.৯ → ৮২)",
     "E.g. Tutorial-1 and Tutorial-2. Empty = as set on the Exam Type.": "যেমন Tutorial-1 ও Tutorial-2। খালি রাখলে Exam Type-এ যা দেওয়া আছে।",
     "Each part's marks under every subject's total.": "প্রতিটা বিষয়ের মোট নম্বরের নিচে অংশগুলোর নম্বর।",
+    "Enter these exams' marks on this exam's Enter Marks page": "এই পরীক্ষাগুলোর মার্কস এই পরীক্ষার মার্কস এন্ট্রি পেজেই পাশাপাশি দেওয়া যাবে",
+    "The ticked exams (e.g. Tutorial-1, Tutorial-2) get columns of their own beside this exam's marks, on the Enter Marks page and in its Excel file. The marks are still saved in their own exams. On publishing this exam, they are published too.": "টিক দেওয়া পরীক্ষাগুলোর (যেমন Tutorial-1, Tutorial-2) আলাদা কলাম এই পরীক্ষার মার্কসের পাশে আসবে - মার্কস এন্ট্রি পেজে ও Excel ফাইলে। মার্কস তবুও নিজ নিজ পরীক্ষাতেই সেভ হবে। এই পরীক্ষা Publish করলে সেগুলোও Publish হয়ে যাবে।",
     "Exam Type": "পরীক্ষার ধরন",
     "Exam marks": "পরীক্ষার নম্বর",
     "Exams that count in this result": "যেসব পরীক্ষা এই রেজাল্টে গুনবে",

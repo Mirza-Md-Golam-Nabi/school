@@ -134,6 +134,12 @@ class ExamForm
                     ->bulkToggleable()
                     ->columnSpanFull(),
 
+                Toggle::make('combined_marks_entry')
+                    ->label(__("Enter these exams' marks on this exam's Enter Marks page"))
+                    ->helperText(__("The ticked exams (e.g. Tutorial-1, Tutorial-2) get columns of their own beside this exam's marks, on the Enter Marks page and in its Excel file. The marks are still saved in their own exams. On publishing this exam, they are published too."))
+                    ->visible(fn (?Exam $record): bool => ($resultRule = $rule($record)) !== null && $sources->options($record, $examTypeIds($resultRule)) !== [])
+                    ->columnSpanFull(),
+
                 DatePicker::make('attendance_from')
                     ->label(__('Attendance counted from'))
                     ->helperText(__('First day whose attendance counts. At first: the first day of the session.'))
