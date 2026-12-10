@@ -134,7 +134,7 @@ Student তালিকা ও class পাতায় **Update (Excel)** actio
 - সেভ: `SaveStudentOptionalSubjectsAction` - ওই class-এর বাদ পড়া choice মোছে, একই subject main-এ থাকলে extra হিসেবে বাদ
 - `student_optional_subjects`-এ class অনুযায়ী সংরক্ষিত - promotion নতুন class-এর জন্য নতুন row, পুরনো ইতিহাস থাকে
 - Paper-এর ক্ষেত্রে student শুধু parent বেছে নেয়; paper role inherit করে
-- View পেজের **Subjects** ট্যাব (`BuildStudentSubjectListAction`): যে subject-এর paper আছে তার জায়গায় paper-গুলোর নাম (Biology 1st Paper, Biology 2nd Paper); paper না থাকলে subject-এর নিজের নাম। নিয়মটা এক জায়গায় - `Subject::displayNamesWithPapers()` (paper-এর ক্রম `papers()` relation-এর `ordered()` scope থেকে); ছাত্রের বিষয় যেখানেই দেখাতে হবে এটাই ব্যবহার করো, বেশি subject হলে `papers` eager load করো
+- View পেজের **Subjects** ট্যাব (`BuildStudentSubjectListAction`): college class-এ (`Classes::isCollege()`) যে subject-এর paper আছে তার জায়গায় paper-গুলোর নাম (Biology 1st Paper, Biology 2nd Paper); paper না থাকলে subject-এর নিজের নাম। School class (Class 9-10) একই মূল subject ব্যবহার করে কিন্তু তার paper নয় (`Subject::scopeTaughtInClass()`-এর নিয়ম), তাই সেখানে সবসময় মূল নাম (Physics)। নিয়মটা এক জায়গায় - `Subject::displayNamesWithPapers()` (paper-এর ক্রম `papers()` relation-এর `ordered()` scope থেকে); ছাত্রের বিষয় যেখানেই দেখাতে হবে এটাই ব্যবহার করো, বেশি subject হলে `papers` eager load করো
 
 ## ৩.৮ Status ও তার প্রভাব
 
