@@ -3,16 +3,20 @@
 use App\Actions\CalculateFeeReconciliationAction;
 use App\Actions\MoveExtraFeeDiscountToWaiverAction;
 use App\Enums\FeeDiscountType;
+use App\Enums\FeeWaiverSource;
 use App\Enums\Gender;
 use App\Enums\InvoiceStatus;
+use App\Enums\PaymentMethod;
 use App\Enums\StudentStatus;
 use App\Enums\UserType;
 use App\Filament\Resources\StudentFeeInvoices\Pages\CreateStudentFeeInvoice;
 use App\Filament\Resources\StudentFeeInvoices\Pages\EditStudentFeeInvoice;
 use App\Models\Classes;
 use App\Models\FeeDiscount;
+use App\Models\FeePayment;
 use App\Models\FeeStructure;
 use App\Models\FeeType;
+use App\Models\FeeWaiver;
 use App\Models\StudentFeeDiscount;
 use App\Models\StudentFeeInvoice;
 use App\Models\StudentProfile;
@@ -170,6 +174,41 @@ it('moves only the extra discount to waiver with --apply and leaves the money as
     expect(app(CalculateFeeReconciliationAction::class)->handle())
         ->waived->toBe(200.0)
         ->receivable->toBe($receivableBefore);
+});
+
+it('puts a moved discount in the waiver report on the day it was first paid, given by the receiver', function () {
+    $receiver = User::factory()->create(['user_type' => UserType::Admin, 'is_active' => true]);
+    $student = discountTestStudent();
+    $paid = discountTestInvoice($student, discountTestFeeType(), 4000, 500, status: InvoiceStatus::Paid);
+    $unpaid = discountTestInvoice($student, discountTestFeeType(), 4000, 200);
+
+    foreach (['2026-11-29', '2026-11-18'] as $date) {
+        FeePayment::create([
+            'receipt_no' => 'RCP-'.str()->random(6),
+            'student_id' => $student->id,
+            'invoice_id' => $paid->id,
+            'amount_paid' => 1750,
+            'payment_method' => PaymentMethod::Cash,
+            'payment_date' => $date,
+            'received_by' => $receiver->id,
+        ]);
+    }
+
+    $this->artisan('fees:move-extra-discount-to-waiver --apply')->assertSuccessful();
+
+    $paidWaiver = FeeWaiver::where('invoice_id', $paid->id)->sole();
+    $unpaidWaiver = FeeWaiver::where('invoice_id', $unpaid->id)->sole();
+
+    expect((float) $paidWaiver->amount)->toBe(500.0)
+        ->and($paidWaiver->source)->toBe(FeeWaiverSource::OldDiscount)
+        ->and($paidWaiver->given_at->toDateString())->toBe('2026-11-18')
+        ->and($paidWaiver->given_by)->toBe($receiver->id)
+        ->and($paidWaiver->is_estimated)->toBeTrue()
+        ->and((float) $unpaidWaiver->amount)->toBe(200.0)
+        ->and($unpaidWaiver->given_at->toDateString())->toBe($unpaid->created_at->toDateString())
+        ->and($unpaidWaiver->given_by)->toBeNull();
+
+    $this->artisan('fees:backfill-waivers')->expectsOutputToContain('nothing to do')->assertSuccessful();
 });
 
 it('moves the whole discount when none is assigned and flags it in the list', function () {

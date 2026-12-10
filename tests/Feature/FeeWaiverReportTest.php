@@ -1,6 +1,7 @@
 <?php
 
 use App\Actions\BuildFeeWaiverReportAction;
+use App\Actions\MoveExtraFeeDiscountToWaiverAction;
 use App\Actions\ProcessFeePaymentAction;
 use App\Enums\FeeWaiverSource;
 use App\Enums\Gender;
@@ -148,6 +149,30 @@ it('rebuilds the rows of waivers given before the report existed', function () {
         ->and($estimated->reason)->toBe('Old note');
 
     $this->artisan('fees:backfill-waivers')->expectsOutputToContain('nothing to do')->assertSuccessful();
+});
+
+it('dates a waiver moved from an old discount by its first payment when rebuilding the rows', function () {
+    $student = waiverReportStudent($this->classSix);
+    $invoice = waiverReportInvoice($student, $this->exam, 3500, month: null);
+    waiverReportCollect($student, $invoice, 3500, 0, '2026-11-29', $this->admin->id);
+
+    // Old data: the discount was moved to waiver before fee_waivers existed.
+    $invoice->refresh()->forceFill([
+        'waiver_amount' => 500,
+        'waiver_reason' => MoveExtraFeeDiscountToWaiverAction::WAIVER_REASON.' (৳500.00)',
+    ])->saveQuietly();
+    FeeWaiver::query()->delete();
+
+    $this->artisan('fees:backfill-waivers --apply')->assertSuccessful();
+
+    $waiver = FeeWaiver::sole();
+
+    expect((float) $waiver->amount)->toBe(500.0)
+        ->and($waiver->source)->toBe(FeeWaiverSource::OldDiscount)
+        ->and($waiver->given_at->toDateString())->toBe('2026-11-29')
+        ->and($waiver->given_by)->toBe($this->admin->id)
+        ->and($waiver->is_estimated)->toBeTrue()
+        ->and(app(BuildFeeWaiverReportAction::class)->summary(['year' => 2026])['waiver'])->toBe(500.0);
 });
 
 it('adds up discount, waiver and default by the class of the invoice\'s session, fee type and giver', function () {

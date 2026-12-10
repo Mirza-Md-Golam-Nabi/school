@@ -103,7 +103,7 @@ Student-এর সেই fee type + session-এর discount না থাকল�
 
 - `findExtraDiscounts()` - `discount_amount > 0` এমন প্রতিটা invoice-এ assigned discount = ঐ student + fee type + `session_year = invoice.year`-এর **সব** assignment-এর `amountFor(original)`-এর সর্বোচ্চটা (সবচেয়ে রক্ষণশীল - আসল discount কখনো সরে না); `extra = discount − assigned` ≥ ০.০১ হলে তালিকায়। Assignment না থাকলে পুরো discount extra, তালিকায় "No assigned discount - check"
 - `--apply` ছাড়া শুধু টেবিল (Invoice, Student, Class, Fee Type, Period, Original, Discount, Assigned, To Waiver, Note) ও মোট - কিছু সেভ হয় না
-- `moveToWaiver()` - এক transaction-এ: `discount_amount = assigned`, `waiver_amount += extra`, `waiver_reason`-এ "পুরনো Discount থেকে Waiver-এ সরানো হয়েছে (৳x)" নিচে যোগ; `net_amount`, payment, status, account বদলায় না; প্রতি invoice-এর update activity log-এ থাকে
+- `moveToWaiver()` - এক transaction-এ: `discount_amount = assigned`, `waiver_amount += extra`, `waiver_reason`-এ "পুরনো Discount থেকে Waiver-এ সরানো হয়েছে (৳x)" নিচে যোগ; `net_amount`, payment, status, account বদলায় না; প্রতি invoice-এর update activity log-এ থাকে। সাথে একটা `fee_waivers` row (`OldDiscount`, `is_estimated = true`) - তারিখ ও giver `whenGiven()` থেকে: invoice-এর প্রথম payment-এর `payment_date` ও `received_by` (`waiver_by` থাকলে সেটা), payment না থাকলে invoice-এর `created_at` - চালানোর দিন নয়। এই row action নিজে লেখে, invoice hook নয় (`$waiverRecordedByPayment = true` দিয়ে hook বন্ধ)
 - প্রতিটা সাইটে আলাদা চালাতে হয় (প্রতি স্কুলের আলাদা DB); আগে তালিকা স্কুলকে দেখিয়ে নিশ্চিত হয়ে তারপর `--apply`
 
 ## ৪.৭ Payment processing
@@ -156,9 +156,9 @@ billed = collected + waived + defaulted + receivable
 **রেকর্ড করা (`RecordFeeWaiverAction`):** invoice-এর `waiver_amount` যতবার বদলায়, ততবার একটা `fee_waivers` row (পার্থক্যটুকু)।
 - Invoice-এর `created` (waiver > 0) ও `updated` (`waiver_amount` বদলালে) hook → `recordInvoiceChange($invoice, $previousWaiver)`; source = `$invoice->waiverSource ?? Invoice`, `given_by` = বাড়লে `waiver_by` (না থাকলে auth user), কমলে auth user; `given_at` = আজ
 - Counter waiver: `applyWaiverFromPayment()` / `restoreWaiverFromPayment()` transient `$waiverRecordedByPayment = true` দিয়ে hook বন্ধ রাখে; `ProcessFeePaymentAction` payment তৈরির পরে `Counter` row লেখে (`payment_date`, `received_by`, `waiver_reason`, `fee_payment_id`)। Payment delete → `FeePayment` `deleted` hook তার waiver row মুছে দেয়
-- `MoveExtraFeeDiscountToWaiverAction` update-এর আগে `$invoice->waiverSource = FeeWaiverSource::OldDiscount` দেয়
+- `MoveExtraFeeDiscountToWaiverAction` hook বন্ধ রেখে নিজে `OldDiscount` row লেখে (তারিখ = `whenGiven()`, উপরের "পুরনো invoice-এর বাড়তি discount → waiver" অংশ দেখো)
 
-**পুরনো ডেটা (`fees:backfill-waivers [--apply]`, `BackfillFeeWaiversAction`):** `findMissing()` - যে invoice-এ Σ`fee_waivers.amount` ≠ `waiver_amount`। `--apply` ছাড়া শুধু তালিকা। `backfill()` - waiver থাকা payment-গুলো সঠিক `Counter` row (payment-এর তারিখ ও receiver); বাকিটা একটা `is_estimated = true` row, `given_at` = invoice-এর `updated_at`, reason-এ পুরনো-discount marker থাকলে source `OldDiscount`। Idempotent - বারবার চালানো যায়।
+**পুরনো ডেটা (`fees:backfill-waivers [--apply]`, `BackfillFeeWaiversAction`):** `findMissing()` - যে invoice-এ Σ`fee_waivers.amount` ≠ `waiver_amount`। `--apply` ছাড়া শুধু তালিকা। `backfill()` - waiver থাকা payment-গুলো সঠিক `Counter` row (payment-এর তারিখ ও receiver); বাকিটা একটা `is_estimated = true` row, `given_at` = invoice-এর `updated_at`, giver = `waiver_by`। reason-এ পুরনো-discount marker থাকলে source `OldDiscount`, আর তারিখ ও giver `MoveExtraFeeDiscountToWaiverAction::whenGiven()` থেকে (প্রথম payment-এর দিন ও receiver) - কারণ `fee_waivers` টেবিলের আগে move চালানো হলে `updated_at` হয় move-এর দিন, আসল ছাড়ের দিন নয়। Idempotent - বারবার চালানো যায়।
 
 **Report (`BuildFeeWaiverReportAction`):** filter `year`, `class_id`, `section_id`, `fee_type_id`, `given_by`, `from`, `until`।
 - Class = `COALESCE(student_class_history.class_id, students.current_class_id)` (history join: `student_id` + `session_year = invoices.year`) - `CLASS_COLUMN` / `SECTION_COLUMN`

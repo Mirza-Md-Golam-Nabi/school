@@ -5,6 +5,7 @@ namespace App\Actions;
 use App\Enums\FeeWaiverSource;
 use App\Models\StudentFeeDiscount;
 use App\Models\StudentFeeInvoice;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -18,6 +19,30 @@ use Illuminate\Support\Facades\DB;
 class MoveExtraFeeDiscountToWaiverAction
 {
     public const WAIVER_REASON = 'পুরনো Discount থেকে Waiver-এ সরানো হয়েছে';
+
+    public function __construct(private RecordFeeWaiverAction $recordWaiver) {}
+
+    /**
+     * When and by whom an old discount was really given: the day of the
+     * invoice's first payment and whoever received it, or the day the
+     * invoice was made when nothing was paid - not the day it was moved.
+     *
+     * @return array{given_at: Carbon, given_by: ?int}
+     */
+    public static function whenGiven(StudentFeeInvoice $invoice): array
+    {
+        $firstPayment = $invoice->payments()
+            ->orderBy('payment_date')
+            ->orderBy('id')
+            ->first(['id', 'payment_date', 'received_by']);
+
+        $givenBy = $invoice->waiver_by ?? $firstPayment?->received_by;
+
+        return [
+            'given_at' => Carbon::parse($firstPayment?->payment_date ?? $invoice->created_at ?? now()),
+            'given_by' => $givenBy === null ? null : (int) $givenBy,
+        ];
+    }
 
     /**
      * Every invoice whose discount is more than the assigned discount allows.
@@ -61,7 +86,8 @@ class MoveExtraFeeDiscountToWaiverAction
 
     /**
      * Move each found extra discount to the invoice's waiver, all or nothing.
-     * Each invoice update is kept in the activity log.
+     * Each invoice update is kept in the activity log, and the waiver report
+     * gets one estimated Old Discount row dated when the discount was given.
      *
      * @param  Collection<int, array{invoice: StudentFeeInvoice, assigned: float, extra: float}>  $extraDiscounts
      */
@@ -71,13 +97,20 @@ class MoveExtraFeeDiscountToWaiverAction
             foreach ($extraDiscounts as ['invoice' => $invoice, 'assigned' => $assigned, 'extra' => $extra]) {
                 $note = self::WAIVER_REASON.' (৳'.number_format($extra, 2).')';
 
-                $invoice->waiverSource = FeeWaiverSource::OldDiscount;
+                ['given_at' => $givenAt, 'given_by' => $givenBy] = self::whenGiven($invoice);
+
+                // The waiver row is written below with the real date, not by the invoice's update hook.
+                $invoice->waiverRecordedByPayment = true;
 
                 $invoice->update([
                     'discount_amount' => $assigned,
                     'waiver_amount' => round((float) $invoice->waiver_amount + $extra, 2),
                     'waiver_reason' => collect([$invoice->waiver_reason, $note])->filter(fn (?string $line): bool => filled($line))->implode("\n"),
                 ]);
+
+                $invoice->waiverRecordedByPayment = false;
+
+                $this->recordWaiver->handle($invoice, $extra, FeeWaiverSource::OldDiscount, $givenBy, $note, $givenAt, isEstimated: true);
             }
         });
     }

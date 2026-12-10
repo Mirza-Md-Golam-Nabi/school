@@ -18,7 +18,9 @@ use Illuminate\Support\Str;
  *   the payment's date and receiver - both exact;
  * - whatever is left of the invoice's waiver becomes one row dated the day
  *   the invoice was last changed, given by the invoice's "Waiver By" -
- *   marked estimated, since the real day is not known.
+ *   marked estimated, since the real day is not known. A waiver moved from
+ *   an old discount is dated by the invoice's first payment instead (see
+ *   MoveExtraFeeDiscountToWaiverAction::whenGiven()).
  *
  * Only invoices whose rows do not already add up to their waiver are touched.
  */
@@ -83,15 +85,19 @@ class BackfillFeeWaiversAction
                 }
 
                 if ($estimated !== 0.0) {
+                    $isOldDiscount = Str::contains((string) $invoice->waiver_reason, MoveExtraFeeDiscountToWaiverAction::WAIVER_REASON);
+
+                    ['given_at' => $givenAt, 'given_by' => $givenBy] = $isOldDiscount
+                        ? MoveExtraFeeDiscountToWaiverAction::whenGiven($invoice)
+                        : ['given_at' => Carbon::parse($invoice->updated_at ?? $invoice->created_at ?? now()), 'given_by' => $invoice->waiver_by];
+
                     $this->recordWaiver->handle(
                         $invoice,
                         $estimated,
-                        Str::contains((string) $invoice->waiver_reason, MoveExtraFeeDiscountToWaiverAction::WAIVER_REASON)
-                            ? FeeWaiverSource::OldDiscount
-                            : FeeWaiverSource::Invoice,
-                        $invoice->waiver_by,
+                        $isOldDiscount ? FeeWaiverSource::OldDiscount : FeeWaiverSource::Invoice,
+                        $givenBy,
                         $invoice->waiver_reason,
-                        Carbon::parse($invoice->updated_at ?? $invoice->created_at ?? now()),
+                        $givenAt,
                         isEstimated: true,
                     );
                 }
