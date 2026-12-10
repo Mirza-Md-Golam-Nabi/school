@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Traits\LogsRelationLabels;
 use App\Traits\OrdersBySubject;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Spatie\Activitylog\LogOptions;
@@ -83,6 +84,22 @@ class StudentResult extends Model
                 2
             );
         });
+    }
+
+    /**
+     * Rows whose marks have been entered: any mark, or an absence. The Enter
+     * Marks page saves a row for every student on the sheet, so a row left
+     * blank there exists without being entered.
+     */
+    public function scopeWithEnteredMarks(Builder $query): void
+    {
+        $query->where(fn (Builder $query) => $query
+            ->whereNotNull('mcq_marks')
+            ->orWhereNotNull('written_marks')
+            ->orWhereNotNull('practical_marks')
+            ->orWhere('is_absent', true)
+            ->orWhere('is_theory_absent', true)
+            ->orWhere('is_practical_absent', true));
     }
 
     /**

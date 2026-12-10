@@ -14,7 +14,7 @@ class FinanceOverviewWidget extends Widget
 {
     protected string $view = 'filament.widgets.finance-overview';
 
-    protected static ?int $sort = 8;
+    protected static ?int $sort = 9;
 
     /**
      * Shows the school's income, expense and balance, so only users who may

@@ -4,6 +4,7 @@ use App\Enums\EmploymentStatus;
 use App\Enums\Gender;
 use App\Enums\PaymentMethod;
 use App\Enums\StudentStatus;
+use App\Enums\SubjectType;
 use App\Enums\UserType;
 use App\Filament\Teacher\Widgets\ClassAttendanceTodayWidget;
 use App\Filament\Teacher\Widgets\TeacherFeeDuesWidget;
@@ -175,6 +176,7 @@ it('lists a subject exam as pending until the assigned teacher enters marks', fu
     $teacher = makeDashboardTeacher();
     $class = makeDashboardClass();
     $subject = Subject::create(['name' => 'Mathematics']);
+    $subject->classes()->attach($class->id, ['subject_type' => SubjectType::Compulsory->value]);
     $examType = ExamType::create(['name' => 'Final']);
 
     TeacherSubject::create([
@@ -200,12 +202,13 @@ it('lists a subject exam as pending until the assigned teacher enters marks', fu
         'pass_mark' => 33,
     ]);
 
+    $student = addDashboardStudent($class, 1);
+
     $this->actingAs($teacher->user);
 
     expect(TeacherMarksPendingWidget::canView())->toBeTrue()
         ->and((new TeacherMarksPendingWidget)->getViewData()['pending'])->toHaveCount(1);
 
-    $student = addDashboardStudent($class, 1);
     StudentResult::create([
         'exam_id' => $exam->id,
         'subject_id' => $subject->id,

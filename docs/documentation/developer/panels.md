@@ -28,8 +28,9 @@ Dashboard: `app/Filament/Admin/Pages/Dashboard.php` - columns `default 2, md 2, 
 | 5 | `StudentAttendanceRankingWidget` | Top Attendance |
 | 6 | `AcademicQuickActionsWidget` | Create Exam, Result Publish, Marksheet, Admit Card, Manage Class |
 | 7 | `PendingAlertsWidget` | exam শেষ কিন্তু unpublished; pending leave; due fee invoice সংখ্যা |
-| 8 | `FinanceOverviewWidget` | Net Balance, Total Due Fee, Defaulted Fee (`view_account_transactions` লাগে) |
-| 9 | `IncomeExpenseChartWidget` | Income / Expense chart (`view_account_transactions` লাগে) |
+| 8 | `MarksEntryPendingWidget` | শুরু হওয়া unpublished exam-এ যে subject-এ মার্কস বাকি (`CalculateMarksEntryProgressAction`; `ExamResource::canViewAny()` লাগে) - [01-academic-structure ১.৮ক](features/01-academic-structure.md#১৮ক-marks-entry-progress-ও-teacher-reminder) |
+| 9 | `FinanceOverviewWidget` | Net Balance, Total Due Fee, Defaulted Fee (`view_account_transactions` লাগে) |
+| 10 | `IncomeExpenseChartWidget` | Income / Expense chart (`view_account_transactions` লাগে) |
 
 Navigation ম্যাপ: [00-architecture.md ০.৮](00-architecture.md#০৮-admin-প্যানেলের-navigation-ম্যাপ)।
 
@@ -67,7 +68,7 @@ Exam view-এ admin-এর `SubjectConfigsRelationManager` ব্যবহার
 
 ### Widgets (`app/Filament/Teacher/Widgets/`)
 
-`TeacherProfileOverview`, `TeacherQuickActionsWidget` (Take Attendance, Fee Collection, Exam & Marks - resource `canViewAny()` অনুযায়ী), `TeacherSubjectsOverview` (My Teaching Load), `ClassAttendanceTodayWidget` (class teacher), `TeacherMarksPendingWidget`, `TeacherUpcomingExamsWidget`, `TeacherAttendanceOverview`, `TeacherLeaveOverview`, `TeacherSalaryOverview`, `TeacherFeeDuesWidget` (`StudentFeeInvoiceResource::canViewAny()`), `TeacherNoticesOverview`।
+`TeacherProfileOverview`, `TeacherQuickActionsWidget` (Take Attendance, Fee Collection, Exam & Marks - resource `canViewAny()` অনুযায়ী), `TeacherSubjectsOverview` (My Teaching Load), `ClassAttendanceTodayWidget` (class teacher), `TeacherMarksPendingWidget` (per student pending, নিজের section অনুযায়ী), `TeacherUpcomingExamsWidget`, `TeacherAttendanceOverview`, `TeacherLeaveOverview`, `TeacherSalaryOverview`, `TeacherFeeDuesWidget` (`StudentFeeInvoiceResource::canViewAny()`), `TeacherNoticesOverview`।
 
 ### Teacher role-এর permission
 

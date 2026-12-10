@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\Exams\Tables;
 
+use App\Actions\CalculateMarksEntryProgressAction;
+use App\Models\Exam;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
@@ -16,6 +18,10 @@ use Illuminate\Database\Eloquent\Model;
 
 class ExamsTable
 {
+    private const MARKS_ENTRY_COMPLETE = 'সম্পূর্ণ';
+
+    private const MARKS_ENTRY_NO_SUBJECTS = '-';
+
     public static function configure(Table $table): Table
     {
         return $table
@@ -47,6 +53,17 @@ class ExamsTable
                     ->date()
                     ->sortable(),
 
+                TextColumn::make('marks_entry')
+                    ->label('Marks Entry')
+                    ->state(fn (Exam $record): string => self::marksEntrySummary($record))
+                    ->badge()
+                    ->color(fn (string $state): string => match ($state) {
+                        self::MARKS_ENTRY_COMPLETE => 'success',
+                        self::MARKS_ENTRY_NO_SUBJECTS => 'gray',
+                        default => 'warning',
+                    })
+                    ->toggleable(),
+
                 IconColumn::make('is_published')
                     ->label('Published')
                     ->boolean(),
@@ -72,5 +89,26 @@ class ExamsTable
                     ForceDeleteBulkAction::make(),
                 ]),
             ]);
+    }
+
+    /**
+     * How many of the exam's subjects still have students without marks,
+     * e.g. "3/10 বিষয় বাকি". Subjects no student takes are not counted.
+     */
+    private static function marksEntrySummary(Exam $exam): string
+    {
+        $subjects = app(CalculateMarksEntryProgressAction::class)
+            ->handle($exam)
+            ->filter(fn (array $progress): bool => $progress['eligible'] > 0);
+
+        if ($subjects->isEmpty()) {
+            return self::MARKS_ENTRY_NO_SUBJECTS;
+        }
+
+        $pendingSubjects = $subjects->filter(fn (array $progress): bool => $progress['pending'] > 0)->count();
+
+        return $pendingSubjects === 0
+            ? self::MARKS_ENTRY_COMPLETE
+            : "{$pendingSubjects}/{$subjects->count()} বিষয় বাকি";
     }
 }

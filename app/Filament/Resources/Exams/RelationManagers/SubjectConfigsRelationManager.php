@@ -3,9 +3,12 @@
 namespace App\Filament\Resources\Exams\RelationManagers;
 
 use App\Actions\ApplyExamSubjectTemplatesAction;
+use App\Actions\CalculateMarksEntryProgressAction;
 use App\Actions\CopyExamSubjectConfigsAction;
+use App\Actions\SendMarksEntryReminderAction;
 use App\Enums\ExamNotificationAudience;
 use App\Enums\ExamNotificationKind;
+use App\Enums\Permissions\AcademicPermission;
 use App\Filament\Pages\EnterStudentMarks;
 use App\Filament\Resources\Concerns\ExamSubjectMarksFields;
 use App\Filament\Resources\Concerns\SubjectCopyPreview;
@@ -16,6 +19,7 @@ use App\Models\ExamNotificationBatch;
 use App\Models\ExamSubjectConfig;
 use App\Models\ResultRule;
 use App\Models\Subject;
+use App\Models\TeacherSubject;
 use Closure;
 use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
@@ -37,12 +41,15 @@ use Filament\Schemas\Schema;
 use Filament\Support\Enums\Width;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\TrashedFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Auth;
 
 class SubjectConfigsRelationManager extends RelationManager
 {
@@ -52,6 +59,21 @@ class SubjectConfigsRelationManager extends RelationManager
      * @var EloquentCollection<int, ExamNotificationBatch>|null
      */
     private ?EloquentCollection $subjectMarksBatches = null;
+
+    /**
+     * @var Collection<int, array<string, mixed>>|null
+     */
+    private ?Collection $marksEntryProgress = null;
+
+    /**
+     * @var Collection<int, Collection<int, TeacherSubject>>|null
+     */
+    private ?Collection $teacherAssignments = null;
+
+    /**
+     * @var Collection<int, Carbon>|null
+     */
+    private ?Collection $lastRemindedAt = null;
 
     public function form(Schema $schema): Schema
     {
@@ -126,6 +148,27 @@ class SubjectConfigsRelationManager extends RelationManager
                         : null)
                     ->searchable(),
 
+                TextColumn::make('marks_entry')
+                    ->label('Marks Entry')
+                    ->state(fn (ExamSubjectConfig $record): string => $this->marksEntryLabel($record))
+                    ->badge()
+                    ->color(fn (ExamSubjectConfig $record): string => $this->marksEntryColor($record))
+                    ->description(fn (ExamSubjectConfig $record): ?string => $this->marksEntryPendingText($record)),
+
+                TextColumn::make('teachers')
+                    ->label('Teacher')
+                    ->state(fn (ExamSubjectConfig $record): string => $this->teacherSummary($record))
+                    ->wrap()
+                    ->visible(fn (): bool => self::isAdminPanel())
+                    ->toggleable(),
+
+                TextColumn::make('marks_entry_reminded_at')
+                    ->label('Reminded')
+                    ->state(fn (ExamSubjectConfig $record): ?string => $this->lastRemindedAt($record))
+                    ->placeholder('-')
+                    ->visible(fn (): bool => self::canRemindTeachers())
+                    ->toggleable(),
+
                 ...ExamSubjectMarksFields::columns(),
 
                 TextColumn::make('marks_last_sent_at')
@@ -138,10 +181,17 @@ class SubjectConfigsRelationManager extends RelationManager
                 ...ExamSubjectMarksFields::partPassColumns(),
             ])
             ->filters([
+                Filter::make('marks_pending')
+                    ->label('শুধু মার্কস বাকি থাকা বিষয়')
+                    ->toggle()
+                    ->query(fn (Builder $query): Builder => $query->whereIn('subject_id', $this->pendingSubjectIds())),
+
                 TrashedFilter::make()
                     ->visible(fn (): bool => self::isAdminPanel()),
             ])
             ->headerActions([
+                $this->remindAllTeachersAction(),
+
                 ExamNotificationActions::sendSeveralSubjectMarks($this->getOwnerRecord()),
 
                 Action::make('applyClassDefault')
@@ -173,6 +223,8 @@ class SubjectConfigsRelationManager extends RelationManager
                     ->iconButton()
                     ->visible(fn (ExamSubjectConfig $record): bool => self::canEnterMarks($record))
                     ->url(fn (ExamSubjectConfig $record): string => self::resolveEnterMarksUrl($record)),
+
+                $this->remindTeacherAction(),
 
                 ExamNotificationActions::sendSubjectMarks($this->getOwnerRecord()),
 
@@ -290,6 +342,198 @@ class SubjectConfigsRelationManager extends RelationManager
                     ->status($summary['skipped'] === [] ? 'success' : 'warning')
                     ->send();
             });
+    }
+
+    /**
+     * Row action: remind this subject's teachers of the students whose marks
+     * are still not entered.
+     */
+    private function remindTeacherAction(): Action
+    {
+        return Action::make('remindTeacher')
+            ->label('Remind Teacher')
+            ->icon(Heroicon::OutlinedBellAlert)
+            ->color('warning')
+            ->iconButton()
+            ->visible(fn (ExamSubjectConfig $record): bool => self::canRemindTeachers() && $this->subjectProgress($record) !== null && $this->subjectProgress($record)['pending'] > 0)
+            ->disabled(fn (ExamSubjectConfig $record): bool => $this->subjectTeachers($record)->isEmpty())
+            ->tooltip(fn (ExamSubjectConfig $record): string => $this->subjectTeachers($record)->isEmpty() ? 'টিচার নির্ধারিত নেই' : 'টিচারকে রিমাইন্ড করুন')
+            ->authorize(fn (): bool => self::canRemindTeachers())
+            ->requiresConfirmation()
+            ->modalIcon(Heroicon::OutlinedBellAlert)
+            ->modalHeading(fn (ExamSubjectConfig $record): string => 'রিমাইন্ড: '.$record->subjectDisplayName())
+            ->modalDescription(fn (ExamSubjectConfig $record): string => 'এই টিচারদের নোটিফিকেশন ও পুশ নোটিফিকেশন যাবে - '
+                .$this->subjectTeachers($record)
+                    ->filter(fn (array $teacher): bool => $teacher['pending'] > 0)
+                    ->map(fn (array $teacher): string => "{$teacher['teacher_name']} ({$teacher['pending']} জন বাকি)")
+                    ->implode(', ')
+                .'।')
+            ->modalSubmitActionLabel('রিমাইন্ড পাঠান')
+            ->action(fn (ExamSubjectConfig $record) => $this->sendReminders([(int) $record->subject_id]));
+    }
+
+    /**
+     * Header action: remind the teachers of every subject with marks left.
+     */
+    private function remindAllTeachersAction(): Action
+    {
+        return Action::make('remindAllTeachers')
+            ->label('Remind Pending Teachers')
+            ->icon(Heroicon::OutlinedBellAlert)
+            ->color('warning')
+            ->visible(fn (): bool => self::canRemindTeachers() && $this->pendingSubjectIds() !== [])
+            ->authorize(fn (): bool => self::canRemindTeachers())
+            ->requiresConfirmation()
+            ->modalIcon(Heroicon::OutlinedBellAlert)
+            ->modalHeading('মার্কস বাকি থাকা সব বিষয়ের টিচারকে রিমাইন্ড করবেন?')
+            ->modalDescription(fn (): string => 'যে বিষয়ে মার্কস বাকি: '
+                .$this->marksEntryProgress()
+                    ->filter(fn (array $progress): bool => $progress['pending'] > 0)
+                    ->map(fn (array $progress): string => $progress['config']->subjectDisplayName()." ({$progress['pending']} জন)")
+                    ->implode(', ')
+                .'। প্রত্যেক টিচার শুধু নিজের বিষয় ও সেকশনের বাকি সংখ্যা পাবেন। টিচার নির্ধারিত না থাকলে সেই বিষয়ে কিছু যাবে না।')
+            ->modalSubmitActionLabel('রিমাইন্ড পাঠান')
+            ->action(fn () => $this->sendReminders(null));
+    }
+
+    /**
+     * @param  list<int>|null  $subjectIds
+     */
+    private function sendReminders(?array $subjectIds): void
+    {
+        $summary = app(SendMarksEntryReminderAction::class)->handle($this->getOwnerRecord(), $subjectIds);
+
+        $this->lastRemindedAt = null;
+
+        $withoutTeacher = $summary['subjects_without_teacher'] === []
+            ? null
+            : 'টিচার নির্ধারিত নেই বলে পাঠানো হয়নি: '.implode(', ', $summary['subjects_without_teacher']).'।';
+
+        if ($summary['reminders'] === 0) {
+            Notification::make()
+                ->title('কোনো রিমাইন্ড পাঠানো হয়নি')
+                ->body($withoutTeacher)
+                ->warning()
+                ->send();
+
+            return;
+        }
+
+        Notification::make()
+            ->title("{$summary['teachers']} জন টিচারকে রিমাইন্ড পাঠানো হয়েছে")
+            ->body($withoutTeacher)
+            ->status($withoutTeacher === null ? 'success' : 'warning')
+            ->send();
+    }
+
+    /**
+     * Marks entry progress of the exam's subjects (worked out once per request).
+     *
+     * @return Collection<int, array<string, mixed>>
+     */
+    private function marksEntryProgress(): Collection
+    {
+        return $this->marksEntryProgress ??= app(CalculateMarksEntryProgressAction::class)->handle($this->getOwnerRecord());
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    private function subjectProgress(ExamSubjectConfig $record): ?array
+    {
+        return $this->marksEntryProgress()->get((int) $record->subject_id);
+    }
+
+    /**
+     * @return list<int>
+     */
+    private function pendingSubjectIds(): array
+    {
+        return $this->marksEntryProgress()
+            ->filter(fn (array $progress): bool => $progress['pending'] > 0)
+            ->keys()
+            ->all();
+    }
+
+    private function marksEntryLabel(ExamSubjectConfig $record): string
+    {
+        $progress = $this->subjectProgress($record);
+
+        // A deleted subject (listed with the trashed filter) has no progress.
+        if ($progress === null) {
+            return '-';
+        }
+
+        if ($progress['eligible'] === 0) {
+            return 'কোনো স্টুডেন্ট নেই';
+        }
+
+        return "{$progress['entered']}/{$progress['eligible']}";
+    }
+
+    private function marksEntryColor(ExamSubjectConfig $record): string
+    {
+        $progress = $this->subjectProgress($record);
+
+        return match (true) {
+            $progress === null || $progress['eligible'] === 0 => 'gray',
+            $progress['pending'] === 0 => 'success',
+            $progress['entered'] === 0 => 'danger',
+            default => 'warning',
+        };
+    }
+
+    private function marksEntryPendingText(ExamSubjectConfig $record): ?string
+    {
+        $pending = $this->subjectProgress($record)['pending'] ?? 0;
+
+        return $pending > 0 ? "{$pending} জন বাকি" : null;
+    }
+
+    /**
+     * The subject's teachers with the students left in the sections they teach.
+     *
+     * @return Collection<int, array<string, mixed>>
+     */
+    private function subjectTeachers(ExamSubjectConfig $record): Collection
+    {
+        $progress = $this->subjectProgress($record);
+
+        if ($progress === null) {
+            return collect();
+        }
+
+        $this->teacherAssignments ??= app(CalculateMarksEntryProgressAction::class)->teacherAssignments($this->getOwnerRecord());
+
+        return app(CalculateMarksEntryProgressAction::class)->byTeacher($progress, $this->teacherAssignments->get((int) $record->subject_id, collect()));
+    }
+
+    private function teacherSummary(ExamSubjectConfig $record): string
+    {
+        $teachers = $this->subjectTeachers($record);
+
+        if ($teachers->isEmpty()) {
+            return 'টিচার নির্ধারিত নেই';
+        }
+
+        return $teachers
+            ->map(fn (array $teacher): string => $teacher['section_names'] === []
+                ? $teacher['teacher_name']
+                : $teacher['teacher_name'].' ('.implode(', ', $teacher['section_names']).')')
+            ->implode(', ');
+    }
+
+    private function lastRemindedAt(ExamSubjectConfig $record): ?string
+    {
+        $this->lastRemindedAt ??= app(SendMarksEntryReminderAction::class)->lastRemindedAt($this->getOwnerRecord());
+
+        return $this->lastRemindedAt->get((int) $record->subject_id)?->format('d M Y, h:i A');
+    }
+
+    private static function canRemindTeachers(): bool
+    {
+        return self::isAdminPanel()
+            && (Auth::user()?->can(AcademicPermission::EDIT_ACADEMIC->value) ?? false);
     }
 
     /**

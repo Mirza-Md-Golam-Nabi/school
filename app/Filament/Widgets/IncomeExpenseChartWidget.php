@@ -9,7 +9,7 @@ use Filament\Widgets\ChartWidget;
 
 class IncomeExpenseChartWidget extends ChartWidget
 {
-    protected static ?int $sort = 9;
+    protected static ?int $sort = 10;
 
     /**
      * Shows the school's income, expense and balance, so only users who may

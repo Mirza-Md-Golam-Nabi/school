@@ -2,11 +2,10 @@
 
 namespace App\Filament\Teacher\Widgets;
 
+use App\Actions\CalculateMarksEntryProgressAction;
 use App\Models\Exam;
-use App\Models\ExamSubjectConfig;
-use App\Models\StudentResult;
-use App\Models\Subject;
 use App\Models\TeacherSubject;
+use App\Support\BengaliNumber;
 use Filament\Widgets\Widget;
 use Illuminate\Support\Facades\Auth;
 
@@ -32,6 +31,10 @@ class TeacherMarksPendingWidget extends Widget
     }
 
     /**
+     * A subject stays pending until every student the teacher teaches in it
+     * (in their own sections, or the whole class) has a mark or an absence -
+     * not just once the first few are entered.
+     *
      * @return array<string, mixed>
      */
     public function getViewData(): array
@@ -39,50 +42,44 @@ class TeacherMarksPendingWidget extends Widget
         // Every session's assignments: each exam is matched against the
         // assignments of its own session below.
         $assignments = TeacherSubject::where('teacher_id', Auth::user()->teacherProfile->id)
-            ->get(['class_id', 'subject_id', 'session_year']);
+            ->with(['teacher.user', 'section'])
+            ->get();
 
         $exams = Exam::whereIn('class_id', $assignments->pluck('class_id')->unique())
             ->inCurrentSessionOrCarriedOver()
             ->with(['examType', 'class'])
             ->get();
 
-        $examIds = $exams->pluck('id');
-
-        $configKeys = ExamSubjectConfig::whereIn('exam_id', $examIds)
-            ->get(['exam_id', 'subject_id'])
-            ->map(fn (ExamSubjectConfig $config): string => $config->exam_id.'-'.$config->subject_id)
-            ->flip();
-
-        $enteredKeys = StudentResult::whereIn('exam_id', $examIds)
-            ->select('exam_id', 'subject_id')
-            ->distinct()
-            ->get()
-            ->map(fn (StudentResult $result): string => $result->exam_id.'-'.$result->subject_id)
-            ->flip();
-
-        $subjectNames = Subject::whereIn('id', $assignments->pluck('subject_id')->unique())
-            ->get()
-            ->pluck('display_name', 'id');
+        $progressAction = app(CalculateMarksEntryProgressAction::class);
 
         $pending = [];
 
         foreach ($exams as $exam) {
-            $subjectIds = $assignments
+            $examAssignments = $assignments
                 ->where('class_id', $exam->class_id)
                 ->where('session_year', $exam->session_year)
-                ->pluck('subject_id')
-                ->unique();
+                ->groupBy(fn (TeacherSubject $assignment): int => (int) $assignment->subject_id);
 
-            foreach ($subjectIds as $subjectId) {
-                $key = $exam->id.'-'.$subjectId;
+            if ($examAssignments->isEmpty()) {
+                continue;
+            }
 
-                if (! isset($configKeys[$key]) || isset($enteredKeys[$key])) {
+            foreach ($progressAction->handle($exam, $examAssignments->keys()->all()) as $subjectId => $subjectProgress) {
+                $ownProgress = $progressAction->byTeacher($subjectProgress, $examAssignments->get($subjectId))->first();
+
+                if ($ownProgress === null || $ownProgress['pending'] === 0) {
                     continue;
                 }
 
                 $pending[] = [
-                    'label' => ($exam->examType?->name ?? __('Exam')).' - '.($subjectNames[$subjectId] ?? __('Subject')),
-                    'sublabel' => $exam->class?->name,
+                    'label' => ($exam->examType?->name ?? __('Exam')).' - '.$subjectProgress['config']->subjectDisplayName(),
+                    'sublabel' => collect([
+                        $exam->class?->name,
+                        __(':pending of :total students left', [
+                            'pending' => BengaliNumber::localize((string) $ownProgress['pending']),
+                            'total' => BengaliNumber::localize((string) $ownProgress['eligible']),
+                        ]),
+                    ])->filter()->implode(' · '),
                     'url' => route('filament.teacher.pages.enter-student-marks').'?'.http_build_query([
                         'examId' => $exam->id,
                         'subjectId' => $subjectId,

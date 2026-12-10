@@ -12,6 +12,7 @@
 - [১.৬ Academic session](#১৬-academic-session)
 - [১.৭ Exam lifecycle](#১৭-exam-lifecycle)
 - [১.৮ Marks entry ও StudentResult](#১৮-marks-entry-ও-studentresult)
+- [১.৮ক Marks entry progress ও teacher reminder](#১৮ক-marks-entry-progress-ও-teacher-reminder)
 - [১.৯ Subject outcome (pass/fail/grade)](#১৯-subject-outcome-passfailgrade)
 - [১.১০ Subject merge](#১১০-subject-merge)
 - [১.১০ক Default subject config (exam_subject_templates)](#১১০ক-default-subject-config-exam_subject_templates)
@@ -41,7 +42,7 @@
 | Marks entry | `app/Filament/Pages/EnterStudentMarks.php` (admin), `app/Filament/Teacher/Pages/EnterStudentMarks.php` (teacher), view `resources/views/filament/shared/enter-student-marks.blade.php` |
 | Grade scale | `app/Filament/Pages/GradeScaleSettings.php`, `app/Models/GradeScale.php` |
 | Shared form | `app/Filament/Resources/Concerns/SubjectMergeFields.php`, `app/Filament/Resources/Concerns/ExamSubjectMarksFields.php` (exam Subject Configs ও class Default Subject Configs-এর marks fields / columns) |
-| Actions | `CreateExamAction`, `CreateExamTypeAction`, `UpdateExamTypeAction`, `CopySubjectMergesToExamAction`, `SyncClassSubjectMergesAction`, `ApplyExamSubjectTemplatesAction`, `CopyExamSubjectTemplatesAction`, `ResolveEligibleStudentsForSubject`, `ResolveSubjectOutcome`, `ResolveMergedSubjectOutcome`, `ResolveIsExtraOptionalSubject`, `CalculateWeightedResults`, `ResolveExamResultSources`, `Attendance/ResolveResultAttendanceDays`, `Attendance/ResolveManualAttendanceMarks`, `Attendance/SaveStudentAttendanceMarksAction`, `CalculateExamRankings`, `BuildStudentMarksDetail`, `BuildExamTabulationSheetDetail`, `BuildExamResultReport`, `ImportSubjectsFromSpreadsheetAction`, `BuildSubjectImportTemplateAction`, `BuildSubjectListPdfAction`, `BuildExamSchedulePdfAction`, `BuildExamTabulationSheetPdfAction`, `BuildExamResultReportPdfAction`, `app/Actions/ExamNotifications/*` |
+| Actions | `CreateExamAction`, `CreateExamTypeAction`, `UpdateExamTypeAction`, `CopySubjectMergesToExamAction`, `SyncClassSubjectMergesAction`, `ApplyExamSubjectTemplatesAction`, `CopyExamSubjectTemplatesAction`, `ResolveEligibleStudentsForSubject`, `CalculateMarksEntryProgressAction`, `SendMarksEntryReminderAction`, `ResolveSubjectOutcome`, `ResolveMergedSubjectOutcome`, `ResolveIsExtraOptionalSubject`, `CalculateWeightedResults`, `ResolveExamResultSources`, `Attendance/ResolveResultAttendanceDays`, `Attendance/ResolveManualAttendanceMarks`, `Attendance/SaveStudentAttendanceMarksAction`, `CalculateExamRankings`, `BuildStudentMarksDetail`, `BuildExamTabulationSheetDetail`, `BuildExamResultReport`, `ImportSubjectsFromSpreadsheetAction`, `BuildSubjectImportTemplateAction`, `BuildSubjectListPdfAction`, `BuildExamSchedulePdfAction`, `BuildExamTabulationSheetPdfAction`, `BuildExamResultReportPdfAction`, `app/Actions/ExamNotifications/*` |
 | Support | `app/Support/AcademicSession.php`, `ClassDefinitions`, `SubjectDefinitions`, `ClassGroupSubjectDefinitions` (CLI seeding) |
 | Traits | `HasAcademicSession`, `MergesTwoSubjects`, `OrdersBySubject`, `OrdersByStudentRoll` |
 | Controllers | `SubjectListPdfController`, `ExamSchedulePdfController`, `ExamTabulationSheetPdfController`, `ExamResultReportPdfController` |
@@ -87,7 +88,7 @@ Enum: `AcademicPermission` - `view_academic`, `create_academic`, `edit_academic`
 | `Pages\EnterStudentMarks` (admin) | `canAccess()` → `edit_academic`; Exam view-এর Enter Marks বাটনও admin panel-এ এই চেক মানে |
 | `Pages\GradeScaleSettings` | `HasSchoolSettingsPermission` (দেখতে `view_school_settings`, save করতে `edit_school_settings`) |
 
-ব্যতিক্রম: `ExamNotificationActions::canSend()` ঠিকভাবে `send_exam_notifications` এবং admin panel চেক করে।
+ব্যতিক্রম: `ExamNotificationActions::canSend()` ঠিকভাবে `send_exam_notifications` এবং admin panel চেক করে। Teacher-কে মার্কস বাকির রিমাইন্ড (`SubjectConfigsRelationManager::canRemindTeachers()`) = admin panel এবং `edit_academic`।
 
 Teacher প্যানেলে marks entry ঠিকভাবে সীমিত - `Teacher\Pages\EnterStudentMarks::teacherCanEnterMarks()` → `TeacherProfile::isAssignedToTeach($classId, $subjectId, $exam->session_year)`, না হলে 403। Teacher প্যানেলের SubjectConfigs table-এ Create/Delete bulk action `isAdminPanel()` দিয়ে লুকানো।
 
@@ -193,6 +194,25 @@ Notification settings (`exams` কলাম): `subject_marks_channels` (null = p
 `StudentResult::markEntryAttributes()` form state → attributes রূপান্তর (view ও save দুই জায়গায় একই)।
 
 `effective_marks` - weighted result থাকলে `final_marks`, না হলে `total_marks`।
+
+## ১.৮ক Marks entry progress ও teacher reminder
+
+কোনো টেবিল / migration নেই - সব হিসাব চলতি অবস্থা থেকে, প্রতি request-এ।
+
+- `StudentResult::scopeWithEnteredMarks()` - "দেওয়া হয়েছে" = `mcq_marks` / `written_marks` / `practical_marks`-এর কোনোটা null নয়, অথবা `is_absent` / `is_theory_absent` / `is_practical_absent`। Enter Marks save খালি ঘরেও row বানায়, তাই শুধু row থাকা মানে entered নয়।
+- `CalculateMarksEntryProgressAction`:
+  - `handle(Exam, ?array $subjectIds)` → subject_id keyed `{config, subject_id, students, pending_students, eligible, entered, pending}`, `orderedBySubject()` ক্রমে। Eligible students = `ResolveEligibleStudentsForSubject::executeForSubjects()` (exam-এর `session_year` সহ - Enter Marks sheet-এর একই তালিকা)।
+  - `teacherAssignments(Exam)` → exam-এর class + `session_year`-এর `teacher_subjects`, subject_id অনুযায়ী group।
+  - `byTeacher(progress, assignments)` → teacher_id keyed `{teacher_id, user, teacher_name, section_names, eligible, entered, pending}`। `section_id` null assignment = পুরো class; না হলে শুধু সেই section-এর (`student_profiles.current_section_id`) student গোনা হয়।
+- `SendMarksEntryReminderAction::handle(Exam, ?array $subjectIds)` - pending > 0 এমন প্রতি (teacher, subject)-এ একটা `MarksEntryReminderNotification`; নিজের section-এ pending 0 হলে teacher বাদ। ফেরত `{reminders, teachers, subjects_without_teacher}`। `lastRemindedAt(Exam)` - `notifications` টেবিল থেকে (`type` = notification class, `data->exam_id`) subject_id অনুযায়ী শেষ সময়। `reminderBody()` - বাংলা সংখ্যায় count।
+- `MarksEntryReminderNotification` (`ShouldQueue`) - channel `database` + `PerDeviceWebPushChannel`; `viaConnections()` `database => sync` (bell entry ও **Reminded** কলাম queue-র অপেক্ষা ছাড়াই), push queued। Data-তে `exam_id`, `subject_id`; action URL teacher panel-এর `EnterStudentMarks` (`examId`, `subjectId`, `classId`)। শুধু manual - কোনো scheduled job নেই, SMS নেই।
+- UI:
+  - `SubjectConfigsRelationManager` (দুই panel): কলাম `marks_entry` (`entered/eligible` badge, danger / warning / success / gray, description "N জন বাকি") - teacher panel-এও। Admin-only: `teachers` (toggleable), `marks_entry_reminded_at` (`canRemindTeachers()`)। Filter `marks_pending` (toggle, `whereIn subject_id`)। Row action `remindTeacher` (pending > 0 হলে দেখায়, teacher না থাকলে disabled + tooltip), header action `remindAllTeachers` (কোনো subject pending থাকলে)। Progress / assignments / last reminded component-এর private property-তে প্রতি request-এ একবার লোড।
+  - `ExamsTable` কলাম `marks_entry` - "N/M বিষয় বাকি" / "সম্পূর্ণ" / "-" (eligible 0 এমন subject গোনা হয় না); প্রতি row-এ `CalculateMarksEntryProgressAction::handle()`।
+  - `App\Filament\Widgets\MarksEntryPendingWidget` (admin dashboard, sort 8, full width, view `filament.widgets.marks-entry-pending`) - `inCurrentSessionOrCarriedOver()`, unpublished, `start_date <= today`; `canView()` = `ExamResource::canViewAny()`। এর জন্য `FinanceOverviewWidget` sort 9, `IncomeExpenseChartWidget` sort 10।
+  - `TeacherMarksPendingWidget` - এখন per student: teacher-এর নিজের section-এ pending > 0 হলেই দেখায় (আগে কোনো একটা `student_results` row থাকলেই subject "done" ধরা হতো)। Sublabel ":pending of :total students left"।
+- Permission: remind = admin panel **এবং** `edit_academic` (নতুন permission নেই)। দেখা = Subject Configs / Exams-এর বিদ্যমান access।
+- টেস্ট: `MarksEntryProgressTest`।
 
 ## ১.৯ Subject outcome (pass/fail/grade)
 
@@ -315,7 +335,7 @@ Rank (`calculateTieredRanks`):
 - SMS অভিভাবকের নম্বরে (`BuildsStudentSms::studentPhone` - নিজের নম্বরে fallback); `SmsSetting` event (`ExamSubjectMarks` / `ExamResult`) চালু থাকতে হবে; `QueueSmsBatchAction` দিয়ে all-or-nothing
 - প্রতিটা পাঠানো `exam_notification_batches`-এ - Subject Configs-এর **Marks Sent** কলাম এখান থেকে (`Selected` audience বাদে)
 - Resend allowed (সতর্কবার্তা সহ)
-- Notification class: `ExamMarksNotification`, `ExamResultPublishedNotification`; trait `NotifiesExamResultPublished`
+- Notification class: `ExamMarksNotification`, `ExamResultPublishedNotification` (teacher-কে মার্কস বাকির রিমাইন্ড আলাদা - `MarksEntryReminderNotification`, [১.৮ক](#১৮ক-marks-entry-progress-ও-teacher-reminder)); trait `NotifiesExamResultPublished`
 - `{failed_subjects}` placeholder ইচ্ছাকৃতভাবে বাদ (optional subject rule-এর কারণে গণনা নির্ভরযোগ্য নয়)
 
 ## ১.১৪ PDF
@@ -360,7 +380,7 @@ mPDF সীমাবদ্ধতা: table cell-এ border-radius নেই, row
 
 ## ১.১৭ টেস্ট
 
-`CalculateExamRankingsOptionalSubjectTest`, `CalculateExamRankingsPassFailTierTest`, `CalculateWeightedResultsTest`, `CollegeSubjectPapersTest`, `CollegeSessionDefaultsTest`, `EnterStudentMarksValidationTest`, `ExamMarksNotificationTest`, `ExamMarksSpreadsheetTest`, `ExamResultPublishedNotificationTest`, `ExamResultReportTest`, `ExamScheduleRelationManagerTest`, `ExamSubjectConfigApplicableToggleTest`, `ExamSubjectNameTest`, `ExamSubjectTemplateTest`, `CopyExamSubjectConfigsTest`, `ExamTabulationSheetTest`, `GradeScaleSettingsTest`, `GradeScaleTest`, `MeritRankingsRelationManagerTest`, `PartAbsenceMarksEntryTest`, `PartialGroupMergeTest`, `ResolveEligibleStudentsForSubjectTest`, `ResolveMergedSubjectOutcomeTest`, `ResultRuleResourceTest`, `ResultRuleTutorialAttendanceTest`, `ManualAttendanceMarksTest`, `MarksEntryDraftTest`, `CommonAttendanceStepsTest`, `StudentResultPassFailRulesTest`, `SubjectMergeResultTest`, `SubjectMergesRelationManagerTest`, `SubjectOrderTest`, `ClassAssignDropdownOrderTest`, `ClassGroupSubjectOptionalSubjectOptionsTest`, `MultipleMainOptionalSubjectsTest`, `SessionCrossingExamTest`, `SubjectSpreadsheetImportTest`, `SubjectTypeChangeWarningTest`, `ClassSubjectsDuplicateRowsTest`, `TeacherEnterMarksRestrictionTest`, `TeacherExamClassListTest`, `ViewExamResultMarksDetailTest`, `CreateClassCommandTest`, `CreateSubjectCommandTest`, `AttachSubjectCommandTest`, `RenameCommerceGroupMigrationTest`।
+`CalculateExamRankingsOptionalSubjectTest`, `CalculateExamRankingsPassFailTierTest`, `CalculateWeightedResultsTest`, `CollegeSubjectPapersTest`, `CollegeSessionDefaultsTest`, `EnterStudentMarksValidationTest`, `ExamMarksNotificationTest`, `ExamMarksSpreadsheetTest`, `ExamResultPublishedNotificationTest`, `ExamResultReportTest`, `ExamScheduleRelationManagerTest`, `ExamSubjectConfigApplicableToggleTest`, `ExamSubjectNameTest`, `ExamSubjectTemplateTest`, `CopyExamSubjectConfigsTest`, `ExamTabulationSheetTest`, `GradeScaleSettingsTest`, `GradeScaleTest`, `MeritRankingsRelationManagerTest`, `PartAbsenceMarksEntryTest`, `PartialGroupMergeTest`, `ResolveEligibleStudentsForSubjectTest`, `ResolveMergedSubjectOutcomeTest`, `ResultRuleResourceTest`, `ResultRuleTutorialAttendanceTest`, `ManualAttendanceMarksTest`, `MarksEntryDraftTest`, `MarksEntryProgressTest`, `CommonAttendanceStepsTest`, `StudentResultPassFailRulesTest`, `SubjectMergeResultTest`, `SubjectMergesRelationManagerTest`, `SubjectOrderTest`, `ClassAssignDropdownOrderTest`, `ClassGroupSubjectOptionalSubjectOptionsTest`, `MultipleMainOptionalSubjectsTest`, `SessionCrossingExamTest`, `SubjectSpreadsheetImportTest`, `SubjectTypeChangeWarningTest`, `ClassSubjectsDuplicateRowsTest`, `TeacherEnterMarksRestrictionTest`, `TeacherExamClassListTest`, `ViewExamResultMarksDetailTest`, `CreateClassCommandTest`, `CreateSubjectCommandTest`, `AttachSubjectCommandTest`, `RenameCommerceGroupMigrationTest`।
 
 ## ১.১৮ জানা সমস্যা ও সতর্কতা
 
