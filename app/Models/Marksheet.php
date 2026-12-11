@@ -28,6 +28,7 @@ class Marksheet extends Model
         'generated_by',
         'generated_at',
         'file_path',
+        'orientation',
         'file_generated_at',
     ];
 

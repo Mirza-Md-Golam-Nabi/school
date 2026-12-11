@@ -284,5 +284,8 @@
     "Warning: attendance marks are not given in :count places - they will count as 0.": "সতর্কতা: :count জায়গায় উপস্থিতির নম্বর দেওয়া হয়নি - এগুলো ০ ধরা হবে।",
     ":pending of :total students left": ":total জনের মধ্যে :pending জন বাকি",
     ":count subjects left": ":count টি বিষয় বাকি",
-    "No marks are left in the running exams.": "চলমান পরীক্ষাগুলোতে কোনো মার্কস বাকি নেই।"
+    "No marks are left in the running exams.": "চলমান পরীক্ষাগুলোতে কোনো মার্কস বাকি নেই।",
+    "Exam Total": "পরীক্ষার মোট",
+    "Converted": "রূপান্তরিত",
+    "Obtained": "প্রাপ্ত"
 }

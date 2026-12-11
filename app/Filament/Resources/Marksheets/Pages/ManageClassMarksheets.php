@@ -5,11 +5,13 @@ namespace App\Filament\Resources\Marksheets\Pages;
 use App\Actions\BuildCombinedClassMarksheetPdfAction;
 use App\Actions\GenerateMarksheetsForExamAction;
 use App\Enums\MarksheetBundleType;
+use App\Enums\MarksheetOrientation;
 use App\Filament\Resources\Marksheets\MarksheetResource;
 use App\Filament\Resources\Marksheets\Tables\MarksheetsTable;
 use App\Models\Classes;
 use App\Models\Exam;
 use App\Models\MarksheetBundle;
+use App\Support\MarksheetLayout;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Select;
@@ -85,6 +87,7 @@ class ManageClassMarksheets extends ListRecords
                 ->schema([
                     $this->examSelect(),
                     $this->documentLanguageSection(),
+                    $this->orientationRadio(),
                 ])
                 ->modalHeading(fn (): string => 'Generate Marksheets - '.(Classes::query()->find($this->classId)?->name ?? 'Class'))
                 ->modalDescription('Marksheets will be generated for every active student in this class who already has a calculated ranking for the selected exam. সাথে সব / পাশ / ফেল student-দের ৩টা combined PDF-ও তৈরি হবে, যাতে পরে সাথে সাথে download করা যায়।')
@@ -93,7 +96,7 @@ class ManageClassMarksheets extends ListRecords
                     $exam = Exam::findOrFail($data['exam_id']);
 
                     $result = app(GenerateMarksheetsForExamAction::class)
-                        ->handle($exam, auth()->id(), $data['subjectLanguage'] ?? 'en');
+                        ->handle($exam, auth()->id(), $data['subjectLanguage'] ?? 'en', $this->orientationValue($data['orientation'] ?? null));
 
                     Notification::make()
                         ->title('Marksheet generation queued')
@@ -116,8 +119,8 @@ class ManageClassMarksheets extends ListRecords
 
                     Radio::make('pattern')
                         ->label('কাদের Marksheet download করবেন?')
-                        ->options(fn (Get $get): array => $this->downloadPatternOptions($get('exam_id'), $get('subjectLanguage')))
-                        ->descriptions(fn (Get $get): array => $this->downloadPatternDescriptions($get('exam_id'), $get('subjectLanguage')))
+                        ->options(fn (Get $get): array => $this->downloadPatternOptions($get('exam_id'), $get('subjectLanguage'), $this->orientationValue($get('orientation'))))
+                        ->descriptions(fn (Get $get): array => $this->downloadPatternDescriptions($get('exam_id'), $get('subjectLanguage'), $this->orientationValue($get('orientation'))))
                         ->default(MarksheetBundleType::All->value)
                         ->live()
                         ->required(),
@@ -141,6 +144,8 @@ class ManageClassMarksheets extends ListRecords
 
                     $this->documentLanguageSection(live: true),
 
+                    $this->orientationRadio(live: true, rememberLastGeneration: true),
+
                     View::make('filament.shared.marksheet-download-loading'),
                 ])
                 ->modalHeading(fn (): string => 'Download Marksheets - '.(Classes::query()->find($this->classId)?->name ?? 'Class'))
@@ -161,6 +166,7 @@ class ManageClassMarksheets extends ListRecords
         $exam = Exam::findOrFail((int) $data['exam_id']);
         $class = Classes::findOrFail($this->classId);
         $subjectLanguage = $data['subjectLanguage'] ?? 'en';
+        $orientation = $this->orientationValue($data['orientation'] ?? null) ?? MarksheetLayout::orientation($class)->value;
         $pattern = $data['pattern'];
 
         $bundleType = MarksheetBundleType::tryFrom($pattern);
@@ -168,7 +174,7 @@ class ManageClassMarksheets extends ListRecords
         if ($bundleType) {
             $bundle = $this->bundlesFor($exam->id)->get($bundleType->value);
 
-            if ($bundle?->isReadyFor($subjectLanguage)) {
+            if ($bundle?->isReadyFor($subjectLanguage, $orientation)) {
                 if ($bundle->student_count === 0) {
                     $this->notifyNoMarksheets($pattern);
 
@@ -200,7 +206,7 @@ class ManageClassMarksheets extends ListRecords
             return null;
         }
 
-        $pdf = $buildCombinedClassMarksheetPdf->handle($class, $exam, $subjectLanguage, $resultFilter, $minFailedSubjects, $maxFailedSubjects);
+        $pdf = $buildCombinedClassMarksheetPdf->handle($class, $exam, $subjectLanguage, $resultFilter, $minFailedSubjects, $maxFailedSubjects, $orientation);
 
         return response()->streamDownload(
             function () use ($pdf): void {
@@ -243,7 +249,7 @@ class ManageClassMarksheets extends ListRecords
      *
      * @return array<string, string|HtmlString>
      */
-    private function downloadPatternOptions(mixed $examId, mixed $subjectLanguage): array
+    private function downloadPatternOptions(mixed $examId, mixed $subjectLanguage, ?string $orientation): array
     {
         $bundles = $this->bundlesFor($examId);
         $subjectLanguage = (string) ($subjectLanguage ?: 'en');
@@ -253,7 +259,7 @@ class ManageClassMarksheets extends ListRecords
         foreach (MarksheetBundleType::cases() as $type) {
             $label = $type->getLabel();
 
-            $options[$type->value] = $bundles->get($type->value)?->isReadyFor($subjectLanguage)
+            $options[$type->value] = $bundles->get($type->value)?->isReadyFor($subjectLanguage, $orientation)
                 ? new HtmlString(e($label).' <span title="তৈরি আছে" style="color: rgb(22 163 74); font-weight: 700;">&#10004;</span>')
                 : $label;
         }
@@ -266,7 +272,7 @@ class ManageClassMarksheets extends ListRecords
     /**
      * @return array<string, string>
      */
-    private function downloadPatternDescriptions(mixed $examId, mixed $subjectLanguage): array
+    private function downloadPatternDescriptions(mixed $examId, mixed $subjectLanguage, ?string $orientation): array
     {
         $bundles = $this->bundlesFor($examId);
         $subjectLanguage = (string) ($subjectLanguage ?: 'en');
@@ -280,6 +286,7 @@ class ManageClassMarksheets extends ListRecords
                 $bundle === null => 'এখনো তৈরি হয়নি - download-এর সময় তৈরি হবে।',
                 ! $bundle->is_generated => 'তৈরি হচ্ছে… এখন download করলে নতুন করে তৈরি হবে।',
                 $bundle->subject_language !== $subjectLanguage => ($bundle->subject_language === 'bn' ? 'বাংলা' : 'English').'-এ তৈরি আছে - এই ভাষায় download-এর সময় তৈরি হবে।',
+                $orientation !== null && $bundle->orientation !== $orientation => (MarksheetOrientation::tryFrom((string) $bundle->orientation)?->getLabel() ?? $bundle->orientation).'-এ তৈরি আছে - এই দিকে download-এর সময় তৈরি হবে।',
                 ! $bundle->isReadyFor($subjectLanguage) => 'ফাইল পাওয়া যায়নি - download-এর সময় তৈরি হবে।',
                 default => "তৈরি আছে - {$bundle->student_count} জন student।",
             };
@@ -325,6 +332,32 @@ class ManageClassMarksheets extends ListRecords
             ->searchable()
             ->native(false)
             ->required();
+    }
+
+    /**
+     * Portrait / landscape for the PDFs - pre-set to the class's marksheet
+     * setting; for a download, to the way the exam's marksheets were last
+     * generated.
+     */
+    private function orientationRadio(bool $live = false, bool $rememberLastGeneration = false): Radio
+    {
+        return Radio::make('orientation')
+            ->label('Page Orientation')
+            ->options(MarksheetOrientation::class)
+            ->default(function (Get $get) use ($rememberLastGeneration): string {
+                $lastGenerated = $rememberLastGeneration ? $this->bundlesFor($get('exam_id'))->get(MarksheetBundleType::All->value)?->orientation : null;
+
+                return $lastGenerated ?? MarksheetLayout::orientation(Classes::query()->find($this->classId))->value;
+            })
+            ->helperText('ডিফল্টে ক্লাসের (না থাকলে Institute Settings-এর) মার্কশিট সেটিং অনুযায়ী। কলাম বেশি হলে Landscape ভালো।')
+            ->inline()
+            ->live(condition: $live)
+            ->required();
+    }
+
+    private function orientationValue(mixed $orientation): ?string
+    {
+        return $orientation instanceof MarksheetOrientation ? $orientation->value : MarksheetOrientation::tryFrom((string) $orientation)?->value;
     }
 
     private function documentLanguageSection(bool $live = false): Section

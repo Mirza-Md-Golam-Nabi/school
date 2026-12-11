@@ -15,9 +15,12 @@ class GenerateMarksheetsForExamTypeAction
      * Unlike admit cards, marksheets for other exam types are never cleared -
      * a school keeps Class Test, Half Yearly, and Annual marksheets side by side.
      *
+     * $orientation ("P" / "L") prints every class the same way; null = each
+     * class's own marksheet setting.
+     *
      * @return array{created: int, regenerated: int, skipped_no_ranking: int}
      */
-    public function handle(ExamType $examType, ?int $generatedBy = null): array
+    public function handle(ExamType $examType, ?int $generatedBy = null, ?string $orientation = null): array
     {
         $created = 0;
         $regenerated = 0;
@@ -27,7 +30,7 @@ class GenerateMarksheetsForExamTypeAction
             ->each(fn (Exam $exam) => $exam->setRelation('examType', $examType));
 
         foreach ($exams as $exam) {
-            $result = app(GenerateMarksheetsForExamAction::class)->handle($exam, $generatedBy);
+            $result = app(GenerateMarksheetsForExamAction::class)->handle($exam, $generatedBy, orientation: $orientation);
 
             $created += $result['created'];
             $regenerated += $result['regenerated'];

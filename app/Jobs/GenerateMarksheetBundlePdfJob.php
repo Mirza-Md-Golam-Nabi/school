@@ -33,7 +33,7 @@ class GenerateMarksheetBundlePdfJob implements ShouldQueue
         }
 
         ['pdf' => $pdf, 'student_count' => $studentCount] = $buildCombinedClassMarksheetPdf
-            ->buildBundle($bundle->exam, $bundle->type, $bundle->subject_language);
+            ->buildBundle($bundle->exam, $bundle->type, $bundle->subject_language, $bundle->orientation);
 
         if (! $this->isCurrentGeneration($bundle->refresh())) {
             return;

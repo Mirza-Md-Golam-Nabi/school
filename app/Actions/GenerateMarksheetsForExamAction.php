@@ -10,6 +10,7 @@ use App\Models\Marksheet;
 use App\Models\MarksheetBundle;
 use App\Models\StudentMeritRanking;
 use App\Models\StudentProfile;
+use App\Support\MarksheetLayout;
 use Illuminate\Support\Str;
 
 class GenerateMarksheetsForExamAction
@@ -23,11 +24,14 @@ class GenerateMarksheetsForExamAction
      *
      * $subjectLanguage controls the generated marksheets' document language
      * (subject names, labels, and numerals) - baked into the stored PDF.
+     * $orientation ("P" / "L") is the page orientation; null = the class's
+     * marksheet setting (else Institute Settings').
      *
      * @return array{created: int, regenerated: int, skipped_no_ranking: int}
      */
-    public function handle(Exam $exam, ?int $generatedBy = null, string $subjectLanguage = 'en'): array
+    public function handle(Exam $exam, ?int $generatedBy = null, string $subjectLanguage = 'en', ?string $orientation = null): array
     {
+        $orientation ??= MarksheetLayout::orientation($exam->class)->value;
         $created = 0;
         $regenerated = 0;
         $skippedNoRanking = 0;
@@ -68,11 +72,11 @@ class GenerateMarksheetsForExamAction
                 $regenerated++;
             }
 
-            GenerateMarksheetPdfJob::dispatch($marksheet->id, $subjectLanguage);
+            GenerateMarksheetPdfJob::dispatch($marksheet->id, $subjectLanguage, $orientation);
         }
 
         if ($created + $regenerated > 0) {
-            $this->queueBundles($exam, $subjectLanguage);
+            $this->queueBundles($exam, $subjectLanguage, $orientation);
         }
 
         $this->logGeneration($exam, $created, $regenerated, $skippedNoRanking);
@@ -89,7 +93,7 @@ class GenerateMarksheetsForExamAction
      * (all / passed / failed students). Each bundle is marked not-ready with a
      * fresh token first, so a job from an older run can't overwrite it.
      */
-    private function queueBundles(Exam $exam, string $subjectLanguage): void
+    private function queueBundles(Exam $exam, string $subjectLanguage, string $orientation): void
     {
         foreach (MarksheetBundleType::cases() as $type) {
             $generationToken = (string) Str::uuid();
@@ -98,6 +102,7 @@ class GenerateMarksheetsForExamAction
                 ['exam_id' => $exam->id, 'type' => $type],
                 [
                     'subject_language' => $subjectLanguage,
+                    'orientation' => $orientation,
                     'is_generated' => false,
                     'generation_token' => $generationToken,
                 ],

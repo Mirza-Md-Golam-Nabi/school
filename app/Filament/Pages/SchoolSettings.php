@@ -17,6 +17,7 @@ use App\Models\SchoolSetting;
 use App\Models\SubjectMerge;
 use App\Support\AcademicSession;
 use App\Support\CommonAttendanceSteps;
+use App\Support\MarksheetLayout;
 use BackedEnum;
 use Carbon\Carbon;
 use Filament\Actions\Action;
@@ -86,6 +87,7 @@ class SchoolSettings extends Page
             'marksheet_use_logo' => (bool) SchoolSetting::get('marksheet_use_logo', '1'),
             'marksheet_footer_text' => SchoolSetting::get('marksheet_footer_text', ''),
             Marksheet::SHOW_QR_SETTING => Marksheet::showsQrCode(),
+            ...MarksheetLayout::schoolFormState(),
             FeePayment::SHOW_QR_SETTING => FeePayment::showsQrCode(),
             ResultRule::DEFAULT_FULL_MARKS_SETTING => SchoolSetting::get(ResultRule::DEFAULT_FULL_MARKS_SETTING, ResultRule::DEFAULT_FULL_MARKS),
             CommonAttendanceSteps::OUT_OF_SETTING => CommonAttendanceSteps::outOf() + 0,
@@ -318,6 +320,11 @@ class SchoolSettings extends Page
                             ->columnSpanFull(),
                     ]),
 
+                Section::make('Marksheet Columns & Page')
+                    ->description('মার্কশিটের নম্বরের টেবিলের কলামের নাম, কোন কলাম লুকানো থাকবে ও পৃষ্ঠার দিক - পুরো প্রতিষ্ঠানের ডিফল্ট। নাম খালি রাখলে ডিফল্ট নাম ছাপা হবে। কোনো ক্লাস চাইলে Classes → Edit → Marksheet থেকে নিজের জন্য আলাদা করতে পারে। CQ / MCQ / Practical-এর নাম নম্বর বসানোর পেজেও দেখাবে। পরিবর্তন নতুন জেনারেট করা মার্কশিটে প্রযোজ্য।')
+                    ->collapsible()
+                    ->schema(MarksheetLayout::formComponents(forClass: false)),
+
                 Section::make('Fee Payment Slip')
                     ->schema([
                         Toggle::make(FeePayment::SHOW_QR_SETTING)
@@ -366,6 +373,7 @@ class SchoolSettings extends Page
         SchoolSetting::set('marksheet_use_logo', $data['marksheet_use_logo'] ? '1' : '0');
         SchoolSetting::set('marksheet_footer_text', $data['marksheet_footer_text'] ?? '');
         SchoolSetting::set(Marksheet::SHOW_QR_SETTING, ($data[Marksheet::SHOW_QR_SETTING] ?? false) ? '1' : '0');
+        MarksheetLayout::saveSchoolSettings($data);
         SchoolSetting::set(FeePayment::SHOW_QR_SETTING, ($data[FeePayment::SHOW_QR_SETTING] ?? false) ? '1' : '0');
         SchoolSetting::set(ResultRule::DEFAULT_FULL_MARKS_SETTING, $data[ResultRule::DEFAULT_FULL_MARKS_SETTING]);
         SchoolSetting::set(CommonAttendanceSteps::OUT_OF_SETTING, (string) ((float) $data[CommonAttendanceSteps::OUT_OF_SETTING] + 0));

@@ -2,6 +2,7 @@
 
 namespace App\Actions;
 
+use App\Models\Classes;
 use App\Models\Exam;
 use App\Models\ExamSubjectConfig;
 use App\Models\StudentAttendanceMark;
@@ -33,7 +34,7 @@ class BuildExamMarksSpreadsheetAction
      */
     public function handle(Exam $exam, int $subjectId, int $classId, Collection $students, ?ExamSubjectConfig $config, bool $absenceIsPerPart, ?array $attendanceEntry, array $combinedEntries = []): string
     {
-        $columns = ImportExamMarksFromSpreadsheetAction::columnsFor($config, $absenceIsPerPart, $attendanceEntry, $combinedEntries);
+        $columns = ImportExamMarksFromSpreadsheetAction::columnsFor($config, $absenceIsPerPart, $attendanceEntry, $combinedEntries, Classes::find($classId));
 
         $results = StudentResult::where('exam_id', $exam->id)
             ->where('subject_id', $subjectId)

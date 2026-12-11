@@ -9,10 +9,12 @@ use App\Filament\Concerns\EntersCombinedExamMarks;
 use App\Filament\Concerns\HasExamMarksSpreadsheetActions;
 use App\Filament\Concerns\LocksPublishedExamMarks;
 use App\Filament\Resources\Exams\ExamResource;
+use App\Models\Classes;
 use App\Models\Exam;
 use App\Models\ExamSubjectConfig;
 use App\Models\StudentResult;
 use App\Models\Subject;
+use App\Support\MarksheetLayout;
 use BackedEnum;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
@@ -150,10 +152,12 @@ class EnterStudentMarks extends Page
 
         $config = $this->getSubjectConfig();
 
+        $class = Classes::find($this->classId);
+
         $limits = [
-            'mcq_marks' => ['label' => 'MCQ marks', 'max' => $config?->mcq_total],
-            'written_marks' => ['label' => 'CQ marks', 'max' => $config?->written_total],
-            'practical_marks' => ['label' => 'Practical marks', 'max' => $config?->practical_total],
+            'mcq_marks' => ['label' => MarksheetLayout::markPartLabel('mcq', $class).' marks', 'max' => $config?->mcq_total],
+            'written_marks' => ['label' => MarksheetLayout::markPartLabel('written', $class).' marks', 'max' => $config?->written_total],
+            'practical_marks' => ['label' => MarksheetLayout::markPartLabel('practical', $class).' marks', 'max' => $config?->practical_total],
         ];
 
         $rules = [];

@@ -8,6 +8,7 @@ use App\Models\ExamSubjectConfig;
 use App\Models\ResultRule;
 use App\Models\ResultRuleComponent;
 use App\Models\Subject;
+use App\Support\MarksheetLayout;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 
 /**
@@ -88,6 +89,7 @@ class ResolveCombinedMarksEntryExams
 
         $labels = $this->labels($sourceExams);
         $entries = [];
+        $class = $exam->class;
 
         foreach ($sourceExams as $sourceExam) {
             $examConfigs = $configs->get($sourceExam->id);
@@ -99,9 +101,9 @@ class ResolveCombinedMarksEntryExams
 
             $parts = [];
 
-            foreach (self::PARTS as $part => $label) {
+            foreach (array_keys(self::PARTS) as $part) {
                 if ($config->{"{$part}_total"} !== null) {
-                    $parts["{$part}_marks"] = ['label' => $label, 'max' => (float) $config->{"{$part}_total"} + 0];
+                    $parts["{$part}_marks"] = ['label' => MarksheetLayout::markPartLabel($part, $class), 'max' => (float) $config->{"{$part}_total"} + 0];
                 }
             }
 

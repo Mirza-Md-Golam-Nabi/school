@@ -8,6 +8,7 @@ use App\Models\Exam;
 use App\Models\Marksheet;
 use App\Models\StudentMeritRanking;
 use App\Support\Concerns\BuildsMpdfDocuments;
+use App\Support\MarksheetLayout;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\App;
@@ -34,6 +35,9 @@ class BuildCombinedClassMarksheetPdfAction
      * in every subject, or only students who failed - null keeps everyone.
      * $minFailedSubjects / $maxFailedSubjects further keep only failed students
      * whose failed-subject count falls in that (inclusive) range.
+     *
+     * $orientation ("P" / "L") is the page orientation; null = the class's
+     * marksheet setting.
      */
     public function handle(
         Classes $class,
@@ -42,6 +46,7 @@ class BuildCombinedClassMarksheetPdfAction
         ?string $resultFilter = null,
         ?int $minFailedSubjects = null,
         ?int $maxFailedSubjects = null,
+        ?string $orientation = null,
     ): string {
         $marksheets = $this->loadMarksheets(
             $this->generatedMarksheetsQuery($class, $exam, $resultFilter, $minFailedSubjects, $maxFailedSubjects)
@@ -49,7 +54,7 @@ class BuildCombinedClassMarksheetPdfAction
 
         abort_if($marksheets->isEmpty(), 404, 'এই ক্লাস ও exam-এর জন্য কোনো marksheet পাওয়া যায়নি।');
 
-        ['pdf' => $pdf] = $this->render($marksheets, $exam, $subjectLanguage);
+        ['pdf' => $pdf] = $this->render($marksheets, $exam, $subjectLanguage, $orientation ?? MarksheetLayout::orientation($class)->value);
 
         abort_if($pdf === null, 404, 'এই ক্লাস ও exam-এর জন্য কোনো marksheet পাওয়া যায়নি।');
 
@@ -63,13 +68,13 @@ class BuildCombinedClassMarksheetPdfAction
      *
      * @return array{pdf: ?string, student_count: int}
      */
-    public function buildBundle(Exam $exam, MarksheetBundleType $type, string $subjectLanguage): array
+    public function buildBundle(Exam $exam, MarksheetBundleType $type, string $subjectLanguage, ?string $orientation = null): array
     {
         $marksheets = $this->loadMarksheets(
             $this->generatedMarksheetsQuery($exam->class, $exam, $type->resultFilter(), requireGeneratedFile: false)
         );
 
-        return $this->render($marksheets, $exam, $subjectLanguage);
+        return $this->render($marksheets, $exam, $subjectLanguage, $orientation ?? MarksheetLayout::orientation($exam->class)->value);
     }
 
     /**
@@ -131,13 +136,13 @@ class BuildCombinedClassMarksheetPdfAction
      * @param  Collection<int, Marksheet>  $marksheets
      * @return array{pdf: ?string, student_count: int}
      */
-    private function render(Collection $marksheets, Exam $exam, string $subjectLanguage): array
+    private function render(Collection $marksheets, Exam $exam, string $subjectLanguage, string $orientation): array
     {
         if ($marksheets->isEmpty()) {
             return ['pdf' => null, 'student_count' => 0];
         }
 
-        $mpdf = $this->makeMpdf();
+        $mpdf = $this->makeMpdf('A4', $orientation);
 
         $currentLocale = App::getLocale();
         App::setLocale(array_key_exists($subjectLanguage, config('app.available_locales')) ? $subjectLanguage : 'en');
@@ -171,6 +176,7 @@ class BuildCombinedClassMarksheetPdfAction
                     'rows' => $rows,
                     'summary' => $summary,
                     'hasSections' => $hasSections,
+                    'orientation' => $orientation,
                 ])->render();
 
                 if ($pageCount > 0) {

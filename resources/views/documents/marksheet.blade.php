@@ -1,9 +1,12 @@
 @php
+    use App\Enums\MarksheetColumn;
+    use App\Enums\MarksheetOrientation;
     use App\Models\GradeScale;
     use App\Models\Marksheet;
     use App\Models\SchoolSetting;
-    use App\Support\PdfImage;
     use App\Support\BengaliNumber;
+    use App\Support\MarksheetLayout;
+    use App\Support\PdfImage;
 
     $student = $marksheet->student;
     $exam = $marksheet->exam;
@@ -46,21 +49,83 @@
         $student->section ? ['label' => __('Section'), 'value' => $student->section->name] : null,
     ])->filter()->values();
 
+    // Column names, hidden columns and the page orientation: the class's own
+    // marksheet settings, else Institute Settings'.
+    $layoutColumns = MarksheetLayout::columns($exam->class);
+    $columnLabel = fn (MarksheetColumn $column): string => $layoutColumns[$column->value]['label'];
+    $shows = fn (MarksheetColumn $column): bool => $layoutColumns[$column->value]['visible'];
+    $orientation ??= MarksheetLayout::orientation($exam->class)->value;
+    $isLandscape = $orientation === MarksheetOrientation::Landscape->value;
+
     // A merged subject (e.g. Bangla 1st + 2nd paper) prints one line per paper.
     $markLines = $rows->flatMap(fn (array $row): array => $row['papers'] ?? [$row]);
 
-    // A result made by a result rule gets a column for what each of its exams gave.
-    $componentNames = $markLines->flatMap(fn (array $line): array => array_column($line['components'], 'name'))->unique()->values();
+    // A result made by a result rule: this exam's own marks, their total and
+    // what it converted to under the exam's name, then each other part
+    // (1st Semester, Tutorial…) - what was scored and what it converted to.
+    $allComponents = $markLines->flatMap(fn (array $line): array => $line['components']);
+    $isRuleResult = $allComponents->isNotEmpty();
+    $hasOwnPart = $allComponents->contains('is_own', true);
+    $ownGroupName = $allComponents->firstWhere('is_own', true)['name'] ?? $exam->examType?->name;
+    $otherPartNames = $allComponents->where('is_own', false)->pluck('name')->unique()->values();
 
     // The practical column only when some subject has practical marks.
     $hasPractical = $markLines->contains(fn (array $line): bool => $line['practical_marks'] !== null);
     $hasMergedSubjects = $rows->contains(fn (array $row): bool => $row['papers'] !== null);
     $subjectColspan = $hasMergedSubjects ? 2 : 1;
 
+    $visible = fn (array $columns): array => array_values(array_filter($columns, $shows));
+    $ownColumns = $visible(array_filter([
+        MarksheetColumn::Written,
+        MarksheetColumn::Mcq,
+        $hasPractical ? MarksheetColumn::Practical : null,
+        $hasOwnPart ? MarksheetColumn::ExamTotal : null,
+        $hasOwnPart ? MarksheetColumn::Converted : null,
+    ]));
+    $partColumns = $visible([MarksheetColumn::PartObtained, MarksheetColumn::Converted]);
+    $showsFullMarks = $shows(MarksheetColumn::FullMarks);
+    $showsMarks = $shows(MarksheetColumn::Marks);
+    $showsMergedTotal = $hasMergedSubjects && $shows(MarksheetColumn::MergedTotal);
+    $closingColumns = $visible([MarksheetColumn::Best, MarksheetColumn::Grade, MarksheetColumn::GradePoint]);
+
     // Fixed widths keep the "1st / 2nd" paper column narrow so the marks columns get the room.
-    $markColumnCount = 7 + ($hasPractical ? 1 : 0) + $componentNames->count() + ($hasMergedSubjects ? 1 : 0);
+    $markColumnCount = max(1, ($showsFullMarks ? 1 : 0) + count($ownColumns) + $otherPartNames->count() * count($partColumns)
+        + ($showsMarks ? 1 : 0) + ($showsMergedTotal ? 1 : 0) + count($closingColumns));
     $paperColumnWidth = $hasMergedSubjects ? 6 : 0;
-    $markColumnWidth = round(min(8, 66 / $markColumnCount), 2);
+    // Many columns (a result rule's parts): the marks columns take more of the
+    // width, the type gets smaller and a cell never breaks a "60/75" in two.
+    $isDense = $markColumnCount > 10;
+    $markColumnWidth = round(min(8, ($isLandscape ? 82 : ($isDense ? 76 : 66)) / $markColumnCount), 2);
+    $tableFontSize = match (true) {
+        $markColumnCount > 16 => 8,
+        $markColumnCount > 12 => $isLandscape ? 9 : 8,
+        $isDense => 10,
+        default => 11,
+    };
+    $tableCellPadding = match (true) {
+        $isLandscape => '2px 3px',
+        $isDense => '4px 2px',
+        default => '5px 6px',
+    };
+
+    $mark = fn (float|int|string $value): string => BengaliNumber::localize($formatMark((float) $value));
+    // "60/75" - marks out of a total; just the marks when there is no total.
+    $outOf = fn (float $marks, ?float $total): string => $total === null ? $mark($marks) : $mark($marks).'/'.$mark($total);
+    $convertedCell = fn (?array $component): string => match (true) {
+        $component === null => '-',
+        $component['is_absent'] => __('Absent'),
+        default => $outOf($component['marks'], $component['out_of']),
+    };
+    $rawCell = fn (?array $component): string => match (true) {
+        $component === null => '-',
+        $component['is_absent'] => __('Absent'),
+        $component['raw_percent'] !== null => $mark($component['raw_percent']).'%',
+        $component['raw_marks'] !== null => $outOf($component['raw_marks'], $component['raw_total']),
+        default => '-',
+    };
+    // Grouped only when some grouped column is left after hiding.
+    $isRuleResult = $isRuleResult && count($ownColumns) + $otherPartNames->count() * count($partColumns) > 0;
+    $headerRowspan = $isRuleResult ? 2 : 1;
 @endphp
 <!DOCTYPE html>
 <html>
@@ -71,11 +136,11 @@
         /* The signatures live in the page footer, pinned to the bottom of the
            page; margin-bottom leaves room for it inside the page border. */
         @page {
-            margin-top: 12mm;
+            margin-top: {{ $isLandscape ? 10 : 12 }}mm;
             margin-left: 12mm;
             margin-right: 12mm;
-            margin-bottom: 45mm;
-            margin-footer: 11mm;
+            margin-bottom: {{ $isLandscape ? 30 : 45 }}mm;
+            margin-footer: {{ $isLandscape ? 7 : 11 }}mm;
             footer: html_marksheetFooter;
         }
 
@@ -85,22 +150,22 @@
             color: #1a1a1a;
         }
 
-        /* Absolute blocks are placed against the whole A4 page (210 x 297mm),
-           so the border always reaches the bottom of the page. */
+        /* Absolute blocks are placed against the whole A4 page (210 x 297mm,
+           297 x 210mm in landscape), so the border always reaches the bottom of the page. */
         .page-border {
             position: absolute;
             top: 7mm;
             left: 7mm;
-            width: 196mm;
-            height: 283mm;
+            width: {{ $isLandscape ? 283 : 196 }}mm;
+            height: {{ $isLandscape ? 196 : 283 }}mm;
             border: 2px solid #1a1a1a;
         }
 
         .header {
             text-align: center;
             border-bottom: 1px solid #1a1a1a;
-            padding-bottom: 8px;
-            margin-bottom: 12px;
+            padding-bottom: {{ $isLandscape ? 4 : 8 }}px;
+            margin-bottom: {{ $isLandscape ? 6 : 12 }}px;
         }
 
         .header img.logo {
@@ -166,10 +231,11 @@
         }
 
         /* The negative margin pulls the title out of its column to the middle of the page:
-           page centre (93mm) - half the box (34mm) - the left column (62% = 115mm). */
+           page centre (93mm) - half the box (34mm) - the left column (62% = 115mm);
+           in landscape 136.5mm - 34mm - 62% of 273mm (169mm). */
         .title {
             width: 64mm;
-            margin-left: -56mm;
+            margin-left: {{ $isLandscape ? -67 : -56 }}mm;
             margin-bottom: 8px;
             font-size: 14px;
             font-weight: bold;
@@ -187,7 +253,7 @@
         }
 
         table.info td {
-            padding: 4px 6px 4px 0;
+            padding: {{ $isLandscape ? '2px 6px 2px 0' : '4px 6px 4px 0' }};
             vertical-align: top;
         }
 
@@ -209,7 +275,7 @@
         table.grade-scale th,
         table.grade-scale td {
             border: 1px solid #999;
-            padding: 3px 5px;
+            padding: {{ $isLandscape ? '1px 5px' : '3px 5px' }};
             font-size: 10px;
             text-align: center;
         }
@@ -227,16 +293,29 @@
         table.subjects th,
         table.subjects td {
             border: 1px solid #999;
-            padding: 5px 6px;
-            font-size: 11px;
+            padding: {{ $tableCellPadding }};
+            font-size: {{ $tableFontSize }}px;
+            @if ($isDense)
+                white-space: nowrap;
+            @endif
         }
+
+        table.subjects td.subject-name {
+            white-space: normal;
+        }
+
+        @if ($isDense)
+            table.subjects th {
+                font-size: {{ $tableFontSize - 1 }}px;
+            }
+        @endif
 
         table.subjects th {
             background: #f2f2f2;
         }
 
         .summary-heading {
-            margin-top: 14px;
+            margin-top: {{ $isLandscape ? 8 : 14 }}px;
             font-size: 13px;
             font-weight: bold;
             text-align: center;
@@ -251,7 +330,7 @@
 
         table.summary td {
             border: 1px solid #999;
-            padding: 6px 8px;
+            padding: {{ $isLandscape ? '3px 8px' : '6px 8px' }};
             font-size: 11px;
         }
 
@@ -382,7 +461,8 @@
         --}}
         <div class="top-section">
             <div class="student-col">
-                <img class="photo" src="{{ $studentPhotoSrc }}" alt="Photo" width="96" height="114" style="width: 96px; height: 114px;">
+                @php [$photoWidth, $photoHeight] = $isLandscape ? [80, 95] : [96, 114]; @endphp
+                <img class="photo" src="{{ $studentPhotoSrc }}" alt="Photo" width="{{ $photoWidth }}" height="{{ $photoHeight }}" style="width: {{ $photoWidth }}px; height: {{ $photoHeight }}px;">
                     <table class="info">
                         <tr>
                             <td class="label">{{ __('Student ID') }}</td>
@@ -433,26 +513,54 @@
         </div>
 
         <table class="subjects">
+            {{--
+                A result-rule result gets a two-row header: the exam's name over its own
+                columns (CQ / MCQ / Practical / Exam Total / Converted) and each other
+                part's name (1st Semester, Tutorial…) over Obtained / Converted. Every
+                other column spans both rows.
+            --}}
             <thead>
                 <tr>
-                    <th style="text-align: left;" colspan="{{ $subjectColspan }}">{{ __('Subject') }}</th>
-                    <th style="width: {{ $markColumnWidth }}%;">{{ __('Full Marks') }}</th>
-                    <th style="width: {{ $markColumnWidth }}%;">{{ __('CQ') }}</th>
-                    <th style="width: {{ $markColumnWidth }}%;">{{ __('MCQ') }}</th>
-                    @if ($hasPractical)
-                        <th style="width: {{ $markColumnWidth }}%;">{{ __('Practical') }}</th>
+                    <th style="text-align: left;" colspan="{{ $subjectColspan }}" rowspan="{{ $headerRowspan }}">{{ __('Subject') }}</th>
+                    @if ($showsFullMarks)
+                        <th style="width: {{ $markColumnWidth }}%;" rowspan="{{ $headerRowspan }}">{{ $columnLabel(MarksheetColumn::FullMarks) }}</th>
                     @endif
-                    @foreach ($componentNames as $componentName)
-                        <th style="width: {{ $markColumnWidth }}%;">{{ $componentName }}</th>
+                    @if ($isRuleResult)
+                        @if (count($ownColumns) > 0)
+                            <th colspan="{{ count($ownColumns) }}">{{ $ownGroupName }}</th>
+                        @endif
+                        @if (count($partColumns) > 0)
+                            @foreach ($otherPartNames as $partName)
+                                <th colspan="{{ count($partColumns) }}">{{ $partName }}</th>
+                            @endforeach
+                        @endif
+                    @else
+                        @foreach ($ownColumns as $column)
+                            <th style="width: {{ $markColumnWidth }}%;">{{ $columnLabel($column) }}</th>
+                        @endforeach
+                    @endif
+                    @if ($showsMarks)
+                        <th style="width: {{ $markColumnWidth }}%;" rowspan="{{ $headerRowspan }}">{{ $columnLabel(MarksheetColumn::Marks) }}</th>
+                    @endif
+                    @if ($showsMergedTotal)
+                        <th style="width: {{ $markColumnWidth }}%;" rowspan="{{ $headerRowspan }}">{{ $columnLabel(MarksheetColumn::MergedTotal) }}</th>
+                    @endif
+                    @foreach ($closingColumns as $column)
+                        <th style="width: {{ $markColumnWidth }}%;" rowspan="{{ $headerRowspan }}">{{ $columnLabel($column) }}</th>
                     @endforeach
-                    <th style="width: {{ $markColumnWidth }}%;">{{ __('Marks') }}</th>
-                    @if ($hasMergedSubjects)
-                        <th style="width: {{ $markColumnWidth }}%;">{{ __('Total') }}</th>
-                    @endif
-                    <th style="width: {{ $markColumnWidth }}%;">{{ __('Best') }}</th>
-                    <th style="width: {{ $markColumnWidth }}%;">{{ __('Grade') }}</th>
-                    <th style="width: {{ $markColumnWidth }}%;">{{ __('GP') }}</th>
                 </tr>
+                @if ($isRuleResult)
+                    <tr>
+                        @foreach ($ownColumns as $column)
+                            <th style="width: {{ $markColumnWidth }}%;">{{ $columnLabel($column) }}</th>
+                        @endforeach
+                        @foreach ($otherPartNames as $partName)
+                            @foreach ($partColumns as $column)
+                                <th style="width: {{ $markColumnWidth }}%;">{{ $columnLabel($column) }}</th>
+                            @endforeach
+                        @endforeach
+                    </tr>
+                @endif
             </thead>
             <tbody>
                 @foreach ($rows as $row)
@@ -464,56 +572,60 @@
                     @foreach ($lines as $lineIndex => $line)
                         <tr>
                             @if ($lineIndex === 0)
-                                <td rowspan="{{ $lineCount }}" colspan="{{ $isMerged ? 1 : $subjectColspan }}">{{ $row['subject_name'] }}</td>
+                                <td class="subject-name" rowspan="{{ $lineCount }}" colspan="{{ $isMerged ? 1 : $subjectColspan }}">{{ $row['subject_name'] }}</td>
                             @endif
                             @if ($isMerged)
                                 <td style="text-align: center; width: {{ $paperColumnWidth }}%;">{{ $line['paper_label'] }}</td>
                             @endif
-                            {{-- Absent in only the theory or the practical exam: that part shows Absent. --}}
-                            @php $isPartlyAbsent = ! $line['is_absent'] && (($line['is_theory_absent'] ?? false) || ($line['is_practical_absent'] ?? false)); @endphp
-                            <td style="text-align: center;">{{ ($line['full_marks'] ?? null) === null ? '-' : BengaliNumber::localize($formatMark((float) $line['full_marks'])) }}</td>
-                            <td style="text-align: center;">{{ $isPartlyAbsent && $line['is_theory_absent'] ? __('Absent') : BengaliNumber::localize((string) ($line['written_marks'] ?? '-')) }}</td>
-                            <td style="text-align: center;">{{ $isPartlyAbsent && $line['is_theory_absent'] ? __('Absent') : BengaliNumber::localize((string) ($line['mcq_marks'] ?? '-')) }}</td>
-                            @if ($hasPractical)
-                                <td style="text-align: center;">{{ $isPartlyAbsent && $line['is_practical_absent'] ? __('Absent') : BengaliNumber::localize((string) ($line['practical_marks'] ?? '-')) }}</td>
+                            @php
+                                // Absent in only the theory or the practical exam: that part shows Absent.
+                                $isPartlyAbsent = ! $line['is_absent'] && (($line['is_theory_absent'] ?? false) || ($line['is_practical_absent'] ?? false));
+                                $components = collect($line['components']);
+                                $ownComponent = $components->firstWhere('is_own', true);
+                                $lineMarks = match (true) {
+                                    $line['is_absent'] => __('Absent'),
+                                    $line['total_marks'] === null => '-',
+                                    default => $mark($line['total_marks']),
+                                };
+                                // An unmerged subject's marks are its total, so the Marks and Total cells are one.
+                                $lineMarksColspan = ! $isMerged ? ($showsMarks ? 1 : 0) + ($showsMergedTotal ? 1 : 0) : ($showsMarks ? 1 : 0);
+                            @endphp
+                            @if ($showsFullMarks)
+                                <td style="text-align: center;">{{ ($line['full_marks'] ?? null) === null ? '-' : $mark($line['full_marks']) }}</td>
                             @endif
-                            @foreach ($componentNames as $componentName)
-                                @php $component = collect($line['components'])->firstWhere('name', $componentName); @endphp
-                                <td style="text-align: center;">
-                                    @if (! $component)
-                                        -
-                                    @elseif ($component['is_absent'])
-                                        {{ __('Absent') }}
-                                    @else
-                                        {{ BengaliNumber::localize($formatMark($component['marks'])) }}
-                                    @endif
-                                </td>
+                            @foreach ($ownColumns as $column)
+                                <td style="text-align: center;">{{ match ($column) {
+                                    MarksheetColumn::Written => $isPartlyAbsent && $line['is_theory_absent'] ? __('Absent') : BengaliNumber::localize((string) ($line['written_marks'] ?? '-')),
+                                    MarksheetColumn::Mcq => $isPartlyAbsent && $line['is_theory_absent'] ? __('Absent') : BengaliNumber::localize((string) ($line['mcq_marks'] ?? '-')),
+                                    MarksheetColumn::Practical => $isPartlyAbsent && $line['is_practical_absent'] ? __('Absent') : BengaliNumber::localize((string) ($line['practical_marks'] ?? '-')),
+                                    MarksheetColumn::ExamTotal => $rawCell($ownComponent),
+                                    default => $convertedCell($ownComponent),
+                                } }}</td>
                             @endforeach
-                            {{-- An unmerged subject's marks are its total, so the two cells are one. --}}
-                            <td style="text-align: center;" colspan="{{ ! $isMerged && $hasMergedSubjects ? 2 : 1 }}">
-                                @if ($line['is_absent'])
-                                    {{ __('Absent') }}
-                                @elseif ($line['total_marks'] === null)
-                                    -
-                                @else
-                                    {{ BengaliNumber::localize($formatMark((float) $line['total_marks'])) }}
-                                @endif
-                            </td>
+                            @foreach ($otherPartNames as $partName)
+                                @php $component = $components->first(fn (array $component): bool => ! $component['is_own'] && $component['name'] === $partName); @endphp
+                                @foreach ($partColumns as $column)
+                                    <td style="text-align: center;">{{ $column === MarksheetColumn::PartObtained ? $rawCell($component) : $convertedCell($component) }}</td>
+                                @endforeach
+                            @endforeach
+                            @if ($lineMarksColspan > 0)
+                                <td style="text-align: center;" colspan="{{ $lineMarksColspan }}">{{ $lineMarks }}</td>
+                            @endif
                             @if ($lineIndex === 0)
-                                @if ($isMerged)
+                                @if ($isMerged && $showsMergedTotal)
                                     <td style="text-align: center; font-weight: bold;" rowspan="{{ $lineCount }}">
-                                        @if ($row['is_absent'])
-                                            {{ __('Absent') }}
-                                        @else
-                                            {{ BengaliNumber::localize($formatMark((float) $row['total_marks'])) }}
-                                        @endif
+                                        {{ $row['is_absent'] ? __('Absent') : $mark($row['total_marks']) }}
                                     </td>
                                 @endif
-                                <td style="text-align: center;" rowspan="{{ $lineCount }}">{{ BengaliNumber::localize($row['best_marks'] === null ? '-' : $formatMark((float) $row['best_marks'])) }}</td>
-                                <td style="text-align: center; font-weight: bold;" rowspan="{{ $lineCount }}">
-                                    {{ $row['grade_label'] ?? '-' }}
-                                </td>
-                                <td style="text-align: center;" rowspan="{{ $lineCount }}">{{ BengaliNumber::localize($row['grade_point'] === null ? '-' : number_format((float) $row['grade_point'], 2)) }}</td>
+                                @foreach ($closingColumns as $column)
+                                    @if ($column === MarksheetColumn::Best)
+                                        <td style="text-align: center;" rowspan="{{ $lineCount }}">{{ $row['best_marks'] === null ? '-' : $mark($row['best_marks']) }}</td>
+                                    @elseif ($column === MarksheetColumn::Grade)
+                                        <td style="text-align: center; font-weight: bold;" rowspan="{{ $lineCount }}">{{ $row['grade_label'] ?? '-' }}</td>
+                                    @else
+                                        <td style="text-align: center;" rowspan="{{ $lineCount }}">{{ BengaliNumber::localize($row['grade_point'] === null ? '-' : number_format((float) $row['grade_point'], 2)) }}</td>
+                                    @endif
+                                @endforeach
                             @endif
                         </tr>
                     @endforeach
@@ -522,6 +634,32 @@
         </table>
 
         <div class="summary-heading">{{ __('Academic Transcript') }}</div>
+        @if ($isLandscape)
+            {{-- Landscape: four label / value pairs to a row, so the page keeps room for the wide marks table. --}}
+            @php
+                $summaryPairs = collect([
+                    [__('Obtained Marks'), __(':obtained out of :full', ['obtained' => $mark($summary['obtained_marks']), 'full' => $mark($summary['obtained_full_marks'])])],
+                    [__('GPA'), BengaliNumber::localize((string) $summary['gpa']).' ('.$summary['overall_grade_label'].')'],
+                    [__('Class Rank'), BengaliNumber::localize((string) ($summary['class_rank'] ?? '-'))],
+                    [__('Total GP'), BengaliNumber::localize((string) ($summary['total_grade_point'] ?? '-'))],
+                    $hasSections ? [__('Section Rank'), BengaliNumber::localize((string) ($summary['section_rank'] ?? '-'))] : null,
+                    [__('1st Position Obtained Marks'), $summary['top_rank_obtained_marks'] === null ? '-' : $mark($summary['top_rank_obtained_marks'])],
+                    [__('1st Position GPA'), $summary['top_rank_gpa'] ? BengaliNumber::localize((string) $summary['top_rank_gpa']).' ('.$summary['top_rank_grade_label'].')' : '-'],
+                    [__('Working Days'), BengaliNumber::localize((string) $summary['working_days'])],
+                    [__('Present'), BengaliNumber::localize((string) $summary['present_days'])],
+                ])->filter()->values();
+            @endphp
+            <table class="summary">
+                @foreach ($summaryPairs->chunk(4) as $pairs)
+                    <tr>
+                        @foreach ($pairs as [$summaryLabel, $summaryValue])
+                            <td class="summary-label" style="width: 13%;">{{ $summaryLabel }}</td>
+                            <td @if ($loop->last && $pairs->count() < 4) colspan="{{ 1 + (4 - $pairs->count()) * 2 }}" @endif>{{ $summaryValue }}</td>
+                        @endforeach
+                    </tr>
+                @endforeach
+            </table>
+        @else
         <table class="summary">
             <tr>
                 <td class="summary-label">{{ __('Obtained Marks') }}</td>
@@ -563,6 +701,7 @@
                 <td>{{ BengaliNumber::localize((string) $summary['present_days']) }}</td>
             </tr>
         </table>
+        @endif
 
         @if ($footerText)
             <div class="footer">{{ $footerText }}</div>

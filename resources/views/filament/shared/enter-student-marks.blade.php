@@ -5,6 +5,9 @@
         $hasMcq = $config?->mcq_total !== null;
         $hasWritten = $config?->written_total !== null;
         $hasPractical = $config?->practical_total !== null;
+        // The CQ / MCQ / Practical names the class's marksheet prints (Institute Settings / the class).
+        $marksClass = \App\Models\Classes::find($this->classId);
+        $partLabel = fn (string $part): string => \App\Support\MarksheetLayout::markPartLabel($part, $marksClass);
         $absencePerPart = $this->marksAbsencePerPart();
         $attendanceEntry = $this->getAttendanceMarksEntry();
         $combinedEntries = $this->getCombinedMarksEntries();
@@ -66,13 +69,13 @@
                 <div class="flex flex-wrap items-center gap-2 ml-auto">
                     @if ($config)
                         @if ($hasMcq)
-                            <x-filament::badge color="info">MCQ / {{ $config->mcq_total }}</x-filament::badge>
+                            <x-filament::badge color="info">{{ $partLabel('mcq') }} / {{ $config->mcq_total }}</x-filament::badge>
                         @endif
                         @if ($hasWritten)
-                            <x-filament::badge color="warning">CQ / {{ $config->written_total }}</x-filament::badge>
+                            <x-filament::badge color="warning">{{ $partLabel('written') }} / {{ $config->written_total }}</x-filament::badge>
                         @endif
                         @if ($hasPractical)
-                            <x-filament::badge color="success">Practical / {{ $config->practical_total }}</x-filament::badge>
+                            <x-filament::badge color="success">{{ $partLabel('practical') }} / {{ $config->practical_total }}</x-filament::badge>
                         @endif
                         <x-filament::badge color="primary">Total: {{ $config->total_marks }}</x-filament::badge>
                         <x-filament::badge color="danger">Pass: {{ $config->pass_mark }}</x-filament::badge>
@@ -105,19 +108,19 @@
                                 <th class="px-4 py-2 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">Student</th>
                                 @if ($hasMcq)
                                     <th class="px-3 py-2 text-center text-xs font-semibold uppercase tracking-wide text-gray-500">
-                                        MCQ
+                                        {{ $partLabel('mcq') }}
                                         <span class="block text-gray-400 normal-case font-normal">/ {{ $config->mcq_total }}</span>
                                     </th>
                                 @endif
                                 @if ($hasWritten)
                                     <th class="px-3 py-2 text-center text-xs font-semibold uppercase tracking-wide text-gray-500">
-                                        CQ
+                                        {{ $partLabel('written') }}
                                         <span class="block text-gray-400 normal-case font-normal">/ {{ $config->written_total }}</span>
                                     </th>
                                 @endif
                                 @if ($hasPractical)
                                     <th class="px-3 py-2 text-center text-xs font-semibold uppercase tracking-wide text-gray-500">
-                                        Practical
+                                        {{ $partLabel('practical') }}
                                         <span class="block text-gray-400 normal-case font-normal">/ {{ $config->practical_total }}</span>
                                     </th>
                                 @endif
@@ -134,7 +137,7 @@
                                 @if ($absencePerPart)
                                     <th class="px-3 py-2 text-center text-xs font-semibold uppercase tracking-wide text-gray-500">
                                         লিখিত Absent
-                                        <span class="block text-gray-400 normal-case font-normal">MCQ + CQ</span>
+                                        <span class="block text-gray-400 normal-case font-normal">{{ $partLabel('mcq') }} + {{ $partLabel('written') }}</span>
                                     </th>
                                     <th class="px-3 py-2 text-center text-xs font-semibold uppercase tracking-wide text-gray-500">
                                         Practical Absent

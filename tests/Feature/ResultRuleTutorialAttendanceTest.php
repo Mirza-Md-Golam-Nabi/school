@@ -463,7 +463,9 @@ it('shows the parts on each paper only where the rule says so', function () {
     $ranking = StudentMeritRanking::where('exam_id', $this->halfYearlyExam->id)->sole();
     $marksRow = app(BuildStudentMarksDetail::class)->handle($ranking)['rows']->first();
 
-    expect($marksRow['components'])->toBe([]);
+    // Hidden parts leave only the exam's own part - its total and what it converted to.
+    expect($marksRow['components'])->toHaveCount(1)
+        ->and($marksRow['components'][0])->toMatchArray(['name' => 'Half Yearly', 'is_own' => true, 'raw_marks' => 80.0, 'raw_total' => 100.0, 'marks' => 60.0, 'out_of' => 75.0]);
 
     $tabulation = app(BuildExamTabulationSheetDetail::class)->handle($this->halfYearlyExam->refresh());
 

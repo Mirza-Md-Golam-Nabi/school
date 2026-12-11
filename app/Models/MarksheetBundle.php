@@ -17,6 +17,7 @@ class MarksheetBundle extends Model
         'exam_id',
         'type',
         'subject_language',
+        'orientation',
         'file_path',
         'student_count',
         'is_generated',
@@ -37,12 +38,17 @@ class MarksheetBundle extends Model
     }
 
     /**
-     * Built and ready to serve in the given language - either a stored file,
-     * or knowingly empty (no student matched, so there is nothing to download).
+     * Built and ready to serve in the given language (and page orientation,
+     * when one is asked for) - either a stored file, or knowingly empty (no
+     * student matched, so there is nothing to download).
      */
-    public function isReadyFor(string $subjectLanguage): bool
+    public function isReadyFor(string $subjectLanguage, ?string $orientation = null): bool
     {
         if (! $this->is_generated || $this->subject_language !== $subjectLanguage) {
+            return false;
+        }
+
+        if ($orientation !== null && $this->orientation !== $orientation) {
             return false;
         }
 

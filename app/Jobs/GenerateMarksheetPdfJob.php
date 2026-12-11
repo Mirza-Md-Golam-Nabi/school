@@ -3,9 +3,11 @@
 namespace App\Jobs;
 
 use App\Actions\BuildStudentMarksDetail;
+use App\Enums\MarksheetOrientation;
 use App\Models\Marksheet;
 use App\Models\StudentMeritRanking;
 use App\Support\Concerns\BuildsMpdfDocuments;
+use App\Support\MarksheetLayout;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\App;
@@ -20,8 +22,11 @@ class GenerateMarksheetPdfJob implements ShouldQueue
      * $subjectLanguage controls the marksheet's document language (subject
      * names, labels, and numerals) - independent of whoever's admin UI
      * locale triggered the generation, since this is baked into the stored PDF.
+     *
+     * $orientation ("P" / "L") is the page orientation; null keeps the one
+     * the marksheet was last generated in, else the class's marksheet setting.
      */
-    public function __construct(public int $marksheetId, public string $subjectLanguage = 'en')
+    public function __construct(public int $marksheetId, public string $subjectLanguage = 'en', public ?string $orientation = null)
     {
         //
     }
@@ -31,8 +36,12 @@ class GenerateMarksheetPdfJob implements ShouldQueue
      */
     public function handle(): void
     {
-        $marksheet = Marksheet::with(['student.user', 'student.class', 'student.section', 'exam.examType'])
+        $marksheet = Marksheet::with(['student.user', 'student.class', 'student.section', 'exam.examType', 'exam.class'])
             ->findOrFail($this->marksheetId);
+
+        $orientation = (MarksheetOrientation::tryFrom((string) $this->orientation)
+            ?? MarksheetOrientation::tryFrom((string) $marksheet->orientation)
+            ?? MarksheetLayout::orientation($marksheet->exam?->class))->value;
 
         $ranking = StudentMeritRanking::where('exam_id', $marksheet->exam_id)
             ->where('student_id', $marksheet->student_id)
@@ -52,12 +61,13 @@ class GenerateMarksheetPdfJob implements ShouldQueue
                 'marksheet' => $marksheet,
                 'rows' => $rows,
                 'summary' => $summary,
+                'orientation' => $orientation,
             ])->render();
         } finally {
             App::setLocale($currentLocale);
         }
 
-        $mpdf = $this->makeMpdf();
+        $mpdf = $this->makeMpdf('A4', $orientation);
         $mpdf->WriteHTML($html);
 
         $path = "documents/marksheets/{$marksheet->exam->session_year}/{$marksheet->exam_id}/{$marksheet->student_id}.pdf";
@@ -65,6 +75,7 @@ class GenerateMarksheetPdfJob implements ShouldQueue
 
         $marksheet->update([
             'file_path' => $path,
+            'orientation' => $orientation,
             'file_generated_at' => now(),
             'is_generated' => true,
         ]);

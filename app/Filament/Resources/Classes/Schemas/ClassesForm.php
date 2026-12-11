@@ -6,10 +6,12 @@ use App\Enums\BatchYear;
 use App\Enums\ClassLevel;
 use App\Enums\PromotionRollPolicy;
 use App\Models\TeacherProfile;
+use App\Support\MarksheetLayout;
 use Filament\Forms\Components\Checkbox;
 use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
+use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 
 class ClassesForm
@@ -76,6 +78,12 @@ class ClassesForm
                     ->boolean()
                     ->inline()
                     ->inlineLabel(false),
+                Section::make('Marksheet')
+                    ->description('শুধু এই ক্লাসের মার্কশিটের জন্য কলামের নাম, কোন কলাম লুকানো থাকবে ও পৃষ্ঠার দিক। খালি বা "Institute Settings অনুযায়ী" রাখলে Institute Settings-এর সেটিং চলবে। পরিবর্তন নতুন জেনারেট করা মার্কশিটে প্রযোজ্য।')
+                    ->collapsible()
+                    ->collapsed()
+                    ->schema(MarksheetLayout::formComponents(forClass: true))
+                    ->columnSpanFull(),
             ]);
     }
 }

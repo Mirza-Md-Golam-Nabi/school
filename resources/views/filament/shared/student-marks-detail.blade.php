@@ -32,11 +32,19 @@
                                         @endforeach
                                     </span>
                                 @endif
-                                {{-- A result made by a result rule: what each exam gave. --}}
+                                {{-- A result made by a result rule: what each exam gave - scored → converted (e.g. 80/100 → 60/75). --}}
                                 @if ($row['components'])
                                     <span class="mt-0.5 block text-[9px] font-normal text-gray-500 dark:text-gray-400 sm:text-[11px]">
                                         @foreach ($row['components'] as $component)
-                                            <span @class(['whitespace-nowrap', 'text-red-600 dark:text-red-400' => $component['passed'] === false])>{{ $component['name'] }} ({{ $component['weight'] + 0 }}%): {{ $component['is_absent'] ? 'Absent' : $component['marks'] + 0 }}</span>@if (! $loop->last) · @endif
+                                            @php
+                                                $raw = match (true) {
+                                                    $component['raw_percent'] !== null => ($component['raw_percent'] + 0).'%',
+                                                    $component['raw_marks'] !== null => ($component['raw_marks'] + 0).($component['raw_total'] !== null ? '/'.($component['raw_total'] + 0) : ''),
+                                                    default => null,
+                                                };
+                                                $converted = ($component['marks'] + 0).($component['out_of'] !== null ? '/'.($component['out_of'] + 0) : '');
+                                            @endphp
+                                            <span @class(['whitespace-nowrap', 'text-red-600 dark:text-red-400' => $component['passed'] === false])>{{ $component['name'] }}: {{ $component['is_absent'] ? 'Absent' : ($raw !== null ? "{$raw} → {$converted}" : $converted) }}</span>@if (! $loop->last) · @endif
                                         @endforeach
                                     </span>
                                 @endif

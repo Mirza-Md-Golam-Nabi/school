@@ -4,11 +4,13 @@ namespace App\Filament\Resources\Marksheets\Pages;
 
 use App\Actions\AttachClassDocumentStatsAction;
 use App\Actions\GenerateMarksheetsForExamTypeAction;
+use App\Enums\MarksheetOrientation;
 use App\Filament\Resources\Marksheets\MarksheetResource;
 use App\Models\Classes;
 use App\Models\ExamType;
 use App\Models\Marksheet;
 use Filament\Actions\Action;
+use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Select;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\Page;
@@ -16,6 +18,11 @@ use Filament\Support\Icons\Heroicon;
 
 class ListMarksheets extends Page
 {
+    /**
+     * Generate dialog choice: each class prints in its own marksheet setting.
+     */
+    public const ORIENTATION_FROM_SETTINGS = 'settings';
+
     protected static string $resource = MarksheetResource::class;
 
     protected string $view = 'filament.resources.marksheets.pages.list-marksheets';
@@ -52,6 +59,14 @@ class ListMarksheets extends Page
                         ->searchable()
                         ->native(false)
                         ->required(),
+                    Radio::make('orientation')
+                        ->label('Page Orientation')
+                        ->options([
+                            self::ORIENTATION_FROM_SETTINGS => 'প্রতিটা ক্লাসের মার্কশিট সেটিং অনুযায়ী',
+                            ...collect(MarksheetOrientation::cases())->mapWithKeys(fn (MarksheetOrientation $orientation): array => [$orientation->value => $orientation->getLabel()])->all(),
+                        ])
+                        ->default(self::ORIENTATION_FROM_SETTINGS)
+                        ->required(),
                 ])
                 ->modalHeading('Generate Marksheets')
                 ->modalDescription('Marksheets will be generated for every class that has this exam, for students who already have a calculated ranking. Run "Calculate Rankings" on the exam first if needed.')
@@ -60,7 +75,7 @@ class ListMarksheets extends Page
                     $examType = ExamType::findOrFail($data['exam_type_id']);
 
                     $result = app(GenerateMarksheetsForExamTypeAction::class)
-                        ->handle($examType, auth()->id());
+                        ->handle($examType, auth()->id(), MarksheetOrientation::tryFrom((string) ($data['orientation'] ?? ''))?->value);
 
                     Notification::make()
                         ->title('Marksheet generation queued')

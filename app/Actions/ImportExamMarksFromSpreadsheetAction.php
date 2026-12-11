@@ -3,10 +3,13 @@
 namespace App\Actions;
 
 use App\Actions\Attendance\SaveStudentAttendanceMarksAction;
+use App\Enums\MarksheetColumn;
+use App\Models\Classes;
 use App\Models\Exam;
 use App\Models\ExamSubjectConfig;
 use App\Models\StudentResult;
 use App\Support\BengaliNumber;
+use App\Support\MarksheetLayout;
 use DateTimeInterface;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -60,17 +63,20 @@ class ImportExamMarksFromSpreadsheetAction
      * fills, with their header text - the same for download and upload.
      * After the exam's own columns come those of the exams entered together
      * with it (Tutorial-1 / Tutorial-2...), when the exam has that setting on.
+     * The CQ / MCQ / Practical headers carry the names the class's marksheet
+     * prints (Institute Settings / the class).
      *
      * @param  array{storage_subject_id: int, max: float}|null  $attendanceEntry  the Enter Marks page's attendance column
      * @param  list<array{exam_id: int, label: string, parts: array<string, array{label: string, max: float}>}>  $combinedEntries  from ResolveCombinedMarksEntryExams::entriesFor()
      * @return array<string, string>
      */
-    public static function columnsFor(?ExamSubjectConfig $config, bool $absenceIsPerPart, ?array $attendanceEntry, array $combinedEntries = []): array
+    public static function columnsFor(?ExamSubjectConfig $config, bool $absenceIsPerPart, ?array $attendanceEntry, array $combinedEntries = [], ?Classes $class = null): array
     {
         $columns = [];
 
-        foreach (['mcq' => 'MCQ', 'written' => 'CQ', 'practical' => 'Practical'] as $part => $label) {
+        foreach (array_keys(MarksheetColumn::markParts()) as $part) {
             if ($config?->{"{$part}_total"} !== null) {
+                $label = MarksheetLayout::markPartLabel($part, $class);
                 $columns["{$part}_marks"] = "{$label} (".($config->{"{$part}_total"} + 0).')';
             }
         }
@@ -143,7 +149,7 @@ class ImportExamMarksFromSpreadsheetAction
             return $fail('এই ফাইলটা অন্য পরীক্ষা বা অন্য বিষয়ের। এই পেজের "Download Excel" থেকে ফাইল নিয়ে সেটাতে নম্বর লিখুন।');
         }
 
-        $columns = self::columnsFor($config, $absenceIsPerPart, $attendanceEntry, $combinedEntries);
+        $columns = self::columnsFor($config, $absenceIsPerPart, $attendanceEntry, $combinedEntries, Classes::find($classId));
         $headerKeys = $this->headerKeys($file['headers'], $columns);
 
         // A file without the combined columns (downloaded before the setting
@@ -489,7 +495,9 @@ class ImportExamMarksFromSpreadsheetAction
     /**
      * Which file column fills which field (by header text before "("), and
      * the expected headers that are missing. A file downloaded before the
-     * Written part was renamed CQ still has a "Written" header - it fills CQ.
+     * Written part was renamed CQ still has a "Written" header - it fills CQ;
+     * one downloaded before a part was renamed in the marksheet settings
+     * still has its built-in name (MCQ / CQ / Practical) - it fills that part.
      *
      * @param  list<string>  $headers
      * @param  array<string, string>  $columns
@@ -502,6 +510,12 @@ class ImportExamMarksFromSpreadsheetAction
 
         if (array_key_exists('written_marks', $columns)) {
             $keyByHeader->put('written', 'written_marks');
+        }
+
+        foreach (MarksheetColumn::markParts() as $part => $column) {
+            if (array_key_exists("{$part}_marks", $columns) && ! $keyByHeader->has($normalize($column->defaultLabel()))) {
+                $keyByHeader->put($normalize($column->defaultLabel()), "{$part}_marks");
+            }
         }
 
         $keys = [];

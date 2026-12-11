@@ -4,6 +4,7 @@ namespace App\Actions;
 
 use App\Enums\AttendanceStatus;
 use App\Enums\OptionalSubjectRole;
+use App\Enums\ResultComponentSource;
 use App\Models\Attendance;
 use App\Models\ClassGroupSubject;
 use App\Models\Exam;
@@ -25,6 +26,9 @@ class BuildStudentMarksDetail
 
     /** @var array<int, bool> exam_id → whether its result-rule parts are shown */
     private array $showsBreakdown = [];
+
+    /** @var array<int, Exam|null> */
+    private array $exams = [];
 
     public function __construct(
         private readonly ResolveIsExtraOptionalSubject $resolveIsExtraOptionalSubject,
@@ -375,11 +379,15 @@ class BuildStudentMarksDetail
     }
 
     /**
-     * The result-rule components of a weighted result, each with the marks
-     * it gave (out of the rule's full marks) - empty for an exam's own result
-     * and where the rule keeps its parts off the marksheet.
+     * The result-rule components of a weighted result - empty for an exam's
+     * own result. Each carries what the student scored in it ("raw": marks
+     * out of the exam's total, or the average percentage of several exams,
+     * or days present for attendance) and what that converted to (marks out
+     * of `out_of`, its share of the rule's full marks). The part made by this
+     * exam itself (`is_own`) always comes; the others only where the rule
+     * shows its parts on the marksheet.
      *
-     * @return list<array{name: string, weight: float, marks: float, is_absent: bool, passed: ?bool}>
+     * @return list<array{name: string, is_own: bool, weight: float, marks: float, out_of: ?float, raw_marks: ?float, raw_total: ?float, raw_percent: ?float, is_absent: bool, passed: ?bool}>
      */
     private function components(StudentResult $result): array
     {
@@ -387,24 +395,68 @@ class BuildStudentMarksDetail
             return [];
         }
 
-        // The rule may keep its parts off the marksheet.
-        $this->showsBreakdown[$result->exam_id] ??= Exam::find($result->exam_id)?->showsResultBreakdownOn('marksheet') ?? true;
+        $exam = $this->exams[$result->exam_id] ??= Exam::find($result->exam_id);
 
-        if (! $this->showsBreakdown[$result->exam_id]) {
-            return [];
-        }
+        // The rule may keep its parts off the marksheet.
+        $this->showsBreakdown[$result->exam_id] ??= $exam?->showsResultBreakdownOn('marksheet') ?? true;
+
+        $fullMarks = (float) $result->final_full_marks;
 
         return collect($result->result_breakdown ?? [])
             ->where('held', true)
             ->map(fn (array $component): array => [
                 'name' => __($component['name']),
+                'is_own' => ($component['source'] ?? ResultComponentSource::Exam->value) === ResultComponentSource::Exam->value
+                    && $exam !== null
+                    && (int) ($component['exam_type_id'] ?? 0) === (int) $exam->exam_type_id,
                 'weight' => (float) $component['effective_weight'],
                 'marks' => (float) $component['marks'],
+                'out_of' => $fullMarks > 0 ? round((float) $component['effective_weight'] / 100 * $fullMarks, 2) : null,
+                ...$this->rawScore($component),
                 'is_absent' => (bool) $component['is_absent'],
                 'passed' => $component['passed'],
             ])
+            ->filter(fn (array $component): bool => $component['is_own'] || $this->showsBreakdown[$result->exam_id])
             ->values()
             ->all();
+    }
+
+    /**
+     * What the student scored in one result-rule part before it was
+     * converted: one exam's marks out of its total, several exams' average
+     * percentage, the days present out of working days, or attendance
+     * marks written by hand.
+     *
+     * @param  array<string, mixed>  $component
+     * @return array{raw_marks: ?float, raw_total: ?float, raw_percent: ?float}
+     */
+    private function rawScore(array $component): array
+    {
+        $exams = $component['exams'] ?? null;
+
+        return match (true) {
+            is_array($exams) && count($exams) === 1 => [
+                'raw_marks' => (float) $exams[0]['marks'],
+                'raw_total' => (float) $exams[0]['total_marks'],
+                'raw_percent' => null,
+            ],
+            is_array($exams) && count($exams) > 1 => [
+                'raw_marks' => null,
+                'raw_total' => null,
+                'raw_percent' => round((float) $component['percentage'], 2),
+            ],
+            isset($component['working_days']) && (int) $component['working_days'] > 0 => [
+                'raw_marks' => (float) $component['present_days'],
+                'raw_total' => (float) $component['working_days'],
+                'raw_percent' => null,
+            ],
+            isset($component['written_marks']) => [
+                'raw_marks' => (float) $component['written_marks'],
+                'raw_total' => null,
+                'raw_percent' => null,
+            ],
+            default => ['raw_marks' => null, 'raw_total' => null, 'raw_percent' => null],
+        };
     }
 
     /**

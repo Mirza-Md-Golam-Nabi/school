@@ -2,7 +2,10 @@
 
 namespace App\Filament\Resources\Concerns;
 
+use App\Models\Classes;
+use App\Models\Exam;
 use App\Models\Subject;
+use App\Support\MarksheetLayout;
 use Closure;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
@@ -19,6 +22,8 @@ use Illuminate\Database\Eloquent\Model;
  * Subject Configs) and a class's defaults for them (Classes → Default
  * Subject Configs): name on the exam's papers, MCQ / CQ / Practical
  * with their own pass marks, share in the result rule, total and pass mark.
+ * The parts carry the names the class's marksheet prints (Institute
+ * Settings / the class).
  * The form expects a `subject_id` field before it.
  */
 class ExamSubjectMarksFields
@@ -129,7 +134,7 @@ class ExamSubjectMarksFields
 
             ...array_map(
                 fn (string $part): TextColumn => TextColumn::make("{$part}_total")
-                    ->label(self::PARTS[$part][0])
+                    ->label(self::partLabel($part, '%s'))
                     ->alignCenter()
                     ->placeholder('-')
                     ->description(fn (Model $record): ?string => $record->{"check_{$part}_pass"} && filled($record->{"{$part}_pass_mark"})
@@ -149,7 +154,7 @@ class ExamSubjectMarksFields
     {
         return array_map(
             fn (string $part): IconColumn => IconColumn::make("check_{$part}_pass")
-                ->label(self::PARTS[$part][0].' Pass?')
+                ->label(self::partLabel($part, '%s Pass?'))
                 ->boolean()
                 ->toggleable(isToggledHiddenByDefault: true),
             self::TABLE_PART_ORDER,
@@ -158,14 +163,14 @@ class ExamSubjectMarksFields
 
     private static function partSection(string $part): Section
     {
-        [$label, $subjectAttribute] = self::PARTS[$part];
+        [, $subjectAttribute] = self::PARTS[$part];
 
-        return Section::make($label)
+        return Section::make(self::partLabel($part, '%s'))
             ->schema([
                 Grid::make(2)
                     ->schema([
                         Toggle::make("{$part}_applicable")
-                            ->label("এই পরীক্ষায় {$label} Exam নেয়া হবে?")
+                            ->label(self::partLabel($part, 'এই পরীক্ষায় %s Exam নেয়া হবে?'))
                             ->live()
                             ->dehydrated(false)
                             ->default(fn (Get $get): bool => self::subjectHas($get, $subjectAttribute))
@@ -181,14 +186,14 @@ class ExamSubjectMarksFields
                             ->columnSpanFull(),
 
                         Toggle::make("check_{$part}_pass")
-                            ->label("{$label} আলাদা pass করতে হবে?")
+                            ->label(self::partLabel($part, '%s আলাদা pass করতে হবে?'))
                             ->default(false)
                             ->live()
                             ->visible(fn (Get $get): bool => (bool) $get("{$part}_applicable"))
                             ->columnSpanFull(),
 
                         TextInput::make("{$part}_total")
-                            ->label("{$label} Total")
+                            ->label(self::partLabel($part, '%s Total'))
                             ->numeric()
                             ->minValue(0)
                             ->live(onBlur: true)
@@ -197,7 +202,7 @@ class ExamSubjectMarksFields
                             ->afterStateUpdated(fn (Get $get, Set $set) => self::recalculateTotalMarks($get, $set)),
 
                         TextInput::make("{$part}_pass_mark")
-                            ->label("{$label} Pass Mark")
+                            ->label(self::partLabel($part, '%s Pass Mark'))
                             ->numeric()
                             ->minValue(0)
                             ->visible(fn (Get $get): bool => (bool) $get("{$part}_applicable") && (bool) $get("check_{$part}_pass"))
@@ -205,6 +210,24 @@ class ExamSubjectMarksFields
                     ]),
             ])
             ->visible(fn (Get $get): bool => self::subjectHas($get, $subjectAttribute));
+    }
+
+    /**
+     * A label with the part's name (%s) as the owning exam's / class's
+     * marksheet prints it.
+     */
+    private static function partLabel(string $part, string $format): Closure
+    {
+        return function (mixed $livewire = null) use ($part, $format): string {
+            $owner = is_object($livewire) && method_exists($livewire, 'getOwnerRecord') ? $livewire->getOwnerRecord() : null;
+            $class = match (true) {
+                $owner instanceof Exam => $owner->class,
+                $owner instanceof Classes => $owner,
+                default => null,
+            };
+
+            return sprintf($format, MarksheetLayout::markPartLabel($part, $class));
+        };
     }
 
     private static function subjectHas(Get $get, string $attribute): bool
