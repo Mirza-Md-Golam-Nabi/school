@@ -180,7 +180,7 @@ Landing page year options: চলতি ও আগের বছর; ডিফল
 
 Student list ও profile PDF-এর school header shared partial: `documents/partials/school-header` + `school-header-styles`।
 
-**Class teacher (Teacher প্যানেল):** `MyClassStudents` header-এ `studentUpdateActionGroup()` (`HasStudentImportActions`) ও `DownloadStudentListAction`; row-এ **View** (Teacher `ViewStudentProfile`, `StudentProfileInfolist` reuse, read-only) ও `DownloadStudentProfileAction`। Trait hook: `studentClassOptions()` (admin: সব class; teacher: নিজের class) ও `studentUpdatableClassIds()` (admin: `null` = সব; teacher: `classIdsWhereStudentsCanBeEdited()`, খালি হলে **Upload Updated File** লুকানো)। Export action class-টা `studentClassOptions()`-এ না থাকলে 403; `UpdateStudentsFromSpreadsheetAction::handle($path, $defaultClassId, ?array $allowedClassIds)` অন্য class-এর row-কে error ধরে (all-or-nothing)। ডাউনলোডের জন্য নতুন permission নেই।
+**Class teacher (Teacher প্যানেল):** `MyClassStudents` header-এ `studentUpdateActionGroup()` (`HasStudentImportActions`) ও `DownloadStudentListAction`; row-এ `ActionGroup` (⋮)-এর ভেতরে **View** (Teacher `ViewStudentProfile`, `StudentProfileInfolist` reuse, read-only) ও `DownloadStudentProfileAction`। Trait hook: `studentClassOptions()` (admin: সব class; teacher: নিজের class) ও `studentUpdatableClassIds()` (admin: `null` = সব; teacher: `classIdsWhereStudentsCanBeEdited()`, খালি হলে **Upload Updated File** লুকানো)। Export action class-টা `studentClassOptions()`-এ না থাকলে 403; `UpdateStudentsFromSpreadsheetAction::handle($path, $defaultClassId, ?array $allowedClassIds)` অন্য class-এর row-কে error ধরে (all-or-nothing)। ডাউনলোডের জন্য নতুন permission নেই।
 | Teacher list | `teacher-list.download` | `TeacherListColumn` কলাম, orientation |
 
 ## ৩.১১ টেস্ট

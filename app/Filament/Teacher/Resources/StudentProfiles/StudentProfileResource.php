@@ -20,7 +20,7 @@ use Illuminate\Database\Eloquent\Model;
  * of their own classes, and add students to and edit students of them -
  * these two only while the admin keeps them switched on for that class
  * (`classes.class_teacher_can_create_students` / `class_teacher_can_edit_students`).
- * The list itself is the "আমার ক্লাসের Students" page, so this resource has
+ * The list itself is the "My Class Students" page, so this resource has
  * no index page of its own and never deletes a student.
  */
 class StudentProfileResource extends Resource
@@ -50,7 +50,7 @@ class StudentProfileResource extends Resource
 
     public static function getBreadcrumb(): string
     {
-        return 'আমার ক্লাসের Students';
+        return __('My Class Students');
     }
 
     public static function canViewAny(): bool

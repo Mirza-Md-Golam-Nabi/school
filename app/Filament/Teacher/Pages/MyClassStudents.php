@@ -14,6 +14,7 @@ use App\Models\StudentProfile;
 use App\Support\ClassTeacherAccess;
 use BackedEnum;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
@@ -22,6 +23,7 @@ use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\Facades\Auth;
 use UnitEnum;
 
@@ -46,11 +48,17 @@ class MyClassStudents extends Page implements HasTable
 
     protected static string|UnitEnum|null $navigationGroup = 'Academics';
 
-    protected static ?string $navigationLabel = 'আমার ক্লাসের Students';
-
-    protected static ?string $title = 'আমার ক্লাসের Students';
-
     protected static ?int $navigationSort = 2;
+
+    public static function getNavigationLabel(): string
+    {
+        return __('My Class Students');
+    }
+
+    public function getTitle(): string|Htmlable
+    {
+        return __('My Class Students');
+    }
 
     public static function canAccess(): bool
     {
@@ -111,7 +119,7 @@ class MyClassStudents extends Page implements HasTable
     {
         return [
             Action::make('createStudent')
-                ->label('নতুন Student')
+                ->label(__('New Student'))
                 ->icon(Heroicon::OutlinedPlus)
                 ->url(fn (): string => StudentProfileResource::getUrl('create', array_filter([
                     'classId' => $this->tableFilters['current_class_id']['value'] ?? null,
@@ -205,16 +213,8 @@ class MyClassStudents extends Page implements HasTable
                     ->default(StudentStatus::Active->value),
             ])
             ->recordActions([
-                Action::make('view')
-                    ->label('View')
-                    ->icon(Heroicon::OutlinedEye)
-                    ->color('gray')
-                    ->url(fn (StudentProfile $record): string => StudentProfileResource::getUrl('view', ['record' => $record])),
-
-                DownloadStudentProfileAction::make(),
-
                 Action::make('edit')
-                    ->label('Edit')
+                    ->iconButton()
                     ->icon(Heroicon::OutlinedPencilSquare)
                     ->url(fn (StudentProfile $record): string => StudentProfileResource::getUrl('edit', ['record' => $record]))
                     ->visible(fn (StudentProfile $record): bool => StudentProfileResource::canEdit($record)),
@@ -237,6 +237,16 @@ class MyClassStudents extends Page implements HasTable
                             ->success()
                             ->send();
                     }),
+
+                ActionGroup::make([
+                    Action::make('view')
+                        ->label('View')
+                        ->icon(Heroicon::OutlinedEye)
+                        ->color('gray')
+                        ->url(fn (StudentProfile $record): string => StudentProfileResource::getUrl('view', ['record' => $record])),
+
+                    DownloadStudentProfileAction::make(),
+                ]),
             ])
             ->searchPlaceholder('Student ID বা নাম')
             ->emptyStateHeading('কোনো student নেই');

@@ -42,7 +42,7 @@ class ClassesForm
                 Checkbox::make('class_teacher_can_create_students')
                     ->label('ক্লাস টিচার নতুন Student তৈরি করতে পারবেন')
                     ->default(true)
-                    ->helperText('চালু থাকলে Teacher প্যানেলের "আমার ক্লাসের Students" পেজ থেকে ক্লাস টিচার এই ক্লাসে নতুন student যোগ করতে পারবেন।'),
+                    ->helperText('চালু থাকলে Teacher প্যানেলের "My Class Students" পেজ থেকে ক্লাস টিচার এই ক্লাসে নতুন student যোগ করতে পারবেন।'),
                 Checkbox::make('class_teacher_can_edit_students')
                     ->label('ক্লাস টিচার Student-এর তথ্য এডিট করতে পারবেন')
                     ->default(true)
