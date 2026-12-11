@@ -145,7 +145,7 @@ SendSmsJob → vendor priority অনুযায়ী gateway → response cod
 | `/api/central/sms-response-codes` | `SyncSmsResponseCodesRequest` | provider response code sync |
 | `/api/central/sms-vendors` | `SyncSmsVendorsRequest` | vendor তালিকা sync |
 
-একই central সংযোগ দিয়ে `GET /api/central/student-report` (`auth.central`) এবং মাসিক `SendCentralStudentReport` (১৫ তারিখ) - `app/Actions/Central/`।
+একই central সংযোগ দিয়ে `GET /api/central/student-report` (`auth.central`) এবং মাসিক `SendCentralStudentReport` (১৫ তারিখ) - `app/Actions/Central/`। দুই পথেই `BuildStudentCountReportAction`-এর একই রিপোর্ট যায়: `school_id`, `total_students`, `total_teachers`, `total_staff`, `reported_at` - তিনটা সংখ্যাই শুধু `active()` প্রোফাইল (`StudentStatus::Active` / `EmploymentStatus::Active`) গুনে; কোনো ব্যক্তিগত তথ্য যায় না। সেন্ট্রাল এই তিন সংখ্যা দিয়ে মাসিক বিল করে। টেস্ট: `tests/Feature/CentralStudentReportTest.php`।
 
 ## ৬.১১ Config ও command
 

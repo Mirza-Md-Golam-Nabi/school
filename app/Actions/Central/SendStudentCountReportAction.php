@@ -17,7 +17,7 @@ class SendStudentCountReportAction
      * Student সংখ্যার রিপোর্ট সেন্ট্রাল অ্যাপে পাঠায়। Body-টা secret দিয়ে সই করা
      * থাকে (X-Signature), যাতে সেন্ট্রাল নিশ্চিত হতে পারে রিপোর্টটা এই স্কুল থেকেই এসেছে।
      *
-     * @return array{school_id: string, total_students: int, reported_at: string}
+     * @return array{school_id: string, total_students: int, total_teachers: int, total_staff: int, reported_at: string}
      *
      * @throws RuntimeException when this installation is not configured for central reporting
      * @throws ConnectionException|RequestException when the central app cannot be reached or rejects the report

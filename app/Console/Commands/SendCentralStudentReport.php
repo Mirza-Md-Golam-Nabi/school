@@ -9,7 +9,7 @@ use Illuminate\Console\Command;
 use Throwable;
 
 #[Signature('central:report-students')]
-#[Description('Send this school\'s total student count to the central app.')]
+#[Description('Send this school\'s active student, teacher and staff counts to the central app.')]
 class SendCentralStudentReport extends Command
 {
     public function handle(SendStudentCountReportAction $action): int
@@ -24,7 +24,7 @@ class SendCentralStudentReport extends Command
             return self::FAILURE;
         }
 
-        $this->info("Reported {$report['total_students']} student(s) to the central app.");
+        $this->info("Reported {$report['total_students']} student(s), {$report['total_teachers']} teacher(s) and {$report['total_staff']} staff to the central app.");
 
         return self::SUCCESS;
     }

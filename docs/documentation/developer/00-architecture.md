@@ -88,7 +88,7 @@ composer run dev            # serve + queue:listen + vite একসাথে
 | `ATTENDANCE_REMOVAL_GRACE_HOURS` | ডিফল্ট ২৪ - স্ট্যাটাস বদলালে ডিভাইস থেকে ইউজার মুছতে কত ঘণ্টা অপেক্ষা |
 | `ATTENDANCE_MAX_REMOVALS_PER_SYNC` | ডিফল্ট ৫০ |
 | `ATTENDANCE_EXIT_AFTER_MINUTES` | ডিফল্ট ২৫ - check-in/out বাছাই না থাকলে কত মিনিট পরের punch "বের হওয়া" ধরা হবে |
-| `CENTRAL_URL`, `CENTRAL_SCHOOL_ID`, `CENTRAL_SECRET` | Central অ্যাপের সাথে সংযোগ (student count রিপোর্ট, SMS credit/rate/vendor sync) |
+| `CENTRAL_URL`, `CENTRAL_SCHOOL_ID`, `CENTRAL_SECRET` | Central অ্যাপের সাথে সংযোগ (student / teacher / staff count রিপোর্ট, SMS credit/rate/vendor sync) |
 | `CENTRAL_REPORT_PATH` | ডিফল্ট `/api/school-reports` |
 | `CENTRAL_SIGNATURE_TOLERANCE_SECONDS` | ডিফল্ট ৩০০ - HMAC signature-এর সময় সহনশীলতা |
 | `PLATFORM_NAME` | ডিফল্ট `NextFusion` (`config('central.platform_name')`) - SMS পেজের "... থেকে নির্ধারিত" লেখা ও PDF-এর "Powered by" লাইনে দেখায় |
@@ -330,7 +330,7 @@ Resource-গুলোতে `canCreate()`/`canEdit()` নয়, `get*Authorizat
 | প্রতি N মিনিট (`push_notifications.retry_interval_minutes`) | `ResendUnacknowledgedPushNotifications` | ডিভাইস স্বীকার করেনি এমন push আবার পাঠানো |
 | প্রতিদিন রাত ২টা | `PrunePushNotificationDeliveries` | ১ সপ্তাহের পুরনো delivery রেকর্ড মোছা |
 | প্রতি রবিবার রাত ২:৩০ | `PrunePdfThumbnails` | ৩০ দিন অব্যবহৃত PDF thumbnail মোছা |
-| প্রতি মাসের ১৫ তারিখ রাত ১২টা | `SendCentralStudentReport` | Central অ্যাপে মোট শিক্ষার্থী সংখ্যা পাঠানো |
+| প্রতি মাসের ১৫ তারিখ রাত ১২টা | `SendCentralStudentReport` | Central অ্যাপে active শিক্ষার্থী, শিক্ষক ও স্টাফের সংখ্যা পাঠানো |
 
 অন্যান্য artisan command (manual): `AttachSubject`, `CreateClass`, `CreateSubject`, `CreditSmsBalance`, `FillBatchSession` (`students:fill-batch-session` - পুরনো Class 9-12 student-এর ব্যাচ সেশন একবার ভরতে), `MoveExtraFeeDiscountToWaiver` (`fees:move-extra-discount-to-waiver` - পুরনো invoice-এর নির্ধারিত ছাড়ের বাড়তি discount waiver-এ সরাতে; `--apply` ছাড়া শুধু তালিকা), `CheckAccountLedger` (`accounts:check-ledger` - account balance ও ledger মেলানো, পুরনো account-এর opening balance এন্ট্রি বসানো, পুরনো title ঠিক করা; `--apply` ছাড়া শুধু তালিকা), `BackfillFeeWaivers` (`fees:backfill-waivers` - পুরনো invoice-এর waiver থেকে `fee_waivers` ইতিহাস তৈরি, Waiver Report-এর জন্য; `--apply` ছাড়া শুধু তালিকা)।
 
@@ -406,7 +406,7 @@ Notification (database + webpush): `ExamMarksNotification`, `ExamResultPublished
 | Prefix | Middleware | রাউট | কাজ |
 |---|---|---|---|
 | `/api/device` | `throttle:120,1`, `auth.device` | `POST /punches`, `GET /sync-plan`, `POST /sync-report` | ZKTeco bridge থেকে punch ও sync - [Attendance](features/02-attendance.md) |
-| `/api/central` | `throttle:30,1`, `auth.central` | `GET /student-report` | Central অ্যাপ শিক্ষার্থী সংখ্যা টানে |
+| `/api/central` | `throttle:30,1`, `auth.central` | `GET /student-report` | Central অ্যাপ active শিক্ষার্থী, শিক্ষক ও স্টাফের সংখ্যা টানে (`total_students`, `total_teachers`, `total_staff`) |
 | `/api/central` | `throttle:30,1` (Form Request signature যাচাই) | `POST /sms-credit`, `/sms-rate`, `/sms-response-codes`, `/sms-vendors` | SMS ব্যালেন্স রিচার্জ, রেট, response code, vendor sync - [SMS](features/06-sms.md) |
 | `/api/question-bank` | `throttle:60,1`, `auth.question-bank` | `GET /classes`, `GET /classes/{class}/exams`, `GET /exams/{exam}/subjects/{subject}/students`, `POST .../results` | Question Bank অ্যাপের সাথে মার্কস আদান-প্রদান - [Institute Settings](features/13-school-settings.md) |
 

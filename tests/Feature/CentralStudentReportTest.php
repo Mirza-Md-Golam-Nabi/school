@@ -1,10 +1,13 @@
 <?php
 
 use App\Console\Commands\SendCentralStudentReport;
+use App\Enums\EmploymentStatus;
 use App\Enums\Gender;
 use App\Enums\StudentStatus;
 use App\Enums\UserType;
+use App\Models\StaffProfile;
 use App\Models\StudentProfile;
+use App\Models\TeacherProfile;
 use App\Models\User;
 use App\Support\CentralSignature;
 use Illuminate\Console\Scheduling\Schedule;
@@ -49,14 +52,18 @@ function centralPullHeaders(?int $timestamp = null, string $secret = 'test-secre
     ];
 }
 
-it('pushes the signed active student count to the central app', function () {
+it('pushes the signed active student, teacher and staff counts to the central app', function () {
     Http::fake(['central.test/*' => Http::response(['ok' => true])]);
 
     makeCentralReportTestStudents(3);
     makeCentralReportTestStudents(2, StudentStatus::Graduated);
+    TeacherProfile::factory()->count(2)->create();
+    TeacherProfile::factory()->create(['status' => EmploymentStatus::Retired]);
+    StaffProfile::factory()->create();
+    StaffProfile::factory()->create(['status' => EmploymentStatus::Resigned]);
 
     $this->artisan('central:report-students')
-        ->expectsOutputToContain('Reported 3 student(s)')
+        ->expectsOutputToContain('Reported 3 student(s), 2 teacher(s) and 1 staff')
         ->assertSuccessful();
 
     Http::assertSentCount(1);
@@ -67,9 +74,11 @@ it('pushes the signed active student count to the central app', function () {
             && $request->method() === 'POST'
             && $request->header('X-School-Id')[0] === 'school-42'
             && $request->header('X-Signature')[0] === hash_hmac('sha256', "{$timestamp}.{$request->body()}", 'test-secret')
-            && array_keys($request->data()) === ['school_id', 'total_students', 'reported_at']
+            && array_keys($request->data()) === ['school_id', 'total_students', 'total_teachers', 'total_staff', 'reported_at']
             && $request['school_id'] === 'school-42'
-            && $request['total_students'] === 3;
+            && $request['total_students'] === 3
+            && $request['total_teachers'] === 2
+            && $request['total_staff'] === 1;
     });
 });
 
@@ -99,15 +108,29 @@ it('schedules the report for midnight on the 15th of every month', function () {
         ->and(app(SendCentralStudentReport::class)->getName())->toBe('central:report-students');
 });
 
-it('returns the student count when the central app pulls with a valid signature', function () {
+it('returns the student, teacher and staff counts when the central app pulls with a valid signature', function () {
     makeCentralReportTestStudents(4);
     makeCentralReportTestStudents(1, StudentStatus::Dropped);
+    TeacherProfile::factory()->count(3)->create();
+    TeacherProfile::factory()->create(['status' => EmploymentStatus::Terminated]);
+    StaffProfile::factory()->count(2)->create();
 
     $this->getJson('/api/central/student-report', centralPullHeaders())
         ->assertOk()
         ->assertJsonPath('school_id', 'school-42')
         ->assertJsonPath('total_students', 4)
-        ->assertJsonStructure(['school_id', 'total_students', 'reported_at']);
+        ->assertJsonPath('total_teachers', 3)
+        ->assertJsonPath('total_staff', 2)
+        ->assertJsonStructure(['school_id', 'total_students', 'total_teachers', 'total_staff', 'reported_at']);
+});
+
+it('reports zero teachers and staff when the school has none', function () {
+    makeCentralReportTestStudents(1);
+
+    $this->getJson('/api/central/student-report', centralPullHeaders())
+        ->assertOk()
+        ->assertJsonPath('total_teachers', 0)
+        ->assertJsonPath('total_staff', 0);
 });
 
 it('rejects a pull request that is unsigned, wrongly signed, stale or meant for another school', function (array $headers) {
