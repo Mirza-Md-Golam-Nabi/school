@@ -401,6 +401,7 @@ TC-তে থাকে: TC নম্বর, নাম, পিতা-মাতা
 | ট্যাবুলেশন শিট | Exams → Edit → Tabulation Sheet |
 | রেজাল্ট রিপোর্ট | Exams → Edit → Exam Report |
 | শিক্ষার্থীর তালিকা | User Profile → Students → ক্লাস → Student List (PDF) |
+| একজন শিক্ষার্থীর প্রোফাইল | User Profile → Students → শিক্ষার্থীর View → Profile (PDF) |
 | শিক্ষকের তালিকা | User Profile → Teachers → Teacher List (PDF) |
 | ফি পেমেন্ট স্লিপ | Fee Payments → Download Payment Slip |
 

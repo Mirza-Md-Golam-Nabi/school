@@ -130,7 +130,7 @@ trait HasStudentImportActions
             ->schema([
                 Select::make('class_id')
                     ->label('Class')
-                    ->options(fn (): array => Classes::query()->orderBy('order')->pluck('name', 'id')->all())
+                    ->options(fn (): array => $this->studentClassOptions())
                     ->default($classId)
                     ->hidden((bool) $classId)
                     ->required()
@@ -144,6 +144,8 @@ trait HasStudentImportActions
             ])
             ->action(function (array $data) use ($classId): StreamedResponse {
                 $class = Classes::findOrFail($classId ?: $data['class_id']);
+                abort_unless(array_key_exists($class->id, $this->studentClassOptions()), 403);
+
                 $contents = app(ExportStudentsForUpdateAction::class)->handle($class, filled($data['section_id'] ?? null) ? (int) $data['section_id'] : null);
 
                 return response()->streamDownload(
@@ -162,6 +164,7 @@ trait HasStudentImportActions
             ->modalHeading('Update Students from Excel')
             ->modalDescription('"Download Students File" থেকে নেওয়া ফাইলটা আপলোড করুন। খালি ঘরের তথ্য মুছে যাবে। কোনো রো-র student খুঁজে না পেলে বা ভুল থাকলে কিছুই আপডেট হবে না - ভুলগুলো দেখানো হবে।')
             ->modalSubmitActionLabel('Update')
+            ->visible(fn (): bool => $this->studentUpdatableClassIds() !== [])
             ->schema([
                 FileUpload::make('file')
                     ->label('Excel File (.xlsx)')
@@ -176,6 +179,7 @@ trait HasStudentImportActions
                 $result = app(UpdateStudentsFromSpreadsheetAction::class)->handle(
                     $file instanceof TemporaryUploadedFile ? $file->getRealPath() : (string) $file,
                     $this->studentImportClassId(),
+                    $this->studentUpdatableClassIds(),
                 );
 
                 if ($result['errors'] !== []) {
@@ -222,6 +226,28 @@ trait HasStudentImportActions
             ->body(implode('<br>', array_map('e', $shown)).($remaining > 0 ? "<br>...আরও {$remaining}টা" : '')."<br><br>{$footer}")
             ->persistent()
             ->send();
+    }
+
+    /**
+     * Students File ডাউনলোডের ক্লাস তালিকা (id => নাম) - অ্যাডমিন সব ক্লাস পান; ক্লাস টিচারের
+     * পেজ শুধু নিজের ক্লাসগুলো দিয়ে এটা override করে।
+     *
+     * @return array<int, string>
+     */
+    protected function studentClassOptions(): array
+    {
+        return Classes::query()->orderBy('order')->pluck('name', 'id')->all();
+    }
+
+    /**
+     * যে ক্লাসগুলোর student Excel আপলোড করে আপডেট করা যায়। null মানে সব ক্লাস (অ্যাডমিন);
+     * খালি তালিকা মানে আপলোড বাটনই দেখাবে না।
+     *
+     * @return list<int>|null
+     */
+    protected function studentUpdatableClassIds(): ?array
+    {
+        return null;
     }
 
     /**

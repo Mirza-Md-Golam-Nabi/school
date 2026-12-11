@@ -5,13 +5,16 @@ namespace App\Providers;
 use App\Http\Responses\LogoutResponse;
 use App\Models\ActingAdmin;
 use App\Models\Attendance;
+use App\Models\Classes;
 use App\Models\StaffProfile;
 use App\Models\StudentProfile;
 use App\Models\TeacherProfile;
+use App\Models\User;
 use App\Observers\ActingAdminObserver;
 use App\Observers\AttendanceObserver;
 use App\Observers\DeviceEnrollmentObserver;
 use App\Support\ActivityLogLabelCache;
+use App\Support\ClassTeacherAccess;
 use App\Support\SchoolSettingStore;
 use Filament\Auth\Http\Responses\Contracts\LogoutResponse as LogoutResponseContract;
 use Illuminate\Database\Eloquent\Model;
@@ -41,6 +44,12 @@ class AppServiceProvider extends ServiceProvider
                 return true;
             }
         });
+
+        // Student data downloads (class Student List PDF, one student's
+        // profile PDF) serve both panels: the admin-panel permission, or the
+        // class teacher of that class.
+        Gate::define('download-class-students', fn (User $user, Classes $class): bool => ClassTeacherAccess::canSeeStudentsOf($user, $class->id));
+        Gate::define('download-student-profile', fn (User $user, StudentProfile $student): bool => ClassTeacherAccess::canSeeStudentsOf($user, $student->current_class_id));
 
         // A lazy-loaded relation inside a loop is an N+1 query. Outside
         // production it throws, so it is caught in development and tests.

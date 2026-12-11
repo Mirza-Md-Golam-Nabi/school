@@ -229,6 +229,10 @@ Gate::before(fn ($user, $_ability) => $user->hasRole('super-admin') ? true : nul
 
 Acting admin-রা ইচ্ছাকৃতভাবে bypass পায় না - তাদের permission আসে role-এর synced permission থেকে।
 
+### Student data gate (দুই প্যানেল)
+
+`AppServiceProvider::boot()`-এ দুটো `Gate::define` - `download-class-students` (`Classes`) ও `download-student-profile` (`StudentProfile`)। দুটোই `ClassTeacherAccess::canSeeStudentsOf()` ডাকে: `view_student_profiles` permission, অথবা user ওই class-এর class teacher। "কোন class-এর class teacher" প্রশ্নের একমাত্র উত্তর `App\Support\ClassTeacherAccess::classIds($user, ?$permissionColumn)` - Teacher প্যানেলের `MyClassStudents` এটাই ব্যবহার করে।
+
 ### Permission তালিকা
 
 সব permission `app/Enums/Permissions/*.php` enum-এ, আর `PermissionRegistry` সেগুলো গ্রুপে সাজায় (Roles & Permissions ফর্মে এই গ্রুপই দেখায়)।
@@ -377,7 +381,8 @@ Notification (database + webpush): `ExamMarksNotification`, `ExamResultPublished
 | `/classes/{class}/admit-cards/{exam}/download` | ক্লাসের সব অ্যাডমিট কার্ড |
 | `/classes/{class}/seat-plan/download` | সিট প্ল্যান |
 | `/classes/{class}/student-id-cards/{view,download}` | শিক্ষার্থী আইডি কার্ড |
-| `/classes/{class}/student-list/download` | শিক্ষার্থী তালিকা |
+| `/classes/{class}/student-list/download` | শিক্ষার্থী তালিকা (gate `download-class-students`) |
+| `/students/{student}/profile/download` | একজন শিক্ষার্থীর প্রোফাইল (gate `download-student-profile`) |
 | `/subject-list/download`, `/teacher-list/download` | বিষয় ও শিক্ষক তালিকা |
 | `/teacher-id-cards/{view,download}`, `/teacher-id-cards/{teacher}/view` | শিক্ষক আইডি কার্ড |
 | `/staff-id-cards/{view,download}`, `/staff-id-cards/{staff}/view` | স্টাফ আইডি কার্ড |

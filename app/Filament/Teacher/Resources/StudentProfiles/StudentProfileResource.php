@@ -3,9 +3,11 @@
 namespace App\Filament\Teacher\Resources\StudentProfiles;
 
 use App\Filament\Resources\StudentProfiles\Schemas\StudentProfileForm;
+use App\Filament\Resources\StudentProfiles\Schemas\StudentProfileInfolist;
 use App\Filament\Teacher\Pages\MyClassStudents;
 use App\Filament\Teacher\Resources\StudentProfiles\Pages\CreateStudentProfile;
 use App\Filament\Teacher\Resources\StudentProfiles\Pages\EditStudentProfile;
+use App\Filament\Teacher\Resources\StudentProfiles\Pages\ViewStudentProfile;
 use App\Models\StudentProfile;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
@@ -14,8 +16,9 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * Lets a class teacher add students to, and edit students of, their own
- * classes - each only while the admin keeps it switched on for that class
+ * Lets a class teacher view (and download the profile PDF of) the students
+ * of their own classes, and add students to and edit students of them -
+ * these two only while the admin keeps them switched on for that class
  * (`classes.class_teacher_can_create_students` / `class_teacher_can_edit_students`).
  * The list itself is the "আমার ক্লাসের Students" page, so this resource has
  * no index page of its own and never deletes a student.
@@ -55,6 +58,11 @@ class StudentProfileResource extends Resource
         return static::getViewAnyAuthorizationResponse()->allowed();
     }
 
+    public static function canView(Model $record): bool
+    {
+        return static::getViewAuthorizationResponse($record)->allowed();
+    }
+
     public static function canCreate(): bool
     {
         return static::getCreateAuthorizationResponse()->allowed();
@@ -73,6 +81,14 @@ class StudentProfileResource extends Resource
     public static function getViewAnyAuthorizationResponse(): Response
     {
         return MyClassStudents::classTeacherClassIds() !== []
+            ? Response::allow()
+            : Response::deny();
+    }
+
+    public static function getViewAuthorizationResponse(Model $record): Response
+    {
+        /** @var StudentProfile $record */
+        return in_array($record->current_class_id, MyClassStudents::classTeacherClassIds(), true)
             ? Response::allow()
             : Response::deny();
     }
@@ -110,6 +126,11 @@ class StudentProfileResource extends Resource
         );
     }
 
+    public static function infolist(Schema $schema): Schema
+    {
+        return StudentProfileInfolist::configure($schema);
+    }
+
     /**
      * The classes a student may be put into: on create the classes where the
      * class teacher may add students, on edit those where they may edit them,
@@ -128,6 +149,7 @@ class StudentProfileResource extends Resource
     {
         return [
             'create' => CreateStudentProfile::route('/create'),
+            'view' => ViewStudentProfile::route('/{record}'),
             'edit' => EditStudentProfile::route('/{record}/edit'),
         ];
     }

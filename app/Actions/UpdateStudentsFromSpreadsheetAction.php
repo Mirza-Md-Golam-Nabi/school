@@ -19,10 +19,12 @@ class UpdateStudentsFromSpreadsheetAction
      * তথ্য আপডেট করে। প্রতিটা রো-র student চেনা হয় class + section + session + roll_no দিয়ে
      * (ক্লাসে section না থাকলে section ছাড়া)। খালি ঘর মানে সেই তথ্য মুছে ফেলা। একটা রো-ও
      * না মিললে বা ভুল থাকলে কিছুই আপডেট হয় না - নতুন student কখনো তৈরি হয় না।
+     * $allowedClassIds দিলে (ক্লাস টিচার) শুধু সেই ক্লাসগুলোর রো চলে, অন্য ক্লাসের রো ভুল ধরা হয়।
      *
+     * @param  list<int>|null  $allowedClassIds
      * @return array{updated: int, errors: array<int, string>, warnings?: array<int, string>}
      */
-    public function handle(string $path, ?int $defaultClassId = null): array
+    public function handle(string $path, ?int $defaultClassId = null, ?array $allowedClassIds = null): array
     {
         try {
             $rows = $this->import->readRows($path);
@@ -52,6 +54,10 @@ class UpdateStudentsFromSpreadsheetAction
             $rowErrors = [];
             $rowWarnings = [];
             $data = $this->import->resolveStudentData($row, $defaultClassId, $rowErrors, $rowWarnings);
+
+            if ($rowErrors === [] && $allowedClassIds !== null && ! in_array($data['current_class_id'], $allowedClassIds, true)) {
+                $rowErrors[] = 'এই ক্লাসের student আপডেট করার অনুমতি আপনার নেই';
+            }
 
             foreach ($rowWarnings as $rowWarning) {
                 $warnings[] = "Row {$rowNumber}: {$rowWarning}";

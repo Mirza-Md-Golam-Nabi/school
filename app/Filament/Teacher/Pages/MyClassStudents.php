@@ -4,10 +4,14 @@ namespace App\Filament\Teacher\Pages;
 
 use App\Actions\ResetStudentPasswordAction;
 use App\Enums\StudentStatus;
+use App\Filament\Resources\StudentProfiles\Actions\DownloadStudentListAction;
+use App\Filament\Resources\StudentProfiles\Actions\DownloadStudentProfileAction;
 use App\Filament\Resources\StudentProfiles\Concerns\HasStudentCredentialsModal;
+use App\Filament\Resources\StudentProfiles\Concerns\HasStudentImportActions;
 use App\Filament\Teacher\Resources\StudentProfiles\StudentProfileResource;
 use App\Models\Classes;
 use App\Models\StudentProfile;
+use App\Support\ClassTeacherAccess;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Notifications\Notification;
@@ -25,11 +29,15 @@ use UnitEnum;
  * Lists the students of the classes the logged-in teacher is class teacher
  * of. The class teacher can reset a student's forgotten password, and - when
  * the admin keeps it switched on for that class - add new students and edit
- * a student's details (status included, Student ID excluded).
+ * a student's details (status included, Student ID excluded). Like the
+ * admin, the class teacher can view a student's profile, download it or the
+ * class's Student List as a PDF, and download the class's students file
+ * (Excel) - uploading it back only where editing is switched on.
  */
 class MyClassStudents extends Page implements HasTable
 {
     use HasStudentCredentialsModal;
+    use HasStudentImportActions;
     use InteractsWithTable;
 
     protected string $view = 'filament.teacher.pages.my-class-students';
@@ -96,17 +104,7 @@ class MyClassStudents extends Page implements HasTable
      */
     private static function classTeacherClassIdsWhere(?string $permissionColumn = null): array
     {
-        $teacherId = Auth::user()?->teacherProfile?->id;
-
-        if (! $teacherId) {
-            return [];
-        }
-
-        return Classes::query()
-            ->where('class_teacher_id', $teacherId)
-            ->when($permissionColumn, fn ($query) => $query->where($permissionColumn, true))
-            ->pluck('id')
-            ->all();
+        return ClassTeacherAccess::classIds(Auth::user(), $permissionColumn);
     }
 
     protected function getHeaderActions(): array
@@ -119,7 +117,43 @@ class MyClassStudents extends Page implements HasTable
                     'classId' => $this->tableFilters['current_class_id']['value'] ?? null,
                 ])))
                 ->visible(fn (): bool => StudentProfileResource::canCreate()),
+
+            $this->studentUpdateActionGroup($this->onlyClassId()),
+
+            DownloadStudentListAction::make()
+                ->forClass(fn (): ?int => $this->onlyClassId())
+                ->classOptions(fn (): array => $this->studentClassOptions()),
         ];
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    protected function studentClassOptions(): array
+    {
+        return Classes::query()
+            ->whereIn('id', static::classTeacherClassIds())
+            ->orderBy('order')
+            ->pluck('name', 'id')
+            ->all();
+    }
+
+    /**
+     * @return list<int>
+     */
+    protected function studentUpdatableClassIds(): array
+    {
+        return static::classIdsWhereStudentsCanBeEdited();
+    }
+
+    /**
+     * A teacher of just one class never has to pick the class in the download dialogs.
+     */
+    private function onlyClassId(): ?int
+    {
+        $classIds = static::classTeacherClassIds();
+
+        return count($classIds) === 1 ? $classIds[0] : null;
     }
 
     public function table(Table $table): Table
@@ -171,6 +205,14 @@ class MyClassStudents extends Page implements HasTable
                     ->default(StudentStatus::Active->value),
             ])
             ->recordActions([
+                Action::make('view')
+                    ->label('View')
+                    ->icon(Heroicon::OutlinedEye)
+                    ->color('gray')
+                    ->url(fn (StudentProfile $record): string => StudentProfileResource::getUrl('view', ['record' => $record])),
+
+                DownloadStudentProfileAction::make(),
+
                 Action::make('edit')
                     ->label('Edit')
                     ->icon(Heroicon::OutlinedPencilSquare)

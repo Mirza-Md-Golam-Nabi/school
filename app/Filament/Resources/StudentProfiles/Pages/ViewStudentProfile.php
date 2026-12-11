@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\StudentProfiles\Pages;
 
+use App\Filament\Resources\StudentProfiles\Actions\DownloadStudentProfileAction;
 use App\Filament\Resources\StudentProfiles\Concerns\HasResetPasswordAction;
 use App\Filament\Resources\StudentProfiles\Concerns\HasTransferCertificateActions;
 use App\Filament\Resources\StudentProfiles\StudentProfileResource;
@@ -27,6 +28,8 @@ class ViewStudentProfile extends ViewRecord
                 ->url(fn (): string => $this->getRecord()->current_class_id
                     ? StudentProfileResource::getUrl('students-by-class', ['classId' => $this->getRecord()->current_class_id])
                     : StudentProfileResource::getUrl()),
+
+            DownloadStudentProfileAction::make(),
 
             $this->resetPasswordAction('danger'),
 

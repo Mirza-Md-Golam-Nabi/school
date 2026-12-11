@@ -22,6 +22,7 @@ use App\Http\Controllers\MarksheetPdfController;
 use App\Http\Controllers\PushNotificationDeliveryController;
 use App\Http\Controllers\PushSubscriptionController;
 use App\Http\Controllers\StaffIdCardsPdfController;
+use App\Http\Controllers\StudentProfilePdfController;
 use App\Http\Controllers\SubjectListPdfController;
 use App\Http\Controllers\TeacherAttendanceSheetPdfController;
 use App\Http\Controllers\TeacherIdCardsPdfController;
@@ -149,8 +150,12 @@ Route::get('/classes/{class}/student-id-cards/download', [ClassStudentIdCardsPdf
     ->name('student-id-cards.class.download');
 
 Route::get('/classes/{class}/student-list/download', ClassStudentListPdfController::class)
-    ->middleware(['auth', 'can:view_student_profiles'])
+    ->middleware(['auth', 'can:download-class-students,class'])
     ->name('student-list.class.download');
+
+Route::get('/students/{student}/profile/download', StudentProfilePdfController::class)
+    ->middleware(['auth', 'can:download-student-profile,student'])
+    ->name('student-profile.download');
 
 Route::get('/subject-list/download', SubjectListPdfController::class)
     ->middleware(['auth', 'can:view_academic'])
