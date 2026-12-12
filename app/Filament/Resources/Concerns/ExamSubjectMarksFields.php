@@ -161,6 +161,11 @@ class ExamSubjectMarksFields
         );
     }
 
+    /**
+     * A part's toggle and marks. The marks fields are saved even while
+     * hidden, so turning a part off on an edit clears its old marks instead
+     * of leaving them in the record.
+     */
     private static function partSection(string $part): Section
     {
         [, $subjectAttribute] = self::PARTS[$part];
@@ -190,6 +195,7 @@ class ExamSubjectMarksFields
                             ->default(false)
                             ->live()
                             ->visible(fn (Get $get): bool => (bool) $get("{$part}_applicable"))
+                            ->dehydratedWhenHidden()
                             ->columnSpanFull(),
 
                         TextInput::make("{$part}_total")
@@ -199,6 +205,7 @@ class ExamSubjectMarksFields
                             ->live(onBlur: true)
                             ->visible(fn (Get $get): bool => (bool) $get("{$part}_applicable"))
                             ->required(fn (Get $get): bool => (bool) $get("{$part}_applicable"))
+                            ->dehydratedWhenHidden()
                             ->afterStateUpdated(fn (Get $get, Set $set) => self::recalculateTotalMarks($get, $set)),
 
                         TextInput::make("{$part}_pass_mark")
@@ -206,7 +213,8 @@ class ExamSubjectMarksFields
                             ->numeric()
                             ->minValue(0)
                             ->visible(fn (Get $get): bool => (bool) $get("{$part}_applicable") && (bool) $get("check_{$part}_pass"))
-                            ->required(fn (Get $get): bool => (bool) $get("{$part}_applicable") && (bool) $get("check_{$part}_pass")),
+                            ->required(fn (Get $get): bool => (bool) $get("{$part}_applicable") && (bool) $get("check_{$part}_pass"))
+                            ->dehydratedWhenHidden(),
                     ]),
             ])
             ->visible(fn (Get $get): bool => self::subjectHas($get, $subjectAttribute));

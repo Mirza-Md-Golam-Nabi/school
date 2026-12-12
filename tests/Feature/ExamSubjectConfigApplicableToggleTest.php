@@ -186,6 +186,74 @@ it('defaults the applicable toggle to on when editing a config that already has 
         ]);
 });
 
+it('clears the MCQ marks when an admin turns MCQ off while editing a config', function () {
+    $admin = User::factory()->create(['user_type' => UserType::Admin, 'is_active' => true]);
+    $this->actingAs($admin);
+
+    $class = Classes::create(['name' => 'Class 17', 'order' => 17, 'is_active' => true]);
+    $exam = createExamConfigTestExam($class);
+
+    $subject = Subject::create(['name' => 'Bangla 1st', 'has_mcq' => true, 'has_written' => true, 'has_practical' => false, 'is_active' => true]);
+    attachExamConfigTestSubjectToClass($subject, $class);
+
+    $config = ExamSubjectConfig::create([
+        'exam_id' => $exam->id,
+        'subject_id' => $subject->id,
+        'mcq_total' => 30,
+        'mcq_pass_mark' => 10,
+        'check_mcq_pass' => true,
+        'written_total' => 70,
+        'total_marks' => 100,
+        'pass_mark' => 33,
+    ]);
+
+    Livewire::test(SubjectConfigsRelationManager::class, ['ownerRecord' => $exam, 'pageClass' => EditExam::class])
+        ->mountAction(TestAction::make(EditAction::class)->table($config))
+        ->fillForm(['mcq_applicable' => false])
+        ->fillForm(['written_total' => 50, 'pass_mark' => 17])
+        ->callMountedAction()
+        ->assertHasNoFormErrors();
+
+    expect($config->refresh())
+        ->mcq_total->toBeNull()
+        ->mcq_pass_mark->toBeNull()
+        ->check_mcq_pass->toBeFalse()
+        ->written_total->toBe(50)
+        ->total_marks->toBe(50);
+});
+
+it('saves a changed MCQ total while editing a config', function () {
+    $admin = User::factory()->create(['user_type' => UserType::Admin, 'is_active' => true]);
+    $this->actingAs($admin);
+
+    $class = Classes::create(['name' => 'Class 18', 'order' => 18, 'is_active' => true]);
+    $exam = createExamConfigTestExam($class);
+
+    $subject = Subject::create(['name' => 'Bangla 1st', 'has_mcq' => true, 'has_written' => true, 'has_practical' => false, 'is_active' => true]);
+    attachExamConfigTestSubjectToClass($subject, $class);
+
+    $config = ExamSubjectConfig::create([
+        'exam_id' => $exam->id,
+        'subject_id' => $subject->id,
+        'mcq_total' => 30,
+        'written_total' => 70,
+        'total_marks' => 100,
+        'pass_mark' => 33,
+    ]);
+
+    Livewire::test(SubjectConfigsRelationManager::class, ['ownerRecord' => $exam, 'pageClass' => EditExam::class])
+        ->callAction(TestAction::make(EditAction::class)->table($config), [
+            'mcq_total' => 20,
+            'written_total' => 30,
+        ])
+        ->assertHasNoFormErrors();
+
+    expect($config->refresh())
+        ->mcq_total->toBe(20)
+        ->written_total->toBe(30)
+        ->total_marks->toBe(50);
+});
+
 it('shows the contributes_to_target toggle, defaulted on, when the exam type is part of the class result rule', function () {
     $admin = User::factory()->create(['user_type' => UserType::Admin, 'is_active' => true]);
     $this->actingAs($admin);
