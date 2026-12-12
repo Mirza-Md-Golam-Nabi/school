@@ -309,5 +309,7 @@
     "Download PDF": "PDF ডাউনলোড",
     "Download exempted students list": "অব্যাহতিপ্রাপ্ত ছাত্রদের তালিকা ডাউনলোড",
     "Download": "ডাউনলোড",
-    "All subjects": "সব বিষয়"
+    "Remove exemptions": "অব্যাহতি তুলে দিন",
+    "Edit exemptions": "অব্যাহতি সম্পাদনা",
+    "One exam only": "শুধু একটা পরীক্ষায়"
 }

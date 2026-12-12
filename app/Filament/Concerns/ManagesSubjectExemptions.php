@@ -5,7 +5,9 @@ namespace App\Filament\Concerns;
 use App\Actions\BuildSubjectExemptionListPdfAction;
 use App\Actions\ResolveEligibleStudentsForSubject;
 use App\Actions\SaveStudentSubjectExemptionsAction;
+use App\Actions\UpdateStudentSubjectExemptionsAction;
 use App\Enums\SubjectType;
+use App\Filament\Resources\Concerns\ResponsiveText;
 use App\Models\Classes;
 use App\Models\ClassGroupSubject;
 use App\Models\Exam;
@@ -13,11 +15,11 @@ use App\Models\StudentProfile;
 use App\Models\StudentSubjectExemption;
 use App\Support\AcademicSession;
 use Filament\Actions\Action;
+use Filament\Actions\BulkAction;
 use Filament\Actions\BulkActionGroup;
-use Filament\Actions\DeleteAction;
-use Filament\Actions\DeleteBulkAction;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
+use Filament\Infolists\Components\TextEntry;
 use Filament\Notifications\Notification;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
@@ -26,6 +28,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Collection;
 use Livewire\Attributes\Url;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -127,68 +130,216 @@ trait ManagesSubjectExemptions
         return AcademicSession::currentYearFor($this->getSelectedExemptionClass());
     }
 
+    /**
+     * One row per exempted student of the open class's current session, with
+     * every subject they are exempted from in one cell.
+     */
     protected function exemptionsTable(Table $table): Table
     {
         return $table
             ->query(
                 // Only the open class (checked against the user's classes in mount())
                 // and its current session - a past session's exemptions drop off the list.
-                StudentSubjectExemption::query()
-                    ->where('class_id', $this->classId ?? 0)
-                    ->where('session_year', $this->currentExemptionSessionYear())
-                    ->with(['student.user', 'schoolClass', 'subject', 'exam.examType', 'exam.class', 'creator'])
+                StudentProfile::query()
+                    ->whereHas('subjectExemptions', fn (Builder $query) => $this->scopeToOpenSession($query))
+                    ->with([
+                        'user',
+                        'subjectExemptions' => fn ($query) => $this->scopeToOpenSession($query)->with(['subject', 'exam.examType', 'exam.class']),
+                    ])
             )
-            ->defaultSort('id', 'desc')
+            ->defaultSort('roll_no')
             ->columns([
-                TextColumn::make('student.roll_no')
-                    ->label(__('Roll')),
+                TextColumn::make('roll_no')
+                    ->label(__('Roll'))
+                    ->sortable()
+                    ->extraAttributes(['class' => ResponsiveText::CLASSES]),
 
-                TextColumn::make('student.user.name')
+                TextColumn::make('user.name')
                     ->label(__('Student'))
-                    ->searchable(),
+                    ->searchable()
+                    ->extraAttributes(['class' => ResponsiveText::CLASSES]),
 
-                TextColumn::make('subject.display_name')
-                    ->label(__('Subject')),
+                TextColumn::make('exempted_subjects')
+                    ->label(__('Subjects'))
+                    ->state(fn (StudentProfile $record): string => self::exemptedSubjectsLabel($record->subjectExemptions))
+                    ->wrap()
+                    ->extraAttributes(['class' => ResponsiveText::CLASSES]),
 
-                TextColumn::make('exam_id')
-                    ->label(__('Applies To'))
-                    ->state(fn (StudentSubjectExemption $record): string => $record->exam?->displayLabel() ?? __('All exams of the session'))
-                    ->badge()
-                    ->color(fn (StudentSubjectExemption $record): string => $record->exam_id === null ? 'success' : 'info'),
-
-                TextColumn::make('reason')
+                TextColumn::make('exemption_reason')
                     ->label(__('Reason'))
+                    ->state(fn (StudentProfile $record): ?string => $record->subjectExemptions->pluck('reason')->filter()->unique()->implode(', ') ?: null)
                     ->placeholder('-')
-                    ->wrap(),
-
-                TextColumn::make('creator.name')
-                    ->label(__('Set By'))
-                    ->placeholder('-')
-                    ->toggleable(isToggledHiddenByDefault: true),
+                    ->wrap()
+                    ->extraAttributes(['class' => ResponsiveText::CLASSES]),
             ])
             ->filters([
                 SelectFilter::make('subject_id')
                     ->label(__('Subject'))
-                    ->relationship('subject', 'name'),
+                    ->options(fn (): array => self::exemptableSubjectOptions($this->classId))
+                    ->query(fn (Builder $query, array $data): Builder => filled($data['value'] ?? null)
+                        ? $query->whereHas('subjectExemptions', fn (Builder $exemptions) => $this->scopeToOpenSession($exemptions)->where('subject_id', (int) $data['value']))
+                        : $query),
             ])
             ->headerActions([
                 $this->downloadExemptionListPdfAction(),
                 $this->createExemptionAction(),
             ])
             ->recordActions([
-                DeleteAction::make()
+                $this->editStudentExemptionsAction(),
+
+                Action::make('deleteExemptions')
+                    ->label(__('filament-actions::delete.single.label'))
+                    ->tooltip(__('filament-actions::delete.single.label'))
+                    ->iconButton()
+                    ->icon(Heroicon::OutlinedTrash)
+                    ->color('danger')
+                    ->visible(fn (): bool => $this->canEditExemptions())
+                    ->requiresConfirmation()
                     ->modalHeading(__('Remove exemption?'))
-                    ->modalDescription('অব্যাহতি তুলে দিলে ছাত্রটি আবার Enter Marks পেজে আসবে - তার নম্বর দিয়ে রেজাল্ট আবার Calculate করুন।')
-                    ->visible(fn (): bool => $this->canEditExemptions()),
+                    ->modalDescription('এই ছাত্রের এই সেশনের সব বিষয়ের অব্যাহতি তুলে দেওয়া হবে। সে আবার Enter Marks পেজে আসবে - তার নম্বর দিয়ে রেজাল্ট আবার Calculate করুন।')
+                    ->action(function (StudentProfile $record): void {
+                        $this->removeOpenSessionExemptions([(int) $record->id]);
+
+                        Notification::make()->title('অব্যাহতি তুলে দেওয়া হয়েছে')->success()->send();
+                    }),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
-                    DeleteBulkAction::make()
-                        ->visible(fn (): bool => $this->canEditExemptions()),
+                    BulkAction::make('deleteExemptions')
+                        ->label(__('Remove exemptions'))
+                        ->icon(Heroicon::OutlinedTrash)
+                        ->color('danger')
+                        ->visible(fn (): bool => $this->canEditExemptions())
+                        ->requiresConfirmation()
+                        ->modalHeading(__('Remove exemption?'))
+                        ->modalDescription('বাছাই করা ছাত্রদের এই সেশনের সব বিষয়ের অব্যাহতি তুলে দেওয়া হবে।')
+                        ->deselectRecordsAfterCompletion()
+                        ->action(function (EloquentCollection $records): void {
+                            $this->removeOpenSessionExemptions($records->modelKeys());
+
+                            Notification::make()->title('অব্যাহতি তুলে দেওয়া হয়েছে')->success()->send();
+                        }),
                 ]),
             ])
             ->emptyStateHeading(__('No subject exemptions'))
             ->emptyStateDescription('একাডেমিক নিয়মে কোনো ছাত্র কোনো বিষয়ে পরীক্ষা না দিলে "Exempt Students" চেপে অব্যাহতি দিন।');
+    }
+
+    /**
+     * Edit one student's whole-session subjects (add or remove) and reason;
+     * one-exam exemptions are shown but not changed here.
+     */
+    protected function editStudentExemptionsAction(): Action
+    {
+        return Action::make('editExemptions')
+            ->label(__('filament-actions::edit.single.label'))
+            ->tooltip(__('filament-actions::edit.single.label'))
+            ->iconButton()
+            ->icon(Heroicon::OutlinedPencilSquare)
+            ->visible(fn (): bool => $this->canEditExemptions())
+            ->modalHeading(fn (StudentProfile $record): string => __('Edit exemptions').' - '.trim(($record->roll_no !== null ? "{$record->roll_no} - " : '').($record->user?->name ?? '')))
+            ->modalSubmitActionLabel(__('filament-actions::edit.single.modal.actions.save.label'))
+            ->fillForm(function (StudentProfile $record): array {
+                $wholeSession = $record->subjectExemptions->whereNull('exam_id');
+
+                return [
+                    'subject_ids' => $wholeSession->pluck('subject_id')->map(fn ($id): int => (int) $id)->unique()->values()->all(),
+                    'reason' => $wholeSession->pluck('reason')->filter()->first(),
+                ];
+            })
+            ->schema([
+                Select::make('subject_ids')
+                    ->label(__('Subjects'))
+                    ->multiple()
+                    ->searchable()
+                    ->options(fn (): array => self::exemptableSubjectOptions($this->classId))
+                    ->helperText('পুরো সেশনের সব পরীক্ষায় যেসব বিষয়ে অব্যাহতি। বিষয় যোগ বা বাদ দিন - বাদ দিলে ছাত্রটি আবার সেই বিষয়ের Enter Marks পেজে আসবে।'),
+
+                TextEntry::make('one_exam_exemptions')
+                    ->label(__('One exam only'))
+                    ->state(fn (StudentProfile $record): string => self::exemptedSubjectsLabel($record->subjectExemptions->whereNotNull('exam_id')))
+                    ->helperText('এগুলো এখানে বদলানো যায় না। তুলে দিতে সারির Delete চাপুন।')
+                    ->visible(fn (StudentProfile $record): bool => $record->subjectExemptions->whereNotNull('exam_id')->isNotEmpty()),
+
+                TextInput::make('reason')
+                    ->label(__('Reason'))
+                    ->maxLength(255),
+            ])
+            ->action(function (array $data, StudentProfile $record): void {
+                abort_unless($this->classId !== null && array_key_exists($this->classId, $this->exemptionClassOptions()), 403);
+
+                $outcome = app(UpdateStudentSubjectExemptionsAction::class)->handle(
+                    $record,
+                    $this->classId,
+                    $this->currentExemptionSessionYear(),
+                    array_map('intval', $data['subject_ids'] ?? []),
+                    $data['reason'] ?? null,
+                    auth()->user(),
+                );
+
+                $lines = collect([
+                    $outcome['cleared_results'] > 0 ? "আগে দেওয়া {$outcome['cleared_results']}টা নম্বর মুছে গেছে - রেজাল্ট আবার Calculate করুন।" : null,
+                    $outcome['removed'] > 0 ? "{$outcome['removed']}টা বিষয়ের অব্যাহতি তুলে দেওয়া হয়েছে - নম্বর দিয়ে রেজাল্ট আবার Calculate করুন।" : null,
+                    $outcome['refused'] !== [] ? 'অব্যাহতি দেওয়া যায়নি (বিষয়টা তার GPA-র বিষয় নয়): '.implode(', ', $outcome['refused']) : null,
+                ])->filter();
+
+                Notification::make()
+                    ->title('অব্যাহতি আপডেট হয়েছে')
+                    ->body($lines->implode("\n") ?: null)
+                    ->status($outcome['refused'] === [] ? 'success' : 'warning')
+                    ->send();
+            });
+    }
+
+    /**
+     * @template TQuery of Builder|\Illuminate\Database\Eloquent\Relations\Relation
+     *
+     * @param  TQuery  $query  student_subject_exemptions
+     * @return TQuery
+     */
+    private function scopeToOpenSession(mixed $query): mixed
+    {
+        return $query
+            ->where('class_id', $this->classId ?? 0)
+            ->where('session_year', $this->currentExemptionSessionYear());
+    }
+
+    /**
+     * Remove every exemption these students have in the open class's current session.
+     *
+     * @param  array<int, int>  $studentIds
+     */
+    private function removeOpenSessionExemptions(array $studentIds): void
+    {
+        abort_unless($this->classId !== null && array_key_exists($this->classId, $this->exemptionClassOptions()), 403);
+
+        $this->scopeToOpenSession(StudentSubjectExemption::query())
+            ->whereIn('student_id', $studentIds)
+            ->get()
+            ->each->delete();
+    }
+
+    /**
+     * "Agriculture, ICT (Half Yearly)" - each subject once, in subject order;
+     * a subject exempted only for some exams names them in brackets.
+     *
+     * @param  Collection<int, StudentSubjectExemption>  $exemptions
+     */
+    private static function exemptedSubjectsLabel(Collection $exemptions): string
+    {
+        return $exemptions
+            ->groupBy('subject_id')
+            ->sortBy(fn (Collection $rows): array => [(int) $rows->first()->subject?->sort_order, (int) $rows->first()->subject_id])
+            ->map(function (Collection $rows): string {
+                $name = $rows->first()->subject?->display_name ?? '-';
+
+                if ($rows->contains(fn (StudentSubjectExemption $exemption): bool => $exemption->exam_id === null)) {
+                    return $name;
+                }
+
+                return $name.' ('.$rows->map(fn (StudentSubjectExemption $exemption): string => $exemption->exam?->displayLabel() ?? '-')->unique()->implode(', ').')';
+            })
+            ->implode(', ');
     }
 
     /**

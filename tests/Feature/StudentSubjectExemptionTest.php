@@ -282,12 +282,12 @@ it('shows a class teacher only their own classes\' exemptions and lets them add 
     $otherSubject = makeExemptionSubject($otherClass, 'Home Science');
     $ownStudent = makeExemptionStudent($ownClass, 1);
     $otherStudent = makeExemptionStudent($otherClass, 2);
-    $otherExemption = exemptStudent($otherStudent, $otherSubject);
+    exemptStudent($otherStudent, $otherSubject);
 
     $this->actingAs($teacherUser);
 
     Livewire::withQueryParams(['classId' => $ownClass->id])->test(TeacherSubjectExemptions::class)
-        ->assertCanNotSeeTableRecords([$otherExemption])
+        ->assertCanNotSeeTableRecords([$otherStudent])
         ->callAction(TestAction::make('exemptStudents')->table(), [
             'session_year' => now()->year,
             'subject_ids' => [$ownSubject->id],
@@ -319,13 +319,14 @@ it('lists one-exam exemptions and the session\'s exams in the form without lazy 
     $exam = makeExemptionExam($class, [$agriculture]);
     $annual = makeExemptionExam($class, [$agriculture], type: 'Annual');
     $student = makeExemptionStudent($class, 1);
-    $exemption = exemptStudent($student, $agriculture, $exam);
-    $annualExemption = exemptStudent(makeExemptionStudent($class, 2), $agriculture, $annual);
+    exemptStudent($student, $agriculture, $exam);
+    $annualStudent = makeExemptionStudent($class, 2);
+    exemptStudent($annualStudent, $agriculture, $annual);
     $newStudent = makeExemptionStudent($class, 3);
 
     Livewire::withQueryParams(['classId' => $class->id])->test(AdminSubjectExemptions::class)
-        ->assertCanSeeTableRecords([$exemption, $annualExemption])
-        ->assertSee('Half Yearly - Class 8')
+        ->assertCanSeeTableRecords([$student, $annualStudent])
+        ->assertTableColumnStateSet('exempted_subjects', $agriculture->display_name.' ('.$exam->load(['examType', 'class'])->displayLabel().')', $student)
         ->mountAction(TestAction::make('exemptStudents')->table())
         ->fillForm(['session_year' => now()->year, 'subject_ids' => [$agriculture->id], 'exam_id' => $exam->id, 'student_ids' => [$newStudent->id]])
         ->callMountedAction()
@@ -382,8 +383,10 @@ it('shows a card per class first, and the class\'s exemptions with the class alr
     $classSeven = makeExemptionClass(['name' => 'Class 7', 'order' => 7]);
     $agriculture = makeExemptionSubject($classEight, 'Agriculture');
     $homeScience = makeExemptionSubject($classSeven, 'Home Science');
-    $eightExemption = exemptStudent(makeExemptionStudent($classEight, 1), $agriculture);
-    $sevenExemption = exemptStudent(makeExemptionStudent($classSeven, 2), $homeScience);
+    $eightStudent = makeExemptionStudent($classEight, 1);
+    $sevenStudent = makeExemptionStudent($classSeven, 2);
+    exemptStudent($eightStudent, $agriculture);
+    exemptStudent($sevenStudent, $homeScience);
 
     Livewire::test(AdminSubjectExemptions::class)
         ->assertSee(['Class 7', 'Class 8'])
@@ -393,8 +396,8 @@ it('shows a card per class first, and the class\'s exemptions with the class alr
     Livewire::withQueryParams(['classId' => $classEight->id])
         ->test(AdminSubjectExemptions::class)
         ->assertSee('Subject Exemptions - Class 8')
-        ->assertCanSeeTableRecords([$eightExemption])
-        ->assertCanNotSeeTableRecords([$sevenExemption])
+        ->assertCanSeeTableRecords([$eightStudent])
+        ->assertCanNotSeeTableRecords([$sevenStudent])
         ->assertTableColumnDoesNotExist('schoolClass.name')
         ->mountAction(TestAction::make('exemptStudents')->table())
         ->assertSchemaStateSet(['class_id' => $classEight->id], 'mountedActionSchema0');
@@ -457,9 +460,10 @@ it('lists and exempts only in the class\'s current session', function () {
     $class = makeExemptionClass();
     $agriculture = makeExemptionSubject($class, 'Agriculture');
     $student = makeExemptionStudent($class, 1);
-    $current = exemptStudent($student, $agriculture);
-    $past = StudentSubjectExemption::factory()->create([
-        'student_id' => $student->id,
+    $pastStudent = makeExemptionStudent($class, 2);
+    exemptStudent($student, $agriculture);
+    StudentSubjectExemption::factory()->create([
+        'student_id' => $pastStudent->id,
         'class_id' => $class->id,
         'subject_id' => $agriculture->id,
         'session_year' => now()->year - 1,
@@ -467,8 +471,8 @@ it('lists and exempts only in the class\'s current session', function () {
 
     Livewire::withQueryParams(['classId' => $class->id])
         ->test(AdminSubjectExemptions::class)
-        ->assertCanSeeTableRecords([$current])
-        ->assertCanNotSeeTableRecords([$past])
+        ->assertCanSeeTableRecords([$student])
+        ->assertCanNotSeeTableRecords([$pastStudent])
         ->mountAction(TestAction::make('exemptStudents')->table())
         ->assertFormFieldDisabled('session_year');
 });
@@ -509,4 +513,85 @@ it('downloads a class teacher\'s current-session exempted students pdf without a
         ->test(TeacherSubjectExemptions::class)
         ->mountAction(TestAction::make('downloadExemptionListPdf')->table())
         ->assertFileDownloaded('subject-exemptions-class-8-'.now()->year.'.pdf');
+});
+
+it('lists each exempted student once with all their subjects', function () {
+    Filament::setCurrentPanel('admin');
+    $this->actingAs(grantSuperAdmin(User::factory()->create()));
+
+    $class = makeExemptionClass();
+    $agriculture = makeExemptionSubject($class, 'Agriculture');
+    $ict = makeExemptionSubject($class, 'ICT');
+    $student = makeExemptionStudent($class, 1);
+    exemptStudent($student, $agriculture);
+    exemptStudent($student, $ict);
+
+    Livewire::withQueryParams(['classId' => $class->id])
+        ->test(AdminSubjectExemptions::class)
+        ->assertCountTableRecords(1)
+        ->assertTableColumnStateSet('exempted_subjects', $agriculture->display_name.', '.$ict->display_name, $student);
+});
+
+it('edits a student\'s whole-session subjects and reason, leaving one-exam exemptions alone', function () {
+    Filament::setCurrentPanel('teacher');
+
+    $teacherUser = User::factory()->create(['user_type' => UserType::Teacher, 'is_active' => true]);
+    $teacher = TeacherProfile::create(['user_id' => $teacherUser->id, 'gender' => Gender::Male, 'status' => EmploymentStatus::Active]);
+    $class = makeExemptionClass(['class_teacher_id' => $teacher->id]);
+    $agriculture = makeExemptionSubject($class, 'Agriculture');
+    $ict = makeExemptionSubject($class, 'ICT');
+    $physics = makeExemptionSubject($class, 'Physics');
+    $exam = makeExemptionExam($class, [$agriculture, $ict, $physics]);
+    $student = makeExemptionStudent($class, 1);
+    exemptStudent($student, $agriculture);
+    exemptStudent($student, $physics, $exam);
+    enterExemptionMarks($exam, $student, $ict, 70);
+
+    $this->actingAs($teacherUser);
+
+    Livewire::withQueryParams(['classId' => $class->id])
+        ->test(TeacherSubjectExemptions::class)
+        ->mountAction(TestAction::make('editExemptions')->table($student))
+        ->assertSchemaStateSet(['subject_ids' => [$agriculture->id]], 'mountedActionSchema0')
+        ->fillForm(['subject_ids' => [$ict->id], 'reason' => 'Medical'])
+        ->callMountedAction()
+        ->assertHasNoFormErrors()
+        ->assertNotified('অব্যাহতি আপডেট হয়েছে');
+
+    $exemptions = StudentSubjectExemption::where('student_id', $student->id)->get();
+
+    expect($exemptions->whereNull('exam_id')->pluck('subject_id')->all())->toBe([$ict->id])
+        ->and($exemptions->whereNull('exam_id')->first()->reason)->toBe('Medical')
+        ->and($exemptions->where('exam_id', $exam->id)->pluck('subject_id')->all())->toBe([$physics->id])
+        ->and(StudentResult::where('student_id', $student->id)->where('subject_id', $ict->id)->exists())->toBeFalse();
+});
+
+it('removes a student\'s current-session exemptions with the delete icon, keeping the student and past sessions', function () {
+    Filament::setCurrentPanel('admin');
+    $this->actingAs(grantSuperAdmin(User::factory()->create()));
+
+    $class = makeExemptionClass();
+    $agriculture = makeExemptionSubject($class, 'Agriculture');
+    $ict = makeExemptionSubject($class, 'ICT');
+    $student = makeExemptionStudent($class, 1);
+    $other = makeExemptionStudent($class, 2);
+    exemptStudent($student, $agriculture);
+    exemptStudent($student, $ict);
+    exemptStudent($other, $ict);
+    StudentSubjectExemption::factory()->create([
+        'student_id' => $student->id,
+        'class_id' => $class->id,
+        'subject_id' => $agriculture->id,
+        'session_year' => now()->year - 1,
+    ]);
+
+    Livewire::withQueryParams(['classId' => $class->id])
+        ->test(AdminSubjectExemptions::class)
+        ->callAction(TestAction::make('deleteExemptions')->table($student))
+        ->assertCanNotSeeTableRecords([$student])
+        ->assertCanSeeTableRecords([$other]);
+
+    expect(StudentProfile::whereKey($student->id)->exists())->toBeTrue()
+        ->and(StudentSubjectExemption::where('student_id', $student->id)->pluck('session_year')->all())->toBe([now()->year - 1])
+        ->and(StudentSubjectExemption::where('student_id', $other->id)->count())->toBe(1);
 });

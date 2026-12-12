@@ -202,6 +202,11 @@ class StudentProfile extends Model
         return $this->hasMany(StudentOptionalSubject::class, 'student_id');
     }
 
+    public function subjectExemptions(): HasMany
+    {
+        return $this->hasMany(StudentSubjectExemption::class, 'student_id');
+    }
+
     /**
      * Public URL of the official photo the school uploaded for this student -
      * not the avatar the student may have set on their own account.
