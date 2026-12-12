@@ -64,7 +64,9 @@ Navigation ম্যাপ: [00-architecture.md ০.৮](00-architecture.md#০�
 | `StudentFeeInvoices` | Fee → Fee Invoices | `ScopesToClassTeacherStudents` - class teacher যে class-এর, সেই class-এর student | `HasEntityPermissions` (`*_student_fee_invoices`) |
 | `FeePayments` | Fee → Collect Fee | একই | `HasEntityPermissions` (`*_fee_payments`) |
 
-Exam view-এ admin-এর `SubjectConfigsRelationManager` ব্যবহার হয়, কিন্তু `isAdminPanel()` false হওয়ায় create / delete / restore লুকানো, আর `Enter Marks` শুধু assigned subject-এ; `Send Marks` / `Send Result` দেখায় না (`canSend()` admin panel চায়)।
+Exam view-এ admin-এর `SubjectConfigsRelationManager` ব্যবহার হয়, কিন্তু `isAdminPanel()` false হওয়ায় create / delete / restore লুকানো, আর `Enter Marks` শুধু assigned subject-এ; `Send Marks` ও Merit Rankings-এর এক student-এর `Send Result` দেখায় না (`canSend()` admin panel চায়)।
+
+`ViewExam` header-এ admin-এর `EditExam`-এর একই action: `ExamResultActions::calculateRankings()`, `ExamNotificationActions::sendResult()`, `ExamResultActions::attendanceTotals()`। দেখায় শুধু exam-এর class-এর class teacher-কে (`ExamResultActions::canManage()` → `ClassTeacherAccess::isClassTeacherOf()`); `sendResult` আরও `send_exam_notifications` চায় (`canSendResult()`), `attendanceTotals` চায় `Teacher\Pages\ExamAttendanceTotals::canAccess()` (`mark_attendance`) ও সেই panel-এর পেজে link করে। Calculate Rankings published exam-এও চলে।
 
 ### Widgets (`app/Filament/Teacher/Widgets/`)
 
@@ -72,7 +74,7 @@ Exam view-এ admin-এর `SubjectConfigsRelationManager` ব্যবহার
 
 ### Teacher role-এর permission
 
-`teacher` role ডিফল্টে কোনো permission পায় না। Teacher panel-এ Student Attendance / Mark / Attendance Totals / Fee দেখাতে Super Admin-কে `teacher` role-এ অন্তত `view_attendance`, `mark_attendance`, `view/create_student_fee_invoices`, `view/create_fee_payments` দিতে হবে।
+`teacher` role ডিফল্টে শুধু `send_exam_notifications` পায় (migration `2026_12_12_092211_grant_send_exam_notifications_to_teacher_role` - একবারই দেয়, seeder নয়, তাই admin সরালে ফেরে না)। Teacher panel-এ Student Attendance / Mark / Attendance Totals / Fee দেখাতে Super Admin-কে `teacher` role-এ অন্তত `view_attendance`, `mark_attendance`, `view/create_student_fee_invoices`, `view/create_fee_payments` দিতে হবে।
 
 ## ১৪.৩ Student panel
 

@@ -1,0 +1,49 @@
+<?php
+
+use App\Enums\Permissions\AcademicPermission;
+use App\Enums\UserType;
+use Illuminate\Database\Migrations\Migration;
+use Spatie\Permission\Models\Permission;
+use Spatie\Permission\Models\Role;
+use Spatie\Permission\PermissionRegistrar;
+
+return new class extends Migration
+{
+    /**
+     * Teacher role ডিফল্টভাবে "Send exam notifications" অনুমতি পাবে - যাতে ক্লাস টিচার
+     * নিজের ক্লাসের পরীক্ষা থেকে Send Result পাঠাতে পারেন। একবারই দেওয়া হয়, তাই admin
+     * Roles থেকে সরিয়ে দিলে আর ফিরে আসে না।
+     */
+    public function up(): void
+    {
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
+
+        $permission = Permission::firstOrCreate([
+            'name' => AcademicPermission::SEND_EXAM_NOTIFICATIONS->value,
+            'guard_name' => 'web',
+        ]);
+
+        Role::firstOrCreate([
+            'name' => UserType::Teacher->roleName(),
+            'guard_name' => 'web',
+        ])->givePermissionTo($permission);
+
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
+    }
+
+    /**
+     * The permission stays; only the teacher role's grant is taken back.
+     */
+    public function down(): void
+    {
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
+
+        Role::query()
+            ->where('name', UserType::Teacher->roleName())
+            ->where('guard_name', 'web')
+            ->first()
+            ?->revokePermissionTo(AcademicPermission::SEND_EXAM_NOTIFICATIONS->value);
+
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
+    }
+};

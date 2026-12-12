@@ -38,10 +38,26 @@ use Illuminate\Support\HtmlString;
  */
 class ExamNotificationActions
 {
+    /**
+     * Send Marks and one student's Send Result: the admin panel only.
+     */
     public static function canSend(): bool
     {
-        return Filament::getCurrentPanel()?->getId() === 'admin'
-            && (Auth::user()?->can(AcademicPermission::SEND_EXAM_NOTIFICATIONS->value) ?? false);
+        return Filament::getCurrentPanel()?->getId() === 'admin' && self::hasSendPermission();
+    }
+
+    /**
+     * The exam page's Send Result: the admin panel, or the class teacher of
+     * the exam's class on the teacher panel - with the permission either way.
+     */
+    public static function canSendResult(Exam $exam): bool
+    {
+        return self::hasSendPermission() && ExamResultActions::canManage($exam);
+    }
+
+    private static function hasSendPermission(): bool
+    {
+        return Auth::user()?->can(AcademicPermission::SEND_EXAM_NOTIFICATIONS->value) ?? false;
     }
 
     /**
@@ -112,8 +128,8 @@ class ExamNotificationActions
             ->label('Send Result')
             ->icon(Heroicon::OutlinedMegaphone)
             ->color('warning')
-            ->visible(fn (): bool => self::canSend())
-            ->authorize(fn (): bool => self::canSend())
+            ->visible(fn (Exam $record): bool => self::canSendResult($record))
+            ->authorize(fn (Exam $record): bool => self::canSendResult($record))
             ->modalHeading('সম্পূর্ণ রেজাল্ট পাঠান')
             ->modalDescription('প্রতি ছাত্রের GPA, গ্রেড, মোট নম্বর ও মেধাক্রম যাবে - আগে "Calculate Rankings" চালাতে হবে।')
             ->modalWidth(Width::Large)

@@ -15,6 +15,7 @@ use App\Enums\SubjectType;
 use App\Enums\UserType;
 use App\Filament\Pages\EnterStudentMarks;
 use App\Filament\Pages\ExamAttendanceTotals;
+use App\Filament\Resources\Exams\Actions\ExamResultActions;
 use App\Filament\Resources\Exams\Pages\EditExam;
 use App\Filament\Teacher\Pages\EnterStudentMarks as TeacherEnterStudentMarks;
 use App\Models\Attendance;
@@ -215,7 +216,7 @@ it('counts a number not given as 0, flags it and lists it before calculating', f
     manualAttendanceWrite($this->exam, $classmate, $this->bangla, 0);
 
     expect(app(ResolveManualAttendanceMarks::class)->missing($this->exam))->toBe(['count' => 1, 'subjects' => ['Physics' => 1]])
-        ->and(EditExam::missingAttendanceMarksWarning($this->exam))->toContain('Physics: 1');
+        ->and(ExamResultActions::missingAttendanceMarksWarning($this->exam))->toContain('Physics: 1');
 
     app(CalculateWeightedResults::class)->execute($this->exam);
 
@@ -232,7 +233,7 @@ it('says nothing about missing numbers when attendance is worked out from the da
     manualAttendanceMarks($this->exam, $this->bangla, $this->student, 100);
 
     expect(app(ResolveManualAttendanceMarks::class)->settingsFor($this->exam))->toBeNull()
-        ->and(EditExam::missingAttendanceMarksWarning($this->exam))->toBe('');
+        ->and(ExamResultActions::missingAttendanceMarksWarning($this->exam))->toBe('');
 });
 
 it('keeps the hand-written setting of a published exam\'s rule copy', function () {
