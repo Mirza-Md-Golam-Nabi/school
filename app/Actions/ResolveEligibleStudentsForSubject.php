@@ -6,6 +6,7 @@ use App\Enums\SubjectType;
 use App\Models\ClassGroupSubject;
 use App\Models\StudentOptionalSubject;
 use App\Models\StudentProfile;
+use App\Models\StudentSubjectExemption;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Collection;
 
@@ -14,7 +15,8 @@ use Illuminate\Support\Collection;
  * group-restricted subject (e.g. Physics, only offered to the Science group)
  * or an optional subject only lists the students who are actually eligible
  * for it on the marks-entry sheet, instead of every active student in the
- * class.
+ * class. A student exempted from the subject (StudentSubjectExemption) is
+ * left out too - they do not sit it.
  */
 class ResolveEligibleStudentsForSubject
 {
@@ -22,12 +24,14 @@ class ResolveEligibleStudentsForSubject
      * Given the exam's session year, only that session's students are listed,
      * so an exam that runs into the next year (an SSC test running Dec-Mar)
      * does not list the next batch promoted into the class in January.
+     * Given the session, its whole-year subject exemptions leave students
+     * out; given the exam as well, so do that exam's own.
      *
      * @return Collection<int, StudentProfile>
      */
-    public function execute(int $classId, int $subjectId, ?int $sessionYear = null): Collection
+    public function execute(int $classId, int $subjectId, ?int $sessionYear = null, ?int $examId = null): Collection
     {
-        return $this->executeForSubjects($classId, [$subjectId], $sessionYear)->get($subjectId);
+        return $this->executeForSubjects($classId, [$subjectId], $sessionYear, $examId)->get($subjectId);
     }
 
     /**
@@ -38,7 +42,7 @@ class ResolveEligibleStudentsForSubject
      * @param  array<int, int>  $subjectIds
      * @return Collection<int, Collection<int, StudentProfile>> Eligible students keyed by subject ID.
      */
-    public function executeForSubjects(int $classId, array $subjectIds, ?int $sessionYear = null): Collection
+    public function executeForSubjects(int $classId, array $subjectIds, ?int $sessionYear = null, ?int $examId = null): Collection
     {
         // A paper (Biology 1st Paper) follows its main subject (Biology): the
         // syllabus row and the students' optional choices are the main subject's.
@@ -59,6 +63,15 @@ class ResolveEligibleStudentsForSubject
             ->groupBy('subject_id')
             ->map(fn (Collection $choices): Collection => $choices->pluck('student_id')->flip());
 
+        // class subject_id → IDs of the students exempted from it, keyed by student ID
+        $exemptStudentIdsBySubject = $sessionYear === null
+            ? collect()
+            : StudentSubjectExemption::query()
+                ->applyingTo($classId, $sessionYear, $examId)
+                ->get(['student_id', 'subject_id'])
+                ->groupBy('subject_id')
+                ->map(fn (Collection $exemptions): Collection => $exemptions->pluck('student_id')->flip());
+
         $students = StudentProfile::with('user')
             ->where('current_class_id', $classId)
             ->when($sessionYear !== null, fn ($query) => $query->where('session_year', $sessionYear))
@@ -72,6 +85,7 @@ class ResolveEligibleStudentsForSubject
                 $students,
                 $classSubjects,
                 $optionalStudentIdsBySubject->get($classSubjects->first()->subject_id, collect()),
+                $exemptStudentIdsBySubject->get($classSubjects->first()->subject_id, collect()),
             ));
     }
 
@@ -79,12 +93,17 @@ class ResolveEligibleStudentsForSubject
      * @param  EloquentCollection<int, StudentProfile>  $students
      * @param  Collection<int, ClassGroupSubject>  $classSubjects
      * @param  Collection<int, int>  $optionalSelectionStudentIds  Keyed by student ID.
+     * @param  Collection<int, int>  $exemptStudentIds  Keyed by student ID.
      * @return EloquentCollection<int, StudentProfile>
      */
-    private function eligibleStudents(EloquentCollection $students, Collection $classSubjects, Collection $optionalSelectionStudentIds): EloquentCollection
+    private function eligibleStudents(EloquentCollection $students, Collection $classSubjects, Collection $optionalSelectionStudentIds, Collection $exemptStudentIds): EloquentCollection
     {
         return $students
-            ->filter(function (StudentProfile $student) use ($classSubjects, $optionalSelectionStudentIds) {
+            ->filter(function (StudentProfile $student) use ($classSubjects, $optionalSelectionStudentIds, $exemptStudentIds) {
+                if ($exemptStudentIds->has($student->id)) {
+                    return false;
+                }
+
                 $groupId = $student->current_group_id ? (int) $student->current_group_id : null;
 
                 // A group-specific row takes precedence over a "for all groups" (group_id

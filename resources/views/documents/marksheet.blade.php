@@ -91,6 +91,8 @@
     // Fixed widths keep the "1st / 2nd" paper column narrow so the marks columns get the room.
     $markColumnCount = max(1, ($showsFullMarks ? 1 : 0) + count($ownColumns) + $otherPartNames->count() * count($partColumns)
         + ($showsMarks ? 1 : 0) + ($showsMergedTotal ? 1 : 0) + count($closingColumns));
+    // A subject the student is exempted from prints "Exempted" across every marks column.
+    $exemptColspan = $markColumnCount;
     $paperColumnWidth = $hasMergedSubjects ? 6 : 0;
     // Many columns (a result rule's parts): the marks columns take more of the
     // width, the type gets smaller and a cell never breaks a "60/75" in two.
@@ -564,6 +566,14 @@
             </thead>
             <tbody>
                 @foreach ($rows as $row)
+                    @if ($row['is_exempt'] ?? false)
+                        {{-- Exempted by academic rule: one cell across every marks column. --}}
+                        <tr>
+                            <td class="subject-name" colspan="{{ $subjectColspan }}">{{ $row['subject_name'] }}</td>
+                            <td style="text-align: center;" colspan="{{ $exemptColspan }}">{{ __('Exempted') }}</td>
+                        </tr>
+                        @continue
+                    @endif
                     @php
                         $isMerged = $row['papers'] !== null;
                         $lines = $row['papers'] ?? [$row];

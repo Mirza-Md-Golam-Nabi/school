@@ -16,6 +16,8 @@ use App\Models\StudentMeritRanking;
 use App\Models\StudentOptionalSubject;
 use App\Models\StudentProfile;
 use App\Models\StudentResult;
+use App\Models\StudentSubjectExemption;
+use App\Models\Subject;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 
@@ -63,7 +65,7 @@ class BuildStudentMarksDetail
         // optional subject goes second-to-last and the additional one last.
         // full_marks stays: the marksheet prints it as its own column.
         $rows = $placedRows
-            ->map(fn (array $row): array => collect($row)->except(['position_group', 'obtained_marks'])->all())
+            ->map(fn (array $row): array => collect($row)->except(['position_group', 'subject_order', 'obtained_marks'])->all())
             ->values();
 
         $additionalGradePoint = (float) ($placedRows->firstWhere('position_group', 2)['grade_point'] ?? 0);
@@ -164,7 +166,87 @@ class BuildStudentMarksDetail
             $rows->push($this->mergedRow($merge, $myResults, $context, $gradeScales, $studentOptionalSelections, $groupId));
         }
 
-        return $rows->sortBy('position_group')->values();
+        $rows = $rows->merge($this->exemptRows($ranking, $myResults, $mergeBySubject, $context, $studentOptionalSelections, $groupId));
+
+        return $rows
+            ->sortBy([['position_group', 'asc'], ['subject_order', 'asc']])
+            ->values();
+    }
+
+    /**
+     * A row saying "Exempted" for each of the exam's subjects the student is
+     * exempted from and has no marks in - a merged subject once, under its
+     * own name. It adds nothing to the obtained marks or full marks.
+     *
+     * @param  Collection<int, StudentResult>  $myResults
+     * @param  Collection<int, ExamSubjectMerge>  $mergeBySubject
+     * @param  array<string, mixed>  $context
+     * @param  Collection<int, StudentOptionalSubject>  $studentOptionalSelections
+     * @return Collection<int, array<string, mixed>>
+     */
+    private function exemptRows(StudentMeritRanking $ranking, Collection $myResults, Collection $mergeBySubject, array $context, Collection $studentOptionalSelections, ?int $groupId): Collection
+    {
+        $exemptClassSubjectIds = $context['exemptSubjectIdsByStudent']->get((int) $ranking->student_id);
+
+        if ($exemptClassSubjectIds === null || $exemptClassSubjectIds->isEmpty()) {
+            return collect();
+        }
+
+        $rows = collect();
+        $emittedMergeIds = [];
+
+        foreach ($context['subjectConfigs'] as $subjectId => $config) {
+            $subjectId = (int) $subjectId;
+            // A paper's exemption is its main subject's.
+            $classSubjectId = $context['subjectTypeRecords']->get($subjectId)?->first()?->subject_id;
+
+            if ($classSubjectId === null || ! $exemptClassSubjectIds->has((int) $classSubjectId) || $myResults->has($subjectId)) {
+                continue;
+            }
+
+            $merge = $mergeBySubject->get($subjectId);
+
+            if ($merge && in_array($merge->id, $emittedMergeIds, true)) {
+                continue;
+            }
+
+            if ($merge) {
+                $emittedMergeIds[] = $merge->id;
+            }
+
+            $rows->push([
+                ...$this->subjectPlacement((int) $classSubjectId, $merge?->display_name ?? $config->subjectDisplayName($config->subject), $context, $studentOptionalSelections, $groupId),
+                'subject_order' => self::subjectOrder($config->subject),
+                'is_exempt' => true,
+                'is_absent' => false,
+                'is_theory_absent' => false,
+                'is_practical_absent' => false,
+                'mcq_marks' => null,
+                'written_marks' => null,
+                'practical_marks' => null,
+                'total_marks' => null,
+                'components' => [],
+                'grade_label' => null,
+                'grade_color' => null,
+                'grade_point' => null,
+                'is_top_scorer' => false,
+                'best_marks' => null,
+                'best_students' => null,
+                'papers' => null,
+                'obtained_marks' => 0.0,
+                'full_marks' => null,
+            ]);
+        }
+
+        return $rows;
+    }
+
+    /**
+     * Sorts like the Subjects page (sort_order, then ID).
+     */
+    private static function subjectOrder(?Subject $subject): string
+    {
+        return sprintf('%010d-%010d', (int) ($subject?->sort_order ?? 0), (int) ($subject?->id ?? 0));
     }
 
     /**
@@ -229,6 +311,8 @@ class BuildStudentMarksDetail
 
         return [
             ...$this->subjectPlacement($subjectId, $context['subjectConfigs']->get($subjectId)?->subjectDisplayName($result->subject) ?? $result->subject?->display_name ?? '-', $context, $studentOptionalSelections, $groupId),
+            'subject_order' => self::subjectOrder($result->subject),
+            'is_exempt' => false,
             ...collect($paper)->except('paper_label')->all(),
             'grade_label' => $grade?->letter_grade,
             'grade_color' => $grade?->color,
@@ -278,6 +362,8 @@ class BuildStudentMarksDetail
 
         return [
             ...$this->subjectPlacement($first ? $firstId : $secondId, $merge->display_name, $context, $studentOptionalSelections, $groupId),
+            'subject_order' => self::subjectOrder(($first ?? $second)?->subject),
+            'is_exempt' => false,
             'is_absent' => $outcome['is_absent'],
             'is_theory_absent' => false,
             'is_practical_absent' => false,
@@ -467,7 +553,7 @@ class BuildStudentMarksDetail
      *
      * A merged subject's top scorer is keyed "merge:{id}", by its merged marks.
      *
-     * @return array{subjectConfigs: Collection, subjectBestMap: array<int|string, array{best_marks: mixed, best_students: string}>, subjectTypeRecords: Collection, merges: Collection<int, ExamSubjectMerge>, topRanking: ?StudentMeritRanking, sessionYear: ?int, workingDays: int, attendanceSummaries: Collection<int, StudentAttendanceSummary>}
+     * @return array{subjectConfigs: Collection, subjectBestMap: array<int|string, array{best_marks: mixed, best_students: string}>, subjectTypeRecords: Collection, merges: Collection<int, ExamSubjectMerge>, exemptSubjectIdsByStudent: Collection<int, Collection<int, int>>, topRanking: ?StudentMeritRanking, sessionYear: ?int, workingDays: int, attendanceSummaries: Collection<int, StudentAttendanceSummary>}
      */
     private function examContext(StudentMeritRanking $ranking): array
     {
@@ -477,7 +563,7 @@ class BuildStudentMarksDetail
                 ->get();
             $allResults = $examResults->groupBy('subject_id');
 
-            $subjectConfigs = ExamSubjectConfig::where('exam_id', $ranking->exam_id)->get()->keyBy('subject_id');
+            $subjectConfigs = ExamSubjectConfig::where('exam_id', $ranking->exam_id)->with('subject')->orderedBySubject()->get()->keyBy('subject_id');
             $merges = ExamSubjectMerge::where('exam_id', $ranking->exam_id)->get();
             $subjectTypeRecords = ClassGroupSubject::recordsBySubjectForClass($ranking->class_id);
 
@@ -501,6 +587,7 @@ class BuildStudentMarksDetail
                 'subjectBestMap' => $subjectBestMap,
                 'subjectTypeRecords' => $subjectTypeRecords,
                 'merges' => $merges,
+                'exemptSubjectIdsByStudent' => $ranking->exam ? StudentSubjectExemption::subjectIdsByStudentForExam($ranking->exam) : collect(),
                 'topRanking' => StudentMeritRanking::where('exam_id', $ranking->exam_id)
                     ->where('class_id', $ranking->class_id)
                     ->where('class_rank', 1)

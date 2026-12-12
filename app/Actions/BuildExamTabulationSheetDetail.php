@@ -10,6 +10,7 @@ use App\Models\ExamSubjectMerge;
 use App\Models\GradeScale;
 use App\Models\StudentMeritRanking;
 use App\Models\StudentResult;
+use App\Models\StudentSubjectExemption;
 use App\Models\Subject;
 use Illuminate\Support\Collection;
 
@@ -67,6 +68,8 @@ class BuildExamTabulationSheetDetail
             'subjectTypeRecords' => ClassGroupSubject::recordsBySubjectForClass($exam->class_id),
             // part name → short label, where the result rule's parts print under each subject
             'partLabels' => $exam->showsResultBreakdownOn('tabulation_sheet') ? self::partLabels($exam) : [],
+            // student_id → class subject IDs they are exempted from
+            'exemptSubjectIds' => StudentSubjectExemption::subjectIdsByStudentForExam($exam),
         ];
         $partLegend = collect($mergeContext['partLabels'])
             ->map(fn (string $short, string $name): string => $short === __($name) ? $short : "{$short} = ".__($name))
@@ -111,7 +114,7 @@ class BuildExamTabulationSheetDetail
      * @param  Collection<int, StudentMeritRanking>  $rankings
      * @param  Collection<int, Collection<int, StudentResult>>  $resultsByStudent
      * @param  Collection<int, GradeScale>  $gradeScales
-     * @param  array{merges: Collection<int, ExamSubjectMerge>, subjectConfigs: Collection, gradeScales: Collection, subjectTypeRecords: Collection, partLabels: array<string, string>}  $mergeContext
+     * @param  array{merges: Collection<int, ExamSubjectMerge>, subjectConfigs: Collection, gradeScales: Collection, subjectTypeRecords: Collection, partLabels: array<string, string>, exemptSubjectIds: Collection<int, Collection<int, int>>}  $mergeContext
      * @return array<int, array<string, mixed>>
      */
     private function buildGroupBlocks(
@@ -167,7 +170,7 @@ class BuildExamTabulationSheetDetail
      * @param  Collection<int, Subject>  $subjects
      * @param  Collection<int, Collection<int, StudentResult>>  $resultsByStudent
      * @param  Collection<int, GradeScale>  $gradeScales
-     * @param  array{merges: Collection<int, ExamSubjectMerge>, subjectConfigs: Collection, gradeScales: Collection, subjectTypeRecords: Collection, partLabels: array<string, string>}  $mergeContext
+     * @param  array{merges: Collection<int, ExamSubjectMerge>, subjectConfigs: Collection, gradeScales: Collection, subjectTypeRecords: Collection, partLabels: array<string, string>, exemptSubjectIds: Collection<int, Collection<int, int>>}  $mergeContext
      * @return array<string, mixed>
      */
     private function buildRow(
@@ -179,8 +182,12 @@ class BuildExamTabulationSheetDetail
         array $mergeContext
     ): array {
         $studentResults = $resultsByStudent->get($ranking->student_id) ?? collect();
+        $exemptSubjectIds = $mergeContext['exemptSubjectIds']->get((int) $ranking->student_id) ?? collect();
+        // A subject without marks that the student is exempted from (a paper by its main subject).
+        $isExempt = fn (int $subjectId): bool => ! $studentResults->has($subjectId)
+            && $exemptSubjectIds->has((int) ($mergeContext['subjectTypeRecords']->get($subjectId)?->first()?->subject_id ?? 0));
 
-        $marks = $subjects->mapWithKeys(function (Subject $subject) use ($studentResults, $mergeContext): array {
+        $marks = $subjects->mapWithKeys(function (Subject $subject) use ($studentResults, $mergeContext, $isExempt): array {
             $result = $studentResults->get($subject->id);
             // A result-rule result has marks even when this exam itself was missed.
             $isAbsent = $result !== null && $result->is_absent && ! $result->hasWeightedResult();
@@ -188,6 +195,7 @@ class BuildExamTabulationSheetDetail
             return [$subject->id => [
                 'value' => ($result && ! $isAbsent) ? $result->effective_marks : null,
                 'is_absent' => $isAbsent,
+                'is_exempt' => $isExempt((int) $subject->id),
                 'parts' => $result ? self::partLines($result, $mergeContext['partLabels']) : [],
             ]];
         });
@@ -203,6 +211,10 @@ class BuildExamTabulationSheetDetail
             $second = $studentResults->get($secondId);
 
             if (! $first && ! $second) {
+                if ($isExempt($firstId)) {
+                    $marks->put("merge:{$merge->id}", ['value' => null, 'is_absent' => false, 'is_exempt' => true]);
+                }
+
                 continue;
             }
 

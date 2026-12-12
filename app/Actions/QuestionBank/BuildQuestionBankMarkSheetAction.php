@@ -22,7 +22,7 @@ class BuildQuestionBankMarkSheetAction
      */
     public function handle(Exam $exam, ExamSubjectConfig $config): array
     {
-        $students = $this->eligibleStudents->execute($exam->class_id, $config->subject_id, $exam->session_year)->load('section');
+        $students = $this->eligibleStudents->execute($exam->class_id, $config->subject_id, $exam->session_year, $exam->id)->load('section');
 
         $results = StudentResult::query()
             ->where('exam_id', $exam->id)

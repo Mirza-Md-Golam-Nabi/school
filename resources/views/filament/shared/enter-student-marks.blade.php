@@ -84,6 +84,15 @@
             </div>
         </div>
 
+        @php $exemptStudentLabels = $this->getExemptStudentLabels(); @endphp
+        @if ($exemptStudentLabels->isNotEmpty())
+            {{-- Exempted from this subject by academic rule: not on the sheet, and the subject does not count in their result. --}}
+            <div class="rounded-xl bg-gray-50 px-4 py-2.5 text-sm text-gray-700 ring-1 ring-gray-950/5 dark:bg-gray-800/50 dark:text-gray-300 dark:ring-white/10">
+                <span class="font-semibold">{{ __('Exempted') }} ({{ $exemptStudentLabels->count() }}):</span>
+                {{ $exemptStudentLabels->implode(', ') }}
+            </div>
+        @endif
+
         @if ($students->isEmpty())
             <x-filament::empty-state icon="heroicon-o-users">
                 <x-slot name="heading">এই ক্লাসে কোনো active student নেই।</x-slot>

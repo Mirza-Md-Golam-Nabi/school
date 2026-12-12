@@ -41,7 +41,7 @@ class CalculateMarksEntryProgressAction
 
         $configuredSubjectIds = $configs->map(fn (ExamSubjectConfig $config): int => (int) $config->subject_id)->all();
 
-        $studentsBySubject = $this->eligibleStudents->executeForSubjects((int) $exam->class_id, $configuredSubjectIds, (int) $exam->session_year);
+        $studentsBySubject = $this->eligibleStudents->executeForSubjects((int) $exam->class_id, $configuredSubjectIds, (int) $exam->session_year, (int) $exam->id);
 
         $enteredStudentIdsBySubject = StudentResult::query()
             ->where('exam_id', $exam->id)

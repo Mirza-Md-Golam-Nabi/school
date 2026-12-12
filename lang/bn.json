@@ -289,5 +289,21 @@
     "Converted": "রূপান্তরিত",
     "Obtained": "প্রাপ্ত",
     "New Student": "নতুন Student",
-    "My Class Students": "আমার ক্লাসের Students"
+    "My Class Students": "আমার ক্লাসের Students",
+    "Exempted": "অব্যাহতি",
+    "Subject Exemptions": "বিষয় অব্যাহতি",
+    "Exempt Students": "অব্যাহতি দিন",
+    "Exempt students from subjects": "বিষয় থেকে অব্যাহতি দিন",
+    "Exempt": "অব্যাহতি দিন",
+    "Applies To": "প্রযোজ্য",
+    "All exams of the session": "সেশনের সব পরীক্ষা",
+    "Reason": "কারণ",
+    "Set By": "সেট করেছেন",
+    "Remove exemption?": "অব্যাহতি তুলে দেবেন?",
+    "No subject exemptions": "কোনো বিষয় অব্যাহতি নেই",
+    "Student": "ছাত্র",
+    "No classes available.": "কোনো ক্লাস নেই।",
+    "students exempted": "জন অব্যাহতিপ্রাপ্ত",
+    "Exemptions": "অব্যাহতি",
+    "All classes": "সব ক্লাস"
 }

@@ -14,6 +14,7 @@
 - [১.৮ Marks entry ও StudentResult](#১৮-marks-entry-ও-studentresult)
 - [১.৮ক Marks entry progress ও teacher reminder](#১৮ক-marks-entry-progress-ও-teacher-reminder)
 - [১.৮খ Combined marks entry (Tutorial-এর মার্কস মূল পরীক্ষার পেজে)](#১৮খ-combined-marks-entry-tutorial-এর-মার্কস-মূল-পরীক্ষার-পেজে)
+- [১.৮গ বিষয় থেকে অব্যাহতি (Subject Exemptions)](#১৮গ-বিষয়-থেকে-অব্যাহতি-subject-exemptions)
 - [১.৯ Subject outcome (pass/fail/grade)](#১৯-subject-outcome-passfailgrade)
 - [১.১০ Subject merge](#১১০-subject-merge)
 - [১.১০ক Default subject config (exam_subject_templates)](#১১০ক-default-subject-config-exam_subject_templates)
@@ -42,6 +43,7 @@
 | Result Rules | `app/Filament/Resources/ResultRules/` - `Schemas/ResultRuleForm` (Repeater `components`, nested Repeater `attendance_slabs`, toggle `use_common_attendance_steps`), `Pages/Concerns/WarnsAboutCommonAttendanceSteps`; `app/Support/CommonAttendanceSteps`; enums `ResultComponentSource`, `AttendanceMarksMethod`, `ResultRounding` |
 | Marks entry | `app/Filament/Pages/EnterStudentMarks.php` (admin), `app/Filament/Teacher/Pages/EnterStudentMarks.php` (teacher), view `resources/views/filament/shared/enter-student-marks.blade.php`; traits `EntersAttendanceMarks`, `EntersCombinedExamMarks`, `LocksPublishedExamMarks`, `HasExamMarksSpreadsheetActions`; actions `ResolveCombinedMarksEntryExams`, `SaveCombinedExamMarksAction`, `PublishCombinedMarksEntryExamsAction` |
 | Grade scale | `app/Filament/Pages/GradeScaleSettings.php`, `app/Models/GradeScale.php` |
+| Subject exemptions | `app/Filament/Pages/SubjectExemptions.php` (admin), `app/Filament/Teacher/Pages/SubjectExemptions.php` (teacher), trait `Filament\Concerns\ManagesSubjectExemptions`, view `filament.shared.subject-exemptions`; `SaveStudentSubjectExemptionsAction`; Enter Marks-এর note trait `ListsSubjectExemptStudents` (১.৮গ) |
 | Shared form | `app/Filament/Resources/Concerns/SubjectMergeFields.php`, `app/Filament/Resources/Concerns/ExamSubjectMarksFields.php` (part-এর label owner exam / class-এর `MarksheetLayout::markPartLabel()` থেকে; exam Subject Configs ও class Default Subject Configs-এর marks fields / columns) |
 | Actions | `CreateExamAction`, `CreateExamTypeAction`, `UpdateExamTypeAction`, `CopySubjectMergesToExamAction`, `SyncClassSubjectMergesAction`, `ApplyExamSubjectTemplatesAction`, `CopyExamSubjectTemplatesAction`, `ResolveEligibleStudentsForSubject`, `CalculateMarksEntryProgressAction`, `SendMarksEntryReminderAction`, `ResolveSubjectOutcome`, `ResolveMergedSubjectOutcome`, `ResolveIsExtraOptionalSubject`, `CalculateWeightedResults`, `ResolveExamResultSources`, `Attendance/ResolveResultAttendanceDays`, `Attendance/ResolveManualAttendanceMarks`, `Attendance/SaveStudentAttendanceMarksAction`, `CalculateExamRankings`, `BuildStudentMarksDetail`, `BuildExamTabulationSheetDetail`, `BuildExamResultReport`, `ImportSubjectsFromSpreadsheetAction`, `BuildSubjectImportTemplateAction`, `BuildSubjectListPdfAction`, `BuildExamSchedulePdfAction`, `BuildExamTabulationSheetPdfAction`, `BuildExamResultReportPdfAction`, `app/Actions/ExamNotifications/*` |
 | Support | `app/Support/AcademicSession.php`, `ClassDefinitions`, `SubjectDefinitions`, `ClassGroupSubjectDefinitions` (CLI seeding) |
@@ -60,6 +62,7 @@
 | `class_groups` | class ↔ group pivot; `main_optional_count` (ডিফল্ট ১) - এই class + group-এ student কয়টা main optional subject নেবে (HSC Humanities ৩, Science ১, Business Studies ০) |
 | `class_group_subject` | class syllabus - `class_id`, `subject_id`, `group_id` (null = all groups), `subject_type` (`SubjectType`: `compulsory`, `optional` = "Main or 4th", `main_only`, `extra_only` = "4th only") |
 | `student_optional_subjects` | student-এর বাছাই করা optional subject ও role (`main_optional` / `extra_optional`), class অনুযায়ী; একাধিক `main_optional`, `extra_optional` একটাই |
+| `student_subject_exemptions` | বিষয় থেকে অব্যাহতি (১.৮গ) - `student_id`, `class_id`, `session_year`, `subject_id` (class syllabus-এর subject; paper হলে parent), `exam_id` nullable (null = session-এর সব exam), `reason`, `created_by`; index `(class_id, session_year, student_id)`। Model `StudentSubjectExemption` (activity log `student_subject_exemption`, factory আছে) |
 | `teacher_subjects` | `teacher_id`, `subject_id`, `class_id`, `section_id`, `session_year` |
 | `exam_types` + `exam_type_configs` | নাম; config-এ `type` (`main`/`general`), `count_method` (`all`/`best_n`), `best_n_count` |
 | `exams` | `exam_type_id`, `class_id`, `session_year`, `start_date`, `end_date`, `is_published`, `subject_marks_channels`, `result_channels`, `notify_result_on_publish`, `has_custom_subject_merges`, `result_rule_snapshot`, `result_source_exam_ids` (json, null = default), `combined_marks_entry` (bool, default false - ১.৮খ), `attendance_from`, `attendance_to`, soft delete |
@@ -85,6 +88,7 @@ Enum: `AcademicPermission` - `view_academic`, `create_academic`, `edit_academic`
 
 | Class | গেট |
 |---|---|
+| `Pages\SubjectExemptions` (admin) | `canAccess()` → `view_academic`; Exempt Students / Delete → `edit_academic`। Teacher panel-এর পেজ: class teacher হলেই, শুধু নিজের class (action-এ class আবার যাচাই, নইলে 403) |
 | `SubjectResource`, `GroupResource`, `ClassesResource`, `ExamTypeResource`, `ExamResource`, `ResultRuleResource` | `HasAcademicPermissions` - `HasEntityPermissions`-এর উপর বানানো, permission নাম `{action}_academic` (সব `get*AuthorizationResponse()` সহ) |
 | `Pages\EnterStudentMarks` (admin) | `canAccess()` → `edit_academic`; Exam view-এর Enter Marks বাটনও admin panel-এ এই চেক মানে |
 | `Pages\GradeScaleSettings` | `HasSchoolSettingsPermission` (দেখতে `view_school_settings`, save করতে `edit_school_settings`) |
@@ -119,13 +123,14 @@ Teacher প্যানেলে marks entry ঠিকভাবে সীমি�
 
 ### Eligible students
 
-`ResolveEligibleStudentsForSubject::execute($classId, $subjectId, ?$sessionYear)` - marks sheet-এ কোন student আসবে:
+`ResolveEligibleStudentsForSubject::execute($classId, $subjectId, ?$sessionYear, ?$examId)` - marks sheet-এ কোন student আসবে:
 
 - class-এর active student; `$sessionYear` দিলে (exam থেকে সবসময় `$exam->session_year`) শুধু সেই session-এর
 - subject নির্দিষ্ট group-এর হলে শুধু সেই group-এর student
 - optional subject হলে শুধু যারা `student_optional_subjects`-এ বেছে নিয়েছে
+- `$sessionYear` দিলে সেই session-এর whole-year `student_subject_exemptions` (subject = syllabus record-এর subject, তাই paper parent-এর exemption মানে) বাদ; `$examId`-ও দিলে সেই exam-এর exemption-ও বাদ (১.৮গ)। সব exam-caller (`EnterStudentMarks` দুই panel, `CalculateMarksEntryProgressAction`, Question Bank) exam id দেয়
 
-`executeForSubjects($classId, $subjectIds, ?$sessionYear)` একই নিয়মে একসাথে কয়েকটা subject-এর student দেয় (subject_id => students) - syllabus, optional choice ও student একবারই load হয়; `execute()` এটাকেই এক subject দিয়ে ডাকে। একটা exam-এর সব subject-এর জন্য (seeder ইত্যাদি) এটা ব্যবহার করুন।
+`executeForSubjects($classId, $subjectIds, ?$sessionYear, ?$examId)` একই নিয়মে একসাথে কয়েকটা subject-এর student দেয় (subject_id => students) - syllabus, optional choice ও student একবারই load হয়; `execute()` এটাকেই এক subject দিয়ে ডাকে। একটা exam-এর সব subject-এর জন্য (seeder ইত্যাদি) এটা ব্যবহার করুন।
 
 Optional-এর role (`main_optional` / `extra_optional`) GPA হিসাবে আলাদা আচরণ পায় (১.১২)। `ResolveIsExtraOptionalSubject` paper-এর ক্ষেত্রে parent-এর role দেখে।
 
@@ -231,6 +236,21 @@ Result rule-এ তৈরি exam-এ (যেমন Half Yearly) `exams.combined
 - Progress (১.৮ক) আলাদা কিছু লাগে না - মার্কস source exam-এর নিজের row-তে যায়।
 - টেস্ট: `CombinedMarksEntryTest`।
 
+## ১.৮গ বিষয় থেকে অব্যাহতি (Subject Exemptions)
+
+একাডেমিক নিয়মে কোনো student কোনো subject-এ পরীক্ষা দেয় না - সেই subject তার GPA-র divisor, total marks ও overall pass/fail-এ গোনা হয় না।
+
+- টেবিল / model: `student_subject_exemptions` / `StudentSubjectExemption` (১.২)। Scope `applyingTo($classId, $sessionYear, ?$examId)` = whole-year (`exam_id` null) + সেই exam-এর; `applyingToExam(Exam)`; `subjectIdsByStudentForExam(Exam)` → student_id → exempt subject id-গুলো (keyed)।
+- **হিসাব কীভাবে বাদ যায়:** exempt student `ResolveEligibleStudentsForSubject`-এ বাদ (১.৫), তাই Enter Marks / Excel / combined entry / progress / Question Bank-এ আসে না এবং `student_results` row হয় না। `CalculateExamRankings` শুধু বিদ্যমান row থেকে হিসাব করে, তাই GPA = বাকি unit-গুলোর GP যোগফল ÷ বাকি unit সংখ্যা - ranking কোডে আলাদা branch নেই।
+- `SaveStudentSubjectExemptionsAction::handle($classId, $sessionYear, $subjectId, $studentIds, ?$examId, ?$reason, ?User)` → `{created, exempted_student_ids, already_exempted, refused, cleared_results}`। Subject class syllabus-এ না থাকলে, exam অন্য class/session-এর হলে, বা class+session-এর কোনো student না থাকলে `ValidationException`। Student-এর syllabus row (group row আগে, নাহলে All Groups) `Compulsory` না হলে শুধু `main_optional` choice থাকলে অনুমতি - extra optional → `refused`। আগে থেকে প্রযোজ্য exemption → `already_exempted`। Whole-year exemption একই subject-এর one-exam exemption মুছে দেয়। Transaction-এর ভেতরে `clearUnpublishedResults()` - covered exam-গুলোর (whole-year = class+session-এর সব) মধ্যে **unpublished**-গুলোয় subject ও তার paper-এর `student_results` delete; published exam অপরিবর্তিত।
+- `handleForSubjects($classId, $sessionYear, $subjectIds, ...)` - কয়েকটা subject-এ `handle()` এক transaction-এ (একটা `ValidationException` হলে কিছুই সেভ হয় না); ফেরত `{created, exempted_student_count, already_exempted, refused, cleared_results}`, একাধিক subject হলে তালিকার নামের পরে " - {subject}"। UI এটাই ডাকে।
+- UI: trait `ManagesSubjectExemptions` - দুই ধাপ, `#[Url] public ?int $classId`: null হলে view (`filament.shared.subject-exemptions`) class card দেখায় (`getExemptionClassCards()` - class-এর current session-এর exemption ও student সংখ্যা, card link `getExemptionsClassUrl()`); থাকলে `mountManagesSubjectExemptions()` যাচাই করে class টা user-এর (`exemptionClassOptions()`-এ না থাকলে 404), table শুধু সেই class-এর (class কলাম / filter নেই), title `exemptionsPageTitle()` = "Subject Exemptions - {class}", form-এর `class_id` সেই class-এ disabled ও `dehydrated(false)` - action সবসময় `$this->classId` নেয়। `exemptionsTable()` (page-এর `table()` এটা ফেরত দেয়; trait-এর `table()` `InteractsWithTable`-এর সাথে collision করত), abstract `exemptionClassIds()` (null = সব class) ও `canEditExemptions()`। Header action `exemptStudents` (class → session (`AcademicSession`) → `subject_ids` (multiple; `Compulsory` বা `canBeMain()` syllabus subject) → `exam_id` (খালি = সব exam) → `student_ids` (`ResolveEligibleStudentsForSubject::executeForSubjects()`-এর union, roll অনুযায়ী) → `reason`), row `DeleteAction`, `DeleteBulkAction`। Label `__()` - bn: "বিষয় অব্যাহতি", "অব্যাহতি" ইত্যাদি `lang/bn.json`-এ।
+- Enter Marks: trait `ListsSubjectExemptStudents::getExemptStudentLabels()` (subject বা তার parent-এর exemption) - view-এ table-এর উপরে "অব্যাহতি (N): roll - name"।
+- মার্কশিট: `BuildStudentMarksDetail::exemptRows()` - exam-এর config subject-গুলোর মধ্যে যেগুলোতে student exempt ও result নেই, প্রতিটা (merge হলে একবার, merge-এর নামে) একটা row: `is_exempt` true, marks / grade / `full_marks` null, `obtained_marks` 0 - তাই Obtained Marks-এর পূর্ণমানে যোগ হয় না। সব row-এ এখন `is_exempt` key; ক্রম `position_group` তারপর `subject_order` (subject `sort_order`, id)। `documents.marksheet` exempt row-এ subject cell + `$exemptColspan` (= `$markColumnCount`) জুড়ে `__('Exempted')`; `student-marks-detail` ও `verify-marksheet`-এ "অব্যাহতি"।
+- Tabulation: `BuildExamTabulationSheetDetail` `mergeContext['exemptSubjectIds']`; cell-এ `is_exempt` (result নেই + exempt), দুই paper-ই না থাকলে merge cell-ও; তিনটা tabulation view-এ `__('Exempted')`।
+- Exemption বদলালে ranking নিজে থেকে আবার হিসাব হয় না - Calculate Rankings চাপতে হয়।
+- টেস্ট: `StudentSubjectExemptionTest`।
+
 ## ১.৯ Subject outcome (pass/fail/grade)
 
 `ResolveSubjectOutcome::execute($result, $config, $gradeScales)` → `{percentage, grade, is_fail}` - ranking ও marksheet দুটোই এটা ব্যবহার করে, তাই কখনো অমিল হয় না।
@@ -326,6 +346,7 @@ additionalBonus = max(0, GP_extra − 2.0)          // ADDITIONAL_SUBJECT_GRADE_
 extra total     = max(0, marks − full × 40%)      // ADDITIONAL_SUBJECT_MARKS_DEDUCTION_PERCENTAGE
 compulsory/main_optional fail বা absent → is_overall_fail, GPA = 0
 extra optional fail → কোনো প্রভাব নেই
+exempt subject (১.৮গ) → result row নেই, তাই unit-ই নয় - divisor ও total থেকে বাদ
 ```
 
 Rank (`calculateTieredRanks`):
@@ -397,7 +418,7 @@ mPDF সীমাবদ্ধতা: table cell-এ border-radius নেই, row
 
 ## ১.১৭ টেস্ট
 
-`CalculateExamRankingsOptionalSubjectTest`, `CalculateExamRankingsPassFailTierTest`, `CalculateWeightedResultsTest`, `CollegeSubjectPapersTest`, `CollegeSessionDefaultsTest`, `EnterStudentMarksValidationTest`, `ExamMarksNotificationTest`, `ExamMarksSpreadsheetTest`, `ExamResultPublishedNotificationTest`, `ExamResultReportTest`, `ExamScheduleRelationManagerTest`, `ExamSubjectConfigApplicableToggleTest`, `TeacherExamResultActionsTest`, `ExamSubjectNameTest`, `ExamSubjectTemplateTest`, `CopyExamSubjectConfigsTest`, `ExamTabulationSheetTest`, `GradeScaleSettingsTest`, `GradeScaleTest`, `MeritRankingsRelationManagerTest`, `PartAbsenceMarksEntryTest`, `PartialGroupMergeTest`, `ResolveEligibleStudentsForSubjectTest`, `ResolveMergedSubjectOutcomeTest`, `ResultRuleResourceTest`, `ResultRuleTutorialAttendanceTest`, `ManualAttendanceMarksTest`, `MarksEntryDraftTest`, `MarksEntryProgressTest`, `CommonAttendanceStepsTest`, `StudentResultPassFailRulesTest`, `SubjectMergeResultTest`, `SubjectMergesRelationManagerTest`, `SubjectOrderTest`, `ClassAssignDropdownOrderTest`, `ClassGroupSubjectOptionalSubjectOptionsTest`, `CombinedMarksEntryTest`, `MultipleMainOptionalSubjectsTest`, `SessionCrossingExamTest`, `SubjectSpreadsheetImportTest`, `SubjectTypeChangeWarningTest`, `ClassSubjectsDuplicateRowsTest`, `TeacherEnterMarksRestrictionTest`, `TeacherExamClassListTest`, `ViewExamResultMarksDetailTest`, `CreateClassCommandTest`, `CreateSubjectCommandTest`, `AttachSubjectCommandTest`, `RenameCommerceGroupMigrationTest`।
+`CalculateExamRankingsOptionalSubjectTest`, `CalculateExamRankingsPassFailTierTest`, `StudentSubjectExemptionTest`, `CalculateWeightedResultsTest`, `CollegeSubjectPapersTest`, `CollegeSessionDefaultsTest`, `EnterStudentMarksValidationTest`, `ExamMarksNotificationTest`, `ExamMarksSpreadsheetTest`, `ExamResultPublishedNotificationTest`, `ExamResultReportTest`, `ExamScheduleRelationManagerTest`, `ExamSubjectConfigApplicableToggleTest`, `TeacherExamResultActionsTest`, `ExamSubjectNameTest`, `ExamSubjectTemplateTest`, `CopyExamSubjectConfigsTest`, `ExamTabulationSheetTest`, `GradeScaleSettingsTest`, `GradeScaleTest`, `MeritRankingsRelationManagerTest`, `PartAbsenceMarksEntryTest`, `PartialGroupMergeTest`, `ResolveEligibleStudentsForSubjectTest`, `ResolveMergedSubjectOutcomeTest`, `ResultRuleResourceTest`, `ResultRuleTutorialAttendanceTest`, `ManualAttendanceMarksTest`, `MarksEntryDraftTest`, `MarksEntryProgressTest`, `CommonAttendanceStepsTest`, `StudentResultPassFailRulesTest`, `SubjectMergeResultTest`, `SubjectMergesRelationManagerTest`, `SubjectOrderTest`, `ClassAssignDropdownOrderTest`, `ClassGroupSubjectOptionalSubjectOptionsTest`, `CombinedMarksEntryTest`, `MultipleMainOptionalSubjectsTest`, `SessionCrossingExamTest`, `SubjectSpreadsheetImportTest`, `SubjectTypeChangeWarningTest`, `ClassSubjectsDuplicateRowsTest`, `TeacherEnterMarksRestrictionTest`, `TeacherExamClassListTest`, `ViewExamResultMarksDetailTest`, `CreateClassCommandTest`, `CreateSubjectCommandTest`, `AttachSubjectCommandTest`, `RenameCommerceGroupMigrationTest`।
 
 ## ১.১৮ জানা সমস্যা ও সতর্কতা
 

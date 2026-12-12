@@ -6,6 +6,7 @@ use App\Actions\ResolveEligibleStudentsForSubject;
 use App\Filament\Concerns\EntersAttendanceMarks;
 use App\Filament\Concerns\EntersCombinedExamMarks;
 use App\Filament\Concerns\HasExamMarksSpreadsheetActions;
+use App\Filament\Concerns\ListsSubjectExemptStudents;
 use App\Filament\Concerns\LocksPublishedExamMarks;
 use App\Filament\Teacher\Resources\Exams\ExamResource;
 use App\Models\Classes;
@@ -29,6 +30,7 @@ class EnterStudentMarks extends Page
     use EntersAttendanceMarks;
     use EntersCombinedExamMarks;
     use HasExamMarksSpreadsheetActions;
+    use ListsSubjectExemptStudents;
     use LocksPublishedExamMarks;
 
     protected string $view = 'filament.shared.enter-student-marks';
@@ -142,7 +144,7 @@ class EnterStudentMarks extends Page
             return collect();
         }
 
-        return app(ResolveEligibleStudentsForSubject::class)->execute($this->classId, $this->subjectId, (int) $sessionYear);
+        return app(ResolveEligibleStudentsForSubject::class)->execute($this->classId, $this->subjectId, (int) $sessionYear, $this->examId);
     }
 
     public function getSubjectConfig(): ?ExamSubjectConfig

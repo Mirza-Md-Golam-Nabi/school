@@ -288,7 +288,9 @@
                             @foreach ($block['columns'] as $column)
                                 @foreach (count($column['papers']) === 2 ? [...$column['papers'], $column['key']] : $column['papers'] as $cellKey)
                                     <td class="subject-col" style="width: {{ $blockSubjectWidth }}%">
-                                        @if ($row['marks'][$cellKey]['is_absent'] ?? false)
+                                        @if ($row['marks'][$cellKey]['is_exempt'] ?? false)
+                                            {{ __('Exempted') }}
+                                        @elseif ($row['marks'][$cellKey]['is_absent'] ?? false)
                                             Absent
                                         @else
                                             {{ $formatMark($row['marks'][$cellKey]['value'] ?? null) }}

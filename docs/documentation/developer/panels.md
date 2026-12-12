@@ -45,6 +45,7 @@ Navigation ম্যাপ: [00-architecture.md ০.৮](00-architecture.md#০�
 | `MyIdCard` | - / 1 | teacher profile থাকলে (`canAccess`) |
 | `MySubjects` | Academics / 1 | - |
 | `MyClassStudents` ("My Class Students", `__()`, bn: "আমার ক্লাসের Students") | Academics / 2 | কোনো class-এর class teacher হলে (`canAccess`); নিজের class-এর student-দের তালিকা (Status filter, default Active) + **Reset Password** row action (`ResetStudentPasswordAction`, action-এর ভেতরে class আবার যাচাই, নইলে 403) + **New Student** header (`__()`, bn: "নতুন Student") ও **Edit** row action (Teacher `StudentProfileResource`, per-class `classes.class_teacher_can_create_students` / `class_teacher_can_edit_students`, দেখুন [03](features/03-user-profile.md#৩৪-student-তৈরি-ও-user-account)) + **View** (Teacher `ViewStudentProfile`) ও **Profile (PDF)** row action - দুটোই `ActionGroup` (⋮)-এর ভেতরে, header-এ **Update (Excel)** (download; upload শুধু edit-চালু class) ও **Student List (PDF)** - admin-এর একই action/route, দেখুন [03](features/03-user-profile.md#৩১০-pdf) |
+| `SubjectExemptions` ("Subject Exemptions", `__()`, bn: "বিষয় অব্যাহতি") | Academics / 3 | কোনো class-এর class teacher হলে (`ClassTeacherAccess::classIds()`); শুধু নিজের class-এর exemption দেখা, দেওয়া ও মোছা - দেখুন [01](features/01-academic-structure.md#১৮গ-বিষয়-থেকে-অব্যাহতি-subject-exemptions) |
 | `StudentAttendance` | Attendance / 1 | `view_attendance` |
 | `MarkStudentAttendance` | লুকানো | `mark_attendance` (`ManagesClassAttendance` শেয়ার) |
 | `StudentAttendanceDetail`, `StudentAttendanceHistory` | লুকানো | `view_attendance` |
@@ -104,6 +105,7 @@ Exam view-এ admin-এর `SubjectConfigsRelationManager` ব্যবহার
 |---|---|
 | Marks entry view | `filament.shared.enter-student-marks` (admin + teacher) |
 | Exam attendance totals | `ManagesExamAttendanceTotals` + `filament.shared.exam-attendance-totals` |
+| Subject exemptions | `ManagesSubjectExemptions` (`exemptionsTable()`) + `filament.shared.subject-exemptions` - admin `Pages\SubjectExemptions` ও `Teacher\Pages\SubjectExemptions` |
 | Class attendance marking | `ManagesClassAttendance` + `SaveClassAttendanceAction` |
 | Fee form + scanner | `ScansStudentIdCard`; teacher form admin form-এর কপি |
 | My ID Card | `PreviewsIdCard` + `filament.pages.id-card-preview` - teacher panel-এর `Teacher\Pages\MyIdCard` ও admin panel-এ staff-এর `Pages\MyIdCard`; admin-এর `TeacherIdCardPhoto` / `StaffIdCardPhoto` একই trait ও view (`EditsIdCardPhotoForProfile`) |

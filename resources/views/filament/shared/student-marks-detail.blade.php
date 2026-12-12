@@ -52,7 +52,11 @@
 
                             {{-- Marks --}}
                             <td class="px-2 py-1.5 text-center sm:px-3 sm:py-2">
-                                @if ($row['is_absent'])
+                                @if ($row['is_exempt'] ?? false)
+                                    <span class="inline-flex items-center rounded-full bg-gray-100 px-1.5 py-0.5 text-[10px] font-medium text-gray-700 dark:bg-gray-800 dark:text-gray-300 sm:text-xs">
+                                        {{ __('Exempted') }}
+                                    </span>
+                                @elseif ($row['is_absent'])
                                     <span class="inline-flex items-center rounded-full bg-red-100 px-1.5 py-0.5 text-[10px] font-medium text-red-700 dark:bg-red-900/30 dark:text-red-400 sm:text-xs">
                                         Absent
                                     </span>

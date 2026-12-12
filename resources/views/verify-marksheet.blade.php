@@ -10,6 +10,7 @@
 
     $formatMark = fn (float $mark): string => BengaliNumber::convert(rtrim(rtrim(number_format($mark, 2, '.', ''), '0'), '.'));
     $markText = fn (array $line): string => match (true) {
+        (bool) ($line['is_exempt'] ?? false) => 'অব্যাহতি',
         (bool) $line['is_absent'] => 'অনুপস্থিত',
         $line['total_marks'] === null => '-',
         default => $formatMark((float) $line['total_marks']),
