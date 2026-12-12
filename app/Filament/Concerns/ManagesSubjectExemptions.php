@@ -2,6 +2,7 @@
 
 namespace App\Filament\Concerns;
 
+use App\Actions\BuildSubjectExemptionListPdfAction;
 use App\Actions\ResolveEligibleStudentsForSubject;
 use App\Actions\SaveStudentSubjectExemptionsAction;
 use App\Enums\SubjectType;
@@ -27,6 +28,7 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Livewire\Attributes\Url;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * The "Subject Exemptions" page, shared by the admin panel (every class) and
@@ -116,22 +118,28 @@ trait ManagesSubjectExemptions
 
     abstract protected function canEditExemptions(): bool;
 
+    /** Whether "Download PDF" asks for the session; otherwise it downloads the current one. */
+    abstract protected function exemptionPdfAsksForSession(): bool;
+
+    /** The open class's current session - the only one listed and exempted in. */
+    protected function currentExemptionSessionYear(): int
+    {
+        return AcademicSession::currentYearFor($this->getSelectedExemptionClass());
+    }
+
     protected function exemptionsTable(Table $table): Table
     {
         return $table
             ->query(
-                // Only the open class (checked against the user's classes in mount()).
+                // Only the open class (checked against the user's classes in mount())
+                // and its current session - a past session's exemptions drop off the list.
                 StudentSubjectExemption::query()
                     ->where('class_id', $this->classId ?? 0)
+                    ->where('session_year', $this->currentExemptionSessionYear())
                     ->with(['student.user', 'schoolClass', 'subject', 'exam.examType', 'exam.class', 'creator'])
             )
             ->defaultSort('id', 'desc')
             ->columns([
-                TextColumn::make('session_year')
-                    ->label(__('Session'))
-                    ->formatStateUsing(fn (int $state, StudentSubjectExemption $record): string => AcademicSession::label($state, $record->schoolClass))
-                    ->sortable(),
-
                 TextColumn::make('student.roll_no')
                     ->label(__('Roll')),
 
@@ -159,15 +167,12 @@ trait ManagesSubjectExemptions
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
-                SelectFilter::make('session_year')
-                    ->label(__('Session'))
-                    ->options(fn (): array => AcademicSession::optionsFor($this->getSelectedExemptionClass())),
-
                 SelectFilter::make('subject_id')
                     ->label(__('Subject'))
                     ->relationship('subject', 'name'),
             ])
             ->headerActions([
+                $this->downloadExemptionListPdfAction(),
                 $this->createExemptionAction(),
             ])
             ->recordActions([
@@ -184,6 +189,60 @@ trait ManagesSubjectExemptions
             ])
             ->emptyStateHeading(__('No subject exemptions'))
             ->emptyStateDescription('একাডেমিক নিয়মে কোনো ছাত্র কোনো বিষয়ে পরীক্ষা না দিলে "Exempt Students" চেপে অব্যাহতি দিন।');
+    }
+
+    /**
+     * The open class's exempted students as a PDF. Pages that let the user
+     * pick a session (exemptionPdfAsksForSession()) open a modal with only
+     * the session; the others download the current session at once.
+     */
+    protected function downloadExemptionListPdfAction(): Action
+    {
+        $action = Action::make('downloadExemptionListPdf')
+            ->label(__('Download PDF'))
+            ->icon(Heroicon::OutlinedDocumentArrowDown)
+            ->color('gray')
+            ->visible(fn (): bool => $this->classId !== null)
+            ->action(function (array $data, BuildSubjectExemptionListPdfAction $builder): ?StreamedResponse {
+                abort_unless($this->classId !== null && array_key_exists($this->classId, $this->exemptionClassOptions()), 403);
+
+                $class = $this->getSelectedExemptionClass();
+                $sessionYear = $this->exemptionPdfAsksForSession()
+                    ? (int) $data['session_year']
+                    : $this->currentExemptionSessionYear();
+
+                if ($builder->students($class, $sessionYear)->isEmpty()) {
+                    Notification::make()
+                        ->title('এই সেশনে কোনো ছাত্রকে অব্যাহতি দেওয়া হয়নি')
+                        ->warning()
+                        ->send();
+
+                    return null;
+                }
+
+                $pdf = $builder->handle($class, $sessionYear);
+
+                return response()->streamDownload(
+                    fn () => print ($pdf),
+                    $builder->fileName($class, $sessionYear),
+                    ['Content-Type' => 'application/pdf'],
+                );
+            });
+
+        if (! $this->exemptionPdfAsksForSession()) {
+            return $action;
+        }
+
+        return $action
+            ->modalHeading(__('Download exempted students list'))
+            ->modalSubmitActionLabel(__('Download'))
+            ->schema([
+                Select::make('session_year')
+                    ->label(__('Session'))
+                    ->options(fn (): array => AcademicSession::optionsFor($this->getSelectedExemptionClass()))
+                    ->default(fn (): int => $this->currentExemptionSessionYear())
+                    ->required(),
+            ]);
     }
 
     protected function createExemptionAction(): Action
@@ -204,16 +263,13 @@ trait ManagesSubjectExemptions
                     ->disabled()
                     ->dehydrated(false),
 
+                // Always the class's current session - the only one the list shows.
                 Select::make('session_year')
                     ->label(__('Session'))
                     ->options(fn (): array => AcademicSession::optionsFor($this->getSelectedExemptionClass()))
-                    ->default(fn (): int => AcademicSession::currentYearFor($this->getSelectedExemptionClass()))
-                    ->required()
-                    ->live()
-                    ->afterStateUpdated(function (Set $set): void {
-                        $set('exam_id', null);
-                        $set('student_ids', []);
-                    }),
+                    ->default(fn (): int => $this->currentExemptionSessionYear())
+                    ->disabled()
+                    ->dehydrated(false),
 
                 Select::make('subject_ids')
                     ->label(__('Subjects'))
@@ -227,7 +283,7 @@ trait ManagesSubjectExemptions
 
                 Select::make('exam_id')
                     ->label(__('Applies To'))
-                    ->options(fn (Get $get): array => self::examOptions($this->classId, $get('session_year')))
+                    ->options(fn (): array => self::examOptions($this->classId, $this->currentExemptionSessionYear()))
                     ->placeholder(__('All exams of the session'))
                     ->helperText('খালি রাখলে পুরো সেশনের সব পরীক্ষায় প্রযোজ্য; একটা পরীক্ষা বাছলে শুধু সেটায়।'),
 
@@ -235,7 +291,7 @@ trait ManagesSubjectExemptions
                     ->label(__('Students'))
                     ->multiple()
                     ->searchable()
-                    ->options(fn (Get $get): array => self::studentOptions($this->classId, $get('session_year'), $get('subject_ids')))
+                    ->options(fn (Get $get): array => self::studentOptions($this->classId, $this->currentExemptionSessionYear(), $get('subject_ids')))
                     ->helperText('বাছাই করা বিষয়গুলোর অন্তত একটা যে নেয়, শুধু সে-ই তালিকায় আছে। প্রত্যেককে বাছাই করা প্রতিটা বিষয়ে অব্যাহতি দেওয়া হয় - যে বিষয় সে নেয় না সেটা বাদ যায়।')
                     ->required(),
 
@@ -250,7 +306,7 @@ trait ManagesSubjectExemptions
 
                 $outcome = app(SaveStudentSubjectExemptionsAction::class)->handleForSubjects(
                     $this->classId,
-                    (int) $data['session_year'],
+                    $this->currentExemptionSessionYear(),
                     $subjectIds,
                     array_map('intval', $data['student_ids'] ?? []),
                     filled($data['exam_id'] ?? null) ? (int) $data['exam_id'] : null,

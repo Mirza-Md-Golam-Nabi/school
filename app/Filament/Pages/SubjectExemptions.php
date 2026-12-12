@@ -59,4 +59,10 @@ class SubjectExemptions extends Page implements HasTable
     {
         return (bool) auth()->user()?->can(AcademicPermission::EDIT_ACADEMIC->value);
     }
+
+    /** Admins pick the session of the PDF. */
+    protected function exemptionPdfAsksForSession(): bool
+    {
+        return true;
+    }
 }

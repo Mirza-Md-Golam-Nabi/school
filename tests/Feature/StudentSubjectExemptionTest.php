@@ -2,6 +2,7 @@
 
 use App\Actions\BuildExamTabulationSheetDetail;
 use App\Actions\BuildStudentMarksDetail;
+use App\Actions\BuildSubjectExemptionListPdfAction;
 use App\Actions\CalculateExamRankings;
 use App\Actions\ResolveEligibleStudentsForSubject;
 use App\Actions\SaveStudentSubjectExemptionsAction;
@@ -416,4 +417,96 @@ it('refuses a class teacher another class\'s exemptions', function () {
     Livewire::withQueryParams(['classId' => $otherClass->id])
         ->test(TeacherSubjectExemptions::class)
         ->assertNotFound();
+});
+
+it('lists a class session\'s exempted students by roll, one row each with all their subjects, for a pdf', function () {
+    $class = makeExemptionClass();
+    $otherClass = makeExemptionClass(['name' => 'Class 7', 'order' => 7]);
+    $agriculture = makeExemptionSubject($class, 'Agriculture');
+    $ict = makeExemptionSubject($class, 'ICT');
+    $exam = makeExemptionExam($class, [$agriculture, $ict]);
+
+    $rollTwo = makeExemptionStudent($class, 2);
+    $rollOne = makeExemptionStudent($class, 1);
+    exemptStudent($rollTwo, $ict, $exam);
+    exemptStudent($rollTwo, $agriculture);
+    exemptStudent($rollOne, $ict);
+    exemptStudent($rollOne, $ict, $exam);
+    exemptStudent(makeExemptionStudent($otherClass, 3), makeExemptionSubject($otherClass, 'Home Science'));
+    StudentSubjectExemption::factory()->create([
+        'student_id' => makeExemptionStudent($class, 4)->id,
+        'class_id' => $class->id,
+        'subject_id' => $agriculture->id,
+        'session_year' => now()->year - 1,
+    ]);
+
+    $builder = app(BuildSubjectExemptionListPdfAction::class);
+    $students = $builder->students($class, now()->year);
+
+    expect($students->pluck('roll')->all())->toBe(['01', '02'])
+        ->and($students[0]['subjects'])->toBe(['ICT'])
+        ->and($students[1]['subjects'])->toBe([$agriculture->display_name, $ict->display_name])
+        ->and($builder->students($class, now()->year - 1)->pluck('roll')->all())->toBe(['04'])
+        ->and($builder->handle($class, now()->year))->toStartWith('%PDF');
+});
+
+it('lists and exempts only in the class\'s current session', function () {
+    Filament::setCurrentPanel('admin');
+    $this->actingAs(grantSuperAdmin(User::factory()->create()));
+
+    $class = makeExemptionClass();
+    $agriculture = makeExemptionSubject($class, 'Agriculture');
+    $student = makeExemptionStudent($class, 1);
+    $current = exemptStudent($student, $agriculture);
+    $past = StudentSubjectExemption::factory()->create([
+        'student_id' => $student->id,
+        'class_id' => $class->id,
+        'subject_id' => $agriculture->id,
+        'session_year' => now()->year - 1,
+    ]);
+
+    Livewire::withQueryParams(['classId' => $class->id])
+        ->test(AdminSubjectExemptions::class)
+        ->assertCanSeeTableRecords([$current])
+        ->assertCanNotSeeTableRecords([$past])
+        ->mountAction(TestAction::make('exemptStudents')->table())
+        ->assertFormFieldDisabled('session_year');
+});
+
+it('lets an admin pick the session of the exempted students pdf, or says there is none', function () {
+    Filament::setCurrentPanel('admin');
+    $this->actingAs(grantSuperAdmin(User::factory()->create()));
+
+    $class = makeExemptionClass();
+    $agriculture = makeExemptionSubject($class, 'Agriculture');
+    exemptStudent(makeExemptionStudent($class, 1), $agriculture);
+
+    Livewire::withQueryParams(['classId' => $class->id])
+        ->test(AdminSubjectExemptions::class)
+        ->callAction(TestAction::make('downloadExemptionListPdf')->table(), ['session_year' => now()->year])
+        ->assertFileDownloaded('subject-exemptions-class-8-'.now()->year.'.pdf');
+
+    $emptyClass = makeExemptionClass(['name' => 'Class 7', 'order' => 7]);
+
+    Livewire::withQueryParams(['classId' => $emptyClass->id])
+        ->test(AdminSubjectExemptions::class)
+        ->callAction(TestAction::make('downloadExemptionListPdf')->table(), ['session_year' => now()->year])
+        ->assertNotified('এই সেশনে কোনো ছাত্রকে অব্যাহতি দেওয়া হয়নি')
+        ->assertNoFileDownloaded();
+});
+
+it('downloads a class teacher\'s current-session exempted students pdf without asking anything', function () {
+    Filament::setCurrentPanel('teacher');
+
+    $teacherUser = User::factory()->create(['user_type' => UserType::Teacher, 'is_active' => true]);
+    $teacher = TeacherProfile::create(['user_id' => $teacherUser->id, 'gender' => Gender::Male, 'status' => EmploymentStatus::Active]);
+    $class = makeExemptionClass(['class_teacher_id' => $teacher->id]);
+    exemptStudent(makeExemptionStudent($class, 1), makeExemptionSubject($class, 'Agriculture'));
+
+    $this->actingAs($teacherUser);
+
+    Livewire::withQueryParams(['classId' => $class->id])
+        ->test(TeacherSubjectExemptions::class)
+        ->mountAction(TestAction::make('downloadExemptionListPdf')->table())
+        ->assertFileDownloaded('subject-exemptions-class-8-'.now()->year.'.pdf');
 });

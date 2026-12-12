@@ -60,4 +60,10 @@ class SubjectExemptions extends Page implements HasTable
     {
         return true;
     }
+
+    /** A class teacher downloads the current session at once. */
+    protected function exemptionPdfAsksForSession(): bool
+    {
+        return false;
+    }
 }
