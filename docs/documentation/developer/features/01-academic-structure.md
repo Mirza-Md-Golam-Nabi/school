@@ -114,6 +114,7 @@ Teacher প্যানেলে marks entry ঠিকভাবে সীমি�
 
 ### Class → Subjects (`SubjectsRelationManager`)
 
+- Class edit পেজের Subjects ও Teacher Subjects (`TeacherSubjectsRelationManager`) টেবিল `->paginated(false)` - সব row এক পাতায়।
 - Table-এর ডিফল্ট ক্রম: General (group ছাড়া) আগে, তারপর Science, Business Studies, Humanities (`ClassGroupSubjectDefinitions::SECONDARY_GROUPS`), অন্য group শেষে; প্রতিটা ব্লকে subject-এর ইংরেজি নাম অনুযায়ী। Attach dropdown-ও নাম অনুযায়ী।
 - `Type` badge কলাম; Subject Type select-এ চার ধরন। "Main only" দিতে group লাগবে - All Groups subject কখনো main তালিকায় আসে না, তাই সেখানে validation error।
 - **Main Subject Count** header action (class-এ group থাকলে) - প্রতিটা group-এর `main_optional_count` (০-১০)। ০ দিলে student form-এ main subject field দেখায় না। সংখ্যা না মিললে শুধু সতর্কতা, সেভ আটকায় না ([User Profile ৩.৭](03-user-profile.md#৩৭-optional-subject))।

@@ -86,6 +86,7 @@ class SubjectsRelationManager extends RelationManager
             ->allowDuplicates()
             ->recordTitleAttribute('name')
             ->defaultSort(fn (Builder $query): Builder => $this->orderByGroupThenName($query))
+            ->paginated(false)
             ->columns([
                 TextColumn::make('name')
                     ->searchable(),

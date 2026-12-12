@@ -144,6 +144,7 @@ class TeacherSubjectsRelationManager extends RelationManager
                 ]),
             ])
             ->modifyQueryUsing(fn (Builder $query) => $query->with(['teacher.user', 'subject', 'section']))
-            ->defaultSort('session_year', 'desc');
+            ->defaultSort('session_year', 'desc')
+            ->paginated(false);
     }
 }
