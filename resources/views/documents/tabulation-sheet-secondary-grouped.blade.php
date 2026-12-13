@@ -23,7 +23,7 @@
     // when the class has sections) are reserved first; whatever percentage is
     // left is split evenly across however many subjects that group's own
     // block actually has - each group can offer a different subject count.
-    $reservedColumnsPercent = 4 + ($hasSections ? 6 + 6 : 0) + 6 + 5 + 5 + 5 + 12;
+    $reservedColumnsPercent = 4 + ($hasSections ? 6 + 6 : 0) + 6 + 5 + 5 + 5 + 12 + (($attendanceFullMarks ?? null) !== null ? 6 : 0);
     $subjectColumnWidth = fn (int $subjectCount): float => max((100 - $reservedColumnsPercent) / max($subjectCount, 1), 4);
 @endphp
 <!DOCTYPE html>
@@ -257,6 +257,9 @@
                                 <th class="subject-col" rowspan="{{ $headRows }}" style="width: {{ $blockSubjectWidth }}%">{{ $column['label'] }}</th>
                             @endif
                         @endforeach
+                        @if (($attendanceFullMarks ?? null) !== null)
+                            <th class="total-col" rowspan="{{ $headRows }}">Att. ({{ $formatMark((float) $attendanceFullMarks) }})</th>
+                        @endif
                         <th class="total-col" rowspan="{{ $headRows }}">Total</th>
                         <th class="gpa-col" rowspan="{{ $headRows }}">GPA</th>
                         <th class="grade-col" rowspan="{{ $headRows }}">Grade</th>
@@ -301,6 +304,9 @@
                                     </td>
                                 @endforeach
                             @endforeach
+                            @if (($attendanceFullMarks ?? null) !== null)
+                                <td class="total-col">{{ $row['attendance_marks'] === null ? '-' : $formatMark((float) $row['attendance_marks']) }}</td>
+                            @endif
                             <td class="total-col">{{ $formatMark($row['total_marks']) }}</td>
                             <td class="gpa-col">{{ number_format($row['gpa'], 2) }}</td>
                             <td class="grade-col">{{ $row['grade_label'] ?? '-' }}</td>

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\AttendanceMarksPlacement;
 use App\Enums\ResultComponentSource;
 use App\Enums\ResultRounding;
 use Database\Factories\ResultRuleFactory;
@@ -103,7 +104,8 @@ class ResultRule extends Model
     /**
      * Why these components cannot make a result, or null when they can:
      * every exam type once, at most one attendance part, shares adding up to
-     * exactly 100%, and the target exam type among them.
+     * exactly 100% (an attendance part on the grand total has no share - it
+     * needs its maximum marks instead), and the target exam type among them.
      *
      * @param  array<array-key, array{source?: mixed, exam_type_id?: mixed, weight_percent?: mixed}>  $components
      */
@@ -126,7 +128,15 @@ class ResultRule extends Model
             return __('Only one attendance part can be added.');
         }
 
-        $total = round($components->sum(fn (array $component): float => (float) ($component['weight_percent'] ?? 0)), 2);
+        $grandTotalAttendance = $components->first(fn (array $component): bool => ResultRuleComponent::isGrandTotalAttendance($component));
+
+        if ($grandTotalAttendance && (float) ($grandTotalAttendance['max_marks'] ?? 0) <= 0) {
+            return __('Write the attendance part\'s maximum marks.');
+        }
+
+        $total = round($components
+            ->reject(fn (array $component): bool => ResultRuleComponent::isGrandTotalAttendance($component))
+            ->sum(fn (array $component): float => (float) ($component['weight_percent'] ?? 0)), 2);
 
         if ($total !== 100.0) {
             return __('All parts together must make 100% - now :total%.', ['total' => $total + 0]);
@@ -257,7 +267,7 @@ class ResultRule extends Model
             'target_exam_type_id' => $this->target_exam_type_id,
             'display' => $this->displaySettings(),
             'components' => $this->components->map(function (ResultRuleComponent $component) use ($fullMarks): array {
-                $partMarks = (float) $component->weight_percent / 100 * $fullMarks;
+                $partMarks = $component->partMarks($fullMarks);
 
                 return [
                     'source' => $component->source->value,
@@ -269,6 +279,8 @@ class ResultRule extends Model
                     'best_n_count' => $component->resolvedBestNCount(),
                     'attendance_method' => $component->attendance_method?->value,
                     'attendance_input' => $component->isAttendance() ? $component->resolvedAttendanceInput()->value : null,
+                    'attendance_placement' => $component->isAttendance() ? ($component->attendance_placement ?? AttendanceMarksPlacement::EachSubject)->value : null,
+                    'max_marks' => $component->addsToGrandTotal() ? (float) $component->max_marks : null,
                     // The common Institute Settings steps are copied in, scaled to the
                     // part's marks, so a published result keeps them.
                     'attendance_slabs' => $component->resolvedAttendanceSlabs($partMarks),
@@ -289,7 +301,7 @@ class ResultRule extends Model
     {
         $part = $this->components->first(fn (ResultRuleComponent $component): bool => $component->usesCommonAttendanceSteps());
 
-        return $part ? round((float) $part->weight_percent / 100 * $this->resolvedFullMarks(), 2) : null;
+        return $part ? round($part->partMarks($this->resolvedFullMarks()), 2) : null;
     }
 
     /**
@@ -312,7 +324,9 @@ class ResultRule extends Model
         $this->loadMissing('components.examType');
 
         return $this->components
-            ->map(fn (ResultRuleComponent $component): string => __($component->displayName()).' '.((float) $component->weight_percent + 0).'%')
+            ->map(fn (ResultRuleComponent $component): string => $component->addsToGrandTotal()
+                ? __(':part +:marks marks to the grand total', ['part' => __($component->displayName()), 'marks' => (float) $component->max_marks + 0])
+                : __($component->displayName()).' '.((float) $component->weight_percent + 0).'%')
             ->implode(' + ');
     }
 
@@ -336,7 +350,9 @@ class ResultRule extends Model
             'class_id' => $this->classes->pluck('id')->all(),
             'class_id_label' => $this->classes->pluck('name')->all(),
             'components' => $this->components
-                ->map(fn (ResultRuleComponent $component): string => "{$component->displayName()} {$component->weight_percent}%".($component->must_pass ? ' (must pass)' : ''))
+                ->map(fn (ResultRuleComponent $component): string => ($component->addsToGrandTotal()
+                    ? "{$component->displayName()} +{$component->max_marks} to the grand total"
+                    : "{$component->displayName()} {$component->weight_percent}%").($component->must_pass ? ' (must pass)' : ''))
                 ->all(),
         ];
     }

@@ -2,6 +2,7 @@
 
 namespace App\Actions;
 
+use App\Actions\Attendance\ResolveGrandTotalAttendanceMarks;
 use App\Models\ClassGroupSubject;
 use App\Models\Exam;
 use App\Models\ExamSubjectMerge;
@@ -15,6 +16,12 @@ use Illuminate\Support\Collection;
 
 class BuildExamResultReport
 {
+    /**
+     * Students who passed every subject but missed the pass marks of the
+     * result rule's attendance part on the grand total.
+     */
+    public const ATTENDANCE_ONLY_FAIL_LABEL = 'Failed only in attendance';
+
     public function __construct(private readonly CalculateExamRankings $calculateExamRankings) {}
 
     /**
@@ -93,6 +100,11 @@ class BuildExamResultReport
 
         $failRows = [];
 
+        // Failed only for missing the attendance pass marks (attendance on the grand total).
+        if ($failed->where('failed_subject_count', 0)->isNotEmpty()) {
+            $failRows[] = $countRow(self::ATTENDANCE_ONLY_FAIL_LABEL, $failed->where('failed_subject_count', 0));
+        }
+
         foreach (range(1, max(1, (int) $failed->max('failed_subject_count'))) as $subjectCount) {
             $failRows[] = $countRow(
                 $subjectCount === 1 ? 'Failed in 1 subject' : "Failed in {$subjectCount} subjects",
@@ -112,7 +124,11 @@ class BuildExamResultReport
                 ->groupBy('failed_subject_count')
                 ->sortKeys()
                 ->map(fn (Collection $rows, int $subjectCount): array => [
-                    'label' => $subjectCount === 1 ? 'Failed in 1 subject' : "Failed in {$subjectCount} subjects",
+                    'label' => match ($subjectCount) {
+                        0 => self::ATTENDANCE_ONLY_FAIL_LABEL,
+                        1 => 'Failed in 1 subject',
+                        default => "Failed in {$subjectCount} subjects",
+                    },
                     'students' => $rows->values()->all(),
                 ])
                 ->values()
@@ -141,7 +157,8 @@ class BuildExamResultReport
     /**
      * Where the exam's result rule says so, one row per part that must be
      * passed on its own (Tutorial, Attendance...): how many students failed
-     * it in at least one subject.
+     * it in at least one subject - or, for attendance on the grand total,
+     * failed its pass marks.
      *
      * @param  Collection<int, array<string, mixed>>  $failed
      * @return list<array{label: string, total: int, by: array<int, int>}>
@@ -151,6 +168,8 @@ class BuildExamResultReport
         if (! $exam->showsResultBreakdownOn('result_report')) {
             return [];
         }
+
+        $grandTotalAttendanceName = ResolveGrandTotalAttendanceMarks::componentOf($exam->result_rule_snapshot)['name'] ?? null;
 
         $partNames = collect($exam->result_rule_snapshot['components'] ?? [])
             ->where('must_pass', true)
@@ -178,7 +197,9 @@ class BuildExamResultReport
         return $partNames
             ->map(fn (string $name): array => $countRow(
                 __('Failed in :part', ['part' => __($name)]),
-                $failed->filter(fn (array $student): bool => in_array($name, $failedParts->get($student['student_id'], []), true)),
+                $failed->filter(fn (array $student): bool => $name === $grandTotalAttendanceName
+                    ? (bool) ($student['is_attendance_fail'] ?? false)
+                    : in_array($name, $failedParts->get($student['student_id'], []), true)),
             ))
             ->all();
     }

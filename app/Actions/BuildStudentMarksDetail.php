@@ -96,8 +96,12 @@ class BuildStudentMarksDetail
             'class_rank' => $ranking->class_rank,
             'section_rank' => $ranking->section_rank,
             'gpa' => number_format((float) $ranking->gpa, 2),
-            'obtained_marks' => $obtained['obtained_marks'],
-            'obtained_full_marks' => $obtained['full_marks'],
+            // Attendance the result rule adds to the grand total counts here
+            // too, so the obtained marks match the total marks.
+            'obtained_marks' => round($obtained['obtained_marks'] + (float) $ranking->attendance_marks, 2),
+            'obtained_full_marks' => round($obtained['full_marks'] + (float) $ranking->attendance_full_marks, 2),
+            'attendance_marks' => $ranking->attendance_full_marks !== null ? (float) $ranking->attendance_marks : null,
+            'attendance_full_marks' => $ranking->attendance_full_marks !== null ? (float) $ranking->attendance_full_marks : null,
             // Every subject's grade point, less the additional subject's
             // first 2 points (all of it when it earned less than 2).
             'total_grade_point' => number_format(
@@ -108,7 +112,7 @@ class BuildStudentMarksDetail
             'overall_grade_label' => $overallGrade?->letter_grade,
             'overall_grade_color' => $overallGrade?->color,
             'top_rank_total_marks' => $topRanking?->total_marks,
-            'top_rank_obtained_marks' => $topRanking ? $this->topRankObtainedMarks($topRanking, $context, $gradeScales) : null,
+            'top_rank_obtained_marks' => $topRanking ? round($this->topRankObtainedMarks($topRanking, $context, $gradeScales) + (float) $topRanking->attendance_marks, 2) : null,
             'top_rank_gpa' => $topRanking ? number_format((float) $topRanking->gpa, 2) : null,
             'top_rank_grade_label' => $topRankGrade?->letter_grade,
             'working_days' => $workingDays,

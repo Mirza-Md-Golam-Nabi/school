@@ -259,7 +259,6 @@
     "This exam's result is made by the rule \":rule\": :parts.": "এই পরীক্ষার রেজাল্ট \":rule\" নিয়মে তৈরি হয়: :parts।",
     "Tick the exams (e.g. which Tutorials) whose marks go into this result. At first, the exams held on or before this exam's start date are ticked.": "যেসব পরীক্ষার (যেমন কোন কোন Tutorial) নম্বর এই রেজাল্টে যোগ হবে, সেগুলোতে টিক দিন। শুরুতে এই পরীক্ষা শুরুর দিন বা তার আগের পরীক্ষাগুলোতে টিক দেওয়া থাকে।",
     "Up - always up (82.1 → 83)": "Up - সবসময় ওপরে (৮২.১ → ৮৩)",
-    "What the result is made of and how much each part gives. All parts together must make 100%. With Full Marks 100, 15% = 15 marks.": "রেজাল্ট কী কী দিয়ে তৈরি আর প্রতিটা অংশ কত দেয়। সব অংশ মিলে ১০০% হতে হবে। পূর্ণমান ১০০ হলে ১৫% = ১৫ নম্বর।",
     "e.g. Half Yearly with Tutorial and Attendance": "যেমন: Tutorial ও উপস্থিতিসহ Half Yearly",
     ":steps (out of :out_of) - pass marks :pass": ":steps (:out_of নম্বরের মধ্যে) - পাস নম্বর :pass",
     "Use the common steps from Institute Settings": "Institute Settings-এর সাধারণ ধাপ ব্যবহার করুন",
@@ -311,5 +310,16 @@
     "Download": "ডাউনলোড",
     "Remove exemptions": "অব্যাহতি তুলে দিন",
     "Edit exemptions": "অব্যাহতি সম্পাদনা",
-    "One exam only": "শুধু একটা পরীক্ষায়"
+    "One exam only": "শুধু একটা পরীক্ষায়",
+    "What the result is made of and how much each part gives. All parts together must make 100%. With Full Marks 100, 15% = 15 marks. Attendance added only to the grand total has no share - it has its own maximum marks.": "রেজাল্ট কী কী দিয়ে তৈরি আর প্রতিটা অংশ কত দেয়। সব অংশ মিলে ১০০% হতে হবে। পূর্ণমান ১০০ হলে ১৫% = ১৫ নম্বর। শুধু সর্বমোট নম্বরে যোগ হওয়া উপস্থিতির কোনো ভাগ (%) নেই - তার নিজের সর্বোচ্চ নম্বর আছে।",
+    "As a share of every subject": "প্রতিটা বিষয়ের ভাগ হিসেবে",
+    "Only to the grand total": "শুধু সর্বমোট নম্বরে",
+    "Write the attendance part's maximum marks.": "উপস্থিতি অংশের সর্বোচ্চ নম্বর লিখুন।",
+    ":part +:marks marks to the grand total": ":part - সর্বমোট নম্বরে +:marks",
+    "Attendance marks are added": "উপস্থিতির নম্বর যোগ হবে",
+    "Once to the student's grand total, out of the maximum marks below. No subject's marks, grade or the GPA change.": "শিক্ষার্থীর সর্বমোট নম্বরে একবার, নিচের সর্বোচ্চ নম্বরের মধ্যে। কোনো বিষয়ের নম্বর, গ্রেড বা GPA বদলাবে না।",
+    "Inside every subject, as the share below of the subject's full marks.": "প্রতিটা বিষয়ের ভেতরে, বিষয়ের পূর্ণমানের নিচের ভাগ (%) হিসেবে।",
+    "Maximum Marks": "সর্বোচ্চ নম্বর",
+    "E.g. 15 - the most a student can get for attendance.": "যেমন ১৫ - উপস্থিতিতে একজন শিক্ষার্থী সর্বোচ্চ যত নম্বর পেতে পারে।",
+    "Below the pass marks in attendance, the student fails overall - no subject fails.": "উপস্থিতিতে পাস নম্বরের নিচে পেলে পুরো রেজাল্ট ফেল হবে - কোনো বিষয় ফেল হবে না।"
 }

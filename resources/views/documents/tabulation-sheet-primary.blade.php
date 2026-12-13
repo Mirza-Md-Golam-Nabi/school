@@ -23,7 +23,7 @@
     // when the class has sections) are reserved first; whatever percentage is
     // left is split evenly across however many subjects this exam actually
     // has, so the sheet stays balanced whether it's 4 subjects or 12.
-    $reservedColumnsPercent = 6 + ($hasSections ? 8 + 8 : 0) + 8 + 7 + 7 + 7 + 14;
+    $reservedColumnsPercent = 6 + ($hasSections ? 8 + 8 : 0) + 8 + 7 + 7 + 7 + 14 + (($attendanceFullMarks ?? null) !== null ? 8 : 0);
     // A merged subject (e.g. Bangla 1st + 2nd paper) takes three columns: 1st | 2nd | merged.
     $subjectCellCount = $columns->sum(fn (array $column): int => count($column['papers']) === 2 ? 3 : 1);
     $headRows = $hasMerges ? 2 : 1;
@@ -237,6 +237,9 @@
                         <th class="subject-col" rowspan="{{ $headRows }}" style="width: {{ $subjectColumnWidth }}%">{{ $column['label'] }}</th>
                     @endif
                 @endforeach
+                @if (($attendanceFullMarks ?? null) !== null)
+                    <th class="total-col" rowspan="{{ $headRows }}">Att. ({{ $formatMark((float) $attendanceFullMarks) }})</th>
+                @endif
                 <th class="total-col" rowspan="{{ $headRows }}">Total</th>
                 <th class="gpa-col" rowspan="{{ $headRows }}">GPA</th>
                 <th class="grade-col" rowspan="{{ $headRows }}">Grade</th>
@@ -281,6 +284,9 @@
                             </td>
                         @endforeach
                     @endforeach
+                    @if (($attendanceFullMarks ?? null) !== null)
+                        <td class="total-col">{{ $row['attendance_marks'] === null ? '-' : $formatMark((float) $row['attendance_marks']) }}</td>
+                    @endif
                     <td class="total-col">{{ $formatMark($row['total_marks']) }}</td>
                     <td class="gpa-col">{{ number_format($row['gpa'], 2) }}</td>
                     <td class="grade-col">{{ $row['grade_label'] ?? '-' }}</td>

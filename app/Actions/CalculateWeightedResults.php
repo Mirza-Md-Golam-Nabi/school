@@ -2,6 +2,7 @@
 
 namespace App\Actions;
 
+use App\Actions\Attendance\ResolveGrandTotalAttendanceMarks;
 use App\Actions\Attendance\ResolveManualAttendanceMarks;
 use App\Actions\Attendance\ResolveResultAttendanceDays;
 use App\Enums\AttendanceMarksInput;
@@ -89,8 +90,12 @@ class CalculateWeightedResults
     private function apply(Exam $exam, array $snapshot): void
     {
         // A copy saved before attendance parts existed has only exam parts.
+        // An attendance part on the grand total is no part of any subject -
+        // CalculateExamRankings adds it to the student's total.
         $components = collect($snapshot['components'])
-            ->map(fn (array $component): array => $component + ['source' => ResultComponentSource::Exam->value]);
+            ->map(fn (array $component): array => $component + ['source' => ResultComponentSource::Exam->value])
+            ->reject(fn (array $component): bool => ResolveGrandTotalAttendanceMarks::isGrandTotal($component))
+            ->values();
 
         $examTypeIds = $components->where('source', ResultComponentSource::Exam->value)->pluck('exam_type_id')->all();
 

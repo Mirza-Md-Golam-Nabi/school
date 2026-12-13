@@ -3,6 +3,7 @@
 namespace App\Actions\Attendance;
 
 use App\Enums\AttendanceMarksInput;
+use App\Enums\AttendanceMarksPlacement;
 use App\Enums\ResultComponentSource;
 use App\Models\Exam;
 use App\Models\ExamSubjectConfig;
@@ -49,7 +50,10 @@ class ResolveManualAttendanceMarks
 
         return [
             'input' => $input,
-            'part_marks' => round((float) $component['weight_percent'] / 100 * (float) $snapshot['full_marks'], 2),
+            // On the grand total the part is worth its own maximum marks.
+            'part_marks' => round(($component['attendance_placement'] ?? null) === AttendanceMarksPlacement::GrandTotal->value
+                ? (float) ($component['max_marks'] ?? 0)
+                : (float) $component['weight_percent'] / 100 * (float) $snapshot['full_marks'], 2),
         ];
     }
 

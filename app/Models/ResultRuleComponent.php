@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\AttendanceMarksInput;
 use App\Enums\AttendanceMarksMethod;
+use App\Enums\AttendanceMarksPlacement;
 use App\Enums\CountMethod;
 use App\Enums\ResultComponentSource;
 use App\Support\CommonAttendanceSteps;
@@ -22,6 +23,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * common one in Institute Settings) - with Late and Leave counted as present
  * where the admin ticks them; or takes marks written by hand
  * (StudentAttendanceMark), one number for every subject or one per subject.
+ * An attendance part either takes a share of every subject, or - placed on
+ * the grand total - adds its marks (out of max_marks) to the student's
+ * total once, with no share and nothing in a subject's grade or the GPA.
  */
 class ResultRuleComponent extends Model
 {
@@ -38,6 +42,8 @@ class ResultRuleComponent extends Model
         'best_n_count',
         'attendance_method',
         'attendance_input',
+        'attendance_placement',
+        'max_marks',
         'attendance_slabs',
         'use_common_attendance_steps',
         'count_late_as_present',
@@ -54,6 +60,8 @@ class ResultRuleComponent extends Model
         'best_n_count' => 'integer',
         'attendance_method' => AttendanceMarksMethod::class,
         'attendance_input' => AttendanceMarksInput::class,
+        'attendance_placement' => AttendanceMarksPlacement::class,
+        'max_marks' => 'float',
         'attendance_slabs' => 'array',
         'use_common_attendance_steps' => 'boolean',
         'count_late_as_present' => 'boolean',
@@ -70,6 +78,7 @@ class ResultRuleComponent extends Model
     protected $attributes = [
         'source' => 'exam',
         'attendance_input' => 'calculated',
+        'attendance_placement' => 'each_subject',
         'use_common_attendance_steps' => false,
         'count_late_as_present' => true,
         'count_leave_as_present' => false,
@@ -113,6 +122,21 @@ class ResultRuleComponent extends Model
         $data['source'] = $source->value;
 
         if ($source === ResultComponentSource::Attendance) {
+            $placement = self::attendancePlacementOf($data);
+            $data['attendance_placement'] = $placement->value;
+
+            // On the grand total the part has no share - only its own maximum
+            // marks - and one number for the student, never one per subject.
+            if ($placement->isGrandTotal()) {
+                $data['weight_percent'] = 0;
+
+                if (self::attendanceInputOf($data) === AttendanceMarksInput::ManualPerSubject) {
+                    $data['attendance_input'] = AttendanceMarksInput::ManualForAll->value;
+                }
+            } else {
+                $data['max_marks'] = null;
+            }
+
             $input = self::attendanceInputOf($data);
 
             // Marks written by hand: nothing of how days become marks is used.
@@ -161,12 +185,41 @@ class ResultRuleComponent extends Model
             'best_n_count' => $isBestN ? ($data['best_n_count'] ?? null) : null,
             'attendance_method' => null,
             'attendance_input' => AttendanceMarksInput::Calculated->value,
+            'attendance_placement' => AttendanceMarksPlacement::EachSubject->value,
+            'max_marks' => null,
             'attendance_slabs' => null,
             'use_common_attendance_steps' => false,
             'count_late_as_present' => true,
             'count_leave_as_present' => false,
             'pass_marks' => null,
         ];
+    }
+
+    /**
+     * Where an attendance part as the rule form holds it adds its marks
+     * (enum, string or missing - a share of every subject).
+     *
+     * @param  array<string, mixed>  $component
+     */
+    public static function attendancePlacementOf(array $component): AttendanceMarksPlacement
+    {
+        $placement = $component['attendance_placement'] ?? null;
+
+        return $placement instanceof AttendanceMarksPlacement
+            ? $placement
+            : (AttendanceMarksPlacement::tryFrom((string) $placement) ?? AttendanceMarksPlacement::EachSubject);
+    }
+
+    /**
+     * Whether a part as the rule form holds it is an attendance part added
+     * to the grand total only - it has no share of the 100%.
+     *
+     * @param  array<string, mixed>  $component
+     */
+    public static function isGrandTotalAttendance(array $component): bool
+    {
+        return self::sourceOf($component) === ResultComponentSource::Attendance
+            && self::attendancePlacementOf($component)->isGrandTotal();
     }
 
     /**
@@ -187,6 +240,25 @@ class ResultRuleComponent extends Model
     public function isAttendance(): bool
     {
         return $this->source === ResultComponentSource::Attendance;
+    }
+
+    /**
+     * Whether this is an attendance part added to the grand total only.
+     */
+    public function addsToGrandTotal(): bool
+    {
+        return $this->isAttendance() && ($this->attendance_placement ?? AttendanceMarksPlacement::EachSubject)->isGrandTotal();
+    }
+
+    /**
+     * The marks this part is worth: its own maximum on the grand total,
+     * else its share of the rule's full marks.
+     */
+    public function partMarks(float $ruleFullMarks): float
+    {
+        return $this->addsToGrandTotal()
+            ? (float) $this->max_marks
+            : (float) $this->weight_percent / 100 * $ruleFullMarks;
     }
 
     /**

@@ -2,6 +2,7 @@
 
 namespace App\Actions;
 
+use App\Actions\Attendance\ResolveGrandTotalAttendanceMarks;
 use App\Models\ClassGroupSubject;
 use App\Models\Exam;
 use App\Models\ExamSubjectConfig;
@@ -34,6 +35,7 @@ class CalculateExamRankings
         private readonly ResolveIsExtraOptionalSubject $resolveIsExtraOptionalSubject,
         private readonly ResolveSubjectOutcome $resolveSubjectOutcome,
         private readonly ResolveMergedSubjectOutcome $resolveMergedSubjectOutcome,
+        private readonly ResolveGrandTotalAttendanceMarks $resolveGrandTotalAttendanceMarks,
     ) {}
 
     public function execute(Exam $exam): int
@@ -68,6 +70,8 @@ class CalculateExamRankings
                 'class_id' => $data['class_id'],
                 'section_id' => $data['section_id'],
                 'total_marks' => $data['total_marks'],
+                'attendance_marks' => $data['attendance_marks'],
+                'attendance_full_marks' => $data['attendance_full_marks'],
                 'gpa' => $data['gpa'],
                 'class_rank' => $classRankMap[$data['student_id']] ?? null,
                 'section_rank' => $sectionRankMap[$data['student_id']] ?? null,
@@ -89,9 +93,14 @@ class CalculateExamRankings
      * result for - they did not sit the exam, so they get no rank and the
      * exam report leaves them out of its examinee counts.
      *
+     * Where the result rule adds attendance to the grand total, its marks are
+     * in total_marks (and attendance_marks); failing it where it must be
+     * passed fails the student overall (is_attendance_fail) without counting
+     * as a failed subject.
+     *
      * Used by execute() to save rankings and by the exam result report.
      *
-     * @return list<array{student_id: int, class_id: int, section_id: ?int, group_id: ?int, total_marks: float, gpa: float, is_overall_fail: bool, is_fully_absent: bool, failed_subject_count: int, failed_subject_keys: list<string>}>
+     * @return list<array{student_id: int, class_id: int, section_id: ?int, group_id: ?int, total_marks: float, attendance_marks: ?float, attendance_full_marks: ?float, gpa: float, is_overall_fail: bool, is_attendance_fail: bool, is_fully_absent: bool, failed_subject_count: int, failed_subject_keys: list<string>}>
      */
     public function summarizeStudents(Exam $exam): array
     {
@@ -134,7 +143,8 @@ class CalculateExamRankings
             $optionalSelections,
             $exam->subjectMerges()->get(),
             $exam->class_id,
-            GradeScale::cached()
+            GradeScale::cached(),
+            $this->resolveGrandTotalAttendanceMarks->marksFor($exam, $studentIds),
         );
     }
 
@@ -172,6 +182,7 @@ class CalculateExamRankings
      * @param  Collection<int, Collection<int, ClassGroupSubject>>  $subjectTypeRecords
      * @param  Collection<int, Collection<int, StudentOptionalSubject>>  $optionalSelections
      * @param  Collection<int, ExamSubjectMerge>  $merges
+     * @param  Collection<int, array{marks: float, full_marks: float, passed: ?bool, is_missing: bool}>  $grandTotalAttendance
      */
     private function buildStudentData(
         Collection $results,
@@ -181,7 +192,8 @@ class CalculateExamRankings
         Collection $optionalSelections,
         Collection $merges,
         int $classId,
-        Collection $gradeScales
+        Collection $gradeScales,
+        Collection $grandTotalAttendance,
     ): array {
         $studentData = [];
 
@@ -273,6 +285,15 @@ class CalculateExamRankings
                 $gradePoints[] = $unit['is_fail'] ? 0.0 : (float) $unit['grade']->grade_point;
             }
 
+            // Attendance on the grand total: its marks once, never in the GPA.
+            $attendance = $grandTotalAttendance->get((int) $studentId);
+            $isAttendanceFail = ($attendance['passed'] ?? null) === false;
+
+            if ($attendance) {
+                $totalMarks += $attendance['marks'];
+                $isOverallFail = $isOverallFail || $isAttendanceFail;
+            }
+
             if ($isOverallFail || empty($gradePoints)) {
                 $gpa = 0.0;
             } else {
@@ -286,8 +307,11 @@ class CalculateExamRankings
                 'section_id' => $profile?->current_section_id,
                 'group_id' => $studentGroupId,
                 'total_marks' => round($totalMarks, 2),
+                'attendance_marks' => $attendance['marks'] ?? null,
+                'attendance_full_marks' => $attendance['full_marks'] ?? null,
                 'gpa' => $gpa,
                 'is_overall_fail' => $isOverallFail,
+                'is_attendance_fail' => $isAttendanceFail,
                 'is_fully_absent' => $isFullyAbsent,
                 'failed_subject_count' => count($failedSubjectKeys),
                 'failed_subject_keys' => $failedSubjectKeys,

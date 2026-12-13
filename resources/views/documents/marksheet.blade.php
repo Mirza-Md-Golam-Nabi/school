@@ -649,6 +649,7 @@
             @php
                 $summaryPairs = collect([
                     [__('Obtained Marks'), __(':obtained out of :full', ['obtained' => $mark($summary['obtained_marks']), 'full' => $mark($summary['obtained_full_marks'])])],
+                    ($summary['attendance_full_marks'] ?? null) !== null ? [__('Attendance Marks'), __(':obtained out of :full', ['obtained' => $mark($summary['attendance_marks']), 'full' => $mark($summary['attendance_full_marks'])])] : null,
                     [__('GPA'), BengaliNumber::localize((string) $summary['gpa']).' ('.$summary['overall_grade_label'].')'],
                     [__('Class Rank'), BengaliNumber::localize((string) ($summary['class_rank'] ?? '-'))],
                     [__('Total GP'), BengaliNumber::localize((string) ($summary['total_grade_point'] ?? '-'))],
@@ -704,6 +705,15 @@
                     @endif
                 </td>
             </tr>
+            @if (($summary['attendance_full_marks'] ?? null) !== null)
+                <tr>
+                    <td class="summary-label">{{ __('Attendance Marks') }}</td>
+                    <td colspan="3">{{ __(':obtained out of :full', [
+                        'obtained' => BengaliNumber::localize($formatMark((float) $summary['attendance_marks'])),
+                        'full' => BengaliNumber::localize($formatMark((float) $summary['attendance_full_marks'])),
+                    ]) }}</td>
+                </tr>
+            @endif
             <tr>
                 <td class="summary-label">{{ __('Working Days') }}</td>
                 <td>{{ BengaliNumber::localize((string) $summary['working_days']) }}</td>

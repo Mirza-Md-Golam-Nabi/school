@@ -4,6 +4,7 @@ namespace App\Filament\Resources\ResultRules\Schemas;
 
 use App\Enums\AttendanceMarksInput;
 use App\Enums\AttendanceMarksMethod;
+use App\Enums\AttendanceMarksPlacement;
 use App\Enums\CountMethod;
 use App\Enums\ResultComponentSource;
 use App\Enums\ResultRounding;
@@ -87,7 +88,7 @@ class ResultRuleForm
                     ]),
 
                 Section::make(__('Parts'))
-                    ->description(__('What the result is made of and how much each part gives. All parts together must make 100%. With Full Marks 100, 15% = 15 marks.'))
+                    ->description(__('What the result is made of and how much each part gives. All parts together must make 100%. With Full Marks 100, 15% = 15 marks. Attendance added only to the grand total has no share - it has its own maximum marks.'))
                     ->schema([
                         Repeater::make('components')
                             ->relationship()
@@ -145,6 +146,8 @@ class ResultRuleForm
         $isCalculatedAttendance = fn (Get $get): bool => $isAttendance($get) && ! $isManualAttendance($get);
         $isSlab = fn (Get $get): bool => $isCalculatedAttendance($get) && self::enumValue($get('attendance_method')) === AttendanceMarksMethod::Slab->value;
         $usesCommonSteps = fn (Get $get): bool => $isSlab($get) && (bool) $get('use_common_attendance_steps');
+        $isGrandTotal = fn (Get $get): bool => $isAttendance($get) && ResultRuleComponent::attendancePlacementOf(['attendance_placement' => $get('attendance_placement')])->isGrandTotal();
+        $hasShare = fn (Get $get): bool => ! $isGrandTotal($get);
 
         return [
             Select::make('source')
@@ -162,6 +165,18 @@ class ResultRuleForm
                 ->visible($isExam)
                 ->disableOptionsWhenSelectedInSiblingRepeaterItems(),
 
+            Select::make('attendance_placement')
+                ->label(__('Attendance marks are added'))
+                ->helperText(fn (Get $get): string => $isGrandTotal($get)
+                    ? __('Once to the student\'s grand total, out of the maximum marks below. No subject\'s marks, grade or the GPA change.')
+                    : __('Inside every subject, as the share below of the subject\'s full marks.'))
+                ->options(AttendanceMarksPlacement::class)
+                ->default(AttendanceMarksPlacement::EachSubject->value)
+                ->selectablePlaceholder(false)
+                ->visible($isAttendance)
+                ->live()
+                ->columnSpan(['default' => 1, 'md' => 2]),
+
             TextInput::make('weight_percent')
                 ->label(__('Share'))
                 ->numeric()
@@ -170,13 +185,25 @@ class ResultRuleForm
                 ->suffix('%')
                 ->live(onBlur: true)
                 ->helperText(fn (Get $get): ?string => self::shareInMarks($get))
-                ->required(),
+                ->visible($hasShare)
+                ->required($hasShare),
+
+            TextInput::make('max_marks')
+                ->label(__('Maximum Marks'))
+                ->helperText(__('E.g. 15 - the most a student can get for attendance.'))
+                ->numeric()
+                ->minValue(0.01)
+                ->live(onBlur: true)
+                ->visible($isGrandTotal)
+                ->required($isGrandTotal),
 
             Toggle::make('must_pass')
                 ->label(__('Must pass separately'))
-                ->helperText(fn (Get $get): string => $isAttendance($get)
-                    ? __('Below the pass marks in attendance, every subject fails.')
-                    : __('Below the subject\'s Pass Mark in this exam, the subject fails - however high the total.'))
+                ->helperText(fn (Get $get): string => match (true) {
+                    $isGrandTotal($get) => __('Below the pass marks in attendance, the student fails overall - no subject fails.'),
+                    $isAttendance($get) => __('Below the pass marks in attendance, every subject fails.'),
+                    default => __('Below the subject\'s Pass Mark in this exam, the subject fails - however high the total.'),
+                })
                 ->live()
                 ->inline(false),
 
@@ -207,7 +234,11 @@ class ResultRuleForm
                     AttendanceMarksInput::ManualPerSubject => __("Each subject's teacher writes the number beside the marks on the Enter Marks page. For a subject with papers, one number on the main subject is shared out equally among its papers."),
                     default => __('Worked out from the days present, as set below.'),
                 })
-                ->options(AttendanceMarksInput::class)
+                // On the grand total there is one number per student, never one per subject.
+                ->options(fn (Get $get): array => collect(AttendanceMarksInput::cases())
+                    ->reject(fn (AttendanceMarksInput $input): bool => $isGrandTotal($get) && $input === AttendanceMarksInput::ManualPerSubject)
+                    ->mapWithKeys(fn (AttendanceMarksInput $input): array => [$input->value => $input->getLabel()])
+                    ->all())
                 ->default(AttendanceMarksInput::Calculated->value)
                 ->selectablePlaceholder(false)
                 ->visible($isAttendance)
@@ -296,7 +327,7 @@ class ResultRuleForm
      */
     private static function shareInMarks(Get $get, ?string $prefix = null): ?string
     {
-        if ((float) $get('weight_percent') <= 0) {
+        if (self::partMarks($get) <= 0) {
             return null;
         }
 
@@ -309,10 +340,15 @@ class ResultRuleForm
     }
 
     /**
-     * A part's marks out of the rule's full marks, as the form holds them.
+     * A part's marks out of the rule's full marks, as the form holds them -
+     * attendance on the grand total is worth its own maximum marks.
      */
     private static function partMarks(Get $get): float
     {
+        if (ResultRuleComponent::isGrandTotalAttendance(['source' => $get('source'), 'attendance_placement' => $get('attendance_placement')])) {
+            return round((float) $get('max_marks'), 2);
+        }
+
         $fullMarks = (float) ($get('../../full_marks') ?: ResultRule::make()->resolvedFullMarks());
 
         return round((float) $get('weight_percent') / 100 * $fullMarks, 2);

@@ -113,6 +113,10 @@
         <div class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-gray-100 bg-gray-50 px-3 py-3 dark:border-gray-700 dark:bg-gray-800/50 sm:px-4">
             <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] text-gray-600 dark:text-gray-400 sm:text-xs">
                 <span>Total: <strong class="text-gray-800 dark:text-gray-200">{{ $summary['total_marks'] }}</strong></span>
+                @if (($summary['attendance_full_marks'] ?? null) !== null)
+                    <span class="text-gray-300 dark:text-gray-600">|</span>
+                    <span>{{ __('Attendance') }}: <strong class="text-gray-800 dark:text-gray-200">{{ $summary['attendance_marks'] + 0 }} / {{ $summary['attendance_full_marks'] + 0 }}</strong></span>
+                @endif
                 <span class="text-gray-300 dark:text-gray-600">|</span>
                 <span>Class Rank: <strong class="text-gray-800 dark:text-gray-200">{{ $summary['class_rank'] ? '#'.$summary['class_rank'] : 'Absent' }}</strong></span>
                 @if ($summary['section_rank'])

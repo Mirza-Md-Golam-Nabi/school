@@ -2,6 +2,7 @@
 
 namespace App\Actions;
 
+use App\Actions\Attendance\ResolveGrandTotalAttendanceMarks;
 use App\Enums\ClassLevel;
 use App\Models\ClassGroupSubject;
 use App\Models\Exam;
@@ -71,6 +72,8 @@ class BuildExamTabulationSheetDetail
             // student_id → class subject IDs they are exempted from
             'exemptSubjectIds' => StudentSubjectExemption::subjectIdsByStudentForExam($exam),
         ];
+        // Attendance the result rule adds to the grand total: its own column before Total.
+        $attendanceFullMarks = $rankings->max('attendance_full_marks');
         $partLegend = collect($mergeContext['partLabels'])
             ->map(fn (string $short, string $name): string => $short === __($name) ? $short : "{$short} = ".__($name))
             ->implode(', ');
@@ -86,6 +89,7 @@ class BuildExamTabulationSheetDetail
                 'isEmpty' => false,
                 'hasMerges' => $merges->isNotEmpty(),
                 'partLegend' => $partLegend,
+                'attendanceFullMarks' => $attendanceFullMarks,
                 'blocks' => $this->buildGroupBlocks($exam, $rankings, $resultsByStudent, $gradeScales, $hasSections, $mergeContext),
             ];
         }
@@ -103,6 +107,7 @@ class BuildExamTabulationSheetDetail
             'subjects' => $subjects,
             'hasMerges' => $merges->isNotEmpty(),
             'partLegend' => $partLegend,
+            'attendanceFullMarks' => $attendanceFullMarks,
             'columns' => $this->columnGroups($subjects, $merges, $subjectConfigs),
             'rows' => $rankings->map(
                 fn (StudentMeritRanking $ranking): array => $this->buildRow($ranking, $subjects, $resultsByStudent, $gradeScales, $hasSections, $mergeContext)
@@ -239,6 +244,7 @@ class BuildExamTabulationSheetDetail
             'section_name' => $hasSections ? $ranking->section?->name : null,
             'marks' => $marks,
             'total_marks' => $ranking->total_marks,
+            'attendance_marks' => $ranking->attendance_marks,
             'gpa' => $ranking->gpa,
             'grade_label' => GradeScale::fromGpa((float) $ranking->gpa, $gradeScales)?->letter_grade,
             'class_rank' => $ranking->class_rank,
@@ -297,7 +303,13 @@ class BuildExamTabulationSheetDetail
      */
     private static function partLabels(Exam $exam): array
     {
-        $names = collect($exam->result_rule_snapshot['components'] ?? [])->pluck('name')->filter()->unique()->values();
+        // Attendance on the grand total is under no subject - it has its own column.
+        $names = collect($exam->result_rule_snapshot['components'] ?? [])
+            ->reject(fn (array $component): bool => ResolveGrandTotalAttendanceMarks::isGrandTotal($component))
+            ->pluck('name')
+            ->filter()
+            ->unique()
+            ->values();
 
         $shortLabels = $names->mapWithKeys(fn (string $name): array => [
             $name => collect(preg_split('/\s+/u', trim(__($name))) ?: [])

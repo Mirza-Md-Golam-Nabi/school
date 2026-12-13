@@ -16,6 +16,8 @@ class StudentMeritRanking extends Model
         'class_id',
         'section_id',
         'total_marks',
+        'attendance_marks',
+        'attendance_full_marks',
         'gpa',
         'class_rank',
         'section_rank',
@@ -23,6 +25,8 @@ class StudentMeritRanking extends Model
 
     protected $casts = [
         'total_marks' => 'float',
+        'attendance_marks' => 'float',
+        'attendance_full_marks' => 'float',
         'gpa' => 'float',
     ];
 
