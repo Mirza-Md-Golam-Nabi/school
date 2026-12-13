@@ -369,7 +369,8 @@ class ImportExamMarksFromSpreadsheetAction
     /**
      * One student's row on top of their saved marks: the new result
      * attributes (null = nothing changed) and attendance number (null = none
-     * written). Mistakes go to $errors and give null.
+     * written). Mistakes go to $errors and give null. The all-subjects file
+     * (ImportExamAllSubjectsMarksAction) checks each subject's cells here too.
      *
      * @param  array<string, ?string>  $values
      * @param  array<string, string>  $columns
@@ -377,7 +378,7 @@ class ImportExamMarksFromSpreadsheetAction
      * @param  list<string>  $errors
      * @return array{marks: array<string, mixed>|null, attendance: float|null}|null
      */
-    private function resolveRow(
+    public function resolveRow(
         array $values,
         array $columns,
         ?ExamSubjectConfig $config,
@@ -580,7 +581,7 @@ class ImportExamMarksFromSpreadsheetAction
         return ['info' => $info, 'headers' => $headers ?? [], 'rows' => $rows];
     }
 
-    private function normalizeValue(mixed $value): ?string
+    public function normalizeValue(mixed $value): ?string
     {
         if ($value instanceof DateTimeInterface || is_array($value) || is_object($value)) {
             return null;

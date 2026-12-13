@@ -12,6 +12,7 @@ use App\Enums\Permissions\AcademicPermission;
 use App\Filament\Pages\EnterStudentMarks;
 use App\Filament\Resources\Concerns\ExamSubjectMarksFields;
 use App\Filament\Resources\Concerns\SubjectCopyPreview;
+use App\Filament\Resources\Exams\Actions\ExamAllSubjectsMarksSpreadsheetActions;
 use App\Filament\Resources\Exams\Actions\ExamNotificationActions;
 use App\Models\Classes;
 use App\Models\Exam;
@@ -190,6 +191,8 @@ class SubjectConfigsRelationManager extends RelationManager
                     ->visible(fn (): bool => self::isAdminPanel()),
             ])
             ->headerActions([
+                ExamAllSubjectsMarksSpreadsheetActions::group($this->getOwnerRecord()),
+
                 $this->remindAllTeachersAction(),
 
                 ExamNotificationActions::sendSeveralSubjectMarks($this->getOwnerRecord()),
