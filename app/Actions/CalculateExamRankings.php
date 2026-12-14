@@ -112,7 +112,9 @@ class CalculateExamRankings
             return [];
         }
 
+        // A subject removed from the exam counts nowhere, though its marks stay.
         $results = StudentResult::where('exam_id', $exam->id)
+            ->inExamSubjects()
             ->get()
             ->groupBy('student_id');
 

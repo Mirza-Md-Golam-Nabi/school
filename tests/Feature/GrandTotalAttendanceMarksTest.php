@@ -326,3 +326,18 @@ describe('the result rule form', function () {
             ->and($attendance->max_marks)->toBeNull();
     });
 });
+
+it('never rounds the attendance marks on the grand total, whatever the rule\'s rounding', function () {
+    grandTotalTestRule($this->class, $this->examType)->update(['rounding' => ResultRounding::Nearest]);
+    // 19 of 20 days = 95% of 15 = 14.25
+    grandTotalTestAttendance($this->student, $this->class, grandTotalTestDays(19, 20));
+
+    app(CalculateExamRankings::class)->execute($this->exam);
+
+    $ranking = StudentMeritRanking::where('student_id', $this->student->id)->sole();
+    ['rows' => $rows, 'summary' => $summary] = app(BuildStudentMarksDetail::class)->handle($ranking);
+
+    expect($ranking->attendance_marks)->toBe(14.25)
+        ->and($ranking->total_marks)->toBe(164.25)
+        ->and(view('filament.shared.student-marks-detail', compact('rows', 'summary'))->render())->toContain('14.25 / 15');
+});

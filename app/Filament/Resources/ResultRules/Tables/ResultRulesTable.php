@@ -30,7 +30,9 @@ class ResultRulesTable
                     ->wrap(),
                 TextColumn::make('full_marks')
                     ->label(__('Full Marks'))
-                    ->state(fn (ResultRule $record): float => $record->resolvedFullMarks()),
+                    ->state(fn (ResultRule $record): string => $record->resolvedFullMarksMode()->usesSubjectFullMarks()
+                        ? __("Each subject's own")
+                        : (string) $record->resolvedFullMarks()),
                 TextColumn::make('rounding')
                     ->label(__('Rounding'))
                     ->badge()

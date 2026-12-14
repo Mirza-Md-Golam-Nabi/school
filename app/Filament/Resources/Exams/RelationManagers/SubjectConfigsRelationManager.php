@@ -127,7 +127,7 @@ class SubjectConfigsRelationManager extends RelationManager
                 TextEntry::make('result_rule_info')
                     ->label('Result')
                     ->state(fn (): string => $resultRule
-                        ? "{$resultRule->resolvedFullMarks()} মার্কে: {$resultRule->componentsSummary()}"
+                        ? ($resultRule->resolvedFullMarksMode()->usesSubjectFullMarks() ? 'প্রতিটা বিষয়ের নিজের পূর্ণমানে' : "{$resultRule->resolvedFullMarks()} মার্কে").": {$resultRule->componentsSummary()}"
                         : '')
                     ->visible($resultRule !== null),
             ]);
@@ -246,15 +246,18 @@ class SubjectConfigsRelationManager extends RelationManager
                     ->mutateRecordDataUsing(fn (array $data): array => ExamSubjectMarksFields::fillPartsApplicable($data)),
 
                 DeleteAction::make()
+                    ->modalDescription('বিষয়টা পরীক্ষা থেকে সরে যাবে - মার্কস মুছবে না, তবে রেজাল্টে গোনা হবে না। Trashed ফিল্টার থেকে Restore করলে মার্কসসহ ফিরে আসবে।')
                     ->iconButton(),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
                     DeleteBulkAction::make()
+                        ->modalDescription('বিষয়টা পরীক্ষা থেকে সরে যাবে - মার্কস মুছবে না, তবে রেজাল্টে গোনা হবে না। Trashed ফিল্টার থেকে Restore করলে মার্কসসহ ফিরে আসবে।')
                         ->visible(fn (): bool => self::isAdminPanel()),
                     RestoreBulkAction::make()
                         ->visible(fn (): bool => self::isAdminPanel()),
                     ForceDeleteBulkAction::make()
+                        ->modalDescription('বিষয়গুলো স্থায়ীভাবে মুছে যাবে - সাথে এই পরীক্ষায় এদের সব শিক্ষার্থীর মার্কস, পরীক্ষার রুটিনের দিন ও হাতে লেখা উপস্থিতির নম্বরও। আর ফেরানো যাবে না।')
                         ->visible(fn (): bool => self::isAdminPanel()),
                 ]),
             ])

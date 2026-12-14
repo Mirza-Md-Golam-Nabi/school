@@ -32,7 +32,7 @@
                                         @endforeach
                                     </span>
                                 @endif
-                                {{-- A result made by a result rule: what each exam gave - scored → converted (e.g. 80/100 → 60/75). --}}
+                                {{-- A result made by a result rule: what each exam gave - scored → converted (e.g. 80/100 → 60/75); marks left as they were, once (95/100). --}}
                                 @if ($row['components'])
                                     <span class="mt-0.5 block text-[9px] font-normal text-gray-500 dark:text-gray-400 sm:text-[11px]">
                                         @foreach ($row['components'] as $component)
@@ -44,7 +44,11 @@
                                                 };
                                                 $converted = ($component['marks'] + 0).($component['out_of'] !== null ? '/'.($component['out_of'] + 0) : '');
                                             @endphp
-                                            <span @class(['whitespace-nowrap', 'text-red-600 dark:text-red-400' => $component['passed'] === false])>{{ $component['name'] }}: {{ $component['is_absent'] ? 'Absent' : ($raw !== null ? "{$raw} → {$converted}" : $converted) }}</span>@if (! $loop->last) · @endif
+                                            <span @class(['whitespace-nowrap', 'text-red-600 dark:text-red-400' => $component['passed'] === false])>{{ $component['name'] }}: {{ $component['is_absent'] ? 'Absent' : match (true) {
+                                                $component['is_unconverted'] ?? false => $raw,
+                                                $raw !== null => "{$raw} → {$converted}",
+                                                default => $converted,
+                                            } }}</span>@if (! $loop->last) · @endif
                                         @endforeach
                                     </span>
                                 @endif

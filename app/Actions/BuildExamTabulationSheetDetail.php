@@ -55,6 +55,7 @@ class BuildExamTabulationSheetDetail
         $subjectConfigs = $exam->subjectConfigs()->orderedBySubject()->with('subject')->get()->keyBy('subject_id');
 
         $resultsByStudent = StudentResult::where('exam_id', $exam->id)
+            ->inExamSubjects()
             ->get()
             ->groupBy('student_id')
             ->map(fn (Collection $results): Collection => $results->keyBy('subject_id'));

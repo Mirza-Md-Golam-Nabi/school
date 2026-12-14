@@ -9,6 +9,7 @@ use App\Enums\UserType;
 use App\Filament\Resources\Subjects\Pages\ListSubjects;
 use App\Models\Classes;
 use App\Models\Exam;
+use App\Models\ExamSubjectConfig;
 use App\Models\ExamType;
 use App\Models\Group;
 use App\Models\StudentMeritRanking;
@@ -88,6 +89,7 @@ it('builds marksheet rows in the subject order, not the order results were enter
     ]);
 
     foreach ([$math, $english, $bangla] as $subject) {
+        ExamSubjectConfig::create(['exam_id' => $exam->id, 'subject_id' => $subject->id, 'written_total' => 100, 'total_marks' => 100, 'pass_mark' => 33]);
         StudentResult::create(['exam_id' => $exam->id, 'subject_id' => $subject->id, 'class_id' => $class->id, 'student_id' => $student->id, 'written_marks' => 70]);
     }
 
@@ -162,6 +164,7 @@ it('puts the main optional subject second-to-last and the additional subject las
     StudentOptionalSubject::create(['student_id' => $student->id, 'class_id' => $class->id, 'group_id' => $group->id, 'subject_id' => $biology->id, 'role' => OptionalSubjectRole::ExtraOptional]);
 
     foreach ([$higherMath, $biology, $bangla, $english] as $subject) {
+        ExamSubjectConfig::create(['exam_id' => $exam->id, 'subject_id' => $subject->id, 'written_total' => 100, 'total_marks' => 100, 'pass_mark' => 33]);
         StudentResult::create(['exam_id' => $exam->id, 'subject_id' => $subject->id, 'class_id' => $class->id, 'student_id' => $student->id, 'written_marks' => 70]);
     }
 

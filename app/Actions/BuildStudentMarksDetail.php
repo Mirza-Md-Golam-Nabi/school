@@ -133,6 +133,7 @@ class BuildStudentMarksDetail
     private function placedRows(StudentMeritRanking $ranking, array $context, Collection $gradeScales): Collection
     {
         $myResults = StudentResult::where('exam_id', $ranking->exam_id)
+            ->inExamSubjects()
             ->where('student_id', $ranking->student_id)
             ->with('subject')
             ->orderedBySubject()
@@ -494,18 +495,30 @@ class BuildStudentMarksDetail
 
         return collect($result->result_breakdown ?? [])
             ->where('held', true)
-            ->map(fn (array $component): array => [
-                'name' => __($component['name']),
-                'is_own' => ($component['source'] ?? ResultComponentSource::Exam->value) === ResultComponentSource::Exam->value
-                    && $exam !== null
-                    && (int) ($component['exam_type_id'] ?? 0) === (int) $exam->exam_type_id,
-                'weight' => (float) $component['effective_weight'],
-                'marks' => (float) $component['marks'],
-                'out_of' => $fullMarks > 0 ? round((float) $component['effective_weight'] / 100 * $fullMarks, 2) : null,
-                ...$this->rawScore($component),
-                'is_absent' => (bool) $component['is_absent'],
-                'passed' => $component['passed'],
-            ])
+            ->map(function (array $component) use ($exam, $fullMarks): array {
+                $outOf = $fullMarks > 0 ? round((float) $component['effective_weight'] / 100 * $fullMarks, 2) : null;
+                $rawScore = $this->rawScore($component);
+
+                return [
+                    'name' => __($component['name']),
+                    'is_own' => ($component['source'] ?? ResultComponentSource::Exam->value) === ResultComponentSource::Exam->value
+                        && $exam !== null
+                        && (int) ($component['exam_type_id'] ?? 0) === (int) $exam->exam_type_id,
+                    'weight' => (float) $component['effective_weight'],
+                    'marks' => (float) $component['marks'],
+                    'out_of' => $outOf,
+                    ...$rawScore,
+                    // An exam part whose marks were not changed (95/100 → 95/100):
+                    // the student's result page shows them once.
+                    'is_unconverted' => ($component['source'] ?? ResultComponentSource::Exam->value) === ResultComponentSource::Exam->value
+                        && $rawScore['raw_marks'] !== null
+                        && $rawScore['raw_total'] !== null
+                        && round($rawScore['raw_marks'], 2) === round((float) $component['marks'], 2)
+                        && round($rawScore['raw_total'], 2) === $outOf,
+                    'is_absent' => (bool) $component['is_absent'],
+                    'passed' => $component['passed'],
+                ];
+            })
             ->filter(fn (array $component): bool => $component['is_own'] || $this->showsBreakdown[$result->exam_id])
             ->values()
             ->all();
@@ -563,6 +576,7 @@ class BuildStudentMarksDetail
     {
         return $this->examContexts["{$ranking->exam_id}-{$ranking->class_id}"] ??= (function () use ($ranking): array {
             $examResults = StudentResult::where('exam_id', $ranking->exam_id)
+                ->inExamSubjects()
                 ->with(['student:id,user_id,current_group_id', 'student.user:id,name'])
                 ->get();
             $allResults = $examResults->groupBy('subject_id');

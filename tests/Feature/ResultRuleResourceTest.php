@@ -238,3 +238,19 @@ it('saves an attendance part whose marks are written by hand, without any days-t
         ->and($attendance->pass_marks)->toBe(3.0)
         ->and(ResultRule::sole()->snapshot()['components'][1]['attendance_input'])->toBe('manual_per_subject');
 });
+
+it('shows the text under the rule\'s fields in Bangla, whatever the admin\'s language', function () {
+    app()->setLocale('en');
+
+    Livewire::test(CreateResultRule::class)
+        ->assertSee(__('A class can have one rule for each exam - e.g. one for Half Yearly and another for Yearly.', [], 'bn'))
+        ->assertDontSee('A class can have one rule for each exam - e.g. one for Half Yearly and another for Yearly.')
+        ->assertSee('Rule Name')
+        ->fillForm(semesterRuleFormData($this, ['components' => [
+            ['source' => 'exam', 'exam_type_id' => $this->final->id, 'weight_percent' => 60],
+        ]]))
+        ->call('create')
+        ->assertHasFormErrors(['components' => [__('All parts together must make 100% - now :total%.', ['total' => 60], 'bn')]]);
+
+    expect(app()->getLocale())->toBe('en');
+});

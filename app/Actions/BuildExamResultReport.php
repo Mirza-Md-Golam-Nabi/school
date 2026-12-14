@@ -183,6 +183,7 @@ class BuildExamResultReport
 
         // student_id → names of the parts they failed in any subject
         $failedParts = StudentResult::where('exam_id', $exam->id)
+            ->inExamSubjects()
             ->whereNotNull('result_breakdown')
             ->get(['student_id', 'result_breakdown'])
             ->groupBy('student_id')

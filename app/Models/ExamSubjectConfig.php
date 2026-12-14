@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Actions\DeleteExamSubjectDataAction;
 use App\Actions\MarkExamDocumentsOutdatedAction;
 use App\Actions\SyncExamPaperMergesAction;
 use App\Traits\LogsRelationLabels;
@@ -70,6 +71,8 @@ class ExamSubjectConfig extends Model
             }
         });
         static::deleted(fn (ExamSubjectConfig $config) => $syncPaperMerges($config));
+        // Removed for good: the students' marks and the rest go with it.
+        static::forceDeleted(fn (ExamSubjectConfig $config) => app(DeleteExamSubjectDataAction::class)->handle($config));
         static::restored(fn (ExamSubjectConfig $config) => $syncPaperMerges($config, [(int) $config->subject_id]));
     }
 

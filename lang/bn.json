@@ -321,5 +321,13 @@
     "Inside every subject, as the share below of the subject's full marks.": "প্রতিটা বিষয়ের ভেতরে, বিষয়ের পূর্ণমানের নিচের ভাগ (%) হিসেবে।",
     "Maximum Marks": "সর্বোচ্চ নম্বর",
     "E.g. 15 - the most a student can get for attendance.": "যেমন ১৫ - উপস্থিতিতে একজন শিক্ষার্থী সর্বোচ্চ যত নম্বর পেতে পারে।",
-    "Below the pass marks in attendance, the student fails overall - no subject fails.": "উপস্থিতিতে পাস নম্বরের নিচে পেলে পুরো রেজাল্ট ফেল হবে - কোনো বিষয় ফেল হবে না।"
+    "Below the pass marks in attendance, the student fails overall - no subject fails.": "উপস্থিতিতে পাস নম্বরের নিচে পেলে পুরো রেজাল্ট ফেল হবে - কোনো বিষয় ফেল হবে না।",
+    "The same for every subject": "সব বিষয়ে একই পূর্ণমান",
+    "Each subject's own full marks": "প্রতিটা বিষয়ের নিজের পূর্ণমান",
+    "Each subject's own": "প্রতিটা বিষয়ের নিজের",
+    "Result out of": "রেজাল্ট কত নম্বরের মধ্যে",
+    "Each subject keeps its own Total Marks in the exam - a 30-mark subject stays out of 30, a 50-mark one out of 50.": "প্রতিটা বিষয় পরীক্ষায় তার নিজের Total Marks-এ থাকবে - ৩০ নম্বরের বিষয় ৩০-এ, ৫০ নম্বরের বিষয় ৫০-এ।",
+    "Every subject is turned into the Full Marks below - a 30-mark subject becomes out of 100.": "সব বিষয় নিচের Full Marks-এ রূপান্তর হবে - ৩০ নম্বরের বিষয়ও ১০০-এর মধ্যে হবে।",
+    "Attendance steps, pass marks and hand-written attendance numbers are written for a subject of this many marks; other subjects get them in proportion. Leave empty to use the Institute Settings full marks.": "উপস্থিতির ধাপ, পাস নম্বর ও হাতে লেখা উপস্থিতির নম্বর এত নম্বরের বিষয়ের হিসাবে লেখা হবে; অন্য পূর্ণমানের বিষয়ে অনুপাতে বসবে। খালি রাখলে Institute Settings-এর পূর্ণমান।",
+    "= :percent% of each subject's full marks (:marks of :full)": "= প্রতিটা বিষয়ের পূর্ণমানের :percent% (:full-এ :marks)"
 }

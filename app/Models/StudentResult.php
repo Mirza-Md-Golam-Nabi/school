@@ -103,6 +103,20 @@ class StudentResult extends Model
     }
 
     /**
+     * Rows whose subject is still in the exam: a subject removed from the
+     * exam's subject config keeps its marks (it can be restored), but they
+     * count nowhere in the result until it is.
+     */
+    public function scopeInExamSubjects(Builder $query): void
+    {
+        $query->whereExists(ExamSubjectConfig::query()
+            ->select('id')
+            ->whereColumn('exam_subject_configs.exam_id', 'student_results.exam_id')
+            ->whereColumn('exam_subject_configs.subject_id', 'student_results.subject_id')
+            ->toBase());
+    }
+
+    /**
      * Whether the student missed the subject, or only its theory (MCQ +
      * written) or practical exam - any of which fails the subject.
      */

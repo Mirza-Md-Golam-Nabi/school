@@ -9,6 +9,7 @@ use App\Enums\AttendanceMarksInput;
 use App\Enums\AttendanceMarksMethod;
 use App\Enums\CountMethod;
 use App\Enums\ResultComponentSource;
+use App\Enums\ResultFullMarksMode;
 use App\Enums\ResultRounding;
 use App\Models\Exam;
 use App\Models\ExamSubjectConfig;
@@ -41,8 +42,9 @@ class CalculateWeightedResults
      * (a main subject's number shared out among its papers; none = 0). A part the subject was not examined
      * in at all (or switched off with `contributes_to_target`) gives its
      * share to the others in proportion. The weighted sum, out of the rule's
-     * full marks, is saved as the result's `final_marks`, with every part in
-     * `result_breakdown`.
+     * full marks - or the subject's own Total Marks in this exam, where the
+     * rule says so - is saved as the result's `final_marks`, with every part
+     * in `result_breakdown`.
      *
      * Every run starts from scratch, so marks or rules changed since the last
      * run never leave an old weighted result behind. Once the exam is
@@ -138,6 +140,7 @@ class CalculateWeightedResults
             : null;
 
         $fullMarks = (float) $snapshot['full_marks'];
+        $usesSubjectFullMarks = (ResultFullMarksMode::tryFrom((string) ($snapshot['full_marks_mode'] ?? '')) ?? ResultFullMarksMode::Fixed)->usesSubjectFullMarks();
         $rounding = ResultRounding::tryFrom($snapshot['rounding']) ?? ResultRounding::Decimal;
         $roundEachComponent = (bool) ($snapshot['round_each_component'] ?? false);
 
@@ -146,10 +149,19 @@ class CalculateWeightedResults
                 continue;
             }
 
+            // The result is out of the rule's full marks, or out of the
+            // subject's own Total Marks in this exam where the rule says so -
+            // what was written for the rule's full marks (attendance steps,
+            // hand-written numbers) is then scaled to it.
+            $subjectFullMarks = $usesSubjectFullMarks
+                ? $this->ownFullMarks($configs->get($exam->id)->get($targetResult->subject_id), $fullMarks)
+                : $fullMarks;
+            $scale = $fullMarks > 0 ? $subjectFullMarks / $fullMarks : 1.0;
+
             $parts = $components->map(fn (array $component): array => $component['source'] === ResultComponentSource::Attendance->value
                 ? ($manualAttendanceMarks !== null
-                    ? $this->manualAttendancePart($component, $attendanceInput, $targetResult, $manualAttendanceMarks, $configs->get($exam->id), $parentOf, $fullMarks)
-                    : $this->attendancePart($component, $targetResult, $attendanceTally, $parentOf, $fullMarks))
+                    ? $this->manualAttendancePart($component, $attendanceInput, $targetResult, $manualAttendanceMarks, $configs->get($exam->id), $parentOf, $subjectFullMarks, $scale, $usesSubjectFullMarks, $fullMarks)
+                    : $this->attendancePart($component, $targetResult, $attendanceTally, $parentOf, $subjectFullMarks, $scale))
                 : $this->examPart(
                     $component,
                     $examIdsByType->get($component['exam_type_id'], []),
@@ -166,13 +178,13 @@ class CalculateWeightedResults
                 continue;
             }
 
-            $parts = $parts->map(function (array $part) use ($heldWeight, $fullMarks, $rounding, $roundEachComponent): array {
+            $parts = $parts->map(function (array $part) use ($heldWeight, $subjectFullMarks, $rounding, $roundEachComponent): array {
                 if (! $part['held']) {
                     return $part + ['effective_weight' => 0.0, 'marks' => 0.0];
                 }
 
                 $effectiveWeight = $part['weight_percent'] / $heldWeight * 100;
-                $marks = $part['percentage'] / 100 * $effectiveWeight / 100 * $fullMarks;
+                $marks = $part['percentage'] / 100 * $effectiveWeight / 100 * $subjectFullMarks;
 
                 return $part + [
                     'effective_weight' => round($effectiveWeight, 2),
@@ -189,9 +201,20 @@ class CalculateWeightedResults
                     'marks' => round($part['marks'], 2),
                 ])->values()->all(),
                 'final_marks' => $finalMarks,
-                'final_full_marks' => $fullMarks,
+                'final_full_marks' => $subjectFullMarks,
             ]);
         }
+    }
+
+    /**
+     * A subject's own Total Marks in the rule's exam, or the rule's full
+     * marks when it has none.
+     */
+    private function ownFullMarks(?ExamSubjectConfig $config, float $ruleFullMarks): float
+    {
+        $ownFullMarks = (float) ($config?->total_marks ?? 0);
+
+        return $ownFullMarks > 0 ? $ownFullMarks : $ruleFullMarks;
     }
 
     /**
@@ -357,15 +380,17 @@ class CalculateWeightedResults
 
     /**
      * The attendance part of one student's subject: days present out of
-     * working days, turned into marks out of the part's share of the full
-     * marks - in proportion or by the step table.
+     * working days, turned into marks out of the part's share of the
+     * subject's full marks - in proportion or by the step table. Steps and
+     * pass marks are written for the rule's full marks, so $scale fits them
+     * to a subject out of its own full marks.
      *
      * @param  array<string, mixed>  $component
      * @param  array<string, mixed>|null  $tally
      * @param  Collection<int, int>  $parentOf
      * @return array<string, mixed>
      */
-    private function attendancePart(array $component, StudentResult $targetResult, ?array $tally, Collection $parentOf, float $fullMarks): array
+    private function attendancePart(array $component, StudentResult $targetResult, ?array $tally, Collection $parentOf, float $fullMarks, float $scale): array
     {
         $part = [
             'source' => ResultComponentSource::Attendance->value,
@@ -393,13 +418,16 @@ class CalculateWeightedResults
         $partMarks = (float) $component['weight_percent'] / 100 * $fullMarks;
         $presentPercent = $days['present_days'] / $days['working_days'] * 100;
         $method = AttendanceMarksMethod::tryFrom((string) ($component['attendance_method'] ?? '')) ?? AttendanceMarksMethod::Proportional;
-        $marks = $method->marksFor($presentPercent, $partMarks, $component['attendance_slabs'] ?? []);
+        $slabs = collect($component['attendance_slabs'] ?? [])
+            ->map(fn (array $slab): array => [...$slab, 'marks' => (float) $slab['marks'] * $scale])
+            ->all();
+        $marks = $method->marksFor($presentPercent, $partMarks, $slabs);
 
         return $part + [
             'held' => true,
             'percentage' => $partMarks > 0 ? $marks / $partMarks * 100 : 0.0,
             'is_absent' => false,
-            'passed' => $component['must_pass'] ? round($marks, 2) >= (float) ($component['pass_marks'] ?? 0) : null,
+            'passed' => $component['must_pass'] ? round($marks, 2) >= round((float) ($component['pass_marks'] ?? 0) * $scale, 2) : null,
             'working_days' => $days['working_days'],
             'present_days' => $days['present_days'],
             'present_percent' => round($presentPercent, 2),
@@ -409,8 +437,10 @@ class CalculateWeightedResults
     /**
      * The attendance part of one student's subject from marks written by
      * hand: one number for every subject, or the subject's own - a paper
-     * gets an equal share of its main subject's number. Not written = 0,
-     * flagged as missing.
+     * gets an equal share of its main subject's number (by each paper's own
+     * full marks, where results are out of them). Not written = 0, flagged
+     * as missing. One number for every subject and the pass marks are
+     * written for the rule's full marks and scaled by $scale.
      *
      * @param  array<string, mixed>  $component
      * @param  Collection<string, float>  $marks  keyed "student_id-subject_id" (0 = every subject)
@@ -426,6 +456,9 @@ class CalculateWeightedResults
         ?Collection $targetConfigs,
         Collection $parentOf,
         float $fullMarks,
+        float $scale,
+        bool $usesSubjectFullMarks,
+        float $ruleFullMarks,
     ): array {
         $studentId = (int) $targetResult->student_id;
         $subjectId = (int) $targetResult->subject_id;
@@ -433,16 +466,22 @@ class CalculateWeightedResults
 
         if ($input === AttendanceMarksInput::ManualForAll) {
             $written = $marks->get("{$studentId}-0");
-            $share = 1;
+            $portion = $scale;
         } else {
             $storageId = $parentOf->get($subjectId, $subjectId);
             $written = $marks->get("{$studentId}-{$storageId}");
-            $share = max(1, ($targetConfigs ?? collect())->keys()
-                ->filter(fn (int|string $id): bool => (int) $id === $storageId || $parentOf->get((int) $id) === $storageId)
-                ->count());
+            // Each paper's weight in the shared number: its own full marks, or the same for all.
+            $paperWeight = fn (int $id): float => $usesSubjectFullMarks
+                ? $this->ownFullMarks($targetConfigs?->get($id), $ruleFullMarks)
+                : 1.0;
+            $sharingWeight = ($targetConfigs ?? collect())->keys()
+                ->map(fn (int|string $id): int => (int) $id)
+                ->filter(fn (int $id): bool => $id === $storageId || $parentOf->get($id) === $storageId)
+                ->sum($paperWeight);
+            $portion = $sharingWeight > 0 ? $paperWeight($subjectId) / $sharingWeight : 1.0;
         }
 
-        $partScored = $written === null ? 0.0 : min($written / $share, $partMarks);
+        $partScored = $written === null ? 0.0 : min($written * $portion, $partMarks);
 
         return [
             'source' => ResultComponentSource::Attendance->value,
@@ -453,7 +492,7 @@ class CalculateWeightedResults
             'held' => $partMarks > 0,
             'percentage' => $partMarks > 0 ? $partScored / $partMarks * 100 : 0.0,
             'is_absent' => false,
-            'passed' => $component['must_pass'] ? round($partScored, 2) >= (float) ($component['pass_marks'] ?? 0) : null,
+            'passed' => $component['must_pass'] ? round($partScored, 2) >= round((float) ($component['pass_marks'] ?? 0) * $scale, 2) : null,
             'attendance_input' => $input->value,
             'written_marks' => $written,
             'is_missing' => $written === null,

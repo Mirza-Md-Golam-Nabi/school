@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\AttendanceMarksPlacement;
 use App\Enums\ResultComponentSource;
+use App\Enums\ResultFullMarksMode;
 use App\Enums\ResultRounding;
 use Database\Factories\ResultRuleFactory;
 use Illuminate\Database\Eloquent\Builder;
@@ -40,6 +41,7 @@ class ResultRule extends Model
         'name',
         'target_exam_type_id',
         'full_marks',
+        'full_marks_mode',
         'rounding',
         'round_each_component',
         'show_on_marksheet',
@@ -49,6 +51,7 @@ class ResultRule extends Model
 
     protected $casts = [
         'full_marks' => 'float',
+        'full_marks_mode' => ResultFullMarksMode::class,
         'rounding' => ResultRounding::class,
         'round_each_component' => 'boolean',
         'show_on_marksheet' => 'boolean',
@@ -62,6 +65,7 @@ class ResultRule extends Model
      * @var array<string, mixed>
      */
     protected $attributes = [
+        'full_marks_mode' => 'fixed',
         'round_each_component' => false,
         'show_on_marksheet' => true,
         'show_on_tabulation_sheet' => false,
@@ -239,6 +243,11 @@ class ResultRule extends Model
         return $query->whereHas('classes', fn (Builder $classes) => $classes->where('classes.id', $classId));
     }
 
+    public function resolvedFullMarksMode(): ResultFullMarksMode
+    {
+        return $this->full_marks_mode ?? ResultFullMarksMode::Fixed;
+    }
+
     public function resolvedFullMarks(): float
     {
         return (float) ($this->full_marks ?: SchoolSetting::get(self::DEFAULT_FULL_MARKS_SETTING, self::DEFAULT_FULL_MARKS));
@@ -250,7 +259,7 @@ class ResultRule extends Model
      * result never changes when the rule or an exam type's count method
      * is edited later.
      *
-     * @return array{rule_id: int, name: string, full_marks: float, rounding: string, round_each_component: bool, target_exam_type_id: int, display: array<string, bool>, components: list<array<string, mixed>>}
+     * @return array{rule_id: int, name: string, full_marks: float, full_marks_mode: string, rounding: string, round_each_component: bool, target_exam_type_id: int, display: array<string, bool>, components: list<array<string, mixed>>}
      */
     public function snapshot(): array
     {
@@ -262,6 +271,10 @@ class ResultRule extends Model
             'rule_id' => $this->id,
             'name' => $this->name,
             'full_marks' => $fullMarks,
+            // subject: every result is out of its subject's own Total Marks in
+            // the exam; full_marks is then only what steps and hand-written
+            // attendance numbers are written for.
+            'full_marks_mode' => $this->resolvedFullMarksMode()->value,
             'rounding' => ($this->rounding ?? ResultRounding::Decimal)->value,
             'round_each_component' => (bool) $this->round_each_component,
             'target_exam_type_id' => $this->target_exam_type_id,
@@ -344,6 +357,7 @@ class ResultRule extends Model
             'target_exam_type_id' => $this->target_exam_type_id,
             'target_exam_type_id_label' => $this->targetExamType?->name,
             'full_marks' => $this->full_marks,
+            'full_marks_mode' => $this->resolvedFullMarksMode()->value,
             'rounding' => $this->rounding?->value,
             'round_each_component' => (bool) $this->round_each_component,
             'display' => $this->displaySettings(),

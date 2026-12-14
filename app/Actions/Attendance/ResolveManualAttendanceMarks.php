@@ -5,6 +5,7 @@ namespace App\Actions\Attendance;
 use App\Enums\AttendanceMarksInput;
 use App\Enums\AttendanceMarksPlacement;
 use App\Enums\ResultComponentSource;
+use App\Enums\ResultFullMarksMode;
 use App\Models\Exam;
 use App\Models\ExamSubjectConfig;
 use App\Models\ResultRule;
@@ -31,7 +32,11 @@ class ResolveManualAttendanceMarks
      * has no attendance part or works it out from the days present. A
      * published exam keeps the copy of the rule it was calculated with.
      *
-     * @return array{input: AttendanceMarksInput, part_marks: float}|null
+     * part_marks is for a subject out of the rule's full marks; where
+     * results are out of each subject's own full marks, a subject's number
+     * is the share of its own (see maxMarks()).
+     *
+     * @return array{input: AttendanceMarksInput, part_marks: float, weight_percent: float, uses_subject_full_marks: bool}|null
      */
     public function settingsFor(Exam $exam): ?array
     {
@@ -54,6 +59,9 @@ class ResolveManualAttendanceMarks
             'part_marks' => round(($component['attendance_placement'] ?? null) === AttendanceMarksPlacement::GrandTotal->value
                 ? (float) ($component['max_marks'] ?? 0)
                 : (float) $component['weight_percent'] / 100 * (float) $snapshot['full_marks'], 2),
+            'weight_percent' => (float) $component['weight_percent'],
+            'uses_subject_full_marks' => ($component['attendance_placement'] ?? null) !== AttendanceMarksPlacement::GrandTotal->value
+                && (ResultFullMarksMode::tryFrom((string) ($snapshot['full_marks_mode'] ?? '')) ?? ResultFullMarksMode::Fixed)->usesSubjectFullMarks(),
         ];
     }
 
@@ -83,14 +91,26 @@ class ResolveManualAttendanceMarks
 
     /**
      * The most a hand-written number may be: the part's marks, times the
-     * number of papers for a main subject's number.
+     * number of papers for a main subject's number. Where results are out of
+     * each subject's own full marks, a subject's number is its share of its
+     * papers' own Total Marks added up.
      *
-     * @param  array{input: AttendanceMarksInput, part_marks: float}  $settings
+     * @param  array{input: AttendanceMarksInput, part_marks: float, weight_percent?: float, uses_subject_full_marks?: bool}  $settings
      */
     public function maxMarks(Exam $exam, array $settings, ?int $storageSubjectId): float
     {
         if ($settings['input'] === AttendanceMarksInput::ManualForAll || $storageSubjectId === null) {
             return $settings['part_marks'];
+        }
+
+        if ($settings['uses_subject_full_marks'] ?? false) {
+            $ownFullMarks = (float) ExamSubjectConfig::where('exam_id', $exam->id)
+                ->whereIn('subject_id', Subject::withTrashed()
+                    ->where(fn ($query) => $query->whereKey($storageSubjectId)->orWhere('parent_subject_id', $storageSubjectId))
+                    ->select('id'))
+                ->sum('total_marks');
+
+            return round(($settings['weight_percent'] ?? 0) / 100 * $ownFullMarks, 2);
         }
 
         return round($settings['part_marks'] * $this->sharingCount($exam, $storageSubjectId), 2);

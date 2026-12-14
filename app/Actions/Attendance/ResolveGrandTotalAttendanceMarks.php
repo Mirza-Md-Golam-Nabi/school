@@ -7,7 +7,6 @@ use App\Enums\AttendanceMarksInput;
 use App\Enums\AttendanceMarksMethod;
 use App\Enums\AttendanceMarksPlacement;
 use App\Enums\ResultComponentSource;
-use App\Enums\ResultRounding;
 use App\Models\Exam;
 use Illuminate\Support\Collection;
 
@@ -18,9 +17,11 @@ use Illuminate\Support\Collection;
  * The marks are out of the part's own maximum marks: worked out from the
  * days present (in proportion or by the step table, every subject's days
  * together under class-wise attendance), or the one number written by hand
- * on the Attendance Totals page (none = 0). They are rounded like the
- * rule's results. Read from the rule copy kept on the exam, which the
- * result calculation refreshes until the exam is published.
+ * on the Attendance Totals page (none = 0). They are never rounded to a
+ * whole number, whatever the rule's rounding - kept to two decimals
+ * (14.29), and added to the total so. Read from the rule copy kept on
+ * the exam, which the result calculation refreshes until the exam is
+ * published.
  */
 class ResolveGrandTotalAttendanceMarks
 {
@@ -72,7 +73,6 @@ class ResolveGrandTotalAttendanceMarks
         }
 
         $fullMarks = (float) $component['max_marks'];
-        $rounding = ResultRounding::tryFrom((string) ($snapshot['rounding'] ?? '')) ?? ResultRounding::Decimal;
         $mustPass = (bool) ($component['must_pass'] ?? false);
         $passMarks = (float) ($component['pass_marks'] ?? 0);
         $input = AttendanceMarksInput::tryFrom((string) ($component['attendance_input'] ?? '')) ?? AttendanceMarksInput::Calculated;
@@ -90,10 +90,10 @@ class ResolveGrandTotalAttendanceMarks
         $method = AttendanceMarksMethod::tryFrom((string) ($component['attendance_method'] ?? '')) ?? AttendanceMarksMethod::Proportional;
 
         return collect($studentIds)
-            ->mapWithKeys(function (int $studentId) use ($written, $tally, $subjectKeys, $method, $component, $fullMarks, $rounding, $mustPass, $passMarks): array {
+            ->mapWithKeys(function (int $studentId) use ($written, $tally, $subjectKeys, $method, $component, $fullMarks, $mustPass, $passMarks): array {
                 if ($written !== null) {
                     $writtenMarks = $written->get("{$studentId}-0");
-                    $marks = $rounding->apply(min((float) ($writtenMarks ?? 0), $fullMarks));
+                    $marks = round(min((float) ($writtenMarks ?? 0), $fullMarks), 2);
 
                     return [$studentId => [
                         'marks' => $marks,
@@ -106,7 +106,7 @@ class ResolveGrandTotalAttendanceMarks
                 $days = $this->resolveResultAttendanceDays->daysFor($tally, $studentId, $subjectKeys);
                 $isHeld = $days['working_days'] > 0;
                 $marks = $isHeld
-                    ? $rounding->apply($method->marksFor($days['present_days'] / $days['working_days'] * 100, $fullMarks, $component['attendance_slabs'] ?? []))
+                    ? round($method->marksFor($days['present_days'] / $days['working_days'] * 100, $fullMarks, $component['attendance_slabs'] ?? []), 2)
                     : 0.0;
 
                 return [$studentId => [
