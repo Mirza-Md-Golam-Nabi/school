@@ -102,7 +102,7 @@ trait ManagesExamAttendanceTotals
             return collect();
         }
 
-        return Exam::with('examType:id,name')
+        return Exam::with(['examType:id,name', 'class'])
             ->where('class_id', $this->classId)
             ->orderByDesc('session_year')
             ->orderByDesc('start_date')
@@ -277,7 +277,7 @@ trait ManagesExamAttendanceTotals
 
     public function resolveExam(): ?Exam
     {
-        return $this->examId ? Exam::with(['examType:id,name', 'class:id,name'])->find($this->examId) : null;
+        return $this->examId ? Exam::with(['examType:id,name', 'class'])->find($this->examId) : null;
     }
 
     /**

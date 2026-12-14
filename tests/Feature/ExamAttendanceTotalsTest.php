@@ -208,6 +208,19 @@ it('lets an admin prefill from device counts and save totals', function () {
     expect(StudentAttendanceSummary::count())->toBe(0);
 });
 
+it('lists every exam of the class with its session in the exam picker', function () {
+    $session = $this->class->sessionLabel(now()->year);
+    totalsExam($this->class, 'Annual', now()->startOfYear()->addMonths(10)->toDateString());
+
+    Filament::setCurrentPanel('admin');
+    test()->actingAs(grantSuperAdmin(User::factory()->create(['user_type' => UserType::Admin, 'is_active' => true])));
+
+    Livewire::test(ExamAttendanceTotals::class, ['examId' => $this->exam->id])
+        ->assertOk()
+        ->assertSee("Half Yearly ({$session})")
+        ->assertSee("Annual ({$session})");
+});
+
 it('lets only the class teacher write totals in the teacher panel', function () {
     $student = totalsStudent($this->class, 1);
     $classTeacher = TeacherProfile::factory()->create();
