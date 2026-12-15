@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\JointPassParts;
 use App\Traits\LogsRelationLabels;
 use App\Traits\OrdersBySubject;
 use Database\Factories\ExamSubjectTemplateFactory;
@@ -45,6 +46,9 @@ class ExamSubjectTemplate extends Model
         'check_mcq_pass',
         'check_written_pass',
         'check_practical_pass',
+        'check_joint_pass',
+        'joint_pass_parts',
+        'joint_pass_mark',
         'contributes_to_target',
     ];
 
@@ -59,6 +63,8 @@ class ExamSubjectTemplate extends Model
         'check_mcq_pass' => 'boolean',
         'check_written_pass' => 'boolean',
         'check_practical_pass' => 'boolean',
+        'check_joint_pass' => 'boolean',
+        'joint_pass_parts' => JointPassParts::class,
         'contributes_to_target' => 'boolean',
     ];
 

@@ -140,7 +140,7 @@ class ResolveMergedSubjectOutcome
 
         if (($merge->component_pass_rule ?? MergedComponentPassRule::Combined) === MergedComponentPassRule::EachPaper) {
             return $partPapers->every(fn (array $paper): bool => $paper['is_absent']
-                ? $paper['config']->checkedPartPassMarks() === []
+                ? ! $paper['config']->checksPartPassMarks()
                 : $paper['config']->passesPartMarks($paper['result']));
         }
 

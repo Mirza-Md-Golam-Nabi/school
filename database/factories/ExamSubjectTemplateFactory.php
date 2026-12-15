@@ -37,6 +37,9 @@ class ExamSubjectTemplateFactory extends Factory
             'check_mcq_pass' => false,
             'check_written_pass' => false,
             'check_practical_pass' => false,
+            'check_joint_pass' => false,
+            'joint_pass_parts' => null,
+            'joint_pass_mark' => null,
             'contributes_to_target' => true,
         ];
     }

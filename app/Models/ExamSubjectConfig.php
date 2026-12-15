@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Actions\DeleteExamSubjectDataAction;
 use App\Actions\MarkExamDocumentsOutdatedAction;
 use App\Actions\SyncExamPaperMergesAction;
+use App\Enums\JointPassParts;
 use App\Traits\LogsRelationLabels;
 use App\Traits\OrdersBySubject;
 use Illuminate\Database\Eloquent\Model;
@@ -36,6 +37,9 @@ class ExamSubjectConfig extends Model
         'check_mcq_pass',
         'check_written_pass',
         'check_practical_pass',
+        'check_joint_pass',
+        'joint_pass_parts',
+        'joint_pass_mark',
         'contributes_to_target',
     ];
 
@@ -43,6 +47,8 @@ class ExamSubjectConfig extends Model
         'check_mcq_pass' => 'boolean',
         'check_written_pass' => 'boolean',
         'check_practical_pass' => 'boolean',
+        'check_joint_pass' => 'boolean',
+        'joint_pass_parts' => JointPassParts::class,
         'contributes_to_target' => 'boolean',
     ];
 
@@ -107,9 +113,10 @@ class ExamSubjectConfig extends Model
 
     /**
      * Whether the student passed this subject by its pass marks: the overall
-     * pass mark, and the MCQ / written / practical pass marks where those are
-     * checked on their own. Absent never passes - neither does absent in only
-     * the theory (MCQ + written) or the practical exam.
+     * pass mark, the MCQ / written / practical pass marks where those are
+     * checked on their own, and the joint pass mark of two parts added
+     * together where that is checked. Absent never passes - neither does
+     * absent in only the theory (MCQ + written) or the practical exam.
      */
     public function isPassedBy(StudentResult $result): bool
     {
@@ -126,7 +133,8 @@ class ExamSubjectConfig extends Model
 
     /**
      * Whether the result reaches the MCQ / written / practical pass marks
-     * that are checked on their own (the overall pass mark is not looked at).
+     * that are checked on their own, and the joint pass mark of two parts
+     * where that is checked (the overall pass mark is not looked at).
      */
     public function passesPartMarks(StudentResult $result): bool
     {
@@ -136,7 +144,43 @@ class ExamSubjectConfig extends Model
             }
         }
 
+        $jointPass = $this->checkedJointPass();
+
+        if ($jointPass !== null) {
+            $jointMarks = collect($jointPass['parts'])->sum(fn (string $part): float => (float) $result->{"{$part}_marks"});
+
+            if (round($jointMarks, 2) < round($jointPass['pass_mark'], 2)) {
+                return false;
+            }
+        }
+
         return true;
+    }
+
+    /**
+     * Whether any part pass mark (on its own or joint) is checked.
+     */
+    public function checksPartPassMarks(): bool
+    {
+        return $this->checkedPartPassMarks() !== [] || $this->checkedJointPass() !== null;
+    }
+
+    /**
+     * The two parts passed together on their added marks, with that joint
+     * pass mark - null when no joint pass is checked.
+     *
+     * @return array{parts: array{0: string, 1: string}, pass_mark: float}|null
+     */
+    public function checkedJointPass(): ?array
+    {
+        if (! $this->check_joint_pass || $this->joint_pass_parts === null || $this->joint_pass_mark === null) {
+            return null;
+        }
+
+        return [
+            'parts' => $this->joint_pass_parts->parts(),
+            'pass_mark' => (float) $this->joint_pass_mark,
+        ];
     }
 
     /**
