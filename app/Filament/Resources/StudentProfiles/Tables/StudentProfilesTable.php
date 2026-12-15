@@ -2,9 +2,11 @@
 
 namespace App\Filament\Resources\StudentProfiles\Tables;
 
+use App\Enums\Gender;
 use App\Enums\StudentStatus;
 use App\Filament\Resources\StudentFeeInvoices\Actions\FeeDefaultActions;
 use App\Models\Classes;
+use App\Models\Section;
 use App\Models\StudentProfile;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
@@ -94,10 +96,25 @@ class StudentProfilesTable
                     ->relationship('class', 'name')
                     ->visible($class === null),
 
+                SelectFilter::make('current_section_id')
+                    ->label('Section')
+                    ->options(fn (): array => $class === null
+                        ? []
+                        : Section::query()
+                            ->where('class_id', $class->id)
+                            ->orderBy('name')
+                            ->pluck('name', 'id')
+                            ->all())
+                    ->visible($class !== null && $class->has_section),
+
                 SelectFilter::make('current_group_id')
                     ->label('Group')
                     ->relationship('group', 'name')
                     ->visible($class !== null && $class->has_group),
+
+                SelectFilter::make('gender')
+                    ->label('Gender')
+                    ->options(Gender::class),
 
                 TrashedFilter::make(),
             ])
