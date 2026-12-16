@@ -3,6 +3,7 @@
 namespace App\Actions;
 
 use App\Actions\Attendance\ResolveGrandTotalAttendanceMarks;
+use App\Enums\MeritRankOrder;
 use App\Models\ClassGroupSubject;
 use App\Models\Exam;
 use App\Models\ExamSubjectConfig;
@@ -54,8 +55,9 @@ class CalculateExamRankings
 
         $studentIds = collect($studentData)->pluck('student_id');
 
-        $classRankMap = $this->calculateTieredRanks(collect($studentData));
-        $sectionRankMap = $this->calculateSectionRanks($studentData);
+        $rankOrder = MeritRankOrder::forClass($exam->class()->first());
+        $classRankMap = $this->calculateTieredRanks(collect($studentData), $rankOrder);
+        $sectionRankMap = $this->calculateSectionRanks($studentData, $rankOrder);
 
         $existingRankings = StudentMeritRanking::where('exam_id', $exam->id)
             ->whereIn('student_id', $studentIds)
@@ -325,7 +327,8 @@ class CalculateExamRankings
 
     /**
      * Two-tier ranking:
-     *  - Tier 1: students who passed overall → ranked by GPA, then total_marks
+     *  - Tier 1: students who passed overall → ranked by GPA and total_marks,
+     *    in the class's merit rank order
      *  - Tier 2: students who failed overall (or were absent in a compulsory/main
      *    optional subject) → ranked among themselves the same way, after tier 1
      *
@@ -333,25 +336,25 @@ class CalculateExamRankings
      *
      * @param  Collection<int, array<string, mixed>>  $studentData
      */
-    private function calculateTieredRanks(Collection $studentData): array
+    private function calculateTieredRanks(Collection $studentData, MeritRankOrder $rankOrder): array
     {
         $studentData = $studentData->where('is_fully_absent', false);
-        $passed = $this->sortForRanking($studentData->where('is_overall_fail', false));
-        $failed = $this->sortForRanking($studentData->where('is_overall_fail', true));
+        $passed = $this->sortForRanking($studentData->where('is_overall_fail', false), $rankOrder);
+        $failed = $this->sortForRanking($studentData->where('is_overall_fail', true), $rankOrder);
 
         return $this->calculateRanks($passed, 0) + $this->calculateRanks($failed, $passed->count());
     }
 
     /**
-     * Ranks by GPA first; when GPAs tie, total_marks breaks the tie.
+     * Ranks by GPA then total_marks, or total_marks then GPA - the first one
+     * decides and the second breaks ties.
      *
      * @param  Collection<int, array<string, mixed>>  $students
      */
-    private function sortForRanking(Collection $students): Collection
+    private function sortForRanking(Collection $students, MeritRankOrder $rankOrder): Collection
     {
         return $students
-            ->sort(fn (array $a, array $b): int => $b['gpa'] <=> $a['gpa']
-                ?: $b['total_marks'] <=> $a['total_marks'])
+            ->sort(fn (array $a, array $b): int => $rankOrder->compare($a, $b))
             ->values();
     }
 
@@ -382,13 +385,13 @@ class CalculateExamRankings
     }
 
     /** @param array<int, array<string, mixed>> $studentData */
-    private function calculateSectionRanks(array $studentData): array
+    private function calculateSectionRanks(array $studentData, MeritRankOrder $rankOrder): array
     {
         $sectionRankMap = [];
 
         foreach (collect($studentData)->where('is_fully_absent', false)->groupBy('section_id') as $sectionStudents) {
-            $passed = $this->sortForRanking($sectionStudents->where('is_overall_fail', false));
-            $failed = $this->sortForRanking($sectionStudents->where('is_overall_fail', true));
+            $passed = $this->sortForRanking($sectionStudents->where('is_overall_fail', false), $rankOrder);
+            $failed = $this->sortForRanking($sectionStudents->where('is_overall_fail', true), $rankOrder);
 
             $sectionRankMap += $this->calculateRanks($passed, 0) + $this->calculateRanks($failed, $passed->count());
         }

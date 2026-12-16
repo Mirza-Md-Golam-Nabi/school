@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Classes\Schemas;
 
 use App\Enums\BatchYear;
 use App\Enums\ClassLevel;
+use App\Enums\MeritRankOrder;
 use App\Enums\PromotionRollPolicy;
 use App\Models\TeacherProfile;
 use App\Support\MarksheetLayout;
@@ -72,6 +73,11 @@ class ClassesForm
                     ->options(BatchYear::class)
                     ->placeholder('নেই - শুধু শিক্ষাবর্ষ দেখাবে')
                     ->helperText('SSC (Class 9-10) ও HSC (Class 11-12)-এর ক্লাসে ছাত্রের সেশন হলো ভর্তি সেশন, যা promotion-এ বদলায় না। যেমন এখনকার Class 12-এর সেশন 2025-26। অন্য ক্লাসে খালি রাখুন।'),
+                Select::make('merit_rank_order')
+                    ->label('Merit Position Order')
+                    ->options(MeritRankOrder::class)
+                    ->placeholder('Institute Settings অনুযায়ী')
+                    ->helperText('এই ক্লাসের মেরিট পজিশন কোনটা দেখে সাজানো হবে। খালি রাখলে Institute Settings-এর নিয়ম চলবে। পরিবর্তন পরের বার মেরিট পজিশন হিসাব করার সময় প্রযোজ্য।'),
                 Radio::make('is_active')
                     ->label('Is Active?')
                     ->default(true)

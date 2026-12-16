@@ -6,6 +6,7 @@ use App\Actions\SyncClassSubjectMergesAction;
 use App\Enums\MergedAbsentRule;
 use App\Enums\MergedComponentPassRule;
 use App\Enums\MergedPassRule;
+use App\Enums\MeritRankOrder;
 use App\Enums\ResultRounding;
 use App\Enums\WeekDay;
 use App\Filament\Concerns\HasSchoolSettingsPermission;
@@ -90,6 +91,7 @@ class SchoolSettings extends Page
             ...MarksheetLayout::schoolFormState(),
             FeePayment::SHOW_QR_SETTING => FeePayment::showsQrCode(),
             ResultRule::DEFAULT_FULL_MARKS_SETTING => SchoolSetting::get(ResultRule::DEFAULT_FULL_MARKS_SETTING, ResultRule::DEFAULT_FULL_MARKS),
+            MeritRankOrder::SETTING => MeritRankOrder::forClass(null)->value,
             CommonAttendanceSteps::OUT_OF_SETTING => CommonAttendanceSteps::outOf() + 0,
             CommonAttendanceSteps::PASS_MARKS_SETTING => CommonAttendanceSteps::passMarks() + 0,
             CommonAttendanceSteps::STEPS_SETTING => array_map(
@@ -219,6 +221,11 @@ class SchoolSettings extends Page
                             ->numeric()
                             ->minValue(1)
                             ->required(),
+                        Select::make(MeritRankOrder::SETTING)
+                            ->label('Merit Position Order')
+                            ->options(MeritRankOrder::class)
+                            ->required()
+                            ->helperText('মেরিট পজিশন কোনটা দেখে সাজানো হবে - প্রথমটা দিয়ে সাজানো হয়, সেটা সমান হলে দ্বিতীয়টা দেখা হয়। পাস করা শিক্ষার্থীরা সবসময় ফেল করাদের উপরে থাকে। কোনো ক্লাস চাইলে Classes → Edit থেকে নিজের জন্য আলাদা করতে পারে। পরিবর্তন পরের বার মেরিট পজিশন হিসাব করার সময় প্রযোজ্য।'),
                     ]),
 
                 Section::make('Attendance Marks')
@@ -376,6 +383,7 @@ class SchoolSettings extends Page
         MarksheetLayout::saveSchoolSettings($data);
         SchoolSetting::set(FeePayment::SHOW_QR_SETTING, ($data[FeePayment::SHOW_QR_SETTING] ?? false) ? '1' : '0');
         SchoolSetting::set(ResultRule::DEFAULT_FULL_MARKS_SETTING, $data[ResultRule::DEFAULT_FULL_MARKS_SETTING]);
+        SchoolSetting::set(MeritRankOrder::SETTING, $data[MeritRankOrder::SETTING] instanceof BackedEnum ? $data[MeritRankOrder::SETTING]->value : $data[MeritRankOrder::SETTING]);
         SchoolSetting::set(CommonAttendanceSteps::OUT_OF_SETTING, (string) ((float) $data[CommonAttendanceSteps::OUT_OF_SETTING] + 0));
         SchoolSetting::set(CommonAttendanceSteps::PASS_MARKS_SETTING, (string) ((float) $data[CommonAttendanceSteps::PASS_MARKS_SETTING] + 0));
         SchoolSetting::set(CommonAttendanceSteps::STEPS_SETTING, json_encode(CommonAttendanceSteps::normalize($data[CommonAttendanceSteps::STEPS_SETTING] ?? [])));

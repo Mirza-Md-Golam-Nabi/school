@@ -2,19 +2,25 @@
 
 use App\Actions\CalculateExamRankings;
 use App\Enums\Gender;
+use App\Enums\MeritRankOrder;
 use App\Enums\StudentStatus;
 use App\Enums\SubjectType;
 use App\Enums\UserType;
+use App\Filament\Pages\SchoolSettings;
+use App\Filament\Resources\Classes\Pages\EditClasses;
 use App\Models\Classes;
 use App\Models\Exam;
 use App\Models\ExamSubjectConfig;
 use App\Models\ExamType;
+use App\Models\SchoolSetting;
 use App\Models\StudentMeritRanking;
 use App\Models\StudentProfile;
 use App\Models\StudentResult;
 use App\Models\Subject;
 use App\Models\User;
+use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Livewire\Livewire;
 
 uses(RefreshDatabase::class);
 
@@ -58,6 +64,140 @@ function makeRankTierTestExam(Classes $class): Exam
         'is_published' => true,
     ]);
 }
+
+/**
+ * Three passing students: a 4.5 GPA with the highest total (178), and two
+ * 5.0 GPAs with 170 and 160.
+ *
+ * @return array{highTotal: StudentProfile, topGpaHigherTotal: StudentProfile, topGpaLowerTotal: StudentProfile}
+ */
+function seedRankOrderTestStudents(Classes $class, Exam $exam): array
+{
+    $subjectOne = makeRankTierTestSubject($class, 'Bangla');
+    $subjectTwo = makeRankTierTestSubject($class, 'English');
+
+    foreach ([$subjectOne, $subjectTwo] as $subject) {
+        ExamSubjectConfig::create(['exam_id' => $exam->id, 'subject_id' => $subject->id, 'written_total' => 100, 'total_marks' => 100, 'pass_mark' => 33]);
+    }
+
+    $students = [];
+
+    foreach (['highTotal' => [99, 79], 'topGpaHigherTotal' => [85, 85], 'topGpaLowerTotal' => [80, 80]] as $key => [$first, $second]) {
+        $students[$key] = makeRankTierTestStudent($class);
+        StudentResult::create(['exam_id' => $exam->id, 'subject_id' => $subjectOne->id, 'class_id' => $class->id, 'student_id' => $students[$key]->id, 'written_marks' => $first]);
+        StudentResult::create(['exam_id' => $exam->id, 'subject_id' => $subjectTwo->id, 'class_id' => $class->id, 'student_id' => $students[$key]->id, 'written_marks' => $second]);
+    }
+
+    return $students;
+}
+
+/**
+ * @param  array<string, StudentProfile>  $students
+ * @return array<string, ?int>
+ */
+function rankOrderTestRanks(Exam $exam, array $students): array
+{
+    return array_map(
+        fn (StudentProfile $student): ?int => StudentMeritRanking::where('exam_id', $exam->id)->where('student_id', $student->id)->value('class_rank'),
+        $students,
+    );
+}
+
+it('ranks by total marks first when the institute chooses it, with GPA breaking ties', function () {
+    SchoolSetting::set(MeritRankOrder::SETTING, MeritRankOrder::TotalMarksFirst->value);
+
+    $class = makeRankTierTestClass();
+    $exam = makeRankTierTestExam($class);
+    $students = seedRankOrderTestStudents($class, $exam);
+
+    app(CalculateExamRankings::class)->execute($exam);
+
+    expect(rankOrderTestRanks($exam, $students))->toBe([
+        'highTotal' => 1,
+        'topGpaHigherTotal' => 2,
+        'topGpaLowerTotal' => 3,
+    ]);
+});
+
+it('lets a class override the institute merit position order', function () {
+    SchoolSetting::set(MeritRankOrder::SETTING, MeritRankOrder::TotalMarksFirst->value);
+
+    $class = makeRankTierTestClass();
+    $class->update(['merit_rank_order' => MeritRankOrder::GpaFirst]);
+    $exam = makeRankTierTestExam($class);
+    $students = seedRankOrderTestStudents($class, $exam);
+
+    app(CalculateExamRankings::class)->execute($exam);
+
+    expect(rankOrderTestRanks($exam, $students))->toBe([
+        'highTotal' => 3,
+        'topGpaHigherTotal' => 1,
+        'topGpaLowerTotal' => 2,
+    ]);
+});
+
+it('keeps failing students below passing ones when ranking by total marks first', function () {
+    $class = makeRankTierTestClass();
+    $class->update(['merit_rank_order' => MeritRankOrder::TotalMarksFirst]);
+    $exam = makeRankTierTestExam($class);
+
+    $subjectOne = makeRankTierTestSubject($class, 'Bangla');
+    $subjectTwo = makeRankTierTestSubject($class, 'English');
+
+    foreach ([$subjectOne, $subjectTwo] as $subject) {
+        ExamSubjectConfig::create(['exam_id' => $exam->id, 'subject_id' => $subject->id, 'written_total' => 100, 'total_marks' => 100, 'pass_mark' => 33]);
+    }
+
+    // 100 total marks but fails English; the passer has only 80.
+    $failer = makeRankTierTestStudent($class);
+    StudentResult::create(['exam_id' => $exam->id, 'subject_id' => $subjectOne->id, 'class_id' => $class->id, 'student_id' => $failer->id, 'written_marks' => 90]);
+    StudentResult::create(['exam_id' => $exam->id, 'subject_id' => $subjectTwo->id, 'class_id' => $class->id, 'student_id' => $failer->id, 'written_marks' => 10]);
+
+    $passer = makeRankTierTestStudent($class);
+    StudentResult::create(['exam_id' => $exam->id, 'subject_id' => $subjectOne->id, 'class_id' => $class->id, 'student_id' => $passer->id, 'written_marks' => 40]);
+    StudentResult::create(['exam_id' => $exam->id, 'subject_id' => $subjectTwo->id, 'class_id' => $class->id, 'student_id' => $passer->id, 'written_marks' => 40]);
+
+    app(CalculateExamRankings::class)->execute($exam);
+
+    expect(rankOrderTestRanks($exam, ['passer' => $passer, 'failer' => $failer]))
+        ->toBe(['passer' => 1, 'failer' => 2]);
+});
+
+it('falls back from the class to the institute and then to GPA first', function () {
+    $class = makeRankTierTestClass();
+
+    expect(MeritRankOrder::forClass($class))->toBe(MeritRankOrder::GpaFirst);
+
+    SchoolSetting::set(MeritRankOrder::SETTING, MeritRankOrder::TotalMarksFirst->value);
+    expect(MeritRankOrder::forClass($class))->toBe(MeritRankOrder::TotalMarksFirst);
+
+    $class->update(['merit_rank_order' => MeritRankOrder::GpaFirst]);
+    expect(MeritRankOrder::forClass($class->fresh()))->toBe(MeritRankOrder::GpaFirst);
+});
+
+it('saves the merit position order from Institute Settings and the class form', function () {
+    Filament::setCurrentPanel('admin');
+    test()->actingAs(grantSuperAdmin(User::factory()->create(['user_type' => UserType::Admin, 'is_active' => true])));
+
+    SchoolSetting::set('school_name', 'Test School');
+
+    Livewire::test(SchoolSettings::class)
+        ->assertSet('data.'.MeritRankOrder::SETTING, MeritRankOrder::GpaFirst->value)
+        ->set('data.'.MeritRankOrder::SETTING, MeritRankOrder::TotalMarksFirst->value)
+        ->call('save')
+        ->assertHasNoErrors();
+
+    expect(MeritRankOrder::forClass(null))->toBe(MeritRankOrder::TotalMarksFirst);
+
+    $class = makeRankTierTestClass();
+
+    Livewire::test(EditClasses::class, ['record' => $class->getRouteKey()])
+        ->fillForm(['merit_rank_order' => MeritRankOrder::GpaFirst->value])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    expect($class->fresh()->merit_rank_order)->toBe(MeritRankOrder::GpaFirst);
+});
 
 it('ranks every passing student above every failing student, regardless of raw total marks', function () {
     $class = makeRankTierTestClass();

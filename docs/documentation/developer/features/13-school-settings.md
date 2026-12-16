@@ -39,7 +39,7 @@
 | Working Days | `weekend_days` (JSON) | `WorkingDaysCalculator` |
 | Academic Session | college session start month | `AcademicSession::collegeStartMonth()` (ডিফল্ট ৭) |
 | Branding | `school_logo`, `school_seal`, head signatory title en / bn, `principal_signature`, `school_address`, `school_address_bn`, EIIN, `school_established_year` | সব document, home page |
-| Result | `result_full_marks` | `ResultRule::resolvedFullMarks()` |
+| Result | `result_full_marks`; `merit_rank_order` (`MeritRankOrder`: `gpa_first` ডিফল্ট / `total_marks_first`) | `ResultRule::resolvedFullMarks()`; `MeritRankOrder::forClass()` → `CalculateExamRankings` (class-এর `merit_rank_order` থাকলে সেটা আগে, দেখুন [01 - ১.১২](01-academic-structure.md#১১২-ranking-ও-gpa)) |
 | Attendance Marks | `result_attendance_steps` (JSON `[{min_percent, marks}]`, বড় থেকে ছোট), `result_attendance_steps_out_of` (ডিফল্ট ১০), `result_attendance_pass_marks` (ডিফল্ট ৪) | `CommonAttendanceSteps` → `use_common_attendance_steps` চালু Result Rule-এর attendance অংশ; ডিফল্ট টেবিল `DEFAULT_STEPS` (৯০→১০ ... ৪০→৪)। Save-এর পর `rulesNotFitting()` থাকলে warning notification। |
 | Merged Subjects | default `pass_rule`, `component_pass_rule`, `absent_rule`, `rounding` | merge rule null হলে |
 | Admit Card | `admit_card_footer_text`, QR toggle | admit card PDF |

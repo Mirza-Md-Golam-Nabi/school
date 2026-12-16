@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\BatchYear;
 use App\Enums\ClassLevel;
+use App\Enums\MeritRankOrder;
 use App\Enums\PromotionRollPolicy;
 use App\Models\ClassGroupSubject;
 use App\Models\Group;
@@ -30,7 +31,7 @@ class Classes extends Model
 
     protected $table = 'classes';
 
-    protected $fillable = ['name', 'name_bn', 'level', 'order', 'class_teacher_id', 'class_teacher_can_create_students', 'class_teacher_can_edit_students', 'has_section', 'has_group', 'promotion_roll_policy', 'batch_year', 'marksheet_settings', 'is_active'];
+    protected $fillable = ['name', 'name_bn', 'level', 'order', 'class_teacher_id', 'class_teacher_can_create_students', 'class_teacher_can_edit_students', 'has_section', 'has_group', 'promotion_roll_policy', 'batch_year', 'marksheet_settings', 'merit_rank_order', 'is_active'];
 
     protected $casts = [
         'level' => ClassLevel::class,
@@ -39,6 +40,7 @@ class Classes extends Model
         'promotion_roll_policy' => PromotionRollPolicy::class,
         'batch_year' => BatchYear::class,
         'marksheet_settings' => 'array',
+        'merit_rank_order' => MeritRankOrder::class,
         'is_active' => 'boolean',
         'class_teacher_can_create_students' => 'boolean',
         'class_teacher_can_edit_students' => 'boolean',

@@ -57,7 +57,7 @@
 |---|---|
 | `subjects` | `name`, `name_bn`, `code` (unique, uppercase), `parent_subject_id` (paper → main), `has_written` (UI-তে সব জায়গায় লেবেল "CQ" - কলাম ও `written_*` নাম অপরিবর্তিত; বাংলা মার্কশিটেও "CQ"), `has_mcq`, `has_practical`, `is_active`, `sort_order`, soft delete |
 | `groups` | `name`, `name_bn`, `is_active`, soft delete। ডিফল্ট group: Science, Business Studies, Humanities - আগের `Commerce` group-এর নাম migration `rename_commerce_group_to_business_studies` দিয়ে `Business Studies` হয়েছে (একই id; `Business Studies` আগে থেকে থাকলে বাদ) |
-| `classes` | `name`, `name_bn`, `level` (`ClassLevel`), `order`, `class_teacher_id`, `class_teacher_can_create_students` / `class_teacher_can_edit_students` (bool, default true - Teacher প্যানেলে class teacher student যোগ / এডিট করতে পারবেন কি না, দেখুন [03](03-user-profile.md#৩৪-student-তৈরি-ও-user-account)), `has_section`, `has_group`, `promotion_roll_policy`, `batch_year` (`BatchYear`: null / `first` / `second`), `marksheet_settings` (JSON nullable, array cast - class-এর মার্কশিট কলামের নাম / লুকানো / orientation, দেখুন [07](07-document-management.md#৭৫-marksheet)), `is_active`, soft delete |
+| `classes` | `name`, `name_bn`, `level` (`ClassLevel`), `order`, `class_teacher_id`, `class_teacher_can_create_students` / `class_teacher_can_edit_students` (bool, default true - Teacher প্যানেলে class teacher student যোগ / এডিট করতে পারবেন কি না, দেখুন [03](03-user-profile.md#৩৪-student-তৈরি-ও-user-account)), `has_section`, `has_group`, `promotion_roll_policy`, `batch_year` (`BatchYear`: null / `first` / `second`), `marksheet_settings` (JSON nullable, array cast - class-এর মার্কশিট কলামের নাম / লুকানো / orientation, দেখুন [07](07-document-management.md#৭৫-marksheet)), `merit_rank_order` (`MeritRankOrder` nullable: `gpa_first` / `total_marks_first`, null = Institute Settings, ১.১২), `is_active`, soft delete |
 | `sections` | `class_id`, `name`, soft delete |
 | `class_groups` | class ↔ group pivot; `main_optional_count` (ডিফল্ট ১) - এই class + group-এ student কয়টা main optional subject নেবে (HSC Humanities ৩, Science ১, Business Studies ০) |
 | `class_group_subject` | class syllabus - `class_id`, `subject_id`, `group_id` (null = all groups), `subject_type` (`SubjectType`: `compulsory`, `optional` = "Main or 4th", `main_only`, `extra_only` = "4th only") |
@@ -358,8 +358,9 @@ exempt subject (১.৮গ) → result row নেই, তাই unit-ই নয�
 
 Rank (`calculateTieredRanks`):
 
-- Tier 1: overall pass → GPA desc, তারপর total_marks desc
-- Tier 2: overall fail → একই, tier 1-এর পরে offset
+- Tier 1: overall pass → `MeritRankOrder::compare()` অনুযায়ী sort: `gpa_first` = GPA desc, তারপর total_marks desc (ডিফল্ট); `total_marks_first` = total_marks desc, তারপর GPA desc
+- Tier 2: overall fail → একই, tier 1-এর পরে offset (দুই order-এই fail student কখনো pass student-এর উপরে যায় না)
+- Order: `MeritRankOrder::forClass($class)` = `classes.merit_rank_order` → school setting `merit_rank_order` (`MeritRankOrder::SETTING`, Institute Settings → Result → **Merit Position Order**) → `GpaFirst`। শুধু পরের Calculate Rankings-এ প্রযোজ্য - সেভ করা `student_merit_rankings` নিজে থেকে বদলায় না।
 - RANK() style ties (১, ২, ২, ৪) - GPA ও total দুটোই সমান হলে
 - সব subject-এ absent → rank নেই
 - Section rank একই নিয়মে section-এর ভেতরে
