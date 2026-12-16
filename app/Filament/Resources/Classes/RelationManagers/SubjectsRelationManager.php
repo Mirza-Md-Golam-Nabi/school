@@ -141,15 +141,18 @@ class SubjectsRelationManager extends RelationManager
                     ->label('Assign Subject')
                     ->preloadRecordSelect()
                     ->multiple()
-                    ->recordSelectOptionsQuery(fn ($query) => $query->active()->reorder()->orderBy('subjects.name'))
+                    ->recordSelectOptionsQuery(fn (Builder $query, AttachAction $action): Builder => $query
+                        ->active()
+                        ->whereNotIn('subjects.id', $this->assignedSubjectIdsQuery($action->getRawData()['group_id'] ?? null))
+                        ->reorder()
+                        ->orderBy('subjects.name'))
+                    ->extraModalFooterActions(fn (AttachAction $action): array => [
+                        $action->makeModalSubmitAction('attachAnother', ['another' => true])
+                            ->label(__('filament-actions::attach.single.modal.actions.attach_another.label'))
+                            ->keyBindings(['mod+enter']),
+                    ])
                     ->schema(fn (AttachAction $action): array => [
-                        $action->getRecordSelect() // Subject List Dropdown
-                            ->label('Subject Name')
-                            ->hiddenLabel(false)
-                            ->rule(self::duplicateSyllabusRowRule()),
-
-                        self::subjectTypeSelect(),
-
+                        // Group আগে - বাছাই করা group-এ যে subject আগেই আছে সেটা নিচের তালিকায় আসে না
                         Select::make('group_id')
                             ->label('Group')
                             ->placeholder('All Groups (সব গ্রুপের জন্য)')
@@ -164,7 +167,15 @@ class SubjectsRelationManager extends RelationManager
                                     ->pluck('name', 'id');
                             })
                             ->hidden(fn (RelationManager $livewire) => ! $livewire->getOwnerRecord()->has_group)
+                            ->live()
                             ->nullable(),
+
+                        $action->getRecordSelect() // Subject List Dropdown
+                            ->label('Subject Name')
+                            ->hiddenLabel(false)
+                            ->rule(self::duplicateSyllabusRowRule()),
+
+                        self::subjectTypeSelect(),
                     ]),
             ])
             ->recordActions([
@@ -304,6 +315,21 @@ class SubjectsRelationManager extends RelationManager
         }
 
         return (new ClassGroupSubject)->forceFill(Arr::only($record->getAttributes(), ['id', 'class_id', 'group_id', 'subject_id', 'subject_type']));
+    }
+
+    /**
+     * এই ক্লাসের এই group-এ (null = All Groups / group ছাড়া ক্লাস) যে subject-গুলো
+     * আগেই আছে - Assign Subject-এর তালিকা থেকে বাদ যায়। অন্য group-এ থাকা subject
+     * বাদ যায় না, কারণ একই subject আলাদা group-এ আলাদা সারি হিসেবে থাকতে পারে।
+     *
+     * @return Builder<ClassGroupSubject>
+     */
+    private function assignedSubjectIdsQuery(mixed $groupId): Builder
+    {
+        return ClassGroupSubject::query()
+            ->select('subject_id')
+            ->where('class_id', $this->getOwnerRecord()->getKey())
+            ->where('group_id', filled($groupId) ? (int) $groupId : null);
     }
 
     /**
