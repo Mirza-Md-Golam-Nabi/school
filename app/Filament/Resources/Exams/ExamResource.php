@@ -7,6 +7,7 @@ use App\Filament\Resources\Exams\Pages\EditExam;
 use App\Filament\Resources\Exams\Pages\ExamsByClass;
 use App\Filament\Resources\Exams\Pages\ListExams;
 use App\Filament\Resources\Exams\RelationManagers\ExamReportRelationManager;
+use App\Filament\Resources\Exams\RelationManagers\MarksheetsRelationManager;
 use App\Filament\Resources\Exams\RelationManagers\MeritRankingsRelationManager;
 use App\Filament\Resources\Exams\RelationManagers\ScheduleRelationManager;
 use App\Filament\Resources\Exams\RelationManagers\SubjectConfigsRelationManager;
@@ -56,6 +57,7 @@ class ExamResource extends Resource
             MeritRankingsRelationManager::class,
             TabulationSheetRelationManager::class,
             ExamReportRelationManager::class,
+            MarksheetsRelationManager::class,
         ];
     }
 

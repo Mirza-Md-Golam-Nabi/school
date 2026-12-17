@@ -172,6 +172,11 @@ class Exam extends Model
         return $this->hasMany(StudentMeritRanking::class);
     }
 
+    public function marksheets(): HasMany
+    {
+        return $this->hasMany(Marksheet::class);
+    }
+
     public function notificationBatches(): HasMany
     {
         return $this->hasMany(ExamNotificationBatch::class);

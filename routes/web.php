@@ -122,7 +122,7 @@ Route::get('/admit-cards/{admitCard}/view', AdmitCardPdfController::class)
     ->name('admit-cards.view');
 
 Route::get('/marksheets/{marksheet}/view', MarksheetPdfController::class)
-    ->middleware(['auth', 'can:view_marksheets'])
+    ->middleware(['auth', 'can:view-marksheet-pdf,marksheet'])
     ->name('marksheets.view');
 
 Route::get('/classes/{class}/marksheets/{exam}/download', ClassMarksheetsPdfController::class)

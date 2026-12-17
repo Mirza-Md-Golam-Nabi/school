@@ -3,6 +3,7 @@
 namespace App\Filament\Teacher\Resources\Exams;
 
 use App\Filament\Resources\Exams\RelationManagers\ExamReportRelationManager;
+use App\Filament\Resources\Exams\RelationManagers\MarksheetsRelationManager;
 use App\Filament\Resources\Exams\RelationManagers\MeritRankingsRelationManager;
 use App\Filament\Resources\Exams\RelationManagers\ScheduleRelationManager;
 use App\Filament\Resources\Exams\RelationManagers\SubjectConfigsRelationManager;
@@ -118,7 +119,7 @@ class ExamResource extends Resource
 
     /**
      * The admin panel's exam tabs; Exam Schedule, Merged Subjects, Tabulation
-     * Sheet and Exam Report show only to the class teacher of the exam's class.
+     * Sheet, Exam Report and Marksheets show only to the class teacher of the exam's class.
      */
     public static function getRelations(): array
     {
@@ -129,6 +130,7 @@ class ExamResource extends Resource
             MeritRankingsRelationManager::class,
             TabulationSheetRelationManager::class,
             ExamReportRelationManager::class,
+            MarksheetsRelationManager::class,
         ];
     }
 

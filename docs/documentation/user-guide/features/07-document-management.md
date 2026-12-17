@@ -132,6 +132,8 @@ Download All-এ পরীক্ষা বেছে নিলে অবস্থ
 
 **মেনু:** Document Management → Marksheets
 
+**অন্য জায়গা থেকেও:** পরীক্ষার Edit পেজের **Marksheets** ট্যাবে একই Generate ও Download পাওয়া যায় - সেখানে পরীক্ষা বাছাই করতে হয় না ([Academic Structure → Marksheets ট্যাব](01-academic-structure.md#marksheets-ট্যাব))। শ্রেণি শিক্ষক নিজের প্যানেলে নিজের ক্লাসের পরীক্ষায় এই ট্যাব পান।
+
 ### প্রস্তুতি
 
 1. সব বিষয়ের মার্কস এন্ট্রি সম্পন্ন করুন।
@@ -401,6 +403,7 @@ TC-তে থাকে: TC নম্বর, নাম, পিতা-মাতা
 | পরীক্ষার রুটিন | Exams → Edit → Exam Schedule → Download Schedule (PDF) |
 | ট্যাবুলেশন শিট | Exams → Edit → Tabulation Sheet |
 | রেজাল্ট রিপোর্ট | Exams → Edit → Exam Report |
+| মার্কশিট | Exams → Edit → Marksheets → Download Marksheets (PDF) |
 | শিক্ষার্থীর তালিকা | User Profile → Students → ক্লাস → Student List (PDF) |
 | একজন শিক্ষার্থীর প্রোফাইল | User Profile → Students → শিক্ষার্থীর View → Profile (PDF) |
 | শিক্ষকের তালিকা | User Profile → Teachers → Teacher List (PDF) |

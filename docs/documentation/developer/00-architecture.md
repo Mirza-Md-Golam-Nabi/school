@@ -235,6 +235,8 @@ Acting admin-রা ইচ্ছাকৃতভাবে bypass পায় ন
 
 একই ধাঁচে `download-exam-documents` (`Exam`) - `view_academic` permission, অথবা `ClassTeacherAccess::isClassTeacherOf($user, $exam->class_id)`। পরীক্ষার রুটিন, ট্যাবুলেশন শিট ও রেজাল্ট রিপোর্টের PDF route-এ বসানো (`can:download-exam-documents,exam`)।
 
+`view-marksheet-pdf` (`Marksheet`) - `view_marksheets` permission, অথবা marksheet-এর exam-এর class-এর class teacher। `/marksheets/{marksheet}/view` route-এ বসানো (`can:view-marksheet-pdf,marksheet`), যাতে teacher panel-এর exam **Marksheets** ট্যাব থেকে **View PDF** খোলে।
+
 ### Permission তালিকা
 
 সব permission `app/Enums/Permissions/*.php` enum-এ, আর `PermissionRegistry` সেগুলো গ্রুপে সাজায় (Roles & Permissions ফর্মে এই গ্রুপই দেখায়)।
@@ -378,7 +380,7 @@ Notification (database + webpush): `ExamMarksNotification`, `ExamResultPublished
 | রাউট | কাজ |
 |---|---|
 | `/admit-cards/sample/{design}`, `/admit-cards/{admitCard}/view` | অ্যাডমিট কার্ড নমুনা ও একক |
-| `/marksheets/{marksheet}/view` | একক মার্কশিট |
+| `/marksheets/{marksheet}/view` | একক মার্কশিট (gate `view-marksheet-pdf`) |
 | `/classes/{class}/marksheets/{exam}/download` | ক্লাসের সব মার্কশিট |
 | `/classes/{class}/admit-cards/{exam}/download` | ক্লাসের সব অ্যাডমিট কার্ড |
 | `/classes/{class}/seat-plan/download` | সিট প্ল্যান |

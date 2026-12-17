@@ -26,7 +26,10 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class MarksheetsTable
 {
-    public static function configure(Table $table): Table
+    /**
+     * @param  bool  $showsExam  false on an exam's own Marksheets tab, where the Exam column and filter add nothing.
+     */
+    public static function configure(Table $table, bool $showsExam = true): Table
     {
         return $table
             ->modifyQueryUsing(fn ($query) => $query
@@ -53,7 +56,8 @@ class MarksheetsTable
                     ->label('Section'),
                 TextColumn::make('exam.examType.name')
                     ->label('Exam')
-                    ->description(fn (Marksheet $record): string => (string) $record->exam?->session_year),
+                    ->description(fn (Marksheet $record): string => (string) $record->exam?->session_year)
+                    ->visible($showsExam),
                 IconColumn::make('is_generated')
                     ->label('Generated')
                     ->boolean()
@@ -63,13 +67,13 @@ class MarksheetsTable
                     ->dateTime()
                     ->sortable(),
             ])
-            ->filters([
-                SelectFilter::make('exam_id')
+            ->filters(array_filter([
+                $showsExam ? SelectFilter::make('exam_id')
                     ->label('Exam')
                     ->options(fn (): array => self::examFilterOptions())
-                    ->searchable(),
+                    ->searchable() : null,
                 TernaryFilter::make('is_generated'),
-            ])
+            ]))
             ->recordActions([
                 Action::make('download')
                     ->label('Download')
