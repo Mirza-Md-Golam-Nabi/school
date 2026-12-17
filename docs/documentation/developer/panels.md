@@ -67,7 +67,7 @@ Navigation ম্যাপ: [00-architecture.md ০.৮](00-architecture.md#০�
 
 Exam view-এ admin-এর `SubjectConfigsRelationManager` ব্যবহার হয়, কিন্তু `isAdminPanel()` false হওয়ায় create / delete / restore লুকানো, আর `Enter Marks` শুধু assigned subject-এ; `Send Marks` ও Merit Rankings-এর এক student-এর `Send Result` দেখায় না (`canSend()` admin panel চায়)।
 
-`ViewExam` header-এ admin-এর `EditExam`-এর একই action: `ExamResultActions::calculateRankings()`, `ExamNotificationActions::sendResult()`, `ExamResultActions::attendanceTotals()`। দেখায় শুধু exam-এর class-এর class teacher-কে (`ExamResultActions::canManage()` → `ClassTeacherAccess::isClassTeacherOf()`); `sendResult` আরও `send_exam_notifications` চায় (`canSendResult()`), `attendanceTotals` চায় `Teacher\Pages\ExamAttendanceTotals::canAccess()` (`mark_attendance`) ও সেই panel-এর পেজে link করে। Calculate Rankings published exam-এও চলে।
+`ViewExam` header-এ admin-এর `EditExam`-এর একই action: `ExamResultActions::calculateRankings()`, `ExamNotificationActions::sendResult()`, `ExamResultActions::attendanceTotals()`। দেখায় শুধু exam-এর class-এর class teacher-কে (`ExamResultActions::canManage()` → `ClassTeacherAccess::isClassTeacherOf()`); `sendResult` আরও `send_exam_notifications` চায় (`canSendResult()`), `attendanceTotals` চায় `Teacher\Pages\ExamAttendanceTotals::canAccess()` (`mark_attendance`) ও সেই panel-এর পেজে link করে। Calculate Rankings published exam-এও চলে। নিচের ট্যাব: সবার জন্য `SubjectConfigs` ও `MeritRankings`; class teacher-কে আরও `Schedule`, `SubjectMerges` (দুটোয় লেখা যায়), `TabulationSheet`, `ExamReport` - admin-এর relation manager, trait `SharedWithExamClassTeacher` / `EditableByExamClassTeacher` দিয়ে।
 
 ### Widgets (`app/Filament/Teacher/Widgets/`)
 
@@ -114,7 +114,7 @@ Exam view-এ admin-এর `SubjectConfigsRelationManager` ব্যবহার
 
 ## ১৪.৫ টেস্ট
 
-`AdminDashboardWidgetsTest`, `StudentAttendanceOverviewWidgetTest`, `TeacherAttendanceOverviewWidgetTest`, `StaffAttendanceOverviewWidgetTest`, `IncomeExpenseOverviewWidgetTest`, `TeacherDashboardWidgetsTest`, `TeacherSubjectsOverviewTest`, `TeacherSalaryOverviewTest`, `TeacherAttendanceOverviewTest`, `TeacherExamClassListTest`, `TeacherEnterMarksRestrictionTest`, `TeacherFeeCollectionTest`, `TeacherFeeInvoiceCrudTest`, `TeacherMyProfileTest`, `ClassTeacherResetStudentPasswordTest`, `ClassTeacherManageStudentsTest`, `TeacherNoticesTest`, `MySalaryPageTest`, `StudentDashboardWidgetsTest`, `StudentAttendanceDashboardTest`, `StudentMyAttendanceRankingTest`, `StudentMyProfileTest`, `StudentNoticesTest`, `AcademicHistoryTest`, `ViewExamResultMarksDetailTest`, `PanelLogoutRedirectTest`, `PwaInstallTest`।
+`AdminDashboardWidgetsTest`, `StudentAttendanceOverviewWidgetTest`, `TeacherAttendanceOverviewWidgetTest`, `StaffAttendanceOverviewWidgetTest`, `IncomeExpenseOverviewWidgetTest`, `TeacherDashboardWidgetsTest`, `TeacherSubjectsOverviewTest`, `TeacherSalaryOverviewTest`, `TeacherAttendanceOverviewTest`, `TeacherExamClassListTest`, `TeacherExamClassTeacherTabsTest`, `TeacherEnterMarksRestrictionTest`, `TeacherFeeCollectionTest`, `TeacherFeeInvoiceCrudTest`, `TeacherMyProfileTest`, `ClassTeacherResetStudentPasswordTest`, `ClassTeacherManageStudentsTest`, `TeacherNoticesTest`, `MySalaryPageTest`, `StudentDashboardWidgetsTest`, `StudentAttendanceDashboardTest`, `StudentMyAttendanceRankingTest`, `StudentMyProfileTest`, `StudentNoticesTest`, `AcademicHistoryTest`, `ViewExamResultMarksDetailTest`, `PanelLogoutRedirectTest`, `PwaInstallTest`।
 
 ## ১৪.৬ জানা সমস্যা ও সতর্কতা
 

@@ -6,6 +6,7 @@ use App\Http\Responses\LogoutResponse;
 use App\Models\ActingAdmin;
 use App\Models\Attendance;
 use App\Models\Classes;
+use App\Models\Exam;
 use App\Models\StaffProfile;
 use App\Models\StudentProfile;
 use App\Models\TeacherProfile;
@@ -50,6 +51,10 @@ class AppServiceProvider extends ServiceProvider
         // class teacher of that class.
         Gate::define('download-class-students', fn (User $user, Classes $class): bool => ClassTeacherAccess::canSeeStudentsOf($user, $class->id));
         Gate::define('download-student-profile', fn (User $user, StudentProfile $student): bool => ClassTeacherAccess::canSeeStudentsOf($user, $student->current_class_id));
+
+        // An exam's Schedule, Tabulation Sheet and Exam Report PDFs: the
+        // admin-panel academic permission, or the class teacher of its class.
+        Gate::define('download-exam-documents', fn (User $user, Exam $exam): bool => $user->can('view_academic') || ClassTeacherAccess::isClassTeacherOf($user, $exam->class_id));
 
         // A lazy-loaded relation inside a loop is an N+1 query. Outside
         // production it throws, so it is caught in development and tests.

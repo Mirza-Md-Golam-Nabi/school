@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Exams\RelationManagers;
 
 use App\Enums\ClassLevel;
+use App\Filament\Resources\Exams\RelationManagers\Concerns\SharedWithExamClassTeacher;
 use App\Models\GradeScale;
 use App\Models\StudentMeritRanking;
 use Filament\Actions\Action;
@@ -17,6 +18,8 @@ use Illuminate\Database\Eloquent\Builder;
 
 class TabulationSheetRelationManager extends RelationManager
 {
+    use SharedWithExamClassTeacher;
+
     protected static string $relationship = 'meritRankings';
 
     protected static ?string $title = 'Tabulation Sheet';

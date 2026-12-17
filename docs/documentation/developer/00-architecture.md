@@ -233,6 +233,8 @@ Acting admin-রা ইচ্ছাকৃতভাবে bypass পায় ন
 
 `AppServiceProvider::boot()`-এ দুটো `Gate::define` - `download-class-students` (`Classes`) ও `download-student-profile` (`StudentProfile`)। দুটোই `ClassTeacherAccess::canSeeStudentsOf()` ডাকে: `view_student_profiles` permission, অথবা user ওই class-এর class teacher। "কোন class-এর class teacher" প্রশ্নের একমাত্র উত্তর `App\Support\ClassTeacherAccess::classIds($user, ?$permissionColumn)` - Teacher প্যানেলের `MyClassStudents` এটাই ব্যবহার করে।
 
+একই ধাঁচে `download-exam-documents` (`Exam`) - `view_academic` permission, অথবা `ClassTeacherAccess::isClassTeacherOf($user, $exam->class_id)`। পরীক্ষার রুটিন, ট্যাবুলেশন শিট ও রেজাল্ট রিপোর্টের PDF route-এ বসানো (`can:download-exam-documents,exam`)।
+
 ### Permission তালিকা
 
 সব permission `app/Enums/Permissions/*.php` enum-এ, আর `PermissionRegistry` সেগুলো গ্রুপে সাজায় (Roles & Permissions ফর্মে এই গ্রুপই দেখায়)।
@@ -389,9 +391,9 @@ Notification (database + webpush): `ExamMarksNotification`, `ExamResultPublished
 | `/classes/{class}/attendance-report/{year}/{month}/download` | ক্লাসের মাসিক উপস্থিতি রিপোর্ট |
 | `/attendance-report/employees/{year}/{month}/download` | কর্মীদের মাসিক উপস্থিতি |
 | `/attendance-report/teachers/{year}/{month}/download` | শিক্ষক উপস্থিতি শিট |
-| `/exams/{exam}/schedule/download` | পরীক্ষার রুটিন |
-| `/exams/{exam}/tabulation-sheet/download` | ট্যাবুলেশন শিট |
-| `/exams/{exam}/result-report/download` | রেজাল্ট রিপোর্ট |
+| `/exams/{exam}/schedule/download` | পরীক্ষার রুটিন (gate `download-exam-documents`) |
+| `/exams/{exam}/tabulation-sheet/download` | ট্যাবুলেশন শিট (gate `download-exam-documents`) |
+| `/exams/{exam}/result-report/download` | রেজাল্ট রিপোর্ট (gate `download-exam-documents`) |
 | `/fee-payments/{batchId}/slip` | ফি পেমেন্ট স্লিপ |
 
 ### Controller নিজেই auth চেক করে (named `login` route না থাকায়)

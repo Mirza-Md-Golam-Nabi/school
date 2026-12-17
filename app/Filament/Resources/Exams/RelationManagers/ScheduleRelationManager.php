@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Exams\RelationManagers;
 
+use App\Filament\Resources\Exams\RelationManagers\Concerns\EditableByExamClassTeacher;
 use App\Models\ExamSchedule;
 use App\Models\Subject;
 use Filament\Actions\Action;
@@ -24,6 +25,8 @@ use Illuminate\Validation\Rules\Unique;
 
 class ScheduleRelationManager extends RelationManager
 {
+    use EditableByExamClassTeacher;
+
     protected static string $relationship = 'schedules';
 
     protected static ?string $title = 'Exam Schedule';

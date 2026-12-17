@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Exams\RelationManagers;
 
 use App\Actions\CopySubjectMergesToExamAction;
 use App\Filament\Resources\Concerns\SubjectMergeFields;
+use App\Filament\Resources\Exams\RelationManagers\Concerns\EditableByExamClassTeacher;
 use App\Models\Exam;
 use Filament\Actions\Action;
 use Filament\Actions\CreateAction;
@@ -23,6 +24,8 @@ use Filament\Tables\Table;
  */
 class SubjectMergesRelationManager extends RelationManager
 {
+    use EditableByExamClassTeacher;
+
     protected static string $relationship = 'subjectMerges';
 
     protected static ?string $title = 'Merged Subjects';

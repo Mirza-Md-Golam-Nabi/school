@@ -2,8 +2,12 @@
 
 namespace App\Filament\Teacher\Resources\Exams;
 
+use App\Filament\Resources\Exams\RelationManagers\ExamReportRelationManager;
 use App\Filament\Resources\Exams\RelationManagers\MeritRankingsRelationManager;
+use App\Filament\Resources\Exams\RelationManagers\ScheduleRelationManager;
 use App\Filament\Resources\Exams\RelationManagers\SubjectConfigsRelationManager;
+use App\Filament\Resources\Exams\RelationManagers\SubjectMergesRelationManager;
+use App\Filament\Resources\Exams\RelationManagers\TabulationSheetRelationManager;
 use App\Filament\Teacher\Concerns\ScopesToTaughtClasses;
 use App\Filament\Teacher\Resources\Exams\Pages\ListExams;
 use App\Filament\Teacher\Resources\Exams\Pages\ManageClassExams;
@@ -112,11 +116,19 @@ class ExamResource extends Resource
             ->defaultSort('start_date', 'desc');
     }
 
+    /**
+     * The admin panel's exam tabs; Exam Schedule, Merged Subjects, Tabulation
+     * Sheet and Exam Report show only to the class teacher of the exam's class.
+     */
     public static function getRelations(): array
     {
         return [
             SubjectConfigsRelationManager::class,
+            ScheduleRelationManager::class,
+            SubjectMergesRelationManager::class,
             MeritRankingsRelationManager::class,
+            TabulationSheetRelationManager::class,
+            ExamReportRelationManager::class,
         ];
     }
 

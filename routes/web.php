@@ -205,15 +205,15 @@ Route::get('/attendance-report/teachers/{year}/{month}/download', TeacherAttenda
     ->name('attendance-report.teachers.download');
 
 Route::get('/exams/{exam}/schedule/download', ExamSchedulePdfController::class)
-    ->middleware(['auth', 'can:view_academic'])
+    ->middleware(['auth', 'can:download-exam-documents,exam'])
     ->name('exams.schedule.download');
 
 Route::get('/exams/{exam}/tabulation-sheet/download', ExamTabulationSheetPdfController::class)
-    ->middleware(['auth', 'can:view_academic'])
+    ->middleware(['auth', 'can:download-exam-documents,exam'])
     ->name('exams.tabulation-sheet.download');
 
 Route::get('/exams/{exam}/result-report/download', ExamResultReportPdfController::class)
-    ->middleware(['auth', 'can:view_academic'])
+    ->middleware(['auth', 'can:download-exam-documents,exam'])
     ->name('exams.result-report.download');
 
 Route::get('/transfer-certificates/{transferCertificate}/download', TransferCertificatePdfController::class)
