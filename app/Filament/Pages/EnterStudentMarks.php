@@ -6,6 +6,7 @@ use App\Actions\ResolveEligibleStudentsForSubject;
 use App\Enums\Permissions\AcademicPermission;
 use App\Filament\Concerns\EntersAttendanceMarks;
 use App\Filament\Concerns\EntersCombinedExamMarks;
+use App\Filament\Concerns\FiltersMarksEntryBySection;
 use App\Filament\Concerns\HasExamMarksSpreadsheetActions;
 use App\Filament\Concerns\ListsSubjectExemptStudents;
 use App\Filament\Concerns\LocksPublishedExamMarks;
@@ -30,6 +31,7 @@ class EnterStudentMarks extends Page
 {
     use EntersAttendanceMarks;
     use EntersCombinedExamMarks;
+    use FiltersMarksEntryBySection;
     use HasExamMarksSpreadsheetActions;
     use ListsSubjectExemptStudents;
     use LocksPublishedExamMarks;
@@ -69,6 +71,7 @@ class EnterStudentMarks extends Page
         $this->loadExistingResults();
         $this->loadAttendanceMarks();
         $this->loadCombinedMarks();
+        $this->initSectionFilter();
     }
 
     protected function authorizeMarksEntry(): void

@@ -249,12 +249,12 @@ it('puts the Tutorial columns in the Excel file and saves them on upload', funct
 
     $sheet = combinedEntryDownload($this);
 
-    expect($sheet->rangeToArray('D1:H2', null, false, false))->toBe([
+    expect($sheet->rangeToArray('E1:I2', null, false, false))->toBe([
         ['CQ (100)', 'Absent', 'Tutorial-1 (10)', 'Tutorial-1 Absent', 'Tutorial-2 (10)'],
         [null, 'No', 4.0, 'No', null],
     ]);
 
-    $sheet->setCellValue('D2', 70)->setCellValue('F2', 9)->setCellValue('H2', 8);
+    $sheet->setCellValue('E2', 70)->setCellValue('G2', 9)->setCellValue('I2', 8);
 
     combinedEntryUpload($this, $sheet)->assertHasNoActionErrors()->assertNotified('মার্কস আপলোড হয়েছে');
 
@@ -265,7 +265,7 @@ it('puts the Tutorial columns in the Excel file and saves them on upload', funct
 
 it('rejects a Tutorial cell above its full marks in the Excel file', function () {
     $sheet = combinedEntryDownload($this);
-    $sheet->setCellValue('D2', 70)->setCellValue('F2', 15);
+    $sheet->setCellValue('E2', 70)->setCellValue('G2', 15);
 
     combinedEntryUpload($this, $sheet)->assertNotified('আপলোড হয়নি - ফাইলে 1টা ভুল আছে');
 
@@ -275,11 +275,11 @@ it('rejects a Tutorial cell above its full marks in the Excel file', function ()
 it('leaves the Tutorial columns out of the Excel file while the setting is off, and still reads an older file', function () {
     $this->halfYearly->update(['combined_marks_entry' => false]);
 
-    expect(combinedEntryDownload($this)->rangeToArray('D1:F1', null, false, false)[0])->toBe(['CQ (100)', 'Absent', null]);
+    expect(combinedEntryDownload($this)->rangeToArray('E1:G1', null, false, false)[0])->toBe(['CQ (100)', 'Absent', null]);
 
     // A file without the Tutorial columns, uploaded with the setting on.
     $sheet = combinedEntryDownload($this);
-    $sheet->setCellValue('D2', 66);
+    $sheet->setCellValue('E2', 66);
     $this->halfYearly->update(['combined_marks_entry' => true]);
 
     combinedEntryUpload($this, $sheet)->assertNotified('মার্কস আপলোড হয়েছে');
@@ -292,7 +292,7 @@ it('skips a published Tutorial\'s column on upload and says so', function () {
     $this->tutorial1->update(['is_published' => true]);
 
     $sheet = combinedEntryDownload($this);
-    $sheet->setCellValue('F2', 9)->setCellValue('H2', 8);
+    $sheet->setCellValue('G2', 9)->setCellValue('I2', 8);
 
     combinedEntryUpload($this, $sheet)->assertNotified('মার্কস আপলোড হয়েছে');
 

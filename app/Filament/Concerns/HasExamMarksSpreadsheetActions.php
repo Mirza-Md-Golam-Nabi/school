@@ -16,7 +16,11 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  * "Download Excel" / "Upload Excel" on the Enter Marks page: the subject's
  * students with their saved marks out to a file, and the filled file back in.
  *
+ * The download holds the students of the Section filter (all of them on
+ * All Sections); an upload takes any of the subject's students.
+ *
  * Expects the page's $examId, $subjectId, $classId, getStudents(),
+ * getStudentsInSectionFilter(), getSectionFilterLabel(),
  * getSubjectConfig(), marksAbsencePerPart(), getAttendanceMarksEntry(),
  * getCombinedMarksEntries(), isMarksEntryLocked(), refuseLockedMarksEntry(),
  * loadExistingResults(), loadAttendanceMarks() and loadCombinedMarks().
@@ -53,7 +57,7 @@ trait HasExamMarksSpreadsheetActions
                     $exam,
                     $this->subjectId,
                     $this->classId,
-                    $this->getStudents(),
+                    $this->getStudentsInSectionFilter(),
                     $this->getSubjectConfig(),
                     $this->marksAbsencePerPart(),
                     $this->getAttendanceMarksEntry(),
@@ -62,7 +66,7 @@ trait HasExamMarksSpreadsheetActions
 
                 return response()->streamDownload(
                     fn () => print ($contents),
-                    $builder->fileName($exam, $this->subjectId),
+                    $builder->fileName($exam, $this->subjectId, $this->getSectionFilterLabel()),
                     ['Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'],
                 );
             });

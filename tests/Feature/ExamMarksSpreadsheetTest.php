@@ -116,10 +116,10 @@ it('downloads the subject\'s students with their saved marks, absence as Yes / N
 
     $sheet = marksFileDownload($this);
 
-    expect($sheet->rangeToArray('A1:F3', null, false, false))->toBe([
-        ['ID', 'Roll', 'Name', 'MCQ (30)', 'CQ (70)', 'Absent'],
-        [(string) $this->first->id, '1', 'Rahim', 25.0, 50.5, 'No'],
-        [(string) $this->second->id, '2', 'Karim', null, null, 'No'],
+    expect($sheet->rangeToArray('A1:G3', null, false, false))->toBe([
+        ['ID', 'Roll', 'Name', 'Section', 'MCQ (30)', 'CQ (70)', 'Absent'],
+        [(string) $this->first->id, '1', 'Rahim', '-', 25.0, 50.5, 'No'],
+        [(string) $this->second->id, '2', 'Karim', '-', null, null, 'No'],
     ])
         ->and($sheet->getColumnDimension('A')->getVisible())->toBeFalse()
         ->and($sheet->getParent()->getSheetByName('Info')->rangeToArray('A1:C1', null, false, false)[0])->toBe([$this->exam->id, $this->subject->id, $this->class->id]);
@@ -130,9 +130,9 @@ it('saves the uploaded marks, keeps a blank cell\'s marks and clears an absent s
 
     $sheet = marksFileDownload($this);
     // Rahim: only MCQ changed, CQ left blank (keeps 50).
-    $sheet->setCellValue('D2', 28)->setCellValue('E2', null);
+    $sheet->setCellValue('E2', 28)->setCellValue('F2', null);
     // Karim: Bengali digits.
-    $sheet->setCellValue('D3', '২০')->setCellValue('E3', '৬৫.৫');
+    $sheet->setCellValue('E3', '২০')->setCellValue('F3', '৬৫.৫');
 
     marksFileUpload($this, $sheet)->assertHasNoActionErrors()->assertNotified('মার্কস আপলোড হয়েছে')->assertDispatched('marks-saved');
 
@@ -140,7 +140,7 @@ it('saves the uploaded marks, keeps a blank cell\'s marks and clears an absent s
         ->and(marksFileResult($this->exam, $this->subject, $this->second)->only(['mcq_marks', 'written_marks']))->toEqual(['mcq_marks' => 20, 'written_marks' => 65.5]);
 
     $sheet = marksFileDownload($this);
-    $sheet->setCellValue('D2', null)->setCellValue('E2', null)->setCellValue('F2', 'Yes');
+    $sheet->setCellValue('E2', null)->setCellValue('F2', null)->setCellValue('G2', 'Yes');
 
     marksFileUpload($this, $sheet);
 
@@ -150,7 +150,7 @@ it('saves the uploaded marks, keeps a blank cell\'s marks and clears an absent s
 
 it('saves nothing when one row has a mistake, and lists the mistakes', function (Closure $spoil, string $message) {
     $sheet = marksFileDownload($this);
-    $sheet->setCellValue('D2', 20);
+    $sheet->setCellValue('E2', 20);
     $spoil($sheet, $this);
 
     $path = tempnam(sys_get_temp_dir(), 'marks-check').'.xlsx';
@@ -169,10 +169,10 @@ it('saves nothing when one row has a mistake, and lists the mistakes', function 
 
     expect(StudentResult::count())->toBe(0);
 })->with([
-    'above full marks' => [fn (Worksheet $sheet) => $sheet->setCellValue('E3', 71), 'Row 3 (Roll 2): CQ-এ 0 থেকে 70-এর মধ্যে নম্বর লিখুন।'],
-    'not a number' => [fn (Worksheet $sheet) => $sheet->setCellValue('D3', 'abc'), 'Row 3 (Roll 2): MCQ-এ 0 থেকে 30'],
-    'marks while absent' => [fn (Worksheet $sheet) => $sheet->setCellValue('E3', 40)->setCellValue('F3', 'Yes'), 'CQ-এ নম্বর আছে কিন্তু শিক্ষার্থী Absent'],
-    'wrong absent value' => [fn (Worksheet $sheet) => $sheet->setCellValue('F3', 'maybe'), 'Absent-এ Yes অথবা No লিখুন।'],
+    'above full marks' => [fn (Worksheet $sheet) => $sheet->setCellValue('F3', 71), 'Row 3 (Roll 2): CQ-এ 0 থেকে 70-এর মধ্যে নম্বর লিখুন।'],
+    'not a number' => [fn (Worksheet $sheet) => $sheet->setCellValue('E3', 'abc'), 'Row 3 (Roll 2): MCQ-এ 0 থেকে 30'],
+    'marks while absent' => [fn (Worksheet $sheet) => $sheet->setCellValue('F3', 40)->setCellValue('G3', 'Yes'), 'CQ-এ নম্বর আছে কিন্তু শিক্ষার্থী Absent'],
+    'wrong absent value' => [fn (Worksheet $sheet) => $sheet->setCellValue('G3', 'maybe'), 'Absent-এ Yes অথবা No লিখুন।'],
     'student not on the list' => [fn (Worksheet $sheet) => $sheet->setCellValue('A3', '999999'), 'Row 3: এই শিক্ষার্থী এই বিষয়ের তালিকায় নেই'],
     'same student twice' => [fn (Worksheet $sheet, object $test) => $sheet->setCellValue('A3', (string) $test->first->id), 'Row 2-এও আছে'],
 ]);
@@ -182,7 +182,7 @@ it('refuses a file made for another subject', function () {
     ExamSubjectConfig::create(['exam_id' => $this->exam->id, 'subject_id' => $english->id, 'mcq_total' => 30, 'written_total' => 70, 'total_marks' => 100, 'pass_mark' => 33]);
 
     $sheet = marksFileDownload($this, $english);
-    $sheet->setCellValue('D2', 20);
+    $sheet->setCellValue('E2', 20);
 
     marksFileUpload($this, $sheet)->assertNotified('আপলোড হয়নি - ফাইলে 1টা ভুল আছে');
 
@@ -191,7 +191,7 @@ it('refuses a file made for another subject', function () {
 
 it('still takes a file downloaded before Written was renamed CQ', function () {
     $sheet = marksFileDownload($this);
-    $sheet->setCellValue('E1', 'Written (70)')->setCellValue('D2', 20)->setCellValue('E2', 45);
+    $sheet->setCellValue('F1', 'Written (70)')->setCellValue('E2', 20)->setCellValue('F2', 45);
 
     marksFileUpload($this, $sheet)->assertHasNoActionErrors()->assertNotified('মার্কস আপলোড হয়েছে');
 
@@ -213,15 +213,15 @@ it('takes per-part absence and the attendance column, writing a paper\'s attenda
 
     $sheet = marksFileDownload($this, $paper);
 
-    expect($sheet->rangeToArray('D1:G1', null, false, false)[0])->toBe(['CQ (50)', 'Practical (25)', 'Theory Absent', 'Practical Absent'])
-        ->and($sheet->getCell('H1')->getValue())->toBe('Attendance (20)');
+    expect($sheet->rangeToArray('E1:H1', null, false, false)[0])->toBe(['CQ (50)', 'Practical (25)', 'Theory Absent', 'Practical Absent'])
+        ->and($sheet->getCell('I1')->getValue())->toBe('Attendance (20)');
 
-    $sheet->setCellValue('D2', 40)->setCellValue('G2', 'Yes')->setCellValue('H2', 17);
-    $sheet->setCellValue('H3', 21);
+    $sheet->setCellValue('E2', 40)->setCellValue('H2', 'Yes')->setCellValue('I2', 17);
+    $sheet->setCellValue('I3', 21);
 
     marksFileUpload($this, $sheet, $paper)->assertNotified('আপলোড হয়নি - ফাইলে 1টা ভুল আছে');
 
-    $sheet->setCellValue('H3', 18);
+    $sheet->setCellValue('I3', 18);
 
     marksFileUpload($this, $sheet, $paper)->assertNotified('মার্কস আপলোড হয়েছে');
 

@@ -5,6 +5,7 @@ namespace App\Filament\Teacher\Pages;
 use App\Actions\ResolveEligibleStudentsForSubject;
 use App\Filament\Concerns\EntersAttendanceMarks;
 use App\Filament\Concerns\EntersCombinedExamMarks;
+use App\Filament\Concerns\FiltersMarksEntryBySection;
 use App\Filament\Concerns\HasExamMarksSpreadsheetActions;
 use App\Filament\Concerns\ListsSubjectExemptStudents;
 use App\Filament\Concerns\LocksPublishedExamMarks;
@@ -12,8 +13,10 @@ use App\Filament\Teacher\Resources\Exams\ExamResource;
 use App\Models\Classes;
 use App\Models\Exam;
 use App\Models\ExamSubjectConfig;
+use App\Models\Section;
 use App\Models\StudentResult;
 use App\Models\Subject;
+use App\Models\TeacherSubject;
 use App\Support\MarksheetLayout;
 use BackedEnum;
 use Filament\Notifications\Notification;
@@ -29,6 +32,7 @@ class EnterStudentMarks extends Page
 {
     use EntersAttendanceMarks;
     use EntersCombinedExamMarks;
+    use FiltersMarksEntryBySection;
     use HasExamMarksSpreadsheetActions;
     use ListsSubjectExemptStudents;
     use LocksPublishedExamMarks;
@@ -62,6 +66,32 @@ class EnterStudentMarks extends Page
         $this->loadExistingResults();
         $this->loadAttendanceMarks();
         $this->loadCombinedMarks();
+        $this->initSectionFilter();
+    }
+
+    /**
+     * A teacher given only some sections of this subject (Assign Subject with
+     * a section) opens on their first such section; one teaching the whole
+     * class opens on All Sections.
+     */
+    protected function defaultSectionFilter(): string
+    {
+        $sessionYear = Exam::whereKey($this->examId)->value('session_year');
+
+        $sectionIds = TeacherSubject::query()
+            ->where('teacher_id', auth()->user()?->teacherProfile?->id)
+            ->where('class_id', $this->classId)
+            ->where('subject_id', $this->subjectId)
+            ->where('session_year', $sessionYear)
+            ->pluck('section_id');
+
+        if ($sectionIds->isEmpty() || $sectionIds->contains(null)) {
+            return self::ALL_SECTIONS;
+        }
+
+        $sectionId = Section::query()->whereIn('id', $sectionIds)->orderBy('name')->value('id');
+
+        return $sectionId === null ? self::ALL_SECTIONS : (string) $sectionId;
     }
 
     /**

@@ -5,6 +5,7 @@ namespace App\Actions;
 use App\Models\Classes;
 use App\Models\Exam;
 use App\Models\ExamSubjectConfig;
+use App\Models\Section;
 use App\Models\StudentAttendanceMark;
 use App\Models\StudentResult;
 use App\Models\Subject;
@@ -20,12 +21,18 @@ use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 /**
  * One subject's marks file of an exam, for ImportExamMarksFromSpreadsheetAction:
  * every student on the subject's list (as on the Enter Marks page) with the
- * marks saved so far, a hidden ID column to match them by, Yes / No
+ * marks saved so far, a hidden ID column to match them by, each student's
+ * section (for reading only), Yes / No
  * dropdowns for absence, and a hidden sheet naming the exam, subject and
  * class so a file can't be uploaded on the wrong page.
  */
 class BuildExamMarksSpreadsheetAction
 {
+    /**
+     * ID, Roll, Name and Section come before the marks columns.
+     */
+    private const LEADING_COLUMNS = 4;
+
     /**
      * @param  Collection<int, mixed>  $students
      * @param  array{storage_subject_id: int, max: float}|null  $attendanceEntry
@@ -56,11 +63,20 @@ class BuildExamMarksSpreadsheetAction
         $spreadsheet = new Spreadsheet;
         $sheet = $spreadsheet->getActiveSheet()->setTitle(ImportExamMarksFromSpreadsheetAction::MARKS_SHEET);
 
-        $rows = [['ID', 'Roll', 'Name', ...array_values($columns)]];
+        $sectionNames = Section::query()
+            ->whereIn('id', $students->pluck('current_section_id')->filter()->unique())
+            ->pluck('name', 'id');
+
+        $rows = [['ID', 'Roll', 'Name', 'Section', ...array_values($columns)]];
 
         foreach ($students as $student) {
             $result = $results->get($student->id);
-            $row = [(string) $student->id, (string) $student->roll_no, (string) ($student->user?->name ?? '-')];
+            $row = [
+                (string) $student->id,
+                (string) $student->roll_no,
+                (string) ($student->user?->name ?? '-'),
+                (string) ($sectionNames->get($student->current_section_id) ?? '-'),
+            ];
 
             foreach (array_keys($columns) as $key) {
                 [$columnResult, $field] = ImportExamMarksFromSpreadsheetAction::isCombinedColumn($key)
@@ -83,7 +99,7 @@ class BuildExamMarksSpreadsheetAction
         foreach ($rows as $rowIndex => $row) {
             foreach ($row as $columnIndex => $value) {
                 $cell = Coordinate::stringFromColumnIndex($columnIndex + 1).($rowIndex + 1);
-                $isNumber = $rowIndex > 0 && $columnIndex > 2 && $value !== '' && is_numeric($value);
+                $isNumber = $rowIndex > 0 && $columnIndex >= self::LEADING_COLUMNS && $value !== '' && is_numeric($value);
 
                 $sheet->setCellValueExplicit($cell, $isNumber ? (float) $value : $value, $isNumber ? DataType::TYPE_NUMERIC : DataType::TYPE_STRING);
             }
@@ -105,9 +121,10 @@ class BuildExamMarksSpreadsheetAction
     }
 
     /**
-     * "Half Yearly - Class 9 - Bangla 1st Paper - marks.xlsx"
+     * "Half Yearly - Class 9 - Bangla 1st Paper - marks.xlsx", with the
+     * section's name before "marks" when the file holds one section only.
      */
-    public function fileName(Exam $exam, int $subjectId): string
+    public function fileName(Exam $exam, int $subjectId, ?string $sectionName = null): string
     {
         $exam->loadMissing(['examType:id,name', 'class:id,name']);
 
@@ -115,6 +132,7 @@ class BuildExamMarksSpreadsheetAction
             $exam->examType?->name,
             $exam->class?->name,
             Subject::withTrashed()->whereKey($subjectId)->value('name'),
+            $sectionName,
             'marks',
         ]));
 
@@ -151,17 +169,18 @@ class BuildExamMarksSpreadsheetAction
      */
     private function format(Worksheet $sheet, array $columns, int $rowCount, array $lockedKeys = []): void
     {
-        $lastColumn = Coordinate::stringFromColumnIndex(3 + count($columns));
+        $lastColumn = Coordinate::stringFromColumnIndex(self::LEADING_COLUMNS + count($columns));
 
         $sheet->getStyle("A1:{$lastColumn}1")->getFont()->setBold(true);
-        $sheet->freezePane('D2');
+        $firstMarksColumn = Coordinate::stringFromColumnIndex(self::LEADING_COLUMNS + 1);
+        $sheet->freezePane("{$firstMarksColumn}2");
         $sheet->getColumnDimension('A')->setVisible(false);
 
-        // Roll and name are for reading only.
-        $sheet->getStyle("B1:C{$rowCount}")->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setRGB('F3F4F6');
+        // Roll, name and section are for reading only.
+        $sheet->getStyle("B1:D{$rowCount}")->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setRGB('F3F4F6');
 
         foreach (array_keys($columns) as $index => $key) {
-            $column = Coordinate::stringFromColumnIndex($index + 4);
+            $column = Coordinate::stringFromColumnIndex($index + self::LEADING_COLUMNS + 1);
             $sheet->getColumnDimension($column)->setWidth(16);
 
             if (in_array($key, $lockedKeys, true)) {
@@ -189,6 +208,7 @@ class BuildExamMarksSpreadsheetAction
 
         $sheet->getColumnDimension('B')->setWidth(8);
         $sheet->getColumnDimension('C')->setAutoSize(true);
+        $sheet->getColumnDimension('D')->setWidth(12);
     }
 
     private function addInfoSheet(Spreadsheet $spreadsheet, Exam $exam, int $subjectId, int $classId): void

@@ -2,6 +2,9 @@
     @php
         $config = $this->getSubjectConfig();
         $students = $this->getStudents();
+        // Section filter: other sections' rows stay on the page, only hidden, so their typed marks are kept.
+        $sectionOptions = $this->getSectionFilterOptions($students);
+        $shownStudentCount = $students->filter(fn ($student): bool => $this->isStudentInSectionFilter($student))->count();
         $hasMcq = $config?->mcq_total !== null;
         $hasWritten = $config?->written_total !== null;
         $hasPractical = $config?->practical_total !== null;
@@ -102,11 +105,23 @@
             <div class="rounded-xl bg-white shadow-sm ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10 overflow-hidden">
 
                 {{-- Header --}}
-                <div class="flex items-center gap-x-1.5 border-b border-gray-200 px-4 py-2.5 dark:border-gray-700">
+                <div class="flex flex-wrap items-center gap-x-1.5 gap-y-2 border-b border-gray-200 px-4 py-2.5 dark:border-gray-700">
                     <x-heroicon-o-users class="h-4 w-4 text-gray-400" />
                     <span class="text-sm font-semibold text-gray-900 dark:text-white">
-                        Students ({{ $students->count() }})
+                        Students ({{ $shownStudentCount === $students->count() ? $students->count() : $shownStudentCount.' / '.$students->count() }})
                     </span>
+                    @if ($sectionOptions !== [])
+                        <div class="ml-auto flex items-center gap-2">
+                            <label for="marks-section-filter" class="text-sm text-gray-600 dark:text-gray-300">Section</label>
+                            <x-filament::input.wrapper class="w-44">
+                                <x-filament::input.select id="marks-section-filter" wire:model.live="sectionFilter">
+                                    @foreach ($sectionOptions as $value => $label)
+                                        <option value="{{ $value }}">{{ $label }}</option>
+                                    @endforeach
+                                </x-filament::input.select>
+                            </x-filament::input.wrapper>
+                        </div>
+                    @endif
                 </div>
 
                 <div class="overflow-x-auto">
@@ -189,11 +204,12 @@
                                     $isAbsent = $entry['is_absent'];
                                     $isTheoryAbsent = $entry['is_theory_absent'];
                                     $isPracticalAbsent = $entry['is_practical_absent'];
+                                    $isRowHidden = ! $this->isStudentInSectionFilter($student) && ! $this->studentHasMarksErrors($student->id);
                                     $computedTotal = $isAbsent
                                         ? null
                                         : ((float) ($entry['mcq_marks'] ?? 0) + (float) ($entry['written_marks'] ?? 0) + (float) ($entry['practical_marks'] ?? 0));
                                 @endphp
-                                <tr class="border-b border-gray-100 transition-colors hover:bg-gray-50 last:border-0 dark:border-gray-800 dark:hover:bg-gray-800/30 {{ $isAbsent ? 'bg-danger-50/30 dark:bg-danger-900/10' : ($isTheoryAbsent || $isPracticalAbsent ? 'bg-warning-50/40 dark:bg-warning-900/10' : '') }}"
+                                <tr class="border-b border-gray-100 transition-colors hover:bg-gray-50 last:border-0 dark:border-gray-800 dark:hover:bg-gray-800/30 {{ $isRowHidden ? 'hidden' : '' }} {{ $isAbsent ? 'bg-danger-50/30 dark:bg-danger-900/10' : ($isTheoryAbsent || $isPracticalAbsent ? 'bg-warning-50/40 dark:bg-warning-900/10' : '') }}"
                                     wire:key="student-{{ $student->id }}">
                                     <td class="px-4 py-2.5 text-xs text-gray-500 dark:text-gray-400">
                                         {{ $student->roll_no }}
