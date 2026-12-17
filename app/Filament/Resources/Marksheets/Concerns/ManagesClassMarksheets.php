@@ -6,6 +6,7 @@ use App\Actions\BuildCombinedClassMarksheetPdfAction;
 use App\Actions\GenerateMarksheetsForExamAction;
 use App\Enums\MarksheetBundleType;
 use App\Enums\MarksheetOrientation;
+use App\Filament\Resources\Concerns\PageOrientationFields;
 use App\Models\Classes;
 use App\Models\Exam;
 use App\Models\MarksheetBundle;
@@ -73,7 +74,8 @@ trait ManagesClassMarksheets
             ->schema([
                 $this->examField(),
                 $this->documentLanguageSection(),
-                $this->orientationRadio(),
+                PageOrientationFields::preview(),
+                $this->orientationRadio(live: true),
             ])
             ->modalHeading(fn (): string => 'Generate Marksheets - '.$this->marksheetModalContext())
             ->modalDescription(fn (): string => ($this->fixedMarksheetExam()
@@ -133,6 +135,8 @@ trait ManagesClassMarksheets
                     ->columnSpanFull(),
 
                 $this->documentLanguageSection(live: true),
+
+                PageOrientationFields::preview(),
 
                 $this->orientationRadio(live: true, rememberLastGeneration: true),
 

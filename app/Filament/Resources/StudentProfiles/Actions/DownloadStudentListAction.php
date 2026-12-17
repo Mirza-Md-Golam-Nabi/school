@@ -4,6 +4,7 @@ namespace App\Filament\Resources\StudentProfiles\Actions;
 
 use App\Enums\StudentListColumn;
 use App\Enums\StudentListNameLanguage;
+use App\Filament\Resources\Concerns\PageOrientationFields;
 use Closure;
 use Filament\Actions\Action;
 use Filament\Forms\Components\CheckboxList;
@@ -88,19 +89,7 @@ class DownloadStudentListAction extends Action
                             ->inlineLabel(false)
                             ->required(),
                     ]),
-                Section::make('Orientation')
-                    ->schema([
-                        Radio::make('orientation')
-                            ->hiddenLabel()
-                            ->options([
-                                'P' => 'Portrait',
-                                'L' => 'Landscape',
-                            ])
-                            ->default('P')
-                            ->inline()
-                            ->inlineLabel(false)
-                            ->required(),
-                    ]),
+                PageOrientationFields::section(),
             ])
             ->modalHeading('Download Student List (PDF)')
             ->modalSubmitActionLabel('Download')

@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Exams\RelationManagers;
 
 use App\Enums\ClassLevel;
+use App\Filament\Resources\Concerns\PageOrientationFields;
 use App\Filament\Resources\Exams\RelationManagers\Concerns\SharedWithExamClassTeacher;
 use App\Models\GradeScale;
 use App\Models\StudentMeritRanking;
@@ -10,7 +11,6 @@ use Filament\Actions\Action;
 use Filament\Forms\Components\Radio;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Schemas\Components\Section;
-use Filament\Schemas\Components\View as ViewComponent;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
@@ -91,19 +91,10 @@ class TabulationSheetRelationManager extends RelationManager
                     ->schema([
                         Section::make('Page Setup')
                             ->schema([
-                                ViewComponent::make('filament.shared.orientation-preview'),
+                                PageOrientationFields::preview(),
 
-                                Radio::make('orientation')
-                                    ->label('Orientation')
-                                    ->options([
-                                        'P' => 'Portrait',
-                                        'L' => 'Landscape',
-                                    ])
-                                    ->default(fn (): string => $this->getOwnerRecord()->class?->level === ClassLevel::Primary ? 'P' : 'L')
-                                    ->inline()
-                                    ->inlineLabel(false)
-                                    ->live()
-                                    ->required(),
+                                PageOrientationFields::radio(default: fn (): string => $this->getOwnerRecord()->class?->level === ClassLevel::Primary ? 'P' : 'L')
+                                    ->label('Orientation'),
 
                                 Radio::make('pageSize')
                                     ->label('Page Size')

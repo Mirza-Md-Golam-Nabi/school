@@ -274,7 +274,7 @@ Edit পেজের উপরের বাটনগুলো:
 
 - **Columns** - Student ID, Section, Group, Registration No, Birth Certificate No, Gender, Date of Birth, Blood Group, Religion, বাবা-মা-অভিভাবকের তথ্য, Guardian Phone, Main Subject, Additional Subject
 - **Name** - English, Bangla অথবা দুটোই
-- **Orientation** - খাড়া অথবা আড়াআড়ি
+- **Orientation** - খাড়া অথবা আড়াআড়ি - উপরে ছোট পাতার ছবি দেখায় কোনটা কেমন।
 
 **ধাপ ৩:** **Download** চাপুন।
 

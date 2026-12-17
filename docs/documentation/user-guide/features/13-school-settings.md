@@ -137,7 +137,7 @@
 
 | ঘর | বিবরণ |
 |---|---|
-| Page Orientation | **Portrait (খাড়া)** অথবা **Landscape (আড়াআড়ি)**। কলাম বেশি হলে (যেমন সেমিস্টার পদ্ধতি) Landscape ভালো। Generate Marksheets-এর সময়ও বদলানো যায়। |
+| Page Orientation | **Portrait (খাড়া)** অথবা **Landscape (আড়াআড়ি)**। কলাম বেশি হলে (যেমন সেমিস্টার পদ্ধতি) Landscape ভালো। Generate Marksheets-এর সময়ও বদলানো যায়। উপরে ছোট পাতার ছবি দেখায় - খাড়া না আড়াআড়ি। |
 | Name (English) / Name (বাংলা) | প্রতিটা কলামের নাম (যেমন CQ → "Creative" / "সৃজনশীল")। খালি রাখলে ডিফল্ট নাম। |
 | Hide On Marksheet | চালু করলে কলামটা মার্কশিটে ছাপা হবে না (যেমন Best) |
 

@@ -5,6 +5,7 @@ namespace App\Filament\Resources\TeacherProfiles\Pages;
 use App\Actions\BuildTeacherImportTemplateAction;
 use App\Actions\ImportTeachersFromSpreadsheetAction;
 use App\Enums\TeacherListColumn;
+use App\Filament\Resources\Concerns\PageOrientationFields;
 use App\Filament\Resources\TeacherProfiles\TeacherProfileResource;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
@@ -58,19 +59,7 @@ class ListTeacherProfiles extends ListRecords
                             ->gridDirection(GridDirection::Row)
                             ->bulkToggleable(),
                     ]),
-                Section::make('Orientation')
-                    ->schema([
-                        Radio::make('orientation')
-                            ->hiddenLabel()
-                            ->options([
-                                'P' => 'Portrait',
-                                'L' => 'Landscape',
-                            ])
-                            ->default('P')
-                            ->inline()
-                            ->inlineLabel(false)
-                            ->required(),
-                    ]),
+                PageOrientationFields::section(),
             ])
             ->modalHeading('Download Teacher List (PDF)')
             ->modalSubmitActionLabel('Download')

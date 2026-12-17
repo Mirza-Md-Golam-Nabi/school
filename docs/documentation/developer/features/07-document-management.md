@@ -139,6 +139,7 @@
 - mPDF: table cell-এ `border-radius` কাজ করে না, `rowspan` height ছড়িয়ে দেয় → floated div; hardcoded height নয়
 - Image: `PdfImage` resize ও thumbnail cache (`storage`), প্রতি ব্যবহারে touch; ৩০ দিন অব্যবহৃত হলে `PrunePdfThumbnails` মোছে
 - QR: `mpdf/qrcode` → `QrCodeImage`
+- **Orientation preview (form):** `App\Filament\Resources\Concerns\PageOrientationFields` - `preview(field)` (view `filament.shared.orientation-preview`, field-এর state `P` / `L` বা `MarksheetOrientation` হলে খাড়া / আড়াআড়ি A4 পাতা, `transition-all duration-500`; অন্য কিছু হলে খালি), `radio(field, default)` (live P / L), `section()` (list PDF-এর "Orientation" section)। ব্যবহার: Student List, Subject List, Teacher List, Tabulation Sheet, `ManagesClassMarksheets`-এর Generate ও Download, `ListMarksheets`-এর সব ক্লাসের Generate, `MarksheetLayout::formComponents()` (Institute Settings ও class form)। Preview যে field দেখে সেটা `live()` হতে হবে। টেস্ট: `PageOrientationPreviewTest`
 - Bangla font ও digit: `DocumentLocale`, `BengaliNumber`
 
 ## ৭.১১ School settings key

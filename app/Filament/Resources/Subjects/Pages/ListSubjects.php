@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Subjects\Pages;
 use App\Actions\BuildSubjectImportTemplateAction;
 use App\Actions\ImportSubjectsFromSpreadsheetAction;
 use App\Enums\SubjectListColumn;
+use App\Filament\Resources\Concerns\PageOrientationFields;
 use App\Filament\Resources\Subjects\SubjectResource;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
@@ -61,19 +62,7 @@ class ListSubjects extends ListRecords
                             ->gridDirection(GridDirection::Row)
                             ->bulkToggleable(),
                     ]),
-                Section::make('Orientation')
-                    ->schema([
-                        Radio::make('orientation')
-                            ->hiddenLabel()
-                            ->options([
-                                'P' => 'Portrait',
-                                'L' => 'Landscape',
-                            ])
-                            ->default('P')
-                            ->inline()
-                            ->inlineLabel(false)
-                            ->required(),
-                    ]),
+                PageOrientationFields::section(),
             ])
             ->modalHeading('Download Subject List (PDF)')
             ->modalSubmitActionLabel('Download')

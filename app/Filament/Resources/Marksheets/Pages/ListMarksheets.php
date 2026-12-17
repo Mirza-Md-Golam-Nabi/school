@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Marksheets\Pages;
 use App\Actions\AttachClassDocumentStatsAction;
 use App\Actions\GenerateMarksheetsForExamTypeAction;
 use App\Enums\MarksheetOrientation;
+use App\Filament\Resources\Concerns\PageOrientationFields;
 use App\Filament\Resources\Marksheets\MarksheetResource;
 use App\Models\Classes;
 use App\Models\ExamType;
@@ -59,6 +60,7 @@ class ListMarksheets extends Page
                         ->searchable()
                         ->native(false)
                         ->required(),
+                    PageOrientationFields::preview(),
                     Radio::make('orientation')
                         ->label('Page Orientation')
                         ->options([
@@ -66,6 +68,7 @@ class ListMarksheets extends Page
                             ...collect(MarksheetOrientation::cases())->mapWithKeys(fn (MarksheetOrientation $orientation): array => [$orientation->value => $orientation->getLabel()])->all(),
                         ])
                         ->default(self::ORIENTATION_FROM_SETTINGS)
+                        ->live()
                         ->required(),
                 ])
                 ->modalHeading('Generate Marksheets')

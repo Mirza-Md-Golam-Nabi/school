@@ -1281,7 +1281,7 @@ GPA = (২১.৫ + ২) ÷ ৫ = ৪.৭০।
 
 **ধাপ ১:** **Download Tabulation Sheet (PDF)** চাপুন।
 
-**ধাপ ২:** **Orientation** (খাড়া / আড়াআড়ি), **Page Size** ও **Subject Name Language** বেছে নিন।
+**ধাপ ২:** **Orientation** (খাড়া / আড়াআড়ি), **Page Size** ও **Subject Name Language** বেছে নিন। **Orientation**-এর উপরে ছোট পাতার ছবি দেখায় - বাছাই বদলালে পাতাটা খাড়া বা আড়াআড়ি হয়ে ঘুরে যায়।
 
 **ধাপ ৩:** **Download** চাপুন।
 

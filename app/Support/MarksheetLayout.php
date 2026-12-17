@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Enums\MarksheetColumn;
 use App\Enums\MarksheetOrientation;
+use App\Filament\Resources\Concerns\PageOrientationFields;
 use App\Models\Classes;
 use App\Models\SchoolSetting;
 use BackedEnum;
@@ -170,12 +171,16 @@ class MarksheetLayout
         $orientationField = $forClass ? 'marksheet_settings.orientation' : self::ORIENTATION_SETTING;
 
         return [
+            PageOrientationFields::preview($orientationField)
+                ->columnSpanFull(),
+
             Select::make($orientationField)
                 ->label('Page Orientation')
                 ->options(MarksheetOrientation::class)
                 ->placeholder($forClass ? 'Institute Settings অনুযায়ী' : null)
                 ->required(! $forClass)
                 ->selectablePlaceholder($forClass)
+                ->live()
                 ->helperText('মার্কশিট কোন দিকে ছাপা হবে। কলাম বেশি হলে (যেমন সেমিস্টার পদ্ধতি) Landscape ভালো। Generate Marksheets-এর সময়ও বদলানো যায়।')
                 ->columnSpanFull(),
 
