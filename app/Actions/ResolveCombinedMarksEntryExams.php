@@ -27,7 +27,7 @@ class ResolveCombinedMarksEntryExams
      *
      * @var array<string, string>
      */
-    public const PARTS = ['mcq' => 'MCQ', 'written' => 'CQ', 'practical' => 'Practical'];
+    public const PARTS = ['written' => 'CQ', 'mcq' => 'MCQ', 'practical' => 'Practical'];
 
     public function __construct(private readonly ResolveExamResultSources $resolveExamResultSources) {}
 

@@ -71,11 +71,11 @@
                 </a>
                 <div class="flex flex-wrap items-center gap-2 ml-auto">
                     @if ($config)
-                        @if ($hasMcq)
-                            <x-filament::badge color="info">{{ $partLabel('mcq') }} / {{ $config->mcq_total }}</x-filament::badge>
-                        @endif
                         @if ($hasWritten)
                             <x-filament::badge color="warning">{{ $partLabel('written') }} / {{ $config->written_total }}</x-filament::badge>
+                        @endif
+                        @if ($hasMcq)
+                            <x-filament::badge color="info">{{ $partLabel('mcq') }} / {{ $config->mcq_total }}</x-filament::badge>
                         @endif
                         @if ($hasPractical)
                             <x-filament::badge color="success">{{ $partLabel('practical') }} / {{ $config->practical_total }}</x-filament::badge>
@@ -130,16 +130,16 @@
                             <tr class="border-b border-gray-200 bg-gray-50 dark:border-gray-700 dark:bg-gray-800/50">
                                 <th class="w-16 px-4 py-2 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">Roll</th>
                                 <th class="px-4 py-2 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">Student</th>
-                                @if ($hasMcq)
-                                    <th class="px-3 py-2 text-center text-xs font-semibold uppercase tracking-wide text-gray-500">
-                                        {{ $partLabel('mcq') }}
-                                        <span class="block text-gray-400 normal-case font-normal">/ {{ $config->mcq_total }}</span>
-                                    </th>
-                                @endif
                                 @if ($hasWritten)
                                     <th class="px-3 py-2 text-center text-xs font-semibold uppercase tracking-wide text-gray-500">
                                         {{ $partLabel('written') }}
                                         <span class="block text-gray-400 normal-case font-normal">/ {{ $config->written_total }}</span>
+                                    </th>
+                                @endif
+                                @if ($hasMcq)
+                                    <th class="px-3 py-2 text-center text-xs font-semibold uppercase tracking-wide text-gray-500">
+                                        {{ $partLabel('mcq') }}
+                                        <span class="block text-gray-400 normal-case font-normal">/ {{ $config->mcq_total }}</span>
                                     </th>
                                 @endif
                                 @if ($hasPractical)
@@ -161,7 +161,7 @@
                                 @if ($absencePerPart)
                                     <th class="px-3 py-2 text-center text-xs font-semibold uppercase tracking-wide text-gray-500">
                                         লিখিত Absent
-                                        <span class="block text-gray-400 normal-case font-normal">{{ $partLabel('mcq') }} + {{ $partLabel('written') }}</span>
+                                        <span class="block text-gray-400 normal-case font-normal">{{ $partLabel('written') }} + {{ $partLabel('mcq') }}</span>
                                     </th>
                                     <th class="px-3 py-2 text-center text-xs font-semibold uppercase tracking-wide text-gray-500">
                                         Practical Absent
@@ -218,24 +218,6 @@
                                         {{ $student->user?->name ?? '-' }}
                                     </td>
 
-                                    @if ($hasMcq)
-                                        <td class="px-3 py-1.5 text-center">
-                                            <input
-                                                type="number"
-                                                min="0"
-                                                max="{{ $config->mcq_total }}"
-                                                step="0.1"
-                                                wire:model.lazy="marks.{{ $student->id }}.mcq_marks"
-                                                data-draft-field="marks.{{ $student->id }}.mcq_marks"
-                                                @disabled($isLocked || $isTheoryAbsent)
-                                                class="w-20 rounded-lg border border-gray-400 bg-white px-2 py-1.5 text-center text-sm shadow-sm transition focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500 disabled:cursor-not-allowed disabled:border-gray-200 disabled:bg-gray-100 disabled:text-gray-400 dark:border-gray-500 dark:bg-gray-800 dark:text-white dark:disabled:border-gray-700 dark:disabled:bg-gray-900 dark:disabled:text-gray-600 @error('marks.'.$student->id.'.mcq_marks') border-danger-500 dark:border-danger-500 @enderror"
-                                            >
-                                            @error('marks.'.$student->id.'.mcq_marks')
-                                                <p class="mt-1 text-xs text-danger-600 dark:text-danger-400">{{ $message }}</p>
-                                            @enderror
-                                        </td>
-                                    @endif
-
                                     @if ($hasWritten)
                                         <td class="px-3 py-1.5 text-center">
                                             <input
@@ -249,6 +231,24 @@
                                                 class="w-20 rounded-lg border border-gray-400 bg-white px-2 py-1.5 text-center text-sm shadow-sm transition focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500 disabled:cursor-not-allowed disabled:border-gray-200 disabled:bg-gray-100 disabled:text-gray-400 dark:border-gray-500 dark:bg-gray-800 dark:text-white dark:disabled:border-gray-700 dark:disabled:bg-gray-900 dark:disabled:text-gray-600 @error('marks.'.$student->id.'.written_marks') border-danger-500 dark:border-danger-500 @enderror"
                                             >
                                             @error('marks.'.$student->id.'.written_marks')
+                                                <p class="mt-1 text-xs text-danger-600 dark:text-danger-400">{{ $message }}</p>
+                                            @enderror
+                                        </td>
+                                    @endif
+
+                                    @if ($hasMcq)
+                                        <td class="px-3 py-1.5 text-center">
+                                            <input
+                                                type="number"
+                                                min="0"
+                                                max="{{ $config->mcq_total }}"
+                                                step="0.1"
+                                                wire:model.lazy="marks.{{ $student->id }}.mcq_marks"
+                                                data-draft-field="marks.{{ $student->id }}.mcq_marks"
+                                                @disabled($isLocked || $isTheoryAbsent)
+                                                class="w-20 rounded-lg border border-gray-400 bg-white px-2 py-1.5 text-center text-sm shadow-sm transition focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500 disabled:cursor-not-allowed disabled:border-gray-200 disabled:bg-gray-100 disabled:text-gray-400 dark:border-gray-500 dark:bg-gray-800 dark:text-white dark:disabled:border-gray-700 dark:disabled:bg-gray-900 dark:disabled:text-gray-600 @error('marks.'.$student->id.'.mcq_marks') border-danger-500 dark:border-danger-500 @enderror"
+                                            >
+                                            @error('marks.'.$student->id.'.mcq_marks')
                                                 <p class="mt-1 text-xs text-danger-600 dark:text-danger-400">{{ $message }}</p>
                                             @enderror
                                         </td>
