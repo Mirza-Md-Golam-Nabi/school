@@ -25,7 +25,7 @@ class ManageClassExams extends ListRecords
     {
         parent::mount();
 
-        abort_unless(in_array($this->classId, static::currentTeacherTaughtClassIds()), 403);
+        abort_unless(in_array($this->classId, static::currentTeacherExamClassIds()), 403);
     }
 
     public function getTitle(): string|Htmlable

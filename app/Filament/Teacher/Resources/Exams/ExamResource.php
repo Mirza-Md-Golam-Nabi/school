@@ -40,7 +40,7 @@ class ExamResource extends Resource
     public static function getEloquentQuery(): Builder
     {
         return parent::getEloquentQuery()
-            ->whereIn('class_id', static::currentTeacherTaughtClassIds());
+            ->whereIn('class_id', static::currentTeacherExamClassIds());
     }
 
     public static function infolist(Schema $schema): Schema

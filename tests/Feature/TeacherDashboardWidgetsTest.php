@@ -257,3 +257,23 @@ it('shows only future exams in the taught classes upcoming widget', function () 
     expect(TeacherUpcomingExamsWidget::canView())->toBeTrue()
         ->and((new TeacherUpcomingExamsWidget)->getViewData()['exams'])->toHaveCount(1);
 });
+
+it('shows a class teacher their class\'s upcoming exams without a subject there', function () {
+    $teacher = makeDashboardTeacher();
+    $class = makeDashboardClass();
+    $class->update(['class_teacher_id' => $teacher->id]);
+
+    Exam::create([
+        'exam_type_id' => ExamType::create(['name' => 'Annual'])->id,
+        'class_id' => $class->id,
+        'session_year' => now()->year,
+        'start_date' => today()->addDays(5)->toDateString(),
+        'end_date' => today()->addDays(7)->toDateString(),
+        'is_published' => false,
+    ]);
+
+    $this->actingAs($teacher->user);
+
+    expect(TeacherUpcomingExamsWidget::canView())->toBeTrue()
+        ->and((new TeacherUpcomingExamsWidget)->getViewData()['exams'])->toHaveCount(1);
+});

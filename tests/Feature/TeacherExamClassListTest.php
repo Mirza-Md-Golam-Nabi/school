@@ -125,3 +125,28 @@ it('blocks a teacher from viewing an exam record for a class they do not teach',
 
     $response->assertNotFound();
 });
+
+it('shows a class teacher their class\'s exams even without a subject in that class', function () {
+    Filament::setCurrentPanel('teacher');
+
+    $teacher = createExamListTestTeacher('Class Teacher');
+    $ownClass = createExamListTestClass();
+    $otherClass = createExamListTestClass();
+    $ownClass->update(['class_teacher_id' => $teacher->id]);
+
+    $ownExam = createExamListTestExam($ownClass);
+    $otherExam = createExamListTestExam($otherClass);
+
+    test()->actingAs($teacher->user);
+
+    Livewire::test(ListExams::class)
+        ->assertSee($ownClass->name)
+        ->assertDontSee($otherClass->name);
+
+    Livewire::test(ManageClassExams::class, ['classId' => $ownClass->id])
+        ->assertCanSeeTableRecords([$ownExam]);
+
+    test()->get(ExamResource::getUrl('view', ['record' => $ownExam]))->assertOk();
+    test()->get(ExamResource::getUrl('view', ['record' => $otherExam]))->assertNotFound();
+    test()->get('/teacher/exams/class-exams?class='.$otherClass->id)->assertForbidden();
+});

@@ -23,7 +23,7 @@ class TeacherUpcomingExamsWidget extends Widget
 
     public static function canView(): bool
     {
-        return count(static::currentTeacherTaughtClassIds()) > 0;
+        return count(static::currentTeacherExamClassIds()) > 0;
     }
 
     /**
@@ -32,7 +32,7 @@ class TeacherUpcomingExamsWidget extends Widget
     public function getViewData(): array
     {
         $exams = Exam::query()
-            ->whereIn('class_id', static::currentTeacherTaughtClassIds())
+            ->whereIn('class_id', static::currentTeacherExamClassIds())
             ->inCurrentSessionOrCarriedOver()
             ->where('start_date', '>=', today()->toDateString())
             ->with(['examType', 'class'])

@@ -26,7 +26,7 @@ class ListExams extends Page
     protected function getViewData(): array
     {
         $classes = Classes::active()
-            ->whereIn('id', static::currentTeacherTaughtClassIds())
+            ->whereIn('id', static::currentTeacherExamClassIds())
             ->orderBy('order', 'asc')
             ->get();
 

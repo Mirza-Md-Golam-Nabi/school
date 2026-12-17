@@ -61,7 +61,7 @@ Navigation ম্যাপ: [00-architecture.md ০.৮](00-architecture.md#০�
 
 | Resource | Nav | Scope | Permission |
 |---|---|---|---|
-| `Exams` (`ListExams`, `ManageClassExams`, `ViewExam`) | Academics | `ScopesToTaughtClasses` - যে class-এ কখনো কোনো subject পড়িয়েছে | - |
+| `Exams` (`ListExams`, `ManageClassExams`, `ViewExam`) | Academics | `ScopesToTaughtClasses::currentTeacherExamClassIds()` - যে class-এ কখনো কোনো subject পড়িয়েছে **অথবা** যে class-এর class teacher (`ClassTeacherAccess::classIds()`); `TeacherUpcomingExamsWidget`-ও একই | - |
 | `StudentFeeInvoices` | Fee → Fee Invoices | `ScopesToClassTeacherStudents` - class teacher যে class-এর, সেই class-এর student | `HasEntityPermissions` (`*_student_fee_invoices`) |
 | `FeePayments` | Fee → Collect Fee | একই | `HasEntityPermissions` (`*_fee_payments`) |
 
@@ -121,5 +121,5 @@ Exam view-এ admin-এর `SubjectConfigsRelationManager` ব্যবহার
 1. ~~Teacher self-attendance-এ কোনো নিয়ন্ত্রণ নেই~~ - ঠিক করা হয়েছে, বিস্তারিত [Attendance ২.৪](features/02-attendance.md)।
 2. ~~Admin dashboard widget-এ `canView()` নেই~~ - ঠিক করা হয়েছে: `FinanceOverviewWidget` ও `IncomeExpenseChartWidget` শুধু `view_account_transactions` থাকলে দেখায়; `PendingAlertsWidget`-এর প্রতিটা alert শুধু তার লিংকের পেজ (`Exam`, `LeaveApplication`, `StudentFeeInvoice`) দেখার অনুমতি থাকলে দেখায় (`DashboardWidgetPermissionTest`)।
 3. Teacher `StudentAttendance` সব active class দেখায় (শুধু নিজের নয়); wrong-teacher notification দিয়ে নজরদারি।
-4. Teacher Exams resource-এ permission নেই, শুধু taught-class scope।
+4. Teacher Exams resource-এ permission নেই, শুধু class scope (পড়ানো class + class teacher-এর class)। Marks entry তবুও শুধু assigned subject-এ।
 5. Student exam result পেজে পুরো class-এর নাম ও নম্বর দেখায় - privacy নীতির বিষয়, ইচ্ছাকৃত হলে নথিভুক্ত রাখুন।
