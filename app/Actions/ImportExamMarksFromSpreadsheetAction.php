@@ -74,7 +74,8 @@ class ImportExamMarksFromSpreadsheetAction
     {
         $columns = [];
 
-        foreach (array_keys(MarksheetColumn::markParts()) as $part) {
+        // CQ before MCQ, the same order as the Enter Marks page.
+        foreach (array_keys(ResolveCombinedMarksEntryExams::PARTS) as $part) {
             if ($config?->{"{$part}_total"} !== null) {
                 $label = MarksheetLayout::markPartLabel($part, $class);
                 $columns["{$part}_marks"] = "{$label} (".($config->{"{$part}_total"} + 0).')';

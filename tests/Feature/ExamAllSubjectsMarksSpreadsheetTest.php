@@ -131,8 +131,8 @@ it('downloads every subject side by side under its name, with saved marks and a 
 
     expect($sheet->rangeToArray('A1:J4', null, false, false))->toBe([
         ['ID', 'Roll', 'Name', 'Bangla', null, null, 'Physics', null, null, null],
-        [null, null, null, 'MCQ (30)', 'CQ (70)', 'Absent', 'CQ (50)', 'Practical (25)', 'Theory Absent', 'Practical Absent'],
-        [(string) $this->first->id, '1', 'Rahim', 25.0, 50.5, 'No', null, null, 'No', 'No'],
+        [null, null, null, 'CQ (70)', 'MCQ (30)', 'Absent', 'CQ (50)', 'Practical (25)', 'Theory Absent', 'Practical Absent'],
+        [(string) $this->first->id, '1', 'Rahim', 50.5, 25.0, 'No', null, null, 'No', 'No'],
         [(string) $this->second->id, '2', 'Karim', null, null, 'No', null, null, null, null],
     ])
         ->and($sheet->getColumnDimension('A')->getVisible())->toBeFalse()
@@ -153,7 +153,7 @@ it('saves every subject\'s uploaded marks at once, keeping blank cells and not r
 
     $sheet = allMarksDownload($this);
     // Rahim: Bangla MCQ changed, CQ left blank (keeps 50); Physics both parts.
-    $sheet->setCellValue('D3', 28)->setCellValue('E3', null)->setCellValue('G3', 40)->setCellValue('H3', '২০');
+    $sheet->setCellValue('E3', 28)->setCellValue('D3', null)->setCellValue('G3', 40)->setCellValue('H3', '২০');
     // Karim: Bangla absent; a number written in his greyed Physics cell is not read.
     $sheet->setCellValue('F4', 'Yes')->setCellValue('G4', 45);
 
