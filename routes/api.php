@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\CentralFaqsController;
 use App\Http\Controllers\CentralSmsCreditController;
 use App\Http\Controllers\CentralSmsRateController;
 use App\Http\Controllers\CentralSmsResponseCodesController;
@@ -29,6 +30,11 @@ Route::middleware(['throttle:30,1'])->prefix('central')->group(function (): void
     Route::post('/sms-rate', CentralSmsRateController::class)->name('api.central.sms-rate');
     Route::post('/sms-response-codes', CentralSmsResponseCodesController::class)->name('api.central.sms-response-codes');
     Route::post('/sms-vendors', CentralSmsVendorsController::class)->name('api.central.sms-vendors');
+});
+
+// FAQ (সাধারণ প্রশ্ন-উত্তর) - সেন্ট্রাল অ্যাপে লেখা হয়, body-সহ সই করে পুরো তালিকা পাঠায় (SyncFaqsRequest দেখো)।
+Route::middleware(['throttle:30,1'])->prefix('central')->group(function (): void {
+    Route::post('/faqs', CentralFaqsController::class)->name('api.central.faqs');
 });
 
 // Question Bank-এর অনুরোধ - এই স্কুলের সংযোগের secret দিয়ে সই করা।

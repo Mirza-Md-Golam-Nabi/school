@@ -7,6 +7,7 @@ use App\Enums\Permissions\ActivityLogPermission;
 use App\Enums\Permissions\AttendancePermission;
 use App\Enums\Permissions\CommunicationPermission;
 use App\Enums\Permissions\DocumentPermission;
+use App\Enums\Permissions\FaqPermission;
 use App\Enums\Permissions\FeePermission;
 use App\Enums\Permissions\HrPermission;
 use App\Enums\Permissions\ProfilePermission;
@@ -30,6 +31,7 @@ class PermissionRegistry
             'Document Management' => DocumentPermission::cases(),
             'HR & Staff Management' => HrPermission::cases(),
             'Activity Log' => ActivityLogPermission::cases(),
+            'FAQ' => FaqPermission::cases(),
         ];
     }
 }

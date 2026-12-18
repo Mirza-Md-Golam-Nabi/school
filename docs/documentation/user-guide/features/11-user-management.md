@@ -51,7 +51,7 @@
 
 **ধাপ ২:** রোলের পাশে **Edit** চাপুন।
 
-**ধাপ ৩:** **Assign Permissions** অংশে মডিউল অনুযায়ী অনুমতির তালিকা আছে - User Management, Profile Management, Academic Structure, Attendance, Fee & Finance, Salary Management, Communication, SMS, Document Management, HR & Staff Management, Activity Log।
+**ধাপ ৩:** **Assign Permissions** অংশে মডিউল অনুযায়ী অনুমতির তালিকা আছে - User Management, Profile Management, Academic Structure, Attendance, Fee & Finance, Salary Management, Communication, SMS, Document Management, HR & Staff Management, Activity Log, FAQ।
 
 **ধাপ ৪:** যেসব কাজের অনুমতি দেবেন সেগুলোতে টিক দিন।
 
@@ -92,6 +92,7 @@
 | Document Management | অ্যাডমিট কার্ড ও মার্কশিট - দেখা/তৈরি/সম্পাদনা/মুছে ফেলা |
 | HR & Staff Management | ছুটির ধরন, ছুটির আবেদন (দেখা, করা, অনুমোদন, বাতিল), সরকারি ছুটি, ভারপ্রাপ্ত অ্যাডমিন, Institute Settings দেখা ও সম্পাদনা |
 | Activity Log | Activity Log দেখা |
+| FAQ | FAQ (সাধারণ প্রশ্ন-উত্তর) দেখা - শিক্ষক ও স্টাফের জন্য; অ্যাডমিন ও সুপার অ্যাডমিন এটা ছাড়াই দেখেন |
 
 ## ১১.৭ নিরাপত্তার পরামর্শ
 

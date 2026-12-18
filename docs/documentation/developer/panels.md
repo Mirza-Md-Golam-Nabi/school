@@ -54,6 +54,7 @@ Navigation ম্যাপ: [00-architecture.md ০.৮](00-architecture.md#০�
 | `MyLeave` | Leave / 4 | - |
 | `LeaveApplications` | Leave / 5 | - (Apply for Leave action) |
 | `MySalary` | Salary / 5 | - |
+| `Faqs` | - / 90 | `isTeacher()` ও `view_faqs`; শুধু teacher audience-এর FAQ - দেখুন [05](features/05-communication.md#৫৯ক-faq-central-sync) |
 | `MyProfile` | লুকানো (dashboard profile card থেকে) | - |
 | `EnterStudentMarks` | লুকানো | `isAssignedToTeach(class, subject, exam session)` নইলে 403; Excel download / upload action-ও একই চেক (`authorizeMarksEntry()`) |
 
@@ -114,7 +115,7 @@ Exam view-এ admin-এর `SubjectConfigsRelationManager` ব্যবহার
 
 ## ১৪.৫ টেস্ট
 
-`AdminDashboardWidgetsTest`, `StudentAttendanceOverviewWidgetTest`, `TeacherAttendanceOverviewWidgetTest`, `StaffAttendanceOverviewWidgetTest`, `IncomeExpenseOverviewWidgetTest`, `TeacherDashboardWidgetsTest`, `TeacherSubjectsOverviewTest`, `TeacherSalaryOverviewTest`, `TeacherAttendanceOverviewTest`, `TeacherExamClassListTest`, `TeacherExamClassTeacherTabsTest`, `TeacherEnterMarksRestrictionTest`, `TeacherFeeCollectionTest`, `TeacherFeeInvoiceCrudTest`, `TeacherMyProfileTest`, `ClassTeacherResetStudentPasswordTest`, `ClassTeacherManageStudentsTest`, `TeacherNoticesTest`, `MySalaryPageTest`, `StudentDashboardWidgetsTest`, `StudentAttendanceDashboardTest`, `StudentMyAttendanceRankingTest`, `StudentMyProfileTest`, `StudentNoticesTest`, `AcademicHistoryTest`, `ViewExamResultMarksDetailTest`, `PanelLogoutRedirectTest`, `PwaInstallTest`।
+`AdminDashboardWidgetsTest`, `StudentAttendanceOverviewWidgetTest`, `TeacherAttendanceOverviewWidgetTest`, `StaffAttendanceOverviewWidgetTest`, `IncomeExpenseOverviewWidgetTest`, `TeacherDashboardWidgetsTest`, `TeacherSubjectsOverviewTest`, `TeacherSalaryOverviewTest`, `TeacherAttendanceOverviewTest`, `TeacherExamClassListTest`, `TeacherExamClassTeacherTabsTest`, `TeacherEnterMarksRestrictionTest`, `TeacherFeeCollectionTest`, `TeacherFeeInvoiceCrudTest`, `TeacherMyProfileTest`, `ClassTeacherResetStudentPasswordTest`, `ClassTeacherManageStudentsTest`, `TeacherNoticesTest`, `MySalaryPageTest`, `StudentDashboardWidgetsTest`, `StudentAttendanceDashboardTest`, `StudentMyAttendanceRankingTest`, `StudentMyProfileTest`, `StudentNoticesTest`, `AcademicHistoryTest`, `ViewExamResultMarksDetailTest`, `PanelLogoutRedirectTest`, `PwaInstallTest`, `FaqPagesTest`।
 
 ## ১৪.৬ জানা সমস্যা ও সতর্কতা
 

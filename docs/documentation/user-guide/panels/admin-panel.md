@@ -65,7 +65,7 @@
 | Attendance | Student Attendance, Teacher Attendance, Staff Attendance, Attendance Ranking, Attendance Totals, Late Arrivals, Attendance Devices, Settings | [২. Attendance](../features/02-attendance.md) |
 | User Profile | Students, Teachers, Staff, Promote | [৩. User Profile](../features/03-user-profile.md) |
 | Fee & Finance | Fee Types, Fee Discounts, Student Discounts, School Accounts, Fee Structures, Fee Invoices, Fee Payments, Waiver Report | [৪. Fee & Finance](../features/04-fee-and-finance.md) |
-| Communication | Notices | [৫. Communication](../features/05-communication.md) |
+| Communication | Notices, FAQ | [৫. Communication](../features/05-communication.md), FAQ: [৫.৯ক](../features/05-communication.md#৫৯ক-faq---সাধারণ-প্রশ্ন-উত্তর) |
 | SMS | SMS Settings, SMS Vendors, Recharge Requests, Balance History, SMS Logs | [৬. SMS](../features/06-sms.md) |
 | Document Management | Admit Cards, Marksheets, Seat Plan, Student ID Card, Teacher ID Card, Staff ID Card, Attendance Report | [৭. Document Management](../features/07-document-management.md) |
 | HR & Staff Management | Leave Types, Leave Applications, Acting Admins, Public Holidays | [৮. HR & Staff](../features/08-hr-and-staff.md) |

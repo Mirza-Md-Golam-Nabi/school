@@ -13,6 +13,7 @@
 - [৫.৭ Read tracking](#৫৭-read-tracking)
 - [৫.৮ Web push delivery ও retry](#৫৮-web-push-delivery-ও-retry)
 - [৫.৯ Notification class তালিকা](#৫৯-notification-class-তালিকা)
+- [৫.৯ক FAQ (central sync)](#৫৯ক-faq-central-sync)
 - [৫.১০ টেস্ট](#৫১০-টেস্ট)
 - [৫.১১ জানা সমস্যা ও সতর্কতা](#৫১১-জানা-সমস্যা-ও-সতর্কতা)
 
@@ -32,6 +33,7 @@
 | Config | `config/push_notifications.php`, `config/webpush.php` |
 | Models | `Notice`, `NoticeTarget`, `NoticeRead`, `PushNotificationDelivery` |
 | Enums | `NoticeTargetType`, `NotificationStatus`, `NotificationType` |
+| FAQ | Model `Faq`, enum `FaqAudience`, `Permissions/FaqPermission`, `Actions/Faq/SyncFaqsAction`, `CentralFaqsController`, `Requests/SyncFaqsRequest`, pages `Filament/Pages/Faqs` ও `Filament/Teacher/Pages/Faqs`, concern `Filament/Concerns/ListsFaqs`, view `filament/pages/faqs.blade.php` - [৫.৯ক](#৫৯ক-faq-central-sync) |
 
 ## ৫.২ Database টেবিল
 
@@ -43,10 +45,13 @@
 | `push_subscriptions` | webpush package-এর টেবিল |
 | `push_notification_deliveries` | প্রতি push-এর delivery, acknowledge, attempt সংখ্যা |
 | `notifications` | Laravel database notification (bell icon) |
+| `faqs` | `central_id` (unique, NextFusion-এর id), `category`, `question`, `answer` (Markdown), `audience` (`FaqAudience`: `admin` / `teacher`), `sort_order` |
 
 ## ৫.৩ Permission
 
 `CommunicationPermission`: `view_notices`, `create_notices`, `edit_notices`, `delete_notices` - `NoticeResource` `HasEntityPermissions` ব্যবহার করে।
+
+`FaqPermission`: `view_faqs` (registry group `FAQ`) - [৫.৯ক](#৫৯ক-faq-central-sync)।
 
 ## ৫.৪ Notice targeting
 
@@ -100,9 +105,26 @@ Visibility (`Notice` model scope):
 
 Filament database notification (class ছাড়া, `Notification::make()->sendToDatabase()`): backdated attendance, wrong class teacher, attendance modification batch।
 
+## ৫.৯ক FAQ (central sync)
+
+FAQ লেখা হয় শুধু central app (NextFusion, `nextfusion.top`)-এর **Software → School FAQ** থেকে; স্কুলে read-only কপি। সব স্কুল একই তালিকা পায়।
+
+**Sync:** `POST /api/central/faqs` (`throttle:30,1`, name `api.central.faqs`) - body `{"faqs": [{id, category, question, answer, audience, sort_order}]}`, `SyncFaqsRequest::authorize()` → `CentralSignature::verify()` (X-Signature = HMAC-SHA256 of `"{X-Timestamp}.{body}"`)। `SyncFaqsAction` `central_id` দিয়ে `updateOrCreate`, তালিকায় নেই এমন row মুছে দেয় (transaction) - উত্তর `{"synced": n}`। Validation: `faqs` present array, `id` distinct, `audience` `FaqAudience` enum (অচেনা audience → 422, কিছুই বদলায় না)।
+
+NextFusion দিকে: `SchoolFaq` model-এর `saved` / `deleted` event `PushSchoolFaqsToAllSchools` job dispatch করে (queued, `ShouldBeUniqueUntilProcessing`, after commit) - সব active ও base URL-ওয়ালা স্কুলে `PushSchoolFaqsService`; ব্যর্থ স্কুল log হয়। হাতে আবার পাঠাতে list পাতার **Sync to schools** বা School edit পাতার **Send FAQ**। শুধু `is_active` FAQ যায়।
+
+**দেখা (`ListsFaqs` trait, দুই panel শেয়ার):** `search` (question / answer / category `like`) ও `category` (`#[Url]`), `groupedFaqs` computed - `sort_order`, `id` ক্রমে category অনুযায়ী group। উত্তর `Faq::answerHtml()` - `Str::markdown()` `html_input: escape`, `allow_unsafe_links: false`।
+
+| Page | Panel / Nav | Access | কী দেখায় |
+|---|---|---|---|
+| `App\Filament\Pages\Faqs` | admin, Communication / 90 | `isAdmin()` বা `isSuperAdmin()` (permission ছাড়াই), অন্যরা (staff, acting admin) `view_faqs` | সব audience, প্রতিটায় audience badge |
+| `App\Filament\Teacher\Pages\Faqs` | teacher, - / 90 | `isTeacher()` **এবং** `view_faqs` | শুধু `FaqAudience::Teacher` |
+
+`view_faqs` কোনো role-কে ডিফল্টে দেওয়া হয় না - admin **Roles & Permissions** থেকে teacher / staff role-এ দেন।
+
 ## ৫.১০ টেস্ট
 
-`NoticeCreatedNotificationTest`, `ActivityLogNoticeTest`, `StudentNoticesTest`, `TeacherNoticesTest`, `PushSubscriptionTest`, `PushNotificationDeliveryTest`, `WebPushRenderHookTest`, `SmsEventNotificationsTest`।
+`NoticeCreatedNotificationTest`, `ActivityLogNoticeTest`, `StudentNoticesTest`, `TeacherNoticesTest`, `PushSubscriptionTest`, `PushNotificationDeliveryTest`, `WebPushRenderHookTest`, `SmsEventNotificationsTest`, `FaqSyncTest` (signed sync, exact copy, validation), `FaqPagesTest` (admin / super-admin / staff / teacher access, teacher শুধু teacher FAQ, search ও category filter, safe Markdown)।
 
 ## ৫.১১ জানা সমস্যা ও সতর্কতা
 
