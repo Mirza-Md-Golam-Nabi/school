@@ -12,6 +12,7 @@ use App\Enums\OptionalSubjectRole;
 use App\Enums\StudentStatus;
 use App\Enums\SubjectType;
 use App\Enums\UserType;
+use App\Filament\Concerns\ListsSubjectExemptStudents;
 use App\Filament\Pages\SubjectExemptions as AdminSubjectExemptions;
 use App\Filament\Teacher\Pages\SubjectExemptions as TeacherSubjectExemptions;
 use App\Models\Classes;
@@ -158,6 +159,31 @@ it('leaves exempted students off the subject\'s marks sheet - whole-year exempti
     expect($resolver->execute($class->id, $agriculture->id, now()->year, $halfYearly->id)->pluck('id')->all())->toBe([$regular->id])
         ->and($resolver->execute($class->id, $agriculture->id, now()->year, $annual->id)->pluck('id')->all())->toBe([$oneExam->id, $regular->id]);
 });
+
+it('lists only active exempted students in the marks page\'s exempt note', function (StudentStatus $status) {
+    $class = makeExemptionClass();
+    $agriculture = makeExemptionSubject($class, 'Agriculture');
+    $exam = makeExemptionExam($class, [$agriculture]);
+
+    $active = makeExemptionStudent($class, 1);
+    $left = makeExemptionStudent($class, 2);
+    $left->update(['status' => $status]);
+    exemptStudent($active, $agriculture);
+    exemptStudent($left, $agriculture);
+
+    $page = new class
+    {
+        use ListsSubjectExemptStudents;
+
+        public ?int $examId = null;
+
+        public ?int $subjectId = null;
+    };
+    $page->examId = $exam->id;
+    $page->subjectId = $agriculture->id;
+
+    expect($page->getExemptStudentLabels()->all())->toBe(["1 - {$active->user->name}"]);
+})->with([StudentStatus::Inactive, StudentStatus::Transferred, StudentStatus::Dropped]);
 
 it('exempts both papers of a subject through its main subject', function () {
     $class = makeExemptionClass();
