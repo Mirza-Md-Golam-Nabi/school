@@ -6,6 +6,7 @@ use App\Console\Commands\GenerateMonthlySalaryInvoices;
 use App\Console\Commands\MarkAbsentAttendance;
 use App\Console\Commands\PrunePdfThumbnails;
 use App\Console\Commands\PrunePushNotificationDeliveries;
+use App\Console\Commands\PublishScheduledExamResults;
 use App\Console\Commands\ResendUnacknowledgedPushNotifications;
 use App\Console\Commands\SendCentralStudentReport;
 use App\Console\Commands\SyncLeaveAttendance;
@@ -39,6 +40,11 @@ Schedule::command(MarkAbsentAttendance::class)->hourly()->withoutOverlapping();
 // over. Hourly and safe to repeat - a day someone attended is never touched,
 // and a late-syncing punch still turns a Leave day into Present.
 Schedule::command(SyncLeaveAttendance::class)->hourly()->withoutOverlapping();
+
+// Publish the exam results whose scheduled time (an exam's own, or its exam
+// type's and session's common one) has come. Every minute so a result goes out
+// on time; safe to repeat - each exam is handled once per scheduled time.
+Schedule::command(PublishScheduledExamResults::class)->everyMinute()->withoutOverlapping();
 
 // Check leave excess daily at 8:00 AM - creates excess logs for absent employees
 Schedule::command(CheckLeaveExcess::class)->dailyAt('08:00');

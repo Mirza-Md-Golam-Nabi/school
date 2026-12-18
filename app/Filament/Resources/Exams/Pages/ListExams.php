@@ -3,7 +3,9 @@
 namespace App\Filament\Resources\Exams\Pages;
 
 use App\Filament\Resources\Exams\ExamResource;
+use App\Filament\Resources\ResultPublishSchedules\ResultPublishScheduleResource;
 use App\Models\Classes;
+use Filament\Actions\Action;
 use Filament\Actions\CreateAction;
 use Filament\Resources\Pages\Page;
 
@@ -16,6 +18,13 @@ class ListExams extends Page
     protected function getHeaderActions(): array
     {
         return [
+            Action::make('resultPublishSchedule')
+                ->label('Result Publish Schedule')
+                ->icon('heroicon-o-clock')
+                ->color('gray')
+                ->visible(fn (): bool => ResultPublishScheduleResource::canViewAny())
+                ->url(ResultPublishScheduleResource::getUrl()),
+
             CreateAction::make(),
         ];
     }

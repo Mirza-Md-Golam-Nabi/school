@@ -68,6 +68,14 @@ class ExamsTable
                     ->label('Published')
                     ->boolean(),
 
+                TextColumn::make('scheduled_publish')
+                    ->label('Scheduled Publish')
+                    ->state(fn (Exam $record): ?string => self::scheduledPublishSummary($record))
+                    ->badge()
+                    ->color(fn (Exam $record): string => $record->isScheduledPublishBlocked() ? 'danger' : 'info')
+                    ->placeholder('-')
+                    ->toggleable(),
+
                 TextColumn::make('created_at')
                     ->dateTime()
                     ->sortable()
@@ -89,6 +97,29 @@ class ExamsTable
                     ForceDeleteBulkAction::make(),
                 ]),
             ]);
+    }
+
+    /**
+     * "আটকে আছে" when the scheduler held the result back, else the time it
+     * publishes on its own; null when published or not scheduled.
+     */
+    private static function scheduledPublishSummary(Exam $exam): ?string
+    {
+        if ($exam->is_published) {
+            return null;
+        }
+
+        if ($exam->isScheduledPublishBlocked()) {
+            return 'আটকে আছে - মার্কস বাকি';
+        }
+
+        $publishAt = $exam->effectiveScheduledPublishAt();
+
+        if ($publishAt === null || $exam->scheduled_publish_handled_for?->eq($publishAt)) {
+            return null;
+        }
+
+        return $publishAt->format('d M Y, h:i A');
     }
 
     /**

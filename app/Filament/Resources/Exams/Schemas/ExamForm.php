@@ -9,11 +9,14 @@ use App\Enums\ExamNotificationKind;
 use App\Models\Classes;
 use App\Models\Exam;
 use App\Models\ExamType;
+use App\Models\ResultPublishSchedule;
 use App\Models\ResultRule;
 use App\Support\AcademicSession;
+use Carbon\CarbonInterface;
 use Closure;
 use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Section;
@@ -21,6 +24,7 @@ use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Carbon;
 
 class ExamForm
 {
@@ -62,7 +66,10 @@ class ExamForm
                 Toggle::make('is_published')
                     ->label('Published')
                     ->helperText('Published হলে students দেখতে পাবে')
-                    ->default(false),
+                    ->default(false)
+                    ->live(),
+
+                self::scheduledPublishAtField(),
 
                 DatePicker::make('start_date')
                     ->label('Start Date')
@@ -244,5 +251,59 @@ class ExamForm
         $classIds = array_filter((array) $classIds);
 
         return $classIds === [] ? new Collection : Classes::whereKey($classIds)->get();
+    }
+
+    /**
+     * This class's own result publish time, instead of the exam type's and
+     * session's common one (Result Publish Schedule). Hidden once published.
+     */
+    private static function scheduledPublishAtField(): DateTimePicker
+    {
+        return DateTimePicker::make('scheduled_publish_at')
+            ->label('Scheduled Publish At (this class)')
+            ->helperText(fn (Get $get, ?Exam $record): string => self::scheduledPublishHelperText($get, $record))
+            ->native(false)
+            ->seconds(false)
+            ->nullable()
+            ->rule(fn (?Exam $record): Closure => function (string $attribute, mixed $value, Closure $fail) use ($record): void {
+                if (blank($value)) {
+                    return;
+                }
+
+                $publishAt = Carbon::parse($value);
+                $isUnchanged = $record?->scheduled_publish_at !== null && $record->scheduled_publish_at->eq($publishAt);
+
+                if (! $isUnchanged && $publishAt->lte(now())) {
+                    $fail('ভবিষ্যতের একটা সময় দিন।');
+                }
+            })
+            ->visible(fn (Get $get): bool => ! $get('is_published'));
+    }
+
+    private static function scheduledPublishHelperText(Get $get, ?Exam $record): string
+    {
+        $commonSchedule = filled($get('exam_type_id')) && filled($get('session_year'))
+            ? ResultPublishSchedule::query()
+                ->where('exam_type_id', $get('exam_type_id'))
+                ->where('session_year', $get('session_year'))
+                ->first()
+            : null;
+
+        $text = $commonSchedule !== null
+            ? 'ফাঁকা রাখলে সাধারণ শিডিউল অনুযায়ী '.self::formatPublishAt($commonSchedule->publish_at).'-এ পাবলিশ হবে।'
+            : 'ফাঁকা রাখলে নিজে থেকে পাবলিশ হবে না - এই পরীক্ষার কোনো সাধারণ শিডিউল (Result Publish Schedule) নেই।';
+
+        $text .= ' সময় হলে মার্কস এন্ট্রি বাকি থাকলে রেজাল্ট আটকে যাবে।';
+
+        if ($record?->isScheduledPublishBlocked()) {
+            $text = '⚠ '.self::formatPublishAt($record->scheduled_publish_blocked_for).'-এ মার্কস বাকি থাকায় রেজাল্ট আটকে আছে - মার্কস শেষ করে Published চালু করুন, অথবা নতুন সময় দিন। '.$text;
+        }
+
+        return $text;
+    }
+
+    private static function formatPublishAt(CarbonInterface $publishAt): string
+    {
+        return $publishAt->format('d M Y, h:i A');
     }
 }

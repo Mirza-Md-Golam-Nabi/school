@@ -334,6 +334,7 @@ Resource-গুলোতে `canCreate()`/`canEdit()` নয়, `get*Authorizat
 | প্রতি মাসের ১ তারিখ সকাল ৭টা | `GenerateMonthlyFeeInvoices` | মাসিক ফি ইনভয়েস তৈরি |
 | মাসের শেষ দিন রাত ১১টা | `GenerateMonthlySalaryInvoices` | চলতি মাসের বেতন ইনভয়েস (ডুপ্লিকেট skip) |
 | প্রতি ঘণ্টা (`withoutOverlapping`) | `MarkAbsentAttendance` | স্কুল দিন শেষ হলে যারা punch করেনি তাদের absent (পুনরাবৃত্তি নিরাপদ) |
+| প্রতি মিনিট (`withoutOverlapping`) | `PublishScheduledExamResults` (`exams:publish-scheduled`) | সময় হয়ে যাওয়া পরীক্ষার রেজাল্ট publish, মার্কস বাকি থাকা class আটকে admin-কে জানানো ([Academic ১.৭ক](features/01-academic-structure.md#১৭ক-scheduled-result-publish)) |
 | প্রতিদিন সকাল ৮টা | `CheckLeaveExcess` | absent কর্মীদের ছুটি সীমা অতিক্রম log |
 | প্রতিদিন রাত ১২:১০ | `DeactivateExpiredActingAdminsJob` | মেয়াদ শেষ acting admin নিষ্ক্রিয় |
 | প্রতি রবিবার রাত ১টা | `activitylog:clean` | ৭৩০ দিনের পুরনো activity log মুছে ফেলা |

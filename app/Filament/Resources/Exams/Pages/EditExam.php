@@ -45,6 +45,7 @@ class EditExam extends EditRecord
             'start_date' => $data['start_date'],
             'end_date' => $data['end_date'],
             'is_published' => $willBePublished,
+            'scheduled_publish_at' => array_key_exists('scheduled_publish_at', $data) ? $data['scheduled_publish_at'] : $record->scheduled_publish_at,
             'subject_marks_channels' => $data['subject_marks_channels'] ?? $record->subject_marks_channels,
             'result_channels' => $data['result_channels'] ?? $record->result_channels,
             'notify_result_on_publish' => (bool) ($data['notify_result_on_publish'] ?? $record->notify_result_on_publish),
@@ -58,6 +59,16 @@ class EditExam extends EditRecord
             'attendance_from' => $data['attendance_from'] ?? $record->attendance_from,
             'attendance_to' => $data['attendance_to'] ?? $record->attendance_to,
         ]);
+
+        // Unpublished by hand after its scheduled time: the scheduler must not
+        // publish it straight back - only a new time does.
+        if ($wasPublished && ! $willBePublished) {
+            $publishAt = $record->effectiveScheduledPublishAt();
+
+            if ($publishAt !== null && $publishAt->lte(now())) {
+                $record->update(['scheduled_publish_handled_for' => $publishAt]);
+            }
+        }
 
         // The old class's merges name subjects the new class may not have.
         if ($isClassChanged && ! $willBePublished) {

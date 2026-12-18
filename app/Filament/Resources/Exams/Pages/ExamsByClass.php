@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Exams\Pages;
 
 use App\Filament\Resources\Exams\ExamResource;
 use App\Filament\Resources\Exams\Tables\ExamsTable;
+use App\Filament\Resources\ResultPublishSchedules\ResultPublishScheduleResource;
 use App\Models\Classes;
 use Filament\Actions\Action;
 use Filament\Actions\CreateAction;
@@ -40,6 +41,13 @@ class ExamsByClass extends ListRecords
                 ->icon('heroicon-o-arrow-left')
                 ->url(ExamResource::getUrl())
                 ->color('gray'),
+
+            Action::make('resultPublishSchedule')
+                ->label('Result Publish Schedule')
+                ->icon('heroicon-o-clock')
+                ->color('gray')
+                ->visible(fn (): bool => ResultPublishScheduleResource::canViewAny())
+                ->url(ResultPublishScheduleResource::getUrl()),
 
             CreateAction::make()
                 ->url(fn (): string => ExamResource::getUrl('create', $this->classId ? ['classId' => $this->classId] : [])),

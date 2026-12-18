@@ -11,6 +11,7 @@ use App\Support\AcademicSession;
 use App\Support\BengaliNumber;
 use App\Traits\HasAcademicSession;
 use App\Traits\LogsRelationLabels;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -45,6 +46,9 @@ class Exam extends Model
         'start_date',
         'end_date',
         'is_published',
+        'scheduled_publish_at',
+        'scheduled_publish_handled_for',
+        'scheduled_publish_blocked_for',
         'subject_marks_channels',
         'result_channels',
         'notify_result_on_publish',
@@ -64,6 +68,9 @@ class Exam extends Model
         'start_date' => 'date:Y-m-d',
         'end_date' => 'date:Y-m-d',
         'is_published' => 'boolean',
+        'scheduled_publish_at' => 'datetime',
+        'scheduled_publish_handled_for' => 'datetime',
+        'scheduled_publish_blocked_for' => 'datetime',
         'subject_marks_channels' => 'array',
         'result_channels' => 'array',
         'notify_result_on_publish' => 'boolean',
@@ -327,6 +334,57 @@ class Exam extends Model
         return $this->syllabusRecordsBySubject ??= ClassGroupSubject::recordsBySubjectForClass((int) $this->class_id);
     }
 
+    /**
+     * The exam type's and session's common publish time, which this exam
+     * follows unless it has its own (`scheduled_publish_at`).
+     */
+    public function commonResultPublishSchedule(): ?ResultPublishSchedule
+    {
+        return ResultPublishSchedule::query()
+            ->where('exam_type_id', $this->exam_type_id)
+            ->where('session_year', $this->session_year)
+            ->first();
+    }
+
+    /**
+     * When the result publishes on its own: the exam's own time, else the
+     * common one - unless the exam was created after the common time passed
+     * (a schedule only covers the exams there were when it ran).
+     */
+    public function effectiveScheduledPublishAt(?ResultPublishSchedule $commonSchedule = null): ?CarbonInterface
+    {
+        if ($this->scheduled_publish_at !== null) {
+            return $this->scheduled_publish_at;
+        }
+
+        $commonSchedule ??= $this->commonResultPublishSchedule();
+
+        if ($commonSchedule === null) {
+            return null;
+        }
+
+        if ($this->created_at !== null && $this->created_at->gt($commonSchedule->publish_at)) {
+            return null;
+        }
+
+        return $commonSchedule->publish_at;
+    }
+
+    /**
+     * Whether the scheduler held this result back at its current publish
+     * time because marks were still missing. A new time clears it.
+     */
+    public function isScheduledPublishBlocked(?ResultPublishSchedule $commonSchedule = null): bool
+    {
+        if ($this->is_published || $this->scheduled_publish_blocked_for === null) {
+            return false;
+        }
+
+        $publishAt = $this->effectiveScheduledPublishAt($commonSchedule);
+
+        return $publishAt !== null && $this->scheduled_publish_blocked_for->eq($publishAt);
+    }
+
     public function displayLabel(): string
     {
         return "{$this->examType?->name} - {$this->class?->name} ({$this->session_label})";
@@ -353,7 +411,7 @@ class Exam extends Model
         return LogOptions::defaults()
             ->logFillable()
             // A copy of the result rule, saved by the result calculation - not an edit.
-            ->logExcept(['result_rule_snapshot', 'has_custom_subject_merges'])
+            ->logExcept(['result_rule_snapshot', 'has_custom_subject_merges', 'scheduled_publish_handled_for', 'scheduled_publish_blocked_for'])
             ->logOnlyDirty()
             ->dontSubmitEmptyLogs()
             ->useLogName('exam')
