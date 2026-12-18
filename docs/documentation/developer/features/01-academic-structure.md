@@ -337,7 +337,8 @@ Validation (`ResultRule::componentsProblem()`): duplicate exam type নয়, a
 
 **কোন কাগজে অংশ দেখাবে:** `result_rules.show_on_marksheet` (ডিফল্ট true), `show_on_tabulation_sheet`, `show_on_result_report` - `Exam::showsResultBreakdownOn($document)` (বর্তমান rule, rule না থাকলে snapshot-এর `display`)।
 - Marksheet / student result: `BuildStudentMarksDetail::components()` বন্ধ থাকলে খালি।
-- Tabulation: `BuildExamTabulationSheetDetail` - প্রতিটা mark cell-এ `parts` (যেমন `T 12`), `partLegend`; short label = প্রতিটা শব্দের প্রথম অক্ষর, মিলে গেলে পুরো নাম।
+- Tabulation: `BuildExamTabulationSheetDetail` - প্রতিটা mark cell-এ `parts` (যেমন `T 12`), `partLegend`; short label = প্রতিটা শব্দের প্রথম অক্ষর, মিলে গেলে পুরো নাম। অনুপস্থিত part-এ নম্বরের জায়গায় `BuildExamTabulationSheetDetail::ABSENT_MARK` (`'A'`)।
+- Tabulation absent cell: তিনটা tabulation view (`tabulation-sheet-primary`, `-secondary`, `-secondary-grouped`) `is_absent` cell-এ `BuildExamTabulationSheetDetail::ABSENT_MARK` (`'A'`) ছাপে, "Absent" নয় - একটাই constant, admin ও teacher panel একই route / action ব্যবহার করে। টেস্ট: `ExamTabulationSheetTest`।
 - Result report: `BuildExamResultReport::partRows()` - `must_pass` component অনুযায়ী `Failed in :part` row।
 
 Rule-এর অংশ হওয়া exam type-এর subject config-এ "রেজাল্টে যোগ হবে?" toggle - `ResultRule::fedByExamType($classId, $examTypeId)` (target ছাড়া যেসব rule-এ type-টা component)।

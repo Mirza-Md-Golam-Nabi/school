@@ -294,7 +294,7 @@
                                         @if ($row['marks'][$cellKey]['is_exempt'] ?? false)
                                             {{ __('Exempted') }}
                                         @elseif ($row['marks'][$cellKey]['is_absent'] ?? false)
-                                            Absent
+                                            {{ \App\Actions\BuildExamTabulationSheetDetail::ABSENT_MARK }}
                                         @else
                                             {{ $formatMark($row['marks'][$cellKey]['value'] ?? null) }}
                                             @foreach ($row['marks'][$cellKey]['parts'] ?? [] as $markPart)

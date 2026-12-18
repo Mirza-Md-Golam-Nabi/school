@@ -17,6 +17,12 @@ use Illuminate\Support\Collection;
 
 class BuildExamTabulationSheetDetail
 {
+    /**
+     * What an absent student's mark cell (and an absent result part) shows on
+     * the tabulation sheet - one letter, so the cell stays as narrow as a mark.
+     */
+    public const ABSENT_MARK = 'A';
+
     public function __construct(private readonly ResolveMergedSubjectOutcome $resolveMergedSubjectOutcome) {}
 
     /**
@@ -341,7 +347,7 @@ class BuildExamTabulationSheetDetail
 
         return collect($result->result_breakdown ?? [])
             ->where('held', true)
-            ->map(fn (array $part): string => ($partLabels[$part['name']] ?? __($part['name'])).' '.($part['is_absent'] ? 'Ab' : rtrim(rtrim(number_format((float) $part['marks'], 2), '0'), '.')))
+            ->map(fn (array $part): string => ($partLabels[$part['name']] ?? __($part['name'])).' '.($part['is_absent'] ? self::ABSENT_MARK : rtrim(rtrim(number_format((float) $part['marks'], 2), '0'), '.')))
             ->values()
             ->all();
     }

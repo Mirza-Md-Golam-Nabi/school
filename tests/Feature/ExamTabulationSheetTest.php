@@ -430,3 +430,34 @@ it('lists each group block\'s subject columns in the subject order', function ()
 
     expect($detail['blocks'][0]['subjects']->pluck('name')->all())->toBe(['Physics', 'Bangla', 'Chemistry']);
 });
+
+it('prints only a capital A, not the word Absent, in an absent student\'s mark cell', function () {
+    $class = Classes::create(['name' => 'Class 3', 'level' => ClassLevel::Primary, 'order' => 3, 'has_group' => false]);
+    $exam = makeTabulationExam($class);
+
+    $subject = makeTabulationSubject($class, 'Bangla', null, SubjectType::Compulsory);
+    ExamSubjectConfig::create([
+        'exam_id' => $exam->id,
+        'subject_id' => $subject->id,
+        'written_total' => 100,
+        'total_marks' => 100,
+        'pass_mark' => 40,
+    ]);
+
+    $student = makeTabulationStudent($class, 1);
+    StudentResult::create([
+        'exam_id' => $exam->id,
+        'subject_id' => $subject->id,
+        'class_id' => $class->id,
+        'student_id' => $student->id,
+        'total_marks' => 0,
+        'is_absent' => true,
+    ]);
+    recordTabulationRanking($exam, $student, 0, 1);
+
+    $detail = app(BuildExamTabulationSheetDetail::class)->handle($exam);
+    $html = view($detail['view'], $detail)->render();
+
+    expect($html)->toMatch('/<td class="subject-col"[^>]*>\s*A\s*<\/td>/')
+        ->and($html)->not->toContain('Absent');
+});
