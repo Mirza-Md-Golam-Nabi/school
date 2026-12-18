@@ -1,8 +1,8 @@
 {{--
     The frame shared by the public "is this document real?" pages that the QR
     codes on admit cards and marksheets open: school name and logo on top, one
-    card below, and an optional "afterCard" section (e.g. a home page button)
-    under it. Not indexed by search engines.
+    card below, an optional "afterCard" section under it, and a "হোম পেজে যান"
+    button at the very bottom of every page. Not indexed by search engines.
 
     @var string $schoolName
     @var string|null $schoolLogoUrl
@@ -58,11 +58,42 @@
         .details th { width: 38%; color: var(--muted); font-weight: 500; }
         .details td { font-weight: 600; }
         .home-link {
-            display: flex; align-items: center; justify-content: center; gap: .45rem; width: 100%; margin-top: 1rem;
-            padding: .7rem 1rem; border-radius: .75rem; background: var(--accent); color: #fff; font-weight: 700; text-decoration: none;
+            position: relative; overflow: hidden; isolation: isolate;
+            display: flex; align-items: center; justify-content: center; gap: .6rem; width: 100%; margin-top: 1.25rem;
+            padding: .9rem 1.25rem; border-radius: 999px; color: #fff; font-weight: 700; font-size: 1.05em; letter-spacing: .01em;
+            text-decoration: none; background: linear-gradient(120deg, #4f46e5, #7c3aed 45%, #db2777);
+            background-size: 200% 100%; box-shadow: 0 10px 24px -8px rgb(124 58 237 / .65), inset 0 1px 0 rgb(255 255 255 / .25);
+            transition: transform .2s ease, box-shadow .2s ease, background-position .5s ease;
+            animation: home-link-glow 2.8s ease-in-out infinite;
         }
-        .home-link:hover, .home-link:focus-visible { opacity: .9; }
-        .home-link svg { flex: none; width: 1.15rem; height: 1.15rem; }
+        .home-link::after {
+            content: ""; position: absolute; inset: 0; z-index: -1;
+            background: linear-gradient(110deg, transparent 30%, rgb(255 255 255 / .35) 50%, transparent 70%);
+            transform: translateX(-120%); animation: home-link-shine 3.2s ease-in-out infinite;
+        }
+        .home-link:hover, .home-link:focus-visible {
+            transform: translateY(-2px); background-position: 100% 0;
+            box-shadow: 0 14px 30px -8px rgb(219 39 119 / .6), inset 0 1px 0 rgb(255 255 255 / .25);
+        }
+        .home-link:focus-visible { outline: 3px solid rgb(124 58 237 / .45); outline-offset: 3px; }
+        .home-link:active { transform: translateY(0) scale(.98); }
+        .home-link__icon {
+            display: grid; place-items: center; flex: none; width: 2rem; height: 2rem; border-radius: 50%;
+            background: rgb(255 255 255 / .2); transition: transform .25s ease;
+        }
+        .home-link:hover .home-link__icon { transform: rotate(-10deg) scale(1.08); }
+        .home-link svg { width: 1.15rem; height: 1.15rem; }
+        .home-link__arrow { flex: none; transition: transform .25s ease; }
+        .home-link:hover .home-link__arrow { transform: translateX(4px); }
+        @keyframes home-link-shine { 0%, 55% { transform: translateX(-120%); } 100% { transform: translateX(120%); } }
+        @keyframes home-link-glow {
+            0%, 100% { box-shadow: 0 10px 24px -8px rgb(124 58 237 / .65), inset 0 1px 0 rgb(255 255 255 / .25); }
+            50% { box-shadow: 0 12px 30px -6px rgb(219 39 119 / .55), inset 0 1px 0 rgb(255 255 255 / .25); }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .home-link, .home-link::after { animation: none; }
+            .home-link, .home-link__icon, .home-link__arrow { transition: none; }
+        }
         .hint { margin-top: 1rem; color: var(--muted); text-align: center; font-size: .9em; }
     </style>
     @stack('styles')
@@ -81,6 +112,14 @@
         </div>
 
         @yield('afterCard')
+
+        <a class="home-link" href="{{ route('home') }}">
+            <span class="home-link__icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="m2.25 12 8.954-8.955a1.126 1.126 0 0 1 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25"/></svg>
+            </span>
+            <span>হোম পেজে যান</span>
+            <svg class="home-link__arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3"/></svg>
+        </a>
     </main>
 </body>
 </html>
