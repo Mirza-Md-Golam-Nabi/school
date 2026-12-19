@@ -126,6 +126,7 @@
 | ঘর | বিবরণ |
 |---|---|
 | Show Institute Logo | মার্কশিটে লোগো |
+| Logo Position | লোগো কোথায় বসবে - **উপরে মাঝখানে (নামের উপরে)** অথবা **বাম পাশে**। Show Institute Logo চালু থাকলে দেখায়। নিচের সিল এতে বদলায় না। |
 | Show Watermark | পেছনে জলছাপ |
 | Watermark Text | জলছাপের লেখা |
 | Footer Text | নিচের লেখা |
@@ -140,9 +141,10 @@
 | Page Orientation | **Portrait (খাড়া)** অথবা **Landscape (আড়াআড়ি)**। কলাম বেশি হলে (যেমন সেমিস্টার পদ্ধতি) Landscape ভালো। Generate Marksheets-এর সময়ও বদলানো যায়। উপরে ছোট পাতার ছবি দেখায় - খাড়া না আড়াআড়ি। |
 | Name (English) / Name (বাংলা) | প্রতিটা কলামের নাম (যেমন CQ → "Creative" / "সৃজনশীল")। খালি রাখলে ডিফল্ট নাম। |
 | Hide On Marksheet | চালু করলে কলামটা মার্কশিটে ছাপা হবে না (যেমন Best) |
+| Show Out Of Marks | শুধু Exam Total, Obtained ও Converted কলামে। চালু করলে ৮০/১০০, বন্ধ থাকলে (ডিফল্ট) শুধু ৮০ ছাপা হয় |
 
 - CQ / MCQ / Practical-এর নাম নম্বর বসানোর পেজ, Excel ফাইল ও পরীক্ষার বিষয় সেটআপেও দেখায়।
-- কোনো ক্লাস চাইলে **Classes → Edit → Marksheet** থেকে নিজের জন্য আলাদা নাম, লুকানো ও দিক দিতে পারে।
+- কোনো ক্লাস চাইলে **Classes → Edit → Marksheet** থেকে নিজের জন্য আলাদা নাম, লুকানো, Show Out Of Marks ও দিক দিতে পারে।
 - কলামগুলোর বিবরণ: [Document Management → মার্কশিটের কলাম ও পৃষ্ঠার দিক](07-document-management.md#৭৫ক-মার্কশিটের-কলাম-ও-পৃষ্ঠার-দিক)।
 
 ### ঝ. Fee Payment Slip

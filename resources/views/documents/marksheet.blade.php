@@ -1,5 +1,6 @@
 @php
     use App\Enums\MarksheetColumn;
+    use App\Enums\MarksheetLogoPosition;
     use App\Enums\MarksheetOrientation;
     use App\Models\GradeScale;
     use App\Models\Marksheet;
@@ -30,11 +31,13 @@
 
     $imageSrc = fn (?string $path): ?string => PdfImage::path($path);
 
-    // The logo sits above the school name and the verification QR in the right
-    // cell; the left cell stays empty at equal width so the name stays centred.
+    // The logo sits above the school name or in the left cell (Institute
+    // Settings' Logo Position), the verification QR in the right cell; the side
+    // cells are equally wide, so the name stays centred either way.
     $verificationUrl = Marksheet::showsQrCode() ? $marksheet->verificationUrl() : null;
 
     $logoSrc = $useLogo ? $imageSrc(SchoolSetting::get('school_logo')) : null;
+    $isLogoOnLeft = MarksheetLayout::logoPosition() === MarksheetLogoPosition::Left;
     // A student without a photo gets a boy's or girl's silhouette instead.
     $studentPhotoSrc = $imageSrc($student->photo) ?? $student->placeholderPhotoPath();
     $sealSrc = $imageSrc(SchoolSetting::get('school_seal'));
@@ -54,6 +57,7 @@
     $layoutColumns = MarksheetLayout::columns($exam->class);
     $columnLabel = fn (MarksheetColumn $column): string => $layoutColumns[$column->value]['label'];
     $shows = fn (MarksheetColumn $column): bool => $layoutColumns[$column->value]['visible'];
+    $showsOutOf = fn (MarksheetColumn $column): bool => $layoutColumns[$column->value]['out_of'];
     $orientation ??= MarksheetLayout::orientation($exam->class)->value;
     $isLandscape = $orientation === MarksheetOrientation::Landscape->value;
 
@@ -82,7 +86,7 @@
         $hasOwnPart ? MarksheetColumn::ExamTotal : null,
         $hasOwnPart ? MarksheetColumn::Converted : null,
     ]));
-    $partColumns = $visible([MarksheetColumn::PartObtained, MarksheetColumn::Converted]);
+    $partColumns = $visible([MarksheetColumn::PartObtained, MarksheetColumn::PartConverted]);
     $showsFullMarks = $shows(MarksheetColumn::FullMarks);
     $showsMarks = $shows(MarksheetColumn::Marks);
     $showsMergedTotal = $hasMergedSubjects && $shows(MarksheetColumn::MergedTotal);
@@ -111,18 +115,18 @@
     };
 
     $mark = fn (float|int|string $value): string => BengaliNumber::localize($formatMark((float) $value));
-    // "60/75" - marks out of a total; just the marks when there is no total.
-    $outOf = fn (float $marks, ?float $total): string => $total === null ? $mark($marks) : $mark($marks).'/'.$mark($total);
-    $convertedCell = fn (?array $component): string => match (true) {
+    // Just the marks ("60"), or out of their total ("60/75") when the column is set to show it.
+    $outOf = fn (float $marks, ?float $total, MarksheetColumn $column): string => $total === null || ! $showsOutOf($column) ? $mark($marks) : $mark($marks).'/'.$mark($total);
+    $convertedCell = fn (?array $component, MarksheetColumn $column): string => match (true) {
         $component === null => '-',
         $component['is_absent'] => __('Absent'),
-        default => $outOf($component['marks'], $component['out_of']),
+        default => $outOf($component['marks'], $component['out_of'], $column),
     };
-    $rawCell = fn (?array $component): string => match (true) {
+    $rawCell = fn (?array $component, MarksheetColumn $column): string => match (true) {
         $component === null => '-',
         $component['is_absent'] => __('Absent'),
         $component['raw_percent'] !== null => $mark($component['raw_percent']).'%',
-        $component['raw_marks'] !== null => $outOf($component['raw_marks'], $component['raw_total']),
+        $component['raw_marks'] !== null => $outOf($component['raw_marks'], $component['raw_total'], $column),
         default => '-',
     };
     // Grouped only when some grouped column is left after hiding.
@@ -172,6 +176,12 @@
 
         .header img.logo {
             height: 60px;
+        }
+
+        .header img.logo-left {
+            height: auto;
+            max-height: 70px;
+            max-width: 32mm;
         }
 
         table.header-layout {
@@ -432,9 +442,13 @@
         <div class="header">
             <table class="header-layout">
                 <tr>
-                    <td class="header-side"></td>
+                    <td class="header-side">
+                        @if ($logoSrc && $isLogoOnLeft)
+                            <img class="logo logo-left" src="{{ $logoSrc }}" alt="Logo">
+                        @endif
+                    </td>
                     <td>
-                        @if ($logoSrc)
+                        @if ($logoSrc && ! $isLogoOnLeft)
                             <img class="logo" src="{{ $logoSrc }}" alt="Logo">
                         @endif
                         <div class="school-name">{{ $schoolName }}</div>
@@ -608,14 +622,14 @@
                                     MarksheetColumn::Written => $isPartlyAbsent && $line['is_theory_absent'] ? __('Absent') : BengaliNumber::localize((string) ($line['written_marks'] ?? '-')),
                                     MarksheetColumn::Mcq => $isPartlyAbsent && $line['is_theory_absent'] ? __('Absent') : BengaliNumber::localize((string) ($line['mcq_marks'] ?? '-')),
                                     MarksheetColumn::Practical => $isPartlyAbsent && $line['is_practical_absent'] ? __('Absent') : BengaliNumber::localize((string) ($line['practical_marks'] ?? '-')),
-                                    MarksheetColumn::ExamTotal => $rawCell($ownComponent),
-                                    default => $convertedCell($ownComponent),
+                                    MarksheetColumn::ExamTotal => $rawCell($ownComponent, $column),
+                                    default => $convertedCell($ownComponent, $column),
                                 } }}</td>
                             @endforeach
                             @foreach ($otherPartNames as $partName)
                                 @php $component = $components->first(fn (array $component): bool => ! $component['is_own'] && $component['name'] === $partName); @endphp
                                 @foreach ($partColumns as $column)
-                                    <td style="text-align: center;">{{ $column === MarksheetColumn::PartObtained ? $rawCell($component) : $convertedCell($component) }}</td>
+                                    <td style="text-align: center;">{{ $column === MarksheetColumn::PartObtained ? $rawCell($component, $column) : $convertedCell($component, $column) }}</td>
                                 @endforeach
                             @endforeach
                             @if ($lineMarksColspan > 0)

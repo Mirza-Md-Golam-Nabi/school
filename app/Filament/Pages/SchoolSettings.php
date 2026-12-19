@@ -3,6 +3,7 @@
 namespace App\Filament\Pages;
 
 use App\Actions\SyncClassSubjectMergesAction;
+use App\Enums\MarksheetLogoPosition;
 use App\Enums\MergedAbsentRule;
 use App\Enums\MergedComponentPassRule;
 use App\Enums\MergedPassRule;
@@ -88,6 +89,7 @@ class SchoolSettings extends Page
             'marksheet_use_logo' => (bool) SchoolSetting::get('marksheet_use_logo', '1'),
             'marksheet_footer_text' => SchoolSetting::get('marksheet_footer_text', ''),
             Marksheet::SHOW_QR_SETTING => Marksheet::showsQrCode(),
+            MarksheetLayout::LOGO_POSITION_SETTING => MarksheetLayout::logoPosition()->value,
             ...MarksheetLayout::schoolFormState(),
             FeePayment::SHOW_QR_SETTING => FeePayment::showsQrCode(),
             ResultRule::DEFAULT_FULL_MARKS_SETTING => SchoolSetting::get(ResultRule::DEFAULT_FULL_MARKS_SETTING, ResultRule::DEFAULT_FULL_MARKS),
@@ -310,7 +312,15 @@ class SchoolSettings extends Page
                     ->columns(2)
                     ->schema([
                         Toggle::make('marksheet_use_logo')
-                            ->label('Show Institute Logo'),
+                            ->label('Show Institute Logo')
+                            ->live(),
+                        Select::make(MarksheetLayout::LOGO_POSITION_SETTING)
+                            ->label('Logo Position')
+                            ->options(MarksheetLogoPosition::class)
+                            ->required()
+                            ->selectablePlaceholder(false)
+                            ->helperText('মার্কশিটের উপরে লোগো কোথায় বসবে। পরিবর্তন নতুন জেনারেট করা মার্কশিটে প্রযোজ্য।')
+                            ->visible(fn (Get $get): bool => (bool) $get('marksheet_use_logo')),
                         Toggle::make('marksheet_use_watermark')
                             ->label('Show Watermark')
                             ->live(),
@@ -328,7 +338,7 @@ class SchoolSettings extends Page
                     ]),
 
                 Section::make('Marksheet Columns & Page')
-                    ->description('মার্কশিটের নম্বরের টেবিলের কলামের নাম, কোন কলাম লুকানো থাকবে ও পৃষ্ঠার দিক - পুরো প্রতিষ্ঠানের ডিফল্ট। নাম খালি রাখলে ডিফল্ট নাম ছাপা হবে। কোনো ক্লাস চাইলে Classes → Edit → Marksheet থেকে নিজের জন্য আলাদা করতে পারে। CQ / MCQ / Practical-এর নাম নম্বর বসানোর পেজেও দেখাবে। পরিবর্তন নতুন জেনারেট করা মার্কশিটে প্রযোজ্য।')
+                    ->description('মার্কশিটের নম্বরের টেবিলের কলামের নাম, কোন কলাম লুকানো থাকবে, কত-এর মধ্যে (৮০/১০০) দেখাবে কিনা ও পৃষ্ঠার দিক - পুরো প্রতিষ্ঠানের ডিফল্ট। নাম খালি রাখলে ডিফল্ট নাম ছাপা হবে। কোনো ক্লাস চাইলে Classes → Edit → Marksheet থেকে নিজের জন্য আলাদা করতে পারে। CQ / MCQ / Practical-এর নাম নম্বর বসানোর পেজেও দেখাবে। পরিবর্তন নতুন জেনারেট করা মার্কশিটে প্রযোজ্য।')
                     ->collapsible()
                     ->schema(MarksheetLayout::formComponents(forClass: false)),
 
@@ -378,6 +388,9 @@ class SchoolSettings extends Page
         SchoolSetting::set('marksheet_use_watermark', $data['marksheet_use_watermark'] ? '1' : '0');
         SchoolSetting::set('marksheet_watermark_text', $data['marksheet_watermark_text'] ?? '');
         SchoolSetting::set('marksheet_use_logo', $data['marksheet_use_logo'] ? '1' : '0');
+        if (filled($logoPosition = $data[MarksheetLayout::LOGO_POSITION_SETTING] ?? null)) {
+            SchoolSetting::set(MarksheetLayout::LOGO_POSITION_SETTING, $logoPosition instanceof BackedEnum ? $logoPosition->value : $logoPosition);
+        }
         SchoolSetting::set('marksheet_footer_text', $data['marksheet_footer_text'] ?? '');
         SchoolSetting::set(Marksheet::SHOW_QR_SETTING, ($data[Marksheet::SHOW_QR_SETTING] ?? false) ? '1' : '0');
         MarksheetLayout::saveSchoolSettings($data);

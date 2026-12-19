@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Enums\MarksheetColumn;
+use App\Enums\MarksheetLogoPosition;
 use App\Enums\MarksheetOrientation;
 use App\Filament\Resources\Concerns\PageOrientationFields;
 use App\Models\Classes;
@@ -23,7 +24,8 @@ use Filament\Schemas\Components\Fieldset;
 class MarksheetLayout
 {
     /**
-     * School setting: JSON {column: {label, label_bn, hidden}}.
+     * School setting: JSON {column: {label, label_bn, hidden, out_of}} - out_of
+     * only on the columns that have a total (MarksheetColumn::hasOutOf()).
      */
     public const COLUMNS_SETTING = 'marksheet_columns';
 
@@ -31,6 +33,11 @@ class MarksheetLayout
      * School setting: "P" (portrait) or "L" (landscape).
      */
     public const ORIENTATION_SETTING = 'marksheet_orientation';
+
+    /**
+     * School setting: where the logo prints, a MarksheetLogoPosition value.
+     */
+    public const LOGO_POSITION_SETTING = 'marksheet_logo_position';
 
     public const CLASS_SHOW = 'show';
 
@@ -69,9 +76,39 @@ class MarksheetLayout
     }
 
     /**
-     * Every column's name and whether it prints, for one class.
+     * Whether the column prints what the marks are out of ("80/100") and not
+     * just the marks ("80"): the class's choice, else the school's, else no.
+     */
+    public static function showsOutOf(MarksheetColumn $column, ?Classes $class = null): bool
+    {
+        if (! $column->hasOutOf()) {
+            return false;
+        }
+
+        $classChoice = self::classColumns($class)[$column->value]['out_of'] ?? null;
+
+        if (in_array($classChoice, [self::CLASS_SHOW, self::CLASS_HIDE], true)) {
+            return $classChoice === self::CLASS_SHOW;
+        }
+
+        return (bool) (self::schoolColumns()[$column->value]['out_of'] ?? false);
+    }
+
+    /**
+     * Where the logo prints in the marksheet's header - above the school's
+     * name unless Institute Settings puts it on the left.
+     */
+    public static function logoPosition(): MarksheetLogoPosition
+    {
+        return MarksheetLogoPosition::tryFrom((string) SchoolSetting::get(self::LOGO_POSITION_SETTING, ''))
+            ?? MarksheetLogoPosition::Top;
+    }
+
+    /**
+     * Every column's name, whether it prints and whether its marks print
+     * with their total, for one class.
      *
-     * @return array<string, array{label: string, visible: bool}>
+     * @return array<string, array{label: string, visible: bool, out_of: bool}>
      */
     public static function columns(?Classes $class = null): array
     {
@@ -81,6 +118,7 @@ class MarksheetLayout
             $columns[$column->value] = [
                 'label' => self::label($column, $class),
                 'visible' => self::isVisible($column, $class),
+                'out_of' => self::showsOutOf($column, $class),
             ];
         }
 
@@ -124,6 +162,7 @@ class MarksheetLayout
                 'label' => $saved[$column->value]['label'] ?? '',
                 'label_bn' => $saved[$column->value]['label_bn'] ?? '',
                 'hidden' => (bool) ($saved[$column->value]['hidden'] ?? false),
+                ...($column->hasOutOf() ? ['out_of' => (bool) ($saved[$column->value]['out_of'] ?? false)] : []),
             ];
         }
 
@@ -148,6 +187,7 @@ class MarksheetLayout
                 'label' => trim((string) ($values['label'] ?? '')),
                 'label_bn' => trim((string) ($values['label_bn'] ?? '')),
                 'hidden' => (bool) ($values['hidden'] ?? false),
+                ...($column->hasOutOf() ? ['out_of' => (bool) ($values['out_of'] ?? false)] : []),
             ];
         }
 
@@ -193,7 +233,7 @@ class MarksheetLayout
         $path = $forClass ? "marksheet_settings.columns.{$column->value}" : self::COLUMNS_SETTING.".{$column->value}";
 
         return Fieldset::make($column->getLabel())
-            ->columns(['default' => 1, 'md' => 3])
+            ->columns(['default' => 1, 'md' => $column->hasOutOf() ? 4 : 3])
             ->schema([
                 TextInput::make("{$path}.label")
                     ->label('Name (English)')
@@ -211,7 +251,21 @@ class MarksheetLayout
                     : Toggle::make("{$path}.hidden")
                         ->label('Hide On Marksheet')
                         ->inline(false),
+                ...($column->hasOutOf() ? [self::outOfField($path, $forClass)] : []),
             ]);
+    }
+
+    private static function outOfField(string $path, bool $forClass): Select|Toggle
+    {
+        return $forClass
+            ? Select::make("{$path}.out_of")
+                ->label('Show Out Of Marks')
+                ->options([self::CLASS_SHOW => 'দেখাও (৮০/১০০)', self::CLASS_HIDE => 'লুকাও (শুধু ৮০)'])
+                ->placeholder('Institute Settings অনুযায়ী')
+            : Toggle::make("{$path}.out_of")
+                ->label('Show Out Of Marks')
+                ->helperText('চালু: ৮০/১০০, বন্ধ: শুধু ৮০')
+                ->inline(false);
     }
 
     /**

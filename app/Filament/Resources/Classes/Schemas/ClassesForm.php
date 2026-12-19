@@ -85,7 +85,7 @@ class ClassesForm
                     ->inline()
                     ->inlineLabel(false),
                 Section::make('Marksheet')
-                    ->description('শুধু এই ক্লাসের মার্কশিটের জন্য কলামের নাম, কোন কলাম লুকানো থাকবে ও পৃষ্ঠার দিক। খালি বা "Institute Settings অনুযায়ী" রাখলে Institute Settings-এর সেটিং চলবে। পরিবর্তন নতুন জেনারেট করা মার্কশিটে প্রযোজ্য।')
+                    ->description('শুধু এই ক্লাসের মার্কশিটের জন্য কলামের নাম, কোন কলাম লুকানো থাকবে, কত-এর মধ্যে (৮০/১০০) দেখাবে কিনা ও পৃষ্ঠার দিক। খালি বা "Institute Settings অনুযায়ী" রাখলে Institute Settings-এর সেটিং চলবে। পরিবর্তন নতুন জেনারেট করা মার্কশিটে প্রযোজ্য।')
                     ->collapsible()
                     ->collapsed()
                     ->schema(MarksheetLayout::formComponents(forClass: true))

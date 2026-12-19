@@ -3,6 +3,7 @@
 use App\Actions\BuildStudentMarksDetail;
 use App\Enums\AdmitCardDesign;
 use App\Enums\Gender;
+use App\Enums\MarksheetLogoPosition;
 use App\Enums\StudentStatus;
 use App\Enums\SubjectType;
 use App\Enums\UserType;
@@ -18,6 +19,7 @@ use App\Models\StudentProfile;
 use App\Models\StudentResult;
 use App\Models\Subject;
 use App\Models\User;
+use App\Support\MarksheetLayout;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -80,8 +82,19 @@ it('puts the school logo above the school name with a border under the header', 
 
     $html = renderPhotoTestMarksheet(null);
 
-    expect($html)->toMatch('/<td class="header-side"><\/td>\s*<td>\s*<img class="logo"[^>]*>\s*<div class="school-name">Test School<\/div>/')
+    expect($html)->toMatch('/<td class="header-side">\s*<\/td>\s*<td>\s*<img class="logo"[^>]*>\s*<div class="school-name">Test School<\/div>/')
         ->and($html)->toMatch('/\.header \{[^}]*border-bottom/');
+});
+
+it('puts the school logo in the left cell when the logo position is left', function () {
+    SchoolSetting::set('school_name', 'Test School');
+    SchoolSetting::set('school_logo', storePhotoTestImage('logo.png', 'school-settings'));
+    SchoolSetting::set(MarksheetLayout::LOGO_POSITION_SETTING, MarksheetLogoPosition::Left->value);
+
+    $html = renderPhotoTestMarksheet(null);
+
+    expect($html)->toMatch('/<td class="header-side">\s*<img class="logo logo-left"[^>]*>\s*<\/td>\s*<td>\s*<div class="school-name">Test School<\/div>/')
+        ->and(substr_count($html, 'alt="Logo"'))->toBe(1);
 });
 
 it('prints Powered by with the platform name at the bottom of the page footer', function () {

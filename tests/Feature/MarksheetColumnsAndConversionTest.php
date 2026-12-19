@@ -9,6 +9,7 @@ use App\Enums\CountMethod;
 use App\Enums\ExamConfigType;
 use App\Enums\MarksheetBundleType;
 use App\Enums\MarksheetColumn;
+use App\Enums\MarksheetLogoPosition;
 use App\Enums\MarksheetOrientation;
 use App\Enums\SubjectType;
 use App\Filament\Pages\SchoolSettings;
@@ -29,6 +30,7 @@ use App\Models\StudentResult;
 use App\Models\Subject;
 use App\Models\User;
 use App\Support\MarksheetLayout;
+use Illuminate\Database\Migrations\Migration;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Queue;
@@ -132,7 +134,7 @@ function layoutTestSemesterResult(): array
 
 function layoutTestRender(StudentMeritRanking $ranking, ?string $orientation = null): string
 {
-    $marksheet = Marksheet::create(['student_id' => $ranking->student_id, 'exam_id' => $ranking->exam_id]);
+    $marksheet = Marksheet::firstOrCreate(['student_id' => $ranking->student_id, 'exam_id' => $ranking->exam_id]);
     ['rows' => $rows, 'summary' => $summary] = app(BuildStudentMarksDetail::class)->handle($ranking);
 
     return view('documents.marksheet', compact('marksheet', 'rows', 'summary', 'orientation'))->render();
@@ -196,6 +198,9 @@ it('saves the column names, hidden columns and orientation from institute settin
             'marksheet_columns.written.label' => 'Creative',
             'marksheet_columns.written.label_bn' => 'সৃজনশীল',
             'marksheet_columns.best.hidden' => true,
+            'marksheet_columns.exam_total.out_of' => true,
+            'marksheet_use_logo' => true,
+            MarksheetLayout::LOGO_POSITION_SETTING => MarksheetLogoPosition::Left->value,
             MarksheetLayout::ORIENTATION_SETTING => MarksheetOrientation::Landscape->value,
         ])
         ->call('save')
@@ -204,6 +209,9 @@ it('saves the column names, hidden columns and orientation from institute settin
     expect(MarksheetLayout::label(MarksheetColumn::Written))->toBe('Creative')
         ->and(MarksheetLayout::isVisible(MarksheetColumn::Best))->toBeFalse()
         ->and(MarksheetLayout::isVisible(MarksheetColumn::Grade))->toBeTrue()
+        ->and(MarksheetLayout::showsOutOf(MarksheetColumn::ExamTotal))->toBeTrue()
+        ->and(MarksheetLayout::showsOutOf(MarksheetColumn::Converted))->toBeFalse()
+        ->and(MarksheetLayout::logoPosition())->toBe(MarksheetLogoPosition::Left)
         ->and(MarksheetLayout::orientation())->toBe(MarksheetOrientation::Landscape);
 });
 
@@ -215,6 +223,7 @@ it('saves a class\'s own marksheet columns and orientation', function () {
         ->fillForm([
             'marksheet_settings.columns.mcq.label' => 'Objective',
             'marksheet_settings.columns.best.visibility' => MarksheetLayout::CLASS_HIDE,
+            'marksheet_settings.columns.part_converted.out_of' => MarksheetLayout::CLASS_SHOW,
             'marksheet_settings.orientation' => MarksheetOrientation::Landscape->value,
         ])
         ->call('save')
@@ -224,7 +233,52 @@ it('saves a class\'s own marksheet columns and orientation', function () {
 
     expect(MarksheetLayout::label(MarksheetColumn::Mcq, $class))->toBe('Objective')
         ->and(MarksheetLayout::isVisible(MarksheetColumn::Best, $class))->toBeFalse()
+        ->and(MarksheetLayout::showsOutOf(MarksheetColumn::PartConverted, $class))->toBeTrue()
         ->and(MarksheetLayout::orientation($class))->toBe(MarksheetOrientation::Landscape);
+});
+
+it('prints what the marks are out of only in the columns set to show it, the class before the school', function () {
+    ['ranking' => $ranking, 'class' => $class] = layoutTestSemesterResult();
+
+    SchoolSetting::set(MarksheetLayout::COLUMNS_SETTING, json_encode([
+        'exam_total' => ['out_of' => true],
+        'part_converted' => ['out_of' => true],
+    ]));
+
+    expect(layoutTestTableText(layoutTestRender($ranking)))->toContain('Bangla 100 50 30 80/100 40 80 20/25 72 18/25 78');
+
+    $class->update(['marksheet_settings' => ['columns' => [
+        'exam_total' => ['out_of' => MarksheetLayout::CLASS_HIDE],
+        'converted' => ['out_of' => MarksheetLayout::CLASS_SHOW],
+    ]]]);
+
+    expect(layoutTestTableText(layoutTestRender($ranking->fresh())))->toContain('Bangla 100 50 30 80 40/50 80 20/25 72 18/25 78');
+});
+
+it('hides the other parts\' obtained or converted marks apart from the exam\'s own converted marks', function (string $hidden, string $expected) {
+    ['ranking' => $ranking] = layoutTestSemesterResult();
+
+    SchoolSetting::set(MarksheetLayout::COLUMNS_SETTING, json_encode([$hidden => ['hidden' => true]]));
+
+    expect(layoutTestTableText(layoutTestRender($ranking)))->toContain($expected);
+})->with([
+    'only converted left' => ['part_obtained', 'Bangla 100 50 30 80 40 20 18 78'],
+    'only obtained left' => ['part_converted', 'Bangla 100 50 30 80 40 80 72 78'],
+    'own converted hidden' => ['converted', 'Bangla 100 50 30 80 80 20 72 18 78'],
+]);
+
+it('starts the other parts\' converted column with the name and visibility the shared one had', function () {
+    $class = Classes::create(['name' => 'Class 6', 'order' => 6, 'marksheet_settings' => ['columns' => ['converted' => ['label' => 'Weighted', 'visibility' => MarksheetLayout::CLASS_SHOW]]]]);
+    SchoolSetting::set(MarksheetLayout::COLUMNS_SETTING, json_encode(['converted' => ['label' => 'Scaled', 'hidden' => true]]));
+
+    /** @var Migration $migration */
+    $migration = require glob(database_path('migrations/*_copy_marksheet_converted_column_settings_to_part_converted.php'))[0];
+    $migration->up();
+
+    expect(MarksheetLayout::label(MarksheetColumn::PartConverted))->toBe('Scaled')
+        ->and(MarksheetLayout::isVisible(MarksheetColumn::PartConverted))->toBeFalse()
+        ->and(MarksheetLayout::label(MarksheetColumn::PartConverted, $class->refresh()))->toBe('Weighted')
+        ->and(MarksheetLayout::isVisible(MarksheetColumn::PartConverted, $class))->toBeTrue();
 });
 
 it('prints the renamed columns and leaves out the hidden ones on the marksheet', function () {
@@ -259,7 +313,7 @@ it('shows each semester\'s marks and what they converted to, then the final exam
 
     // Two header rows: the exam / part names, then their columns.
     expect($table)->toContain('Subject Full Marks Final 1st Semester 2nd Semester Marks Best Grade GP CQ MCQ Exam Total Converted Obtained Converted Obtained Converted')
-        ->and($table)->toContain('Bangla 100 50 30 80/100 40/50 80/100 20/25 72/100 18/25 78');
+        ->and($table)->toContain('Bangla 100 50 30 80 40 80 20 72 18 78');
 });
 
 it('keeps the final exam\'s total and converted marks when the rule hides its other parts', function () {
@@ -269,7 +323,7 @@ it('keeps the final exam\'s total and converted marks when the rule hides its ot
     $table = layoutTestTableText(layoutTestRender($ranking));
 
     expect($table)->toContain('Exam Total Converted')
-        ->and($table)->toContain('80/100 40/50')
+        ->and($table)->toContain('Bangla 100 50 30 80 40 78')
         ->not->toContain('1st Semester');
 });
 
