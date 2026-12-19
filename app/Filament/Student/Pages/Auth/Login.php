@@ -37,16 +37,27 @@ class Login extends BaseLogin
 
         // "Remember me" starts ticked so students on their own phone stay logged in.
         // A link from the ID card's QR carries the card token, so the Student ID
-        // is already typed in and the student only enters the password.
-        $studentIdFromCard = StudentProfile::loginIdentifierForIdCardToken(request()->query('card'));
+        // is already typed in and the student only enters the password. The other
+        // scanned documents (marksheet, receipt...) carry the Student ID itself.
+        $prefilledStudentId = StudentProfile::loginIdentifierForIdCardToken(request()->query('card'))
+            ?? static::studentIdFromLink(request()->query('student_id'));
 
-        $this->form->fill(app()->isLocal() && $studentIdFromCard === null
+        $this->form->fill(app()->isLocal() && $prefilledStudentId === null
             ? [
                 'student_id' => User::where('email', 'student@school.com')->first()?->studentProfile?->student_id_no,
                 'password' => 'password',
                 'remember' => true,
             ]
-            : ['student_id' => $studentIdFromCard, 'remember' => true]);
+            : ['student_id' => $prefilledStudentId, 'remember' => true]);
+    }
+
+    /**
+     * The Student ID a link asks to pre-fill, or null when it isn't one. It is
+     * not looked up, so the page never reveals which IDs exist.
+     */
+    protected static function studentIdFromLink(mixed $studentId): ?string
+    {
+        return is_string($studentId) && preg_match('/\A[0-9]{1,20}\z/', $studentId) ? $studentId : null;
     }
 
     /**

@@ -100,6 +100,8 @@ it('shows the current subject-wise result on the public verification page withou
         ->assertSee('Rahim Uddin')
         ->assertSee('Half Yearly')
         ->assertSee('Mathematics')
+        ->assertSee('<td>'.$marksheet->student->idCardNumber().'</td>', false)
+        ->assertSee('href="'.e($marksheet->student->studentLoginUrl()).'"', false)
         ->assertSee($marksheet->formattedVerificationCode())
         ->assertSee('noindex', false);
 });

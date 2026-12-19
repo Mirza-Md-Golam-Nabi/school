@@ -4,7 +4,6 @@
     use App\Models\StaffProfile;
     use App\Models\StudentProfile;
     use App\Models\TeacherProfile;
-    use App\Support\BengaliNumber;
 
     /** @var StudentProfile|TeacherProfile|StaffProfile|null $profile */
     $isStudent = $profile instanceof StudentProfile;
@@ -13,6 +12,13 @@
         $profile instanceof StudentProfile => 'শিক্ষার্থী',
         $profile instanceof TeacherProfile => 'শিক্ষক',
         $profile instanceof StaffProfile => 'স্টাফ',
+        default => null,
+    };
+
+    $roleInEnglish = match (true) {
+        $profile instanceof StudentProfile => 'Student',
+        $profile instanceof TeacherProfile => 'Teacher',
+        $profile instanceof StaffProfile => 'Staff',
         default => null,
     };
 
@@ -35,10 +41,10 @@
         $isStudent => collect([
             ['নাম', $profile->user?->name],
             ['স্টুডেন্ট আইডি', $profile->idCardNumber()],
-            ['শ্রেণি', $isActive ? $profile->class?->display_name : null],
+            ['শ্রেণি', $isActive ? $profile->class?->name : null],
             ['শাখা', $isActive ? $profile->section?->name : null],
-            ['গ্রুপ', $isActive ? $profile->group?->display_name : null],
-            ['রোল নং', $isActive && $profile->roll_no ? BengaliNumber::convert(sprintf('%02d', $profile->roll_no)) : null],
+            ['গ্রুপ', $isActive ? $profile->group?->name : null],
+            ['রোল নং', $isActive && $profile->roll_no ? sprintf('%02d', $profile->roll_no) : null],
         ]),
         $profile !== null => collect([
             ['নাম', $profile->user?->name],
@@ -53,19 +59,11 @@
 
     // Only a current, switched-on card holder gets the way into their panel.
     $loginUrl = $isActive ? $profile->idCardLoginUrl() : null;
+    $isLoginIdPrefilled = true;
 @endphp
 @extends('verify-layout')
 
 @section('title', 'আইডি কার্ড যাচাই')
-
-@push('styles')
-    <style>
-        .login { margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--line); text-align: center; }
-        .login-btn { display: flex; align-items: center; justify-content: center; gap: .5rem; width: 100%; padding: .8rem 1rem; border-radius: .7rem; background: var(--accent); color: #fff; font-weight: 700; text-decoration: none; }
-        .login-btn svg { flex: none; width: 1.25rem; height: 1.25rem; }
-        .login-note { margin: .5rem 0 0; color: var(--muted); font-size: .85em; }
-    </style>
-@endpush
 
 @section('content')
     @if ($profile)
@@ -92,7 +90,7 @@
             <table class="details">
                 <tr>
                     <th>পরিচয়</th>
-                    <td>{{ $role }}</td>
+                    <td>{{ $roleInEnglish }}</td>
                 </tr>
                 @foreach ($details as [$label, $value])
                     <tr>
@@ -103,16 +101,6 @@
             </table>
 
             <p class="hint">কার্ডের ছবি ও তথ্য এই পেজের সঙ্গে মিলিয়ে দেখুন। কার্ডটি কোথাও পাওয়া গেলে স্কুল অফিসে জমা দিন।</p>
-
-            @if ($loginUrl)
-                <div class="login">
-                    <a class="login-btn" href="{{ $loginUrl }}">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0 0 13.5 3h-6a2.25 2.25 0 0 0-2.25 2.25v13.5A2.25 2.25 0 0 0 7.5 21h6a2.25 2.25 0 0 0 2.25-2.25V15M12 9l3 3m0 0-3 3m3-3H2.25"/></svg>
-                        <span>কার্ডধারী? আপনার প্যানেলে লগইন করুন</span>
-                    </a>
-                    <p class="login-note">লগইন আইডি আগে থেকেই বসানো থাকবে, শুধু পাসওয়ার্ড দিন।</p>
-                </div>
-            @endif
         </div>
     @else
         <div class="status status--bad">

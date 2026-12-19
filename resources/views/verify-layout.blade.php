@@ -1,11 +1,14 @@
 {{--
     The frame shared by the public "is this document real?" pages that the QR
     codes on admit cards and marksheets open: school name and logo on top, one
-    card below, an optional "afterCard" section under it, and a "হোম পেজে যান"
-    button at the very bottom of every page. Not indexed by search engines.
+    card below, an optional "afterCard" section under it, and at the very bottom
+    of every page a "হোম পেজে যান" button, with a "লগইন করুন" button to its right
+    when the page sets $loginUrl. Not indexed by search engines.
 
     @var string $schoolName
     @var string|null $schoolLogoUrl
+    @var string|null $loginUrl  login page of the panel the scanned document's owner uses
+    @var bool|null $isLoginIdPrefilled  whether $loginUrl opens with the login ID already typed in
 --}}
 <!DOCTYPE html>
 <html lang="bn">
@@ -57,9 +60,11 @@
         tr:last-child th, tr:last-child td { border-bottom: 0; }
         .details th { width: 38%; color: var(--muted); font-weight: 500; }
         .details td { font-weight: 600; }
+        .actions { display: grid; gap: .75rem; margin-top: 1.25rem; }
+        .actions--two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
         .home-link {
             position: relative; overflow: hidden; isolation: isolate;
-            display: flex; align-items: center; justify-content: center; gap: .6rem; width: 100%; margin-top: 1.25rem;
+            display: flex; align-items: center; justify-content: center; gap: .6rem; width: 100%;
             padding: .9rem 1.25rem; border-radius: 999px; color: #fff; font-weight: 700; font-size: 1.05em; letter-spacing: .01em;
             text-decoration: none; background: linear-gradient(120deg, #4f46e5, #7c3aed 45%, #db2777);
             background-size: 200% 100%; box-shadow: 0 10px 24px -8px rgb(124 58 237 / .65), inset 0 1px 0 rgb(255 255 255 / .25);
@@ -71,6 +76,9 @@
             background: linear-gradient(110deg, transparent 30%, rgb(255 255 255 / .35) 50%, transparent 70%);
             transform: translateX(-120%); animation: home-link-shine 3.2s ease-in-out infinite;
         }
+        .home-link--login { background-image: linear-gradient(120deg, #047857, #0f766e 45%, #0369a1); }
+        .actions--two .home-link { gap: .45rem; padding-inline: .6rem; }
+        @media (max-width: 479px) { .actions--two .home-link__arrow { display: none; } }
         .home-link:hover, .home-link:focus-visible {
             transform: translateY(-2px); background-position: 100% 0;
             box-shadow: 0 14px 30px -8px rgb(219 39 119 / .6), inset 0 1px 0 rgb(255 255 255 / .25);
@@ -113,13 +121,29 @@
 
         @yield('afterCard')
 
-        <a class="home-link" href="{{ route('home') }}">
-            <span class="home-link__icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="m2.25 12 8.954-8.955a1.126 1.126 0 0 1 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25"/></svg>
-            </span>
-            <span>হোম পেজে যান</span>
-            <svg class="home-link__arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3"/></svg>
-        </a>
+        <div @class(['actions', 'actions--two' => filled($loginUrl ?? null)])>
+            <a class="home-link" href="{{ route('home') }}">
+                <span class="home-link__icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="m2.25 12 8.954-8.955a1.126 1.126 0 0 1 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25"/></svg>
+                </span>
+                <span>হোম পেজে যান</span>
+                <svg class="home-link__arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3"/></svg>
+            </a>
+
+            @if (filled($loginUrl ?? null))
+                <a class="home-link home-link--login" href="{{ $loginUrl }}">
+                    <span class="home-link__icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0 0 13.5 3h-6a2.25 2.25 0 0 0-2.25 2.25v13.5A2.25 2.25 0 0 0 7.5 21h6a2.25 2.25 0 0 0 2.25-2.25V15M12 9l3 3m0 0-3 3m3-3H2.25"/></svg>
+                    </span>
+                    <span>লগইন করুন</span>
+                    <svg class="home-link__arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3"/></svg>
+                </a>
+            @endif
+        </div>
+
+        @if (filled($loginUrl ?? null) && ($isLoginIdPrefilled ?? false))
+            <p class="hint">লগইন আইডি আগে থেকেই বসানো থাকবে, শুধু পাসওয়ার্ড দিন।</p>
+        @endif
     </main>
 </body>
 </html>

@@ -86,6 +86,8 @@ it('shows the slip lines and total on the public verification page without login
         ->assertOk()
         ->assertSee('Karim Hossain')
         ->assertSee('RCP-QR1')
+        ->assertSee('<td>'.$payment->student->idCardNumber().'</td>', false)
+        ->assertSee('href="'.e($payment->student->studentLoginUrl()).'"', false)
         ->assertSee('Tuition Fee')
         ->assertSee('৳ ৫০০.০০')
         ->assertSee($payment->formattedVerificationCode())

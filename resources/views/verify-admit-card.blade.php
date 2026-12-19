@@ -1,6 +1,5 @@
 @php
     use App\Enums\StudentStatus;
-    use App\Support\BengaliNumber;
 
     /** @var \App\Models\AdmitCard|null $admitCard */
     $student = $admitCard?->student;
@@ -11,16 +10,20 @@
 
     $details = $admitCard ? collect([
         ['শিক্ষার্থীর নাম', $student?->user?->name],
-        ['স্টুডেন্ট আইডি', BengaliNumber::convert((string) $student?->idCardNumber())],
-        ['শ্রেণি', $student?->class?->display_name],
-        ['রোল নং', BengaliNumber::convert(sprintf('%02d', $student?->roll_no))],
+        ['স্টুডেন্ট আইডি', $student?->idCardNumber()],
+        ['শ্রেণি', $student?->class?->name],
+        ['রোল নং', sprintf('%02d', $student?->roll_no)],
         ['শাখা', $student?->section?->name],
-        ['গ্রুপ', $student?->group?->display_name],
-        ['পরীক্ষা', $exam?->examType?->name.' ('.BengaliNumber::convert((string) $exam?->session_label).')'],
+        ['গ্রুপ', $student?->group?->name],
+        ['পরীক্ষা', $exam?->examType?->name.' ('.$exam?->session_label.')'],
         ['পরীক্ষার সময়', $exam?->start_date && $exam?->end_date
-            ? BengaliNumber::convert($exam->start_date->format('d/m/Y')).' – '.BengaliNumber::convert($exam->end_date->format('d/m/Y'))
+            ? $exam->start_date->format('d/m/Y').' – '.$exam->end_date->format('d/m/Y')
             : null],
     ])->filter(fn (array $detail): bool => filled($detail[1])) : collect();
+
+    // The scanned student's ID goes along, so they only type the password.
+    $loginUrl = $student?->studentLoginUrl() ?? filament()->getPanel('student')->getLoginUrl();
+    $isLoginIdPrefilled = $student !== null;
 @endphp
 @extends('verify-layout')
 

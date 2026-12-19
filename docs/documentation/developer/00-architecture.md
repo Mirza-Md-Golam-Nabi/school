@@ -166,7 +166,7 @@ composer run dev            # serve + queue:listen + vite একসাথে
 
 `Admin\Pages\Auth\Login` ও `Teacher\Pages\Auth\Login` Filament-এর base login extend করে। `authenticate()`-এ ইমেইল দিয়ে ইউজার খুঁজে `isActive()` false হলে `"Your account is inactive. Please contact support."` validation error দেয়।
 
-তিন প্যানেলের login page-এই **Remember me** ডিফল্টে টিক দেওয়া থাকে। URL-এ `?card={id_card_token}` থাকলে (ID কার্ডের QR যাচাই পেজের "লগইন করুন" বাটন থেকে) `{Profile}::loginIdentifierForIdCardToken()` দিয়ে ইমেইল / Student ID আগে থেকে বসানো থাকে - বিস্তারিত [Document Management](features/07-document-management.md)।
+তিন প্যানেলের login page-এই **Remember me** ডিফল্টে টিক দেওয়া থাকে। URL-এ `?card={id_card_token}` থাকলে (ID কার্ডের QR যাচাই পেজের "লগইন করুন" বাটন থেকে) `{Profile}::loginIdentifierForIdCardToken()` দিয়ে ইমেইল / Student ID আগে থেকে বসানো থাকে; student login-এ `?student_id=` থাকলেও (অন্য যাচাই পেজ থেকে) Student ID বসে - বিস্তারিত [Document Management](features/07-document-management.md)।
 
 ### Student লগইন - Student ID দিয়ে
 

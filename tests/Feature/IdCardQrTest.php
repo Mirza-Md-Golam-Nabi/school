@@ -81,6 +81,7 @@ it('shows an active student with their current class on the public page', functi
         ->assertSee('Sadia Islam')
         ->assertSee($student->idCardNumber())
         ->assertSee('Class Seven')
+        ->assertSee('<td>Student</td>', false)
         ->assertSee('noindex', false);
 });
 
@@ -219,7 +220,12 @@ it('offers active students and teachers a login button that pre-fills their logi
 
     $this->get(route('id-cards.verify', $student->id_card_token))
         ->assertOk()
-        ->assertSee(e($student->idCardLoginUrl()), false);
+        ->assertSee('<a class="home-link home-link--login" href="'.e($student->idCardLoginUrl()).'">', false)
+        ->assertSee('লগইন আইডি আগে থেকেই বসানো থাকবে');
+
+    $this->get(route('id-cards.verify', $teacher->id_card_token))
+        ->assertOk()
+        ->assertSee('<a class="home-link home-link--login" href="'.e($teacher->idCardLoginUrl()).'">', false);
 
     expect($student->idCardLoginUrl())->toBe(Filament::getPanel('student')->getLoginUrl(['card' => $student->id_card_token]))
         ->and($teacher->idCardLoginUrl())->toBe(Filament::getPanel('teacher')->getLoginUrl(['card' => $teacher->id_card_token]));
@@ -240,8 +246,8 @@ it('hides the login button for a card holder who left or was switched off', func
     $switchedOff = makeQrTestTeacher();
     $switchedOff->user->update(['is_active' => false]);
 
-    $this->get(route('id-cards.verify', $left->id_card_token))->assertDontSee('class="login-btn"', false);
-    $this->get(route('id-cards.verify', $switchedOff->id_card_token))->assertDontSee('class="login-btn"', false);
+    $this->get(route('id-cards.verify', $left->id_card_token))->assertDontSee('class="home-link home-link--login"', false);
+    $this->get(route('id-cards.verify', $switchedOff->id_card_token))->assertDontSee('class="home-link home-link--login"', false);
 
     expect($switchedOff->fresh()->idCardLoginUrl())->toBeNull()
         ->and(TeacherProfile::loginIdentifierForIdCardToken($switchedOff->id_card_token))->toBeNull();
@@ -263,7 +269,7 @@ it('keeps the staff login button off until the school turns it on', function () 
 
     expect(StaffIdCardLayout::showsLoginButton())->toBeFalse()
         ->and($staff->idCardLoginUrl())->toBeNull();
-    $this->get(route('id-cards.verify', $staff->id_card_token))->assertDontSee('class="login-btn"', false);
+    $this->get(route('id-cards.verify', $staff->id_card_token))->assertDontSee('class="home-link home-link--login"', false);
 
     $this->actingAs(makeQrTestAdmin());
     StaffIdCardLayout::submitDesign(StudentIdCardTemplate::Royal, null);

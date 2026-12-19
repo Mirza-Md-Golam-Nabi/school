@@ -222,6 +222,8 @@ it('shows a valid, cancelled or unknown TC on the public verification page', fun
         ->assertOk()
         ->assertSee('বৈধ ছাড়পত্র')
         ->assertSee('TC-2026-0001')
+        ->assertSee('<td>'.$this->student->idCardNumber().'</td>', false)
+        ->assertSee('href="'.e($this->student->studentLoginUrl()).'"', false)
         ->assertDontSee('1500');
 
     $this->get(route('verify', ['code' => $certificate->formattedVerificationCode()]))

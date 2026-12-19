@@ -10,6 +10,7 @@ use App\Support\AcademicSession;
 use App\Traits\HasAcademicSession;
 use App\Traits\HasIdCardToken;
 use App\Traits\LogsRelationLabels;
+use Filament\Facades\Filament;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
@@ -242,6 +243,17 @@ class StudentProfile extends Model
     public function idCardLoginIdentifier(): ?string
     {
         return $this->student_id_no;
+    }
+
+    /**
+     * The student panel's login page with this student's ID already typed in,
+     * for the public pages of their marksheet, admit card, receipt and TC.
+     * It carries the Student ID those pages already show, never the ID card's
+     * secret token, which would let anyone print a card that verifies.
+     */
+    public function studentLoginUrl(): string
+    {
+        return Filament::getPanel('student')->getLoginUrl(['student_id' => $this->idCardNumber()]);
     }
 
     /**

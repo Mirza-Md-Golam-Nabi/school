@@ -140,9 +140,11 @@
 | `/verify/tc/{code}` | `transfer_certificates.verification_code` | বৈধ / বাতিল, TC নং, নাম, পিতার নাম, ID, শেষ class, roll, session, তারিখ - বকেয়া বা যোগাযোগ নয় |
 | `/verify?code=` | marksheet, receipt বা TC code | ফর্ম; না পেলে notFound |
 
-সব পেজ `verify-layout` extend করে; layout-এর একদম নিচে (`afterCard` section-এর পরে) `route('home')`-এ "হোম পেজে যান" বাটন (`.home-link` - gradient pill, চকচকে shine ও hover animation, `prefers-reduced-motion`-এ animation বন্ধ) - তাই পাওয়া না গেলে (404) পেজেও থাকে (`VerifyPagesHomeButtonTest`)।
+সব পেজ `verify-layout` extend করে; layout-এর একদম নিচে (`afterCard` section-এর পরে) `route('home')`-এ "হোম পেজে যান" বাটন (`.home-link` - gradient pill, চকচকে shine ও hover animation, `prefers-reduced-motion`-এ animation বন্ধ) - তাই পাওয়া না গেলে (404) পেজেও থাকে। View `$loginUrl` সেট করলে দুই কলাম (`.actions--two`): বামে হোম, ডানে "লগইন করুন" (`.home-link--login`), `$isLoginIdPrefilled` হলে নিচে "শুধু পাসওয়ার্ড দিন" নোট। Admit card, marksheet, receipt, TC → `StudentProfile::studentLoginUrl()` = student login URL + `?student_id=` (student `Login::mount()` শুধু অঙ্ক হলে বসায়, DB-তে খোঁজে না; `id_card_token` ইচ্ছা করেই দেওয়া হয় না - তা দিয়ে নকল কার্ড বানানো যেত), 404 পেজে ID ছাড়া `getLoginUrl()`; ID card → `idCardLoginUrl()` (৭.৭; null হলে বাটন নেই); `/verify` ও অজানা ID card → শুধু হোম (`VerifyPagesHomeButtonTest`, `IdCardQrTest`, `VerifyAdmitCardTest`)।
 
-সব `throttle:30,1`, token regex `[A-Za-z0-9]{1,32}`, code `[A-Za-z0-9-]{1,20}`। Bengali digit `BengaliNumber`।
+তথ্যের টেবিলে (`.details`) লেবেল বাংলা, মান ইংরেজি: `name` (`display_name` নয়), ইংরেজি অঙ্ক ও তারিখ, locale যাই হোক। মার্কশিটের নম্বর ও রসিদের টাকার টেবিলে `BengaliNumber`।
+
+সব `throttle:30,1`, token regex `[A-Za-z0-9]{1,32}`, code `[A-Za-z0-9-]{1,20}`।
 
 ## ৭.১০ PDF rendering (mPDF)
 

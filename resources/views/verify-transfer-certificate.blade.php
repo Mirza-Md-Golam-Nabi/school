@@ -1,21 +1,22 @@
 @php
-    use App\Support\BengaliNumber;
-
     /** @var \App\Models\TransferCertificate|null $certificate */
     $student = $certificate?->student;
-    $formatDate = fn ($date): ?string => $date ? BengaliNumber::convert($date->format('d/m/Y')) : null;
 
     $details = $certificate ? collect([
         ['TC নং', $certificate->tc_no],
-        ['শিক্ষার্থীর নাম', $student?->name_bn ?: $student?->user?->name],
+        ['শিক্ষার্থীর নাম', $student?->user?->name],
         ['পিতার নাম', $student?->father_name],
-        ['স্টুডেন্ট আইডি', BengaliNumber::convert((string) $student?->idCardNumber())],
-        ['সর্বশেষ শ্রেণি', $certificate->class?->display_name],
-        ['রোল নং', $certificate->roll_no ? BengaliNumber::convert((string) $certificate->roll_no) : null],
-        ['সেশন', $certificate->session_label ? BengaliNumber::convert($certificate->session_label) : null],
-        ['দেওয়ার তারিখ', $formatDate($certificate->issue_date)],
-        ['প্রতিষ্ঠান ত্যাগের তারিখ', $formatDate($certificate->leaving_date)],
+        ['স্টুডেন্ট আইডি', $student?->idCardNumber()],
+        ['সর্বশেষ শ্রেণি', $certificate->class?->name],
+        ['রোল নং', $certificate->roll_no],
+        ['সেশন', $certificate->session_label],
+        ['দেওয়ার তারিখ', $certificate->issue_date?->format('d/m/Y')],
+        ['প্রতিষ্ঠান ত্যাগের তারিখ', $certificate->leaving_date?->format('d/m/Y')],
     ])->filter(fn (array $detail): bool => filled($detail[1])) : collect();
+
+    // The scanned student's ID goes along, so they only type the password.
+    $loginUrl = $student?->studentLoginUrl() ?? filament()->getPanel('student')->getLoginUrl();
+    $isLoginIdPrefilled = $student !== null;
 @endphp
 @extends('verify-layout')
 

@@ -5,6 +5,7 @@ use App\Enums\AdmitCardDesign;
 use App\Enums\Gender;
 use App\Enums\StudentStatus;
 use App\Enums\UserType;
+use App\Filament\Student\Pages\Auth\Login as StudentLogin;
 use App\Models\AdmitCard;
 use App\Models\Classes;
 use App\Models\Exam;
@@ -13,7 +14,9 @@ use App\Models\SchoolSetting;
 use App\Models\StudentProfile;
 use App\Models\User;
 use App\Support\AdmitCardSample;
+use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Livewire\Livewire;
 
 uses(RefreshDatabase::class);
 
@@ -69,6 +72,38 @@ it('shows the card holder on the public verification page without login', functi
         ->assertSee('Class One')
         ->assertSee('noindex', false);
 });
+
+it('shows the student information in English and links to a login page with the student id typed in', function () {
+    $admitCard = makeVerifiableAdmitCard();
+    $student = $admitCard->student;
+    $student->class->update(['name_bn' => 'প্রথম']);
+    $student->update(['roll_no' => 7]);
+    app()->setLocale('bn');
+
+    $this->get($admitCard->verificationUrl())
+        ->assertOk()
+        ->assertSeeInOrder(['স্টুডেন্ট আইডি', '<td>'.$student->idCardNumber().'</td>', 'শ্রেণি', '<td>Class One</td>', 'রোল নং', '<td>07</td>'], false)
+        ->assertDontSee('প্রথম')
+        ->assertSee('href="'.e($student->studentLoginUrl()).'"', false)
+        ->assertSee('শুধু পাসওয়ার্ড দিন')
+        ->assertDontSee($student->id_card_token);
+
+    Filament::setCurrentPanel('student');
+    Livewire::withQueryParams(['student_id' => $student->idCardNumber()])
+        ->test(StudentLogin::class)
+        ->assertSchemaStateSet(['student_id' => $student->student_id_no, 'password' => null, 'remember' => true]);
+});
+
+it('ignores a login link whose student id is not a number', function (mixed $studentId) {
+    Filament::setCurrentPanel('student');
+
+    Livewire::withQueryParams(['student_id' => $studentId])
+        ->test(StudentLogin::class)
+        ->assertSchemaStateSet(['student_id' => null]);
+})->with([
+    'text' => 'call 01700000000',
+    'array' => [['12345678']],
+]);
 
 it('answers not found for an unknown token', function () {
     makeVerifiableAdmitCard();

@@ -18,12 +18,12 @@
 
     $details = $marksheet ? collect([
         ['শিক্ষার্থীর নাম', $student?->user?->name],
-        ['স্টুডেন্ট আইডি', BengaliNumber::convert((string) $student?->idCardNumber())],
-        ['শ্রেণি', $student?->class?->display_name],
-        ['রোল নং', BengaliNumber::convert(sprintf('%02d', $student?->roll_no))],
+        ['স্টুডেন্ট আইডি', $student?->idCardNumber()],
+        ['শ্রেণি', $student?->class?->name],
+        ['রোল নং', sprintf('%02d', $student?->roll_no)],
         ['শাখা', $student?->section?->name],
-        ['গ্রুপ', $student?->group?->display_name],
-        ['পরীক্ষা', $exam?->examType?->name.' ('.BengaliNumber::convert((string) $exam?->session_label).')'],
+        ['গ্রুপ', $student?->group?->name],
+        ['পরীক্ষা', $exam?->examType?->name.' ('.$exam?->session_label.')'],
     ])->filter(fn (array $detail): bool => filled($detail[1])) : collect();
 
     $summary = $result['summary'] ?? null;
@@ -35,6 +35,10 @@
         ['শ্রেণিতে মেধাক্রম', $summary['class_rank'] ? BengaliNumber::convert((string) $summary['class_rank']) : null],
         ['শাখায় মেধাক্রম', $summary['section_rank'] ? BengaliNumber::convert((string) $summary['section_rank']) : null],
     ])->filter(fn (array $line): bool => filled($line[1])) : collect();
+
+    // The scanned student's ID goes along, so they only type the password.
+    $loginUrl = $student?->studentLoginUrl() ?? filament()->getPanel('student')->getLoginUrl();
+    $isLoginIdPrefilled = $student !== null;
 @endphp
 @extends('verify-layout')
 

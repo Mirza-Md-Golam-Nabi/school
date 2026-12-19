@@ -27,15 +27,19 @@
     $details = $firstPayment ? collect([
         ['রসিদ নং', preg_replace('#/\d+$#', '', $firstPayment->receipt_no)],
         ['শিক্ষার্থীর নাম', $student?->user?->name],
-        ['স্টুডেন্ট আইডি', BengaliNumber::convert((string) $student?->idCardNumber())],
-        ['শ্রেণি', $student?->class?->display_name],
-        ['রোল নং', $student ? BengaliNumber::convert(sprintf('%02d', $student->roll_no)) : null],
+        ['স্টুডেন্ট আইডি', $student?->idCardNumber()],
+        ['শ্রেণি', $student?->class?->name],
+        ['রোল নং', $student ? sprintf('%02d', $student->roll_no) : null],
         ['শাখা', $student?->section?->name],
-        ['গ্রুপ', $student?->group?->display_name],
-        ['পরিশোধের তারিখ', $formatDate($firstPayment->payment_date)],
+        ['গ্রুপ', $student?->group?->name],
+        ['পরিশোধের তারিখ', $firstPayment->payment_date?->format('d/m/Y')],
         ['পরিশোধের মাধ্যম', $firstPayment->payment_method?->getLabel()],
         ['গ্রহণকারী', $firstPayment->receivedBy?->name],
     ])->filter(fn (array $detail): bool => filled($detail[1])) : collect();
+
+    // The scanned student's ID goes along, so they only type the password.
+    $loginUrl = $student?->studentLoginUrl() ?? filament()->getPanel('student')->getLoginUrl();
+    $isLoginIdPrefilled = $student !== null;
 @endphp
 @extends('verify-layout')
 
