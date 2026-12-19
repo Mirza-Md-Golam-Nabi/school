@@ -287,7 +287,8 @@ trait ManagesClassMarksheets
 
             $descriptions[$type->value] = match (true) {
                 $bundle === null => 'এখনো তৈরি হয়নি - download-এর সময় তৈরি হবে।',
-                ! $bundle->is_generated => 'তৈরি হচ্ছে… এখন download করলে নতুন করে তৈরি হবে।',
+                $bundle->isGenerating() => 'তৈরি হচ্ছে… এখন download করলে নতুন করে তৈরি হবে।',
+                ! $bundle->is_generated => 'তৈরি নেই - download-এর সময় তৈরি হবে।',
                 $bundle->subject_language !== $subjectLanguage => ($bundle->subject_language === 'bn' ? 'বাংলা' : 'English').'-এ তৈরি আছে - এই ভাষায় download-এর সময় তৈরি হবে।',
                 $orientation !== null && $bundle->orientation !== $orientation => (MarksheetOrientation::tryFrom((string) $bundle->orientation)?->getLabel() ?? $bundle->orientation).'-এ তৈরি আছে - এই দিকে download-এর সময় তৈরি হবে।',
                 ! $bundle->isReadyFor($subjectLanguage) => 'ফাইল পাওয়া যায়নি - download-এর সময় তৈরি হবে।',

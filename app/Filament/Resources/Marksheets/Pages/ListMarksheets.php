@@ -10,6 +10,8 @@ use App\Filament\Resources\Marksheets\MarksheetResource;
 use App\Models\Classes;
 use App\Models\ExamType;
 use App\Models\Marksheet;
+use App\Models\MarksheetBundle;
+use App\Support\PdfGenerationProgress;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Select;
@@ -43,6 +45,7 @@ class ListMarksheets extends Page
 
         return [
             'classes' => app(AttachClassDocumentStatsAction::class)->handle($classes, Marksheet::class, 'marksheetStats', 'total_marksheets'),
+            'generationProgress' => PdfGenerationProgress::for(Marksheet::query(), MarksheetBundle::query())->toView('মার্কশিট'),
         ];
     }
 

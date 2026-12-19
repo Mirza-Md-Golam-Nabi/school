@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Traits\TracksPdfGeneration;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\Storage;
@@ -12,6 +13,8 @@ use Illuminate\Support\Facades\Storage;
  */
 class AdmitCardBundle extends Model
 {
+    use TracksPdfGeneration;
+
     protected $fillable = [
         'exam_id',
         'file_path',
@@ -19,12 +22,17 @@ class AdmitCardBundle extends Model
         'is_generated',
         'generation_token',
         'file_generated_at',
+        'queued_at',
+        'failed_at',
+        'notify_user_id',
     ];
 
     protected $casts = [
         'card_count' => 'integer',
         'is_generated' => 'boolean',
         'file_generated_at' => 'datetime',
+        'queued_at' => 'datetime',
+        'failed_at' => 'datetime',
     ];
 
     public function exam(): BelongsTo

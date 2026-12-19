@@ -3,10 +3,12 @@
 namespace App\Jobs;
 
 use App\Actions\BuildCombinedClassAdmitCardsPdfAction;
+use App\Actions\NotifyPdfGenerationFinishedAction;
 use App\Models\AdmitCardBundle;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Storage;
+use Throwable;
 
 /**
  * Builds one ready-made combined admit card PDF of an exam's class and
@@ -50,9 +52,26 @@ class GenerateAdmitCardBundlePdfJob implements ShouldQueue
         $bundle->update([
             'file_path' => $path,
             'card_count' => $cardCount,
-            'is_generated' => true,
-            'file_generated_at' => now(),
+            ...AdmitCardBundle::generatedAttributes(),
         ]);
+
+        app(NotifyPdfGenerationFinishedAction::class)->handle(AdmitCardBundle::class, $bundle->exam_id);
+    }
+
+    /**
+     * Show the combined PDF as failed, so the page stops waiting for it.
+     */
+    public function failed(?Throwable $exception): void
+    {
+        $bundle = AdmitCardBundle::find($this->admitCardBundleId);
+
+        if (! $bundle || ! $this->isCurrentGeneration($bundle)) {
+            return;
+        }
+
+        $bundle->markGenerationFailed();
+
+        app(NotifyPdfGenerationFinishedAction::class)->handle(AdmitCardBundle::class, $bundle->exam_id);
     }
 
     private function isCurrentGeneration(AdmitCardBundle $bundle): bool

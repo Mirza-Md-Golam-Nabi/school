@@ -3,10 +3,12 @@
 namespace App\Jobs;
 
 use App\Actions\BuildCombinedClassMarksheetPdfAction;
+use App\Actions\NotifyPdfGenerationFinishedAction;
 use App\Models\MarksheetBundle;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Storage;
+use Throwable;
 
 /**
  * Builds one ready-made combined marksheet PDF (all / passed / failed students)
@@ -55,9 +57,26 @@ class GenerateMarksheetBundlePdfJob implements ShouldQueue
         $bundle->update([
             'file_path' => $path,
             'student_count' => $studentCount,
-            'is_generated' => true,
-            'file_generated_at' => now(),
+            ...MarksheetBundle::generatedAttributes(),
         ]);
+
+        app(NotifyPdfGenerationFinishedAction::class)->handle(MarksheetBundle::class, $bundle->exam_id);
+    }
+
+    /**
+     * Show the combined PDF as failed, so the page stops waiting for it.
+     */
+    public function failed(?Throwable $exception): void
+    {
+        $bundle = MarksheetBundle::find($this->marksheetBundleId);
+
+        if (! $bundle || ! $this->isCurrentGeneration($bundle)) {
+            return;
+        }
+
+        $bundle->markGenerationFailed();
+
+        app(NotifyPdfGenerationFinishedAction::class)->handle(MarksheetBundle::class, $bundle->exam_id);
     }
 
     private function isCurrentGeneration(MarksheetBundle $bundle): bool

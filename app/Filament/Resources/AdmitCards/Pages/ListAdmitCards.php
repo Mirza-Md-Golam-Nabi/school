@@ -8,8 +8,10 @@ use App\Filament\Resources\AdmitCards\AdmitCardResource;
 use App\Filament\Resources\AdmitCards\Schemas\AdmitCardDesignRadio;
 use App\Filament\Resources\AdmitCards\Schemas\AdmitCardLanguageRadios;
 use App\Models\AdmitCard;
+use App\Models\AdmitCardBundle;
 use App\Models\Classes;
 use App\Models\ExamType;
+use App\Support\PdfGenerationProgress;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Checkbox;
 use Filament\Forms\Components\Select;
@@ -39,6 +41,7 @@ class ListAdmitCards extends Page
 
         return [
             'classes' => app(AttachClassDocumentStatsAction::class)->handle($classes, AdmitCard::class, 'admitCardStats', 'total_admit_cards'),
+            'generationProgress' => PdfGenerationProgress::for(AdmitCard::query(), AdmitCardBundle::query())->toView('Admit Card'),
         ];
     }
 

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\MarksheetBundleType;
+use App\Traits\TracksPdfGeneration;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\Storage;
@@ -13,6 +14,8 @@ use Illuminate\Support\Facades\Storage;
  */
 class MarksheetBundle extends Model
 {
+    use TracksPdfGeneration;
+
     protected $fillable = [
         'exam_id',
         'type',
@@ -23,6 +26,9 @@ class MarksheetBundle extends Model
         'is_generated',
         'generation_token',
         'file_generated_at',
+        'queued_at',
+        'failed_at',
+        'notify_user_id',
     ];
 
     protected $casts = [
@@ -30,6 +36,8 @@ class MarksheetBundle extends Model
         'student_count' => 'integer',
         'is_generated' => 'boolean',
         'file_generated_at' => 'datetime',
+        'queued_at' => 'datetime',
+        'failed_at' => 'datetime',
     ];
 
     public function exam(): BelongsTo

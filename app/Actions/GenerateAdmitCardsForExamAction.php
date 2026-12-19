@@ -20,7 +20,8 @@ class GenerateAdmitCardsForExamAction
      * and dispatch a PDF generation job for each. A student who already has a
      * card for this exam (unique student_id/exam_id) is skipped - unless the
      * card is of another design, language or page size, in which case it is
-     * switched to this one and generated again. With $force every existing
+     * switched to this one and generated again, or its last PDF job failed.
+     * With $force every existing
      * card is generated again, settings changed or not - the same row is
      * reused, so a student never ends up with two cards.
      *
@@ -68,20 +69,20 @@ class GenerateAdmitCardsForExamAction
 
         $existingCards = AdmitCard::where('exam_id', $exam->id)
             ->whereIn('student_id', $students->pluck('id'))
-            ->get(['id', 'student_id', 'design', 'page_size', 'routine_language', 'student_info_language'])
+            ->get(['id', 'student_id', 'design', 'page_size', 'routine_language', 'student_info_language', 'is_generated', 'queued_at', 'failed_at'])
             ->keyBy('student_id');
 
         foreach ($students as $student) {
             $existingCard = $existingCards->get($student->id);
 
-            if ($existingCard && ! $force && $this->matches($existingCard, $design, $pageSize, $languages)) {
+            if ($existingCard && ! $force && ! $existingCard->hasGenerationFailed() && $this->matches($existingCard, $design, $pageSize, $languages)) {
                 $skipped++;
 
                 continue;
             }
 
             if ($existingCard) {
-                $existingCard->update(['design' => $design, 'page_size' => $pageSize, 'is_generated' => false, ...$languages]);
+                $existingCard->update(['design' => $design, 'page_size' => $pageSize, ...$languages, ...AdmitCard::queuedAttributes()]);
                 GenerateAdmitCardPdfJob::dispatch($existingCard->id);
                 $updated++;
 
@@ -90,7 +91,7 @@ class GenerateAdmitCardsForExamAction
 
             $admitCard = AdmitCard::firstOrCreate(
                 ['student_id' => $student->id, 'exam_id' => $exam->id],
-                ['generated_by' => $generatedBy, 'generated_at' => now(), 'page_size' => $pageSize, 'design' => $design, ...$languages],
+                ['generated_by' => $generatedBy, 'generated_at' => now(), 'page_size' => $pageSize, 'design' => $design, ...$languages, ...AdmitCard::queuedAttributes()],
             );
 
             if (! $admitCard->wasRecentlyCreated) {
@@ -105,7 +106,7 @@ class GenerateAdmitCardsForExamAction
         }
 
         if ($created + $updated > 0 || ! $this->hasReadyBundle($exam)) {
-            app(QueueAdmitCardBundleAction::class)->handle($exam);
+            app(QueueAdmitCardBundleAction::class)->handle($exam, $generatedBy);
         }
 
         $this->logGeneration($exam, $created, $updated, $skipped, $pageSize, $design, $languages, $force);

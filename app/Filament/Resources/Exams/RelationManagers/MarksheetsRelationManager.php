@@ -7,11 +7,15 @@ use App\Filament\Resources\Marksheets\Concerns\ManagesClassMarksheets;
 use App\Filament\Resources\Marksheets\Schemas\MarksheetInfolist;
 use App\Filament\Resources\Marksheets\Tables\MarksheetsTable;
 use App\Models\Exam;
+use App\Models\Marksheet;
+use App\Models\MarksheetBundle;
+use App\Support\PdfGenerationProgress;
 use Filament\Facades\Filament;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Schemas\Schema;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
+use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
@@ -54,6 +58,10 @@ class MarksheetsRelationManager extends RelationManager
     public function table(Table $table): Table
     {
         return MarksheetsTable::configure($table, showsExam: false)
+            ->description(fn (): ?View => PdfGenerationProgress::for(
+                Marksheet::query()->where('exam_id', $this->getOwnerRecord()->getKey()),
+                MarksheetBundle::query()->where('exam_id', $this->getOwnerRecord()->getKey()),
+            )->toView('মার্কশিট'))
             ->filters([
                 SelectFilter::make('section')
                     ->label('Section')

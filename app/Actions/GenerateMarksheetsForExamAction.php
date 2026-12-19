@@ -58,7 +58,7 @@ class GenerateMarksheetsForExamAction
 
             $marksheet = $existingMarksheets->get($student->id) ?? Marksheet::firstOrCreate(
                 ['student_id' => $student->id, 'exam_id' => $exam->id],
-                ['generated_by' => $generatedBy, 'generated_at' => now()],
+                ['generated_by' => $generatedBy, 'generated_at' => now(), ...Marksheet::queuedAttributes()],
             );
 
             if ($marksheet->wasRecentlyCreated) {
@@ -67,7 +67,7 @@ class GenerateMarksheetsForExamAction
                 $marksheet->update([
                     'generated_by' => $generatedBy,
                     'generated_at' => now(),
-                    'is_generated' => false,
+                    ...Marksheet::queuedAttributes(),
                 ]);
                 $regenerated++;
             }
@@ -76,7 +76,7 @@ class GenerateMarksheetsForExamAction
         }
 
         if ($created + $regenerated > 0) {
-            $this->queueBundles($exam, $subjectLanguage, $orientation);
+            $this->queueBundles($exam, $subjectLanguage, $orientation, $generatedBy);
         }
 
         $this->logGeneration($exam, $created, $regenerated, $skippedNoRanking);
@@ -91,24 +91,29 @@ class GenerateMarksheetsForExamAction
     /**
      * Alongside the per-student PDFs, queue the three ready-made combined PDFs
      * (all / passed / failed students). Each bundle is marked not-ready with a
-     * fresh token first, so a job from an older run can't overwrite it.
+     * fresh token first, so a job from an older run can't overwrite it. All
+     * three are marked before any is dispatched, so $notifyUserId is told only
+     * when the last one is done.
      */
-    private function queueBundles(Exam $exam, string $subjectLanguage, string $orientation): void
+    private function queueBundles(Exam $exam, string $subjectLanguage, string $orientation, ?int $notifyUserId): void
     {
-        foreach (MarksheetBundleType::cases() as $type) {
-            $generationToken = (string) Str::uuid();
+        $bundles = [];
 
-            $bundle = MarksheetBundle::updateOrCreate(
+        foreach (MarksheetBundleType::cases() as $type) {
+            $bundles[] = MarksheetBundle::updateOrCreate(
                 ['exam_id' => $exam->id, 'type' => $type],
                 [
                     'subject_language' => $subjectLanguage,
                     'orientation' => $orientation,
-                    'is_generated' => false,
-                    'generation_token' => $generationToken,
+                    'generation_token' => (string) Str::uuid(),
+                    ...MarksheetBundle::queuedAttributes(),
+                    ...($notifyUserId !== null ? ['notify_user_id' => $notifyUserId] : []),
                 ],
             );
+        }
 
-            GenerateMarksheetBundlePdfJob::dispatch($bundle->id, $generationToken);
+        foreach ($bundles as $bundle) {
+            GenerateMarksheetBundlePdfJob::dispatch($bundle->id, $bundle->generation_token);
         }
     }
 

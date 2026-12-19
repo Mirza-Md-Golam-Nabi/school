@@ -12,6 +12,7 @@ use App\Models\AdmitCard;
 use App\Models\AdmitCardBundle;
 use App\Models\Classes;
 use App\Models\Exam;
+use App\Support\PdfGenerationProgress;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Checkbox;
 use Filament\Forms\Components\Select;
@@ -23,6 +24,7 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Contracts\Support\Htmlable;
+use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Livewire\Attributes\Url;
 
@@ -47,7 +49,11 @@ class ManageClassAdmitCards extends ListRecords
         $table = parent::table($table)
             ->modifyQueryUsing(fn (Builder $query) => $query->whereHas(
                 'student', fn ($q) => $q->where('current_class_id', $this->classId)
-            ));
+            ))
+            ->description(fn (): ?View => PdfGenerationProgress::for(
+                AdmitCard::query()->whereHas('student', fn (Builder $query) => $query->where('current_class_id', $this->classId)),
+                AdmitCardBundle::query()->whereHas('exam', fn (Builder $query) => $query->where('class_id', $this->classId)),
+            )->toView('Admit Card'));
 
         $examFilter = $table->getFilter('exam_id');
 
@@ -195,7 +201,8 @@ class ManageClassAdmitCards extends ListRecords
 
         return match (true) {
             $bundle === null => 'এখনো তৈরি হয়নি - download-এর সময় তৈরি হবে।',
-            ! $bundle->is_generated => 'তৈরি হচ্ছে… এখন download করলে নতুন করে তৈরি হবে।',
+            $bundle->isGenerating() => 'তৈরি হচ্ছে… এখন download করলে নতুন করে তৈরি হবে।',
+            ! $bundle->is_generated => 'তৈরি নেই - download-এর সময় তৈরি হবে।',
             $bundle->isReadyFor($currentCardCount) => "✓ তৈরি আছে - {$bundle->card_count}টি admit card, সাথে সাথে download হবে।",
             default => 'আগের ফাইলটা পুরনো হয়ে গেছে - download-এর সময় নতুন করে তৈরি হবে।',
         };

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Traits\OrdersByStudentRoll;
+use App\Traits\TracksPdfGeneration;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Str;
@@ -10,6 +11,7 @@ use Illuminate\Support\Str;
 class Marksheet extends Model
 {
     use OrdersByStudentRoll;
+    use TracksPdfGeneration;
 
     public const SHOW_QR_SETTING = 'marksheet_show_qr';
 
@@ -30,12 +32,16 @@ class Marksheet extends Model
         'file_path',
         'orientation',
         'file_generated_at',
+        'queued_at',
+        'failed_at',
     ];
 
     protected $casts = [
         'is_generated' => 'boolean',
         'generated_at' => 'datetime',
         'file_generated_at' => 'datetime',
+        'queued_at' => 'datetime',
+        'failed_at' => 'datetime',
     ];
 
     /**

@@ -3,8 +3,10 @@
 namespace App\Jobs;
 
 use App\Actions\BuildStudentMarksDetail;
+use App\Actions\NotifyPdfGenerationFinishedAction;
 use App\Enums\MarksheetOrientation;
 use App\Models\Marksheet;
+use App\Models\MarksheetBundle;
 use App\Models\StudentMeritRanking;
 use App\Support\Concerns\BuildsMpdfDocuments;
 use App\Support\MarksheetLayout;
@@ -12,6 +14,7 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Storage;
+use Throwable;
 
 class GenerateMarksheetPdfJob implements ShouldQueue
 {
@@ -76,8 +79,25 @@ class GenerateMarksheetPdfJob implements ShouldQueue
         $marksheet->update([
             'file_path' => $path,
             'orientation' => $orientation,
-            'file_generated_at' => now(),
-            'is_generated' => true,
+            ...Marksheet::generatedAttributes(),
         ]);
+
+        app(NotifyPdfGenerationFinishedAction::class)->handle(MarksheetBundle::class, $marksheet->exam_id);
+    }
+
+    /**
+     * Show the marksheet as failed, so the page stops waiting for it.
+     */
+    public function failed(?Throwable $exception): void
+    {
+        $marksheet = Marksheet::find($this->marksheetId);
+
+        if (! $marksheet) {
+            return;
+        }
+
+        $marksheet->markGenerationFailed();
+
+        app(NotifyPdfGenerationFinishedAction::class)->handle(MarksheetBundle::class, $marksheet->exam_id);
     }
 }

@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\AdmitCards\Tables;
 
 use App\Actions\QueueAdmitCardBundleAction;
+use App\Filament\Resources\Concerns\PdfGeneratedColumn;
 use App\Jobs\GenerateAdmitCardPdfJob;
 use App\Models\AdmitCard;
 use App\Models\Exam;
@@ -13,7 +14,6 @@ use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\ViewAction;
 use Filament\Notifications\Notification;
 use Filament\Support\Icons\Heroicon;
-use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
@@ -41,10 +41,7 @@ class AdmitCardsTable
                 TextColumn::make('exam.examType.name')
                     ->label('Exam')
                     ->description(fn (AdmitCard $record): string => (string) $record->exam?->session_year),
-                IconColumn::make('is_generated')
-                    ->label('Generated')
-                    ->boolean()
-                    ->alignCenter(),
+                PdfGeneratedColumn::make(),
                 TextColumn::make('file_generated_at')
                     ->label('Generated At')
                     ->dateTime()
@@ -82,7 +79,7 @@ class AdmitCardsTable
                         ->requiresConfirmation()
                         ->color('warning')
                         ->action(function (AdmitCard $record) {
-                            $record->update(['is_generated' => false]);
+                            $record->update(AdmitCard::queuedAttributes());
                             GenerateAdmitCardPdfJob::dispatch($record->id);
                             app(QueueAdmitCardBundleAction::class)->handle($record->exam);
 

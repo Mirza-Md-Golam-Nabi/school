@@ -2,11 +2,14 @@
 
 namespace App\Jobs;
 
+use App\Actions\NotifyPdfGenerationFinishedAction;
 use App\Actions\RenderAdmitCardPdfAction;
 use App\Models\AdmitCard;
+use App\Models\AdmitCardBundle;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Storage;
+use Throwable;
 
 class GenerateAdmitCardPdfJob implements ShouldQueue
 {
@@ -34,8 +37,25 @@ class GenerateAdmitCardPdfJob implements ShouldQueue
 
         $admitCard->update([
             'file_path' => $path,
-            'file_generated_at' => now(),
-            'is_generated' => true,
+            ...AdmitCard::generatedAttributes(),
         ]);
+
+        app(NotifyPdfGenerationFinishedAction::class)->handle(AdmitCardBundle::class, $admitCard->exam_id);
+    }
+
+    /**
+     * Show the admit card as failed, so the page stops waiting for it.
+     */
+    public function failed(?Throwable $exception): void
+    {
+        $admitCard = AdmitCard::find($this->admitCardId);
+
+        if (! $admitCard) {
+            return;
+        }
+
+        $admitCard->markGenerationFailed();
+
+        app(NotifyPdfGenerationFinishedAction::class)->handle(AdmitCardBundle::class, $admitCard->exam_id);
     }
 }

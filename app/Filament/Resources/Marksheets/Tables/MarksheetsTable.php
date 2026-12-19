@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Marksheets\Tables;
 
 use App\Enums\InvoiceStatus;
+use App\Filament\Resources\Concerns\PdfGeneratedColumn;
 use App\Jobs\GenerateMarksheetPdfJob;
 use App\Models\Exam;
 use App\Models\Marksheet;
@@ -15,7 +16,6 @@ use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\ViewAction;
 use Filament\Notifications\Notification;
 use Filament\Support\Icons\Heroicon;
-use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
@@ -58,10 +58,7 @@ class MarksheetsTable
                     ->label('Exam')
                     ->description(fn (Marksheet $record): string => (string) $record->exam?->session_year)
                     ->visible($showsExam),
-                IconColumn::make('is_generated')
-                    ->label('Generated')
-                    ->boolean()
-                    ->alignCenter(),
+                PdfGeneratedColumn::make(),
                 TextColumn::make('file_generated_at')
                     ->label('Generated At')
                     ->dateTime()
@@ -104,7 +101,7 @@ class MarksheetsTable
                         ->requiresConfirmation()
                         ->color('warning')
                         ->action(function (Marksheet $record) {
-                            $record->update(['is_generated' => false]);
+                            $record->update(Marksheet::queuedAttributes());
                             GenerateMarksheetPdfJob::dispatch($record->id);
 
                             Notification::make()

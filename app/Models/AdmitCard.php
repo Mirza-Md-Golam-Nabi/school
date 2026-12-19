@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\AdmitCardDesign;
 use App\Traits\OrdersByStudentRoll;
+use App\Traits\TracksPdfGeneration;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Str;
@@ -11,6 +12,7 @@ use Illuminate\Support\Str;
 class AdmitCard extends Model
 {
     use OrdersByStudentRoll;
+    use TracksPdfGeneration;
 
     public const SHOW_QR_SETTING = 'admit_card_show_qr';
 
@@ -26,6 +28,8 @@ class AdmitCard extends Model
         'generated_at',
         'file_path',
         'file_generated_at',
+        'queued_at',
+        'failed_at',
     ];
 
     protected $casts = [
@@ -33,6 +37,8 @@ class AdmitCard extends Model
         'design' => AdmitCardDesign::class,
         'generated_at' => 'datetime',
         'file_generated_at' => 'datetime',
+        'queued_at' => 'datetime',
+        'failed_at' => 'datetime',
     ];
 
     /**
