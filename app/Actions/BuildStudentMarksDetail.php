@@ -476,9 +476,11 @@ class BuildStudentMarksDetail
      * or days present for attendance) and what that converted to (marks out
      * of `out_of`, its share of the rule's full marks). The part made by this
      * exam itself (`is_own`) always comes; the others only where the rule
-     * shows its parts on the marksheet.
+     * shows its parts on the marksheet. `at_rule_rate` is false where a part
+     * the subject was not examined in (or was kept out of) gave its share to
+     * the others, so none was converted at the percentage the rule says.
      *
-     * @return list<array{name: string, is_own: bool, weight: float, marks: float, out_of: ?float, raw_marks: ?float, raw_total: ?float, raw_percent: ?float, is_absent: bool, passed: ?bool}>
+     * @return list<array{name: string, is_own: bool, weight: float, marks: float, out_of: ?float, raw_marks: ?float, raw_total: ?float, raw_percent: ?float, at_rule_rate: bool, is_absent: bool, passed: ?bool}>
      */
     private function components(StudentResult $result): array
     {
@@ -492,10 +494,12 @@ class BuildStudentMarksDetail
         $this->showsBreakdown[$result->exam_id] ??= $exam?->showsResultBreakdownOn('marksheet') ?? true;
 
         $fullMarks = (float) $result->final_full_marks;
+        $atRuleRate = collect($result->result_breakdown ?? [])
+            ->doesntContain(fn (array $component): bool => ! $component['held'] && (float) $component['weight_percent'] > 0);
 
         return collect($result->result_breakdown ?? [])
             ->where('held', true)
-            ->map(function (array $component) use ($exam, $fullMarks): array {
+            ->map(function (array $component) use ($exam, $fullMarks, $atRuleRate): array {
                 $outOf = $fullMarks > 0 ? round((float) $component['effective_weight'] / 100 * $fullMarks, 2) : null;
                 $rawScore = $this->rawScore($component);
 
@@ -515,6 +519,7 @@ class BuildStudentMarksDetail
                         && $rawScore['raw_total'] !== null
                         && round($rawScore['raw_marks'], 2) === round((float) $component['marks'], 2)
                         && round($rawScore['raw_total'], 2) === $outOf,
+                    'at_rule_rate' => $atRuleRate,
                     'is_absent' => (bool) $component['is_absent'],
                     'passed' => $component['passed'],
                 ];

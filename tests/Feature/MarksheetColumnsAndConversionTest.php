@@ -285,6 +285,31 @@ it('prints the converted marks\' fractions unless the column is set to hide them
     expect(layoutTestTableText(layoutTestRender($ranking->fresh())))->toContain("Bangla 100 50 31 81 41/50 80 20 73 18.25 {$total}");
 });
 
+it('prints a dash for the converted marks of a subject not converted at the rule\'s percentages', function (array $leftOut, string $expected) {
+    ['ranking' => $ranking, 'class' => $class, 'student' => $student] = layoutTestSemesterResult();
+    $english = Subject::create(['name' => 'English', 'has_mcq' => false, 'has_written' => true, 'has_practical' => false, 'is_active' => true]);
+    $english->classes()->attach($class->id, ['subject_type' => SubjectType::Compulsory->value]);
+
+    foreach (Exam::with('examType')->orderBy('start_date')->get() as $exam) {
+        layoutTestMarks($exam, $english, $student, ['written' => 100], ['written' => 60]);
+
+        if (in_array($exam->examType->name, $leftOut, true)) {
+            ExamSubjectConfig::where('exam_id', $exam->id)->where('subject_id', $english->id)->sole()->update(['contributes_to_target' => false]);
+        }
+    }
+
+    app(CalculateExamRankings::class)->execute(Exam::find($ranking->exam_id));
+    $ranking = StudentMeritRanking::where('exam_id', $ranking->exam_id)->sole();
+
+    expect(layoutTestTableText(layoutTestRender($ranking)))
+        ->toContain('Bangla 100 50 30 80 40 80 20 72 18 78')
+        ->toContain($expected);
+})->with([
+    'every part counted' => [[], 'English 100 60 - 60 30 60 15 60 15 60'],
+    'only the exam itself counted' => [['1st Semester', '2nd Semester'], 'English 100 60 - 60 - - - - - 60'],
+    'one part left out' => [['1st Semester'], 'English 100 60 - 60 - - - 60 - 60'],
+]);
+
 it('hides the other parts\' obtained or converted marks apart from the exam\'s own converted marks', function (string $hidden, string $expected) {
     ['ranking' => $ranking] = layoutTestSemesterResult();
 

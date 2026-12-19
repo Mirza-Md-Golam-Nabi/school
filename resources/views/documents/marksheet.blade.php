@@ -121,6 +121,9 @@
     $convertedCell = fn (?array $component, MarksheetColumn $column): string => match (true) {
         $component === null => '-',
         $component['is_absent'] => __('Absent'),
+        // Not converted at the percentage the column stands for: the subject's
+        // Marks say what it came to.
+        ! $component['at_rule_rate'] => '-',
         // Rounded for printing only: the result is made from the exact marks.
         default => $outOf($showsFractions($column) ? $component['marks'] : round($component['marks']), $component['out_of'], $column),
     };
