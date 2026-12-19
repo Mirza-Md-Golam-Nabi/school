@@ -24,8 +24,10 @@ use Filament\Schemas\Components\Fieldset;
 class MarksheetLayout
 {
     /**
-     * School setting: JSON {column: {label, label_bn, hidden, out_of}} - out_of
-     * only on the columns that have a total (MarksheetColumn::hasOutOf()).
+     * School setting: JSON {column: {label, label_bn, hidden, out_of, fractions}}
+     * - out_of only on the columns that have a total
+     * (MarksheetColumn::hasOutOf()), fractions only on the converted ones
+     * (MarksheetColumn::hasFractions()).
      */
     public const COLUMNS_SETTING = 'marksheet_columns';
 
@@ -95,6 +97,26 @@ class MarksheetLayout
     }
 
     /**
+     * Whether the column prints its marks' fraction ("34.4") and not the
+     * nearest whole number ("34"): the class's choice, else the school's,
+     * else yes. Only the printed number changes, never the result.
+     */
+    public static function showsFractions(MarksheetColumn $column, ?Classes $class = null): bool
+    {
+        if (! $column->hasFractions()) {
+            return true;
+        }
+
+        $classChoice = self::classColumns($class)[$column->value]['fractions'] ?? null;
+
+        if (in_array($classChoice, [self::CLASS_SHOW, self::CLASS_HIDE], true)) {
+            return $classChoice === self::CLASS_SHOW;
+        }
+
+        return (bool) (self::schoolColumns()[$column->value]['fractions'] ?? true);
+    }
+
+    /**
      * Where the logo prints in the marksheet's header - above the school's
      * name unless Institute Settings puts it on the left.
      */
@@ -106,9 +128,9 @@ class MarksheetLayout
 
     /**
      * Every column's name, whether it prints and whether its marks print
-     * with their total, for one class.
+     * with their total and their fraction, for one class.
      *
-     * @return array<string, array{label: string, visible: bool, out_of: bool}>
+     * @return array<string, array{label: string, visible: bool, out_of: bool, fractions: bool}>
      */
     public static function columns(?Classes $class = null): array
     {
@@ -119,6 +141,7 @@ class MarksheetLayout
                 'label' => self::label($column, $class),
                 'visible' => self::isVisible($column, $class),
                 'out_of' => self::showsOutOf($column, $class),
+                'fractions' => self::showsFractions($column, $class),
             ];
         }
 
@@ -163,6 +186,7 @@ class MarksheetLayout
                 'label_bn' => $saved[$column->value]['label_bn'] ?? '',
                 'hidden' => (bool) ($saved[$column->value]['hidden'] ?? false),
                 ...($column->hasOutOf() ? ['out_of' => (bool) ($saved[$column->value]['out_of'] ?? false)] : []),
+                ...($column->hasFractions() ? ['fractions' => (bool) ($saved[$column->value]['fractions'] ?? true)] : []),
             ];
         }
 
@@ -188,6 +212,7 @@ class MarksheetLayout
                 'label_bn' => trim((string) ($values['label_bn'] ?? '')),
                 'hidden' => (bool) ($values['hidden'] ?? false),
                 ...($column->hasOutOf() ? ['out_of' => (bool) ($values['out_of'] ?? false)] : []),
+                ...($column->hasFractions() ? ['fractions' => (bool) ($values['fractions'] ?? true)] : []),
             ];
         }
 
@@ -233,7 +258,7 @@ class MarksheetLayout
         $path = $forClass ? "marksheet_settings.columns.{$column->value}" : self::COLUMNS_SETTING.".{$column->value}";
 
         return Fieldset::make($column->getLabel())
-            ->columns(['default' => 1, 'md' => $column->hasOutOf() ? 4 : 3])
+            ->columns(['default' => 1, 'md' => 3 + (int) $column->hasOutOf() + (int) $column->hasFractions()])
             ->schema([
                 TextInput::make("{$path}.label")
                     ->label('Name (English)')
@@ -252,6 +277,7 @@ class MarksheetLayout
                         ->label('Hide On Marksheet')
                         ->inline(false),
                 ...($column->hasOutOf() ? [self::outOfField($path, $forClass)] : []),
+                ...($column->hasFractions() ? [self::fractionsField($path, $forClass)] : []),
             ]);
     }
 
@@ -265,6 +291,20 @@ class MarksheetLayout
             : Toggle::make("{$path}.out_of")
                 ->label('Show Out Of Marks')
                 ->helperText('চালু: ৮০/১০০, বন্ধ: শুধু ৮০')
+                ->inline(false);
+    }
+
+    private static function fractionsField(string $path, bool $forClass): Select|Toggle
+    {
+        return $forClass
+            ? Select::make("{$path}.fractions")
+                ->label('Show Fractions')
+                ->options([self::CLASS_SHOW => 'দেখাও (৩৪.৪)', self::CLASS_HIDE => 'লুকাও (শুধু ৩৪)'])
+                ->placeholder('Institute Settings অনুযায়ী')
+            : Toggle::make("{$path}.fractions")
+                ->label('Show Fractions')
+                ->helperText('চালু: ৩৪.৪, বন্ধ: শুধু ৩৪')
+                ->default(true)
                 ->inline(false);
     }
 

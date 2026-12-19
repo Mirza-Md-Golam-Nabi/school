@@ -81,6 +81,18 @@ enum MarksheetColumn: string implements HasLabel
     }
 
     /**
+     * Whether the column's marks come out of a conversion, so they can have
+     * a fraction (34.4) that may print or be rounded away (34).
+     */
+    public function hasFractions(): bool
+    {
+        return match ($this) {
+            self::Converted, self::PartConverted => true,
+            default => false,
+        };
+    }
+
+    /**
      * The marks parts entered for an exam (MCQ / CQ / Practical), keyed by
      * the part name used in the exam's subject configs.
      *

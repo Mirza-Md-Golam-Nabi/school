@@ -44,7 +44,7 @@
 | Merged Subjects | default `pass_rule`, `component_pass_rule`, `absent_rule`, `rounding` | merge rule null হলে |
 | Admit Card | `admit_card_footer_text`, QR toggle | admit card PDF |
 | Marksheet | `marksheet_use_logo`, `marksheet_logo_position` (`top` / `left`), `marksheet_use_watermark`, `marksheet_watermark_text`, `marksheet_footer_text`, QR toggle | marksheet PDF |
-| Marksheet Columns & Page | `marksheet_columns` (JSON - প্রতিটা `MarksheetColumn`-এর `label`, `label_bn`, `hidden`, আর `hasOutOf()` কলামে `out_of`), `marksheet_orientation` (`P` / `L`) - `MarksheetLayout::schoolFormState()` / `saveSchoolSettings()` | marksheet PDF; CQ / MCQ / Practical-এর নাম marks entry, Excel ও subject config-এও |
+| Marksheet Columns & Page | `marksheet_columns` (JSON - প্রতিটা `MarksheetColumn`-এর `label`, `label_bn`, `hidden`, আর `hasOutOf()` কলামে `out_of`, `hasFractions()` কলামে `fractions`), `marksheet_orientation` (`P` / `L`) - `MarksheetLayout::schoolFormState()` / `saveSchoolSettings()` | marksheet PDF; CQ / MCQ / Practical-এর নাম marks entry, Excel ও subject config-এও |
 | Fee Payment Slip | QR toggle | slip PDF |
 | ID card | design / template / logo colour / fields / validity / issue date (প্রতি card type) | ID card page-এ set |
 | Question Bank | url, code, secret (encrypted), connected flag | `QuestionBankConnection` |

@@ -58,6 +58,7 @@
     $columnLabel = fn (MarksheetColumn $column): string => $layoutColumns[$column->value]['label'];
     $shows = fn (MarksheetColumn $column): bool => $layoutColumns[$column->value]['visible'];
     $showsOutOf = fn (MarksheetColumn $column): bool => $layoutColumns[$column->value]['out_of'];
+    $showsFractions = fn (MarksheetColumn $column): bool => $layoutColumns[$column->value]['fractions'];
     $orientation ??= MarksheetLayout::orientation($exam->class)->value;
     $isLandscape = $orientation === MarksheetOrientation::Landscape->value;
 
@@ -120,7 +121,8 @@
     $convertedCell = fn (?array $component, MarksheetColumn $column): string => match (true) {
         $component === null => '-',
         $component['is_absent'] => __('Absent'),
-        default => $outOf($component['marks'], $component['out_of'], $column),
+        // Rounded for printing only: the result is made from the exact marks.
+        default => $outOf($showsFractions($column) ? $component['marks'] : round($component['marks']), $component['out_of'], $column),
     };
     $rawCell = fn (?array $component, MarksheetColumn $column): string => match (true) {
         $component === null => '-',

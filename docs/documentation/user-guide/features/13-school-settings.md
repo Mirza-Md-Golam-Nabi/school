@@ -142,9 +142,10 @@
 | Name (English) / Name (বাংলা) | প্রতিটা কলামের নাম (যেমন CQ → "Creative" / "সৃজনশীল")। খালি রাখলে ডিফল্ট নাম। |
 | Hide On Marksheet | চালু করলে কলামটা মার্কশিটে ছাপা হবে না (যেমন Best) |
 | Show Out Of Marks | শুধু Exam Total, Obtained ও Converted কলামে। চালু করলে ৮০/১০০, বন্ধ থাকলে (ডিফল্ট) শুধু ৮০ ছাপা হয় |
+| Show Fractions | শুধু দুই Converted কলামে। চালু থাকলে (ডিফল্ট) দশমিকসহ ৩৪.৪, বন্ধ করলে শুধু ৩৪ ছাপা হয়। রেজাল্টের হিসাব বদলায় না |
 
 - CQ / MCQ / Practical-এর নাম নম্বর বসানোর পেজ, Excel ফাইল ও পরীক্ষার বিষয় সেটআপেও দেখায়।
-- কোনো ক্লাস চাইলে **Classes → Edit → Marksheet** থেকে নিজের জন্য আলাদা নাম, লুকানো, Show Out Of Marks ও দিক দিতে পারে।
+- কোনো ক্লাস চাইলে **Classes → Edit → Marksheet** থেকে নিজের জন্য আলাদা নাম, লুকানো, Show Out Of Marks, Show Fractions ও দিক দিতে পারে।
 - কলামগুলোর বিবরণ: [Document Management → মার্কশিটের কলাম ও পৃষ্ঠার দিক](07-document-management.md#৭৫ক-মার্কশিটের-কলাম-ও-পৃষ্ঠার-দিক)।
 
 ### ঝ. Fee Payment Slip

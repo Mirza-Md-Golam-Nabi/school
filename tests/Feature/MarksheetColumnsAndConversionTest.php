@@ -199,6 +199,7 @@ it('saves the column names, hidden columns and orientation from institute settin
             'marksheet_columns.written.label_bn' => 'সৃজনশীল',
             'marksheet_columns.best.hidden' => true,
             'marksheet_columns.exam_total.out_of' => true,
+            'marksheet_columns.converted.fractions' => false,
             'marksheet_use_logo' => true,
             MarksheetLayout::LOGO_POSITION_SETTING => MarksheetLogoPosition::Left->value,
             MarksheetLayout::ORIENTATION_SETTING => MarksheetOrientation::Landscape->value,
@@ -211,6 +212,8 @@ it('saves the column names, hidden columns and orientation from institute settin
         ->and(MarksheetLayout::isVisible(MarksheetColumn::Grade))->toBeTrue()
         ->and(MarksheetLayout::showsOutOf(MarksheetColumn::ExamTotal))->toBeTrue()
         ->and(MarksheetLayout::showsOutOf(MarksheetColumn::Converted))->toBeFalse()
+        ->and(MarksheetLayout::showsFractions(MarksheetColumn::Converted))->toBeFalse()
+        ->and(MarksheetLayout::showsFractions(MarksheetColumn::PartConverted))->toBeTrue()
         ->and(MarksheetLayout::logoPosition())->toBe(MarksheetLogoPosition::Left)
         ->and(MarksheetLayout::orientation())->toBe(MarksheetOrientation::Landscape);
 });
@@ -224,6 +227,7 @@ it('saves a class\'s own marksheet columns and orientation', function () {
             'marksheet_settings.columns.mcq.label' => 'Objective',
             'marksheet_settings.columns.best.visibility' => MarksheetLayout::CLASS_HIDE,
             'marksheet_settings.columns.part_converted.out_of' => MarksheetLayout::CLASS_SHOW,
+            'marksheet_settings.columns.part_converted.fractions' => MarksheetLayout::CLASS_HIDE,
             'marksheet_settings.orientation' => MarksheetOrientation::Landscape->value,
         ])
         ->call('save')
@@ -234,6 +238,8 @@ it('saves a class\'s own marksheet columns and orientation', function () {
     expect(MarksheetLayout::label(MarksheetColumn::Mcq, $class))->toBe('Objective')
         ->and(MarksheetLayout::isVisible(MarksheetColumn::Best, $class))->toBeFalse()
         ->and(MarksheetLayout::showsOutOf(MarksheetColumn::PartConverted, $class))->toBeTrue()
+        ->and(MarksheetLayout::showsFractions(MarksheetColumn::PartConverted, $class))->toBeFalse()
+        ->and(MarksheetLayout::showsFractions(MarksheetColumn::Converted, $class))->toBeTrue()
         ->and(MarksheetLayout::orientation($class))->toBe(MarksheetOrientation::Landscape);
 });
 
@@ -253,6 +259,30 @@ it('prints what the marks are out of only in the columns set to show it, the cla
     ]]]);
 
     expect(layoutTestTableText(layoutTestRender($ranking->fresh())))->toContain('Bangla 100 50 30 80 40/50 80 20/25 72 18/25 78');
+});
+
+it('prints the converted marks\' fractions unless the column is set to hide them, the class before the school', function () {
+    ['ranking' => $ranking, 'class' => $class] = layoutTestSemesterResult();
+
+    // 2nd Semester 73/100 → 18.25 of 25; Final 50 + 31 = 81 → 40.5 of 50.
+    StudentResult::where('exam_id', '!=', $ranking->exam_id)->where('written_marks', 72)->sole()->update(['written_marks' => 73]);
+    StudentResult::where('exam_id', $ranking->exam_id)->sole()->update(['mcq_marks' => 31]);
+    app(CalculateExamRankings::class)->execute(Exam::find($ranking->exam_id));
+    $ranking = StudentMeritRanking::where('exam_id', $ranking->exam_id)->sole();
+    $total = rtrim(rtrim(number_format((float) StudentResult::where('exam_id', $ranking->exam_id)->sole()->final_marks, 2, '.', ''), '0'), '.');
+
+    expect(layoutTestTableText(layoutTestRender($ranking)))->toContain("Bangla 100 50 31 81 40.5 80 20 73 18.25 {$total}");
+
+    SchoolSetting::set(MarksheetLayout::COLUMNS_SETTING, json_encode([
+        'converted' => ['fractions' => false, 'out_of' => true],
+        'part_converted' => ['fractions' => false],
+    ]));
+
+    expect(layoutTestTableText(layoutTestRender($ranking->fresh())))->toContain("Bangla 100 50 31 81 41/50 80 20 73 18 {$total}");
+
+    $class->update(['marksheet_settings' => ['columns' => ['part_converted' => ['fractions' => MarksheetLayout::CLASS_SHOW]]]]);
+
+    expect(layoutTestTableText(layoutTestRender($ranking->fresh())))->toContain("Bangla 100 50 31 81 41/50 80 20 73 18.25 {$total}");
 });
 
 it('hides the other parts\' obtained or converted marks apart from the exam\'s own converted marks', function (string $hidden, string $expected) {
