@@ -29,7 +29,8 @@ class ExamAllSubjectsMarksSpreadsheetActions
     /**
      * The subjects of the exam the user may enter marks of: all of them for
      * an admin with the academic edit permission and for the exam's class
-     * teacher, and only their own subjects for any other teacher.
+     * teacher when the admin allows that, and only their own subjects for any
+     * other teacher.
      *
      * @return list<int>
      */
@@ -46,7 +47,7 @@ class ExamAllSubjectsMarksSpreadsheetActions
         return match (Filament::getCurrentPanel()?->getId()) {
             'admin' => EnterStudentMarks::canAccess() ? $examSubjectIds->all() : [],
             'teacher' => match (true) {
-                ClassTeacherAccess::isClassTeacherOf($user, $exam->class_id) => $examSubjectIds->all(),
+                ClassTeacherAccess::canEnterAllMarksOf($user, $exam) => $examSubjectIds->all(),
                 $user->teacherProfile !== null => $examSubjectIds->intersect(
                     TeacherSubject::where('teacher_id', $user->teacherProfile->id)
                         ->where('class_id', $exam->class_id)

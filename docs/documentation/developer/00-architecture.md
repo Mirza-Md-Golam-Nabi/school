@@ -245,7 +245,7 @@ Acting admin-রা ইচ্ছাকৃতভাবে bypass পায় ন
 |---|---|---|
 | User Management | `UserPermission` | `view/create/edit/delete_users`, `view/create/edit/delete_roles`, `assign_roles`, `assign_permissions` |
 | Profile Management | `ProfilePermission` | student / teacher / staff profile প্রতিটার `view, create, edit, delete, restore, force_delete` |
-| Academic Structure | `AcademicPermission` | `view/create/edit/delete/force_delete/restore_academic`, `send_exam_notifications` |
+| Academic Structure | `AcademicPermission` | `view/create/edit/delete/force_delete/restore_academic`, `send_exam_notifications`, `class_teacher_edit_all_marks` |
 | Attendance | `AttendancePermission` | `mark_attendance`, `view_attendance`, `manage_attendance_settings`, `manage_attendance_devices` |
 | Fee & Finance | `FeePermission` | fee types, fee structures, fee discounts, student fee invoices, fee payments, late fee rules, school accounts, account transactions, transaction categories, fund transactions - প্রতিটার view/create/edit/delete; এবং `mark_fee_default`, `recover_fee_default` |
 | Salary Management | `SalaryPermission` | salary components, structures, invoices, payments, bulk payments - প্রতিটার view/create/edit/delete |

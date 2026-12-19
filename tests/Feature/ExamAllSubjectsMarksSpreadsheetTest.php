@@ -4,6 +4,7 @@ use App\Actions\BuildExamAllSubjectsMarksSpreadsheetAction;
 use App\Actions\BuildExamMarksSpreadsheetAction;
 use App\Enums\EmploymentStatus;
 use App\Enums\Gender;
+use App\Enums\Permissions\AcademicPermission;
 use App\Enums\SubjectType;
 use App\Enums\UserType;
 use App\Filament\Resources\Exams\Actions\ExamAllSubjectsMarksSpreadsheetActions;
@@ -14,6 +15,7 @@ use App\Models\Classes;
 use App\Models\Exam;
 use App\Models\ExamSubjectConfig;
 use App\Models\ExamType;
+use App\Models\Permission;
 use App\Models\StudentProfile;
 use App\Models\StudentResult;
 use App\Models\StudentSubjectExemption;
@@ -198,7 +200,7 @@ it('hides upload once the result is published', function () {
         ->assertActionHidden(TestAction::make('uploadAllSubjectsMarks')->table());
 });
 
-it('gives a subject teacher only their own subjects and the class teacher all of them on the teacher panel', function () {
+it('gives a subject teacher only their own subjects and the class teacher all of them once permitted on the teacher panel', function () {
     Filament::setCurrentPanel('teacher');
 
     $subjectTeacher = allMarksTeacher();
@@ -217,6 +219,11 @@ it('gives a subject teacher only their own subjects and the class teacher all of
     $classTeacher = allMarksTeacher();
     $this->class->update(['class_teacher_id' => $classTeacher->id]);
     $this->actingAs($classTeacher->user);
+
+    expect(ExamAllSubjectsMarksSpreadsheetActions::subjectIdsFor($this->exam))->toBe([]);
+
+    Permission::findOrCreate(AcademicPermission::CLASS_TEACHER_EDIT_ALL_MARKS->value, 'web');
+    $classTeacher->user->givePermissionTo(AcademicPermission::CLASS_TEACHER_EDIT_ALL_MARKS->value);
 
     expect(ExamAllSubjectsMarksSpreadsheetActions::subjectIdsFor($this->exam))->toEqualCanonicalizing([$this->bangla->id, $this->physics->id]);
 

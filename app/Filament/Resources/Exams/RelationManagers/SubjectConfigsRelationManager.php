@@ -21,6 +21,7 @@ use App\Models\ExamSubjectConfig;
 use App\Models\ResultRule;
 use App\Models\Subject;
 use App\Models\TeacherSubject;
+use App\Support\ClassTeacherAccess;
 use Closure;
 use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
@@ -595,7 +596,8 @@ class SubjectConfigsRelationManager extends RelationManager
 
     /**
      * Admins can always enter marks; a teacher only for a subject they're
-     * actually assigned to teach in that class (via TeacherSubject).
+     * actually assigned to teach in that class (via TeacherSubject), or for
+     * every subject as a class teacher the admin has allowed that.
      */
     private static function canEnterMarks(ExamSubjectConfig $record): bool
     {
@@ -603,13 +605,9 @@ class SubjectConfigsRelationManager extends RelationManager
             return EnterStudentMarks::canAccess();
         }
 
-        $teacherProfile = auth()->user()?->teacherProfile;
+        $user = auth()->user();
 
-        return (bool) $teacherProfile?->isAssignedToTeach(
-            $record->exam->class_id,
-            $record->subject_id,
-            $record->exam->session_year,
-        );
+        return $user !== null && ClassTeacherAccess::canEnterMarksOf($user, $record->exam, (int) $record->subject_id);
     }
 
     private static function resolveEnterMarksUrl(ExamSubjectConfig $record): string

@@ -2,7 +2,9 @@
 
 namespace App\Support;
 
+use App\Enums\Permissions\AcademicPermission;
 use App\Models\Classes;
+use App\Models\Exam;
 use App\Models\User;
 
 /**
@@ -46,5 +48,30 @@ class ClassTeacherAccess
     public static function canSeeStudentsOf(User $user, ?int $classId): bool
     {
         return $user->can('view_student_profiles') || static::isClassTeacherOf($user, $classId);
+    }
+
+    /**
+     * Whether the user may enter the marks of every subject of the exam as its
+     * class teacher - only while the admin gives the role that permission.
+     */
+    public static function canEnterAllMarksOf(User $user, Exam $exam): bool
+    {
+        return $user->can(AcademicPermission::CLASS_TEACHER_EDIT_ALL_MARKS->value)
+            && static::isClassTeacherOf($user, $exam->class_id);
+    }
+
+    /**
+     * Whether a teacher may enter this subject's marks in the exam: the one
+     * assigned to teach it in the exam's class and session, or the class
+     * teacher allowed to enter every subject's.
+     */
+    public static function canEnterMarksOf(User $user, Exam $exam, int $subjectId): bool
+    {
+        if ($user->teacherProfile?->isAssignedToTeach($exam->class_id, $subjectId, $exam->session_year)) {
+            return true;
+        }
+
+        return static::canEnterAllMarksOf($user, $exam)
+            && $exam->subjectConfigs()->where('subject_id', $subjectId)->exists();
     }
 }

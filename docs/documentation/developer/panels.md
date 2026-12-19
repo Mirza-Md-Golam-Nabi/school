@@ -56,7 +56,7 @@ Navigation ম্যাপ: [00-architecture.md ০.৮](00-architecture.md#০�
 | `MySalary` | Salary / 5 | - |
 | `Faqs` | - / 90 | `isTeacher()` ও `view_faqs`; শুধু teacher audience-এর FAQ - দেখুন [05](features/05-communication.md#৫৯ক-faq-central-sync) |
 | `MyProfile` | লুকানো (dashboard profile card থেকে) | - |
-| `EnterStudentMarks` | লুকানো | `isAssignedToTeach(class, subject, exam session)` নইলে 403; Excel download / upload action-ও একই চেক (`authorizeMarksEntry()`) |
+| `EnterStudentMarks` | লুকানো | `ClassTeacherAccess::canEnterMarksOf()` (assigned subject, অথবা `class_teacher_edit_all_marks` সহ class teacher) নইলে 403; Excel download / upload action-ও একই চেক (`authorizeMarksEntry()`) |
 
 ### Resources (`app/Filament/Teacher/Resources/`)
 
@@ -66,7 +66,7 @@ Navigation ম্যাপ: [00-architecture.md ০.৮](00-architecture.md#০�
 | `StudentFeeInvoices` | Fee → Fee Invoices | `ScopesToClassTeacherStudents` - class teacher যে class-এর, সেই class-এর student | `HasEntityPermissions` (`*_student_fee_invoices`) |
 | `FeePayments` | Fee → Collect Fee | একই | `HasEntityPermissions` (`*_fee_payments`) |
 
-Exam view-এ admin-এর `SubjectConfigsRelationManager` ব্যবহার হয়, কিন্তু `isAdminPanel()` false হওয়ায় create / delete / restore লুকানো, আর `Enter Marks` শুধু assigned subject-এ; `Send Marks` ও Merit Rankings-এর এক student-এর `Send Result` দেখায় না (`canSend()` admin panel চায়)।
+Exam view-এ admin-এর `SubjectConfigsRelationManager` ব্যবহার হয়, কিন্তু `isAdminPanel()` false হওয়ায় create / delete / restore লুকানো, আর `Enter Marks` শুধু assigned subject-এ (`class_teacher_edit_all_marks` থাকলে class teacher-এর সব subject-এ); `Send Marks` ও Merit Rankings-এর এক student-এর `Send Result` দেখায় না (`canSend()` admin panel চায়)।
 
 `ViewExam` header-এ admin-এর `EditExam`-এর একই action: `ExamResultActions::calculateRankings()`, `ExamNotificationActions::sendResult()`, `ExamResultActions::attendanceTotals()`। দেখায় শুধু exam-এর class-এর class teacher-কে (`ExamResultActions::canManage()` → `ClassTeacherAccess::isClassTeacherOf()`); `sendResult` আরও `send_exam_notifications` চায় (`canSendResult()`), `attendanceTotals` চায় `Teacher\Pages\ExamAttendanceTotals::canAccess()` (`mark_attendance`) ও সেই panel-এর পেজে link করে। Calculate Rankings published exam-এও চলে। নিচের ট্যাব: সবার জন্য `SubjectConfigs` ও `MeritRankings`; class teacher-কে আরও `Schedule`, `SubjectMerges` (দুটোয় লেখা যায়), `TabulationSheet`, `ExamReport` - admin-এর relation manager, trait `SharedWithExamClassTeacher` / `EditableByExamClassTeacher` দিয়ে।
 
@@ -76,7 +76,7 @@ Exam view-এ admin-এর `SubjectConfigsRelationManager` ব্যবহার
 
 ### Teacher role-এর permission
 
-`teacher` role ডিফল্টে শুধু `send_exam_notifications` পায় (migration `2026_12_12_092211_grant_send_exam_notifications_to_teacher_role` - একবারই দেয়, seeder নয়, তাই admin সরালে ফেরে না)। Teacher panel-এ Student Attendance / Mark / Attendance Totals / Fee দেখাতে Super Admin-কে `teacher` role-এ অন্তত `view_attendance`, `mark_attendance`, `view/create_student_fee_invoices`, `view/create_fee_payments` দিতে হবে।
+`teacher` role ডিফল্টে শুধু `send_exam_notifications` (migration `2026_12_12_092211_grant_send_exam_notifications_to_teacher_role`) ও `class_teacher_edit_all_marks` (migration `2026_12_20_023216_grant_class_teacher_edit_all_marks_to_teacher_role`) পায় (একবারই দেয়, seeder নয়, তাই admin সরালে ফেরে না)। Teacher panel-এ Student Attendance / Mark / Attendance Totals / Fee দেখাতে Super Admin-কে `teacher` role-এ অন্তত `view_attendance`, `mark_attendance`, `view/create_student_fee_invoices`, `view/create_fee_payments` দিতে হবে।
 
 ## ১৪.৩ Student panel
 
@@ -122,5 +122,5 @@ Exam view-এ admin-এর `SubjectConfigsRelationManager` ব্যবহার
 1. ~~Teacher self-attendance-এ কোনো নিয়ন্ত্রণ নেই~~ - ঠিক করা হয়েছে, বিস্তারিত [Attendance ২.৪](features/02-attendance.md)।
 2. ~~Admin dashboard widget-এ `canView()` নেই~~ - ঠিক করা হয়েছে: `FinanceOverviewWidget` ও `IncomeExpenseChartWidget` শুধু `view_account_transactions` থাকলে দেখায়; `PendingAlertsWidget`-এর প্রতিটা alert শুধু তার লিংকের পেজ (`Exam`, `LeaveApplication`, `StudentFeeInvoice`) দেখার অনুমতি থাকলে দেখায় (`DashboardWidgetPermissionTest`)।
 3. Teacher `StudentAttendance` সব active class দেখায় (শুধু নিজের নয়); wrong-teacher notification দিয়ে নজরদারি।
-4. Teacher Exams resource-এ permission নেই, শুধু class scope (পড়ানো class + class teacher-এর class)। Marks entry তবুও শুধু assigned subject-এ।
+4. Teacher Exams resource-এ permission নেই, শুধু class scope (পড়ানো class + class teacher-এর class)। Marks entry তবুও শুধু assigned subject-এ, অথবা `class_teacher_edit_all_marks` সহ class teacher-এর নিজের class-এ।
 5. Student exam result পেজে পুরো class-এর নাম ও নম্বর দেখায় - privacy নীতির বিষয়, ইচ্ছাকৃত হলে নথিভুক্ত রাখুন।

@@ -17,6 +17,7 @@ use App\Models\Section;
 use App\Models\StudentResult;
 use App\Models\Subject;
 use App\Models\TeacherSubject;
+use App\Support\ClassTeacherAccess;
 use App\Support\MarksheetLayout;
 use BackedEnum;
 use Filament\Notifications\Notification;
@@ -96,15 +97,20 @@ class EnterStudentMarks extends Page
 
     /**
      * Only the teacher assigned (via TeacherSubject) to this class+subject for
-     * the exam's session year may enter marks - re-checked in save() too, since
-     * the URL-bound properties could otherwise be tampered with after mount.
+     * the exam's session year, or the class teacher the admin lets enter every
+     * subject's marks, may enter marks - re-checked in save() too, since the
+     * URL-bound properties could otherwise be tampered with after mount. The
+     * class must be the exam's own, as access is decided by the exam's class.
      */
     private function teacherCanEnterMarks(): bool
     {
         $exam = Exam::find($this->examId);
-        $teacherProfile = auth()->user()?->teacherProfile;
+        $user = auth()->user();
 
-        return $exam && $teacherProfile?->isAssignedToTeach($this->classId, $this->subjectId, $exam->session_year);
+        return $exam !== null
+            && $user !== null
+            && (int) $exam->class_id === $this->classId
+            && ClassTeacherAccess::canEnterMarksOf($user, $exam, $this->subjectId);
     }
 
     protected function authorizeMarksEntry(): void
