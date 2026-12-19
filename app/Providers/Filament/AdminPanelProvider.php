@@ -6,6 +6,7 @@ use App\Filament\Admin\Pages\Auth\EditProfile;
 use App\Filament\Admin\Pages\Auth\Login;
 use App\Filament\Admin\Pages\Auth\RequestPasswordReset;
 use App\Filament\Admin\Pages\Dashboard;
+use App\Filament\Plugins\PushNotificationPlugin;
 use App\Filament\Plugins\PwaInstallPlugin;
 use App\Http\Middleware\SetLocale;
 use App\Support\QuestionBankConnection;
@@ -54,10 +55,7 @@ class AdminPanelProvider extends PanelProvider
                 fn (): string => '<link rel="manifest" href="/manifest/admin.json">',
             )
             ->plugin(PwaInstallPlugin::make())
-            ->renderHook(
-                PanelsRenderHook::BODY_END,
-                fn (): string => auth()->check() ? view('filament.shared.webpush-subscribe')->render() : '',
-            )
+            ->plugin(PushNotificationPlugin::make())
             ->renderHook(
                 PanelsRenderHook::USER_MENU_PROFILE_AFTER,
                 fn (): string => view('filament.shared.locale-switcher')->render(),

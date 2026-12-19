@@ -28,7 +28,7 @@
 | Widgets | `Teacher/Widgets/TeacherNoticesOverview`, `Student/Widgets/StudentNoticesOverview` |
 | Job | `app/Jobs/PublishNoticeJob.php` |
 | SMS | `app/Actions/Sms/ResolveNoticeSmsRecipientsAction`, `SendNoticeSmsAction` |
-| Push | `PushSubscriptionController`, `PushNotificationDeliveryController`, `Requests/StorePushSubscriptionRequest`, `DestroyPushSubscriptionRequest`, `AcknowledgePushNotificationRequest`, view `filament/shared/webpush-subscribe.blade.php`, `Notifications/Channels/*`, `Notifications/Concerns/*` |
+| Push | `PushSubscriptionController`, `PushNotificationDeliveryController`, `Requests/StorePushSubscriptionRequest`, `DestroyPushSubscriptionRequest`, `AcknowledgePushNotificationRequest`, `Filament/Plugins/PushNotificationPlugin`, view `filament/shared/webpush-{bar,dialog,subscribe}.blade.php`, page `Filament/Pages/NotificationStatus`, `Notifications/Channels/*`, `Notifications/Concerns/*` |
 | Commands | `ResendUnacknowledgedPushNotifications`, `PrunePushNotificationDeliveries` |
 | Config | `config/push_notifications.php`, `config/webpush.php` |
 | Models | `Notice`, `NoticeTarget`, `NoticeRead`, `PushNotificationDelivery` |
@@ -87,6 +87,25 @@ Visibility (`Notice` model scope):
 - `PrunePushNotificationDeliveries` - দৈনিক ০২:০০, ১ সপ্তাহের পুরনো মোছে
 - HTTPS ছাড়া push / PWA কাজ করে না
 
+## ৫.৮ক নোটিফিকেশন চালু করানো
+
+`PushNotificationPlugin`: `CONTENT_START`-এ bar, `BODY_END`-এ dialog + script (শুধু লগইন থাকলে)। `->popup()` (student, teacher): dialog দিনে একবার, bar সরানো যায় না। ছাড়া (admin): শুধু bar, **Later** চাপলে ৭ দিন বন্ধ। Snooze থাকে `localStorage`-এ (`push-prompt-snoozed:{panel}`)।
+
+`Notification.requestPermission()` শুধু বাটন চাপলে ডাকা হয় - iPhone চাপ ছাড়া উপেক্ষা করে, আর Block হলে কোড দিয়ে খোলা যায় না; তার আগে কোনো `await` দেওয়া যাবে না।
+
+| `html[data-push-state]` | কখন | dialog |
+|---|---|---|
+| `ask` | permission `default` | চালু করার বাটন |
+| `failed` | permission আছে কিন্তু subscribe / save ব্যর্থ | বাটন ও error (নিজে থেকে খোলে না, শুধু bar) |
+| `blocked` | permission `denied` | ধাপ - `data-push-help-for`: `browser`, `android-app`, `desktop-app`, `ios-app` |
+| `install` | iOS, standalone নয় (১৬.৪+) | install guide লিংক |
+| `inapp` | Facebook / Messenger ইত্যাদি | ব্রাউজারে খোলার ধাপ |
+| `on`, `unsupported` | চালু / সম্ভব নয় (পুরনো iOS, HTTP, VAPID key নেই) | কিছুই না |
+
+Platform আসে `window.pwaInstall` (`pwa-install-script`) থেকে। Permission থাকলে প্রতি page load-এ device চুপচাপ আবার save হয়। Bar নেই এমন পেজে (বাধ্যতামূলক password change, email verification) dialog নিজে খোলে না।
+
+`NotificationStatus` page (admin, Communication / 80): সক্রিয় teacher ও Active student, `withCount('pushSubscriptions')`; ডিফল্ট ফিল্টার Off। Access: `isAdmin()` / `isSuperAdmin()` বা `create_notices`।
+
 ## ৫.৯ Notification class তালিকা
 
 | Class | প্রাপক | ট্রিগার |
@@ -124,7 +143,7 @@ NextFusion দিকে: `SchoolFaq` model-এর `saved` / `deleted` event `Pus
 
 ## ৫.১০ টেস্ট
 
-`NoticeCreatedNotificationTest`, `ActivityLogNoticeTest`, `StudentNoticesTest`, `TeacherNoticesTest`, `PushSubscriptionTest`, `PushNotificationDeliveryTest`, `WebPushRenderHookTest`, `SmsEventNotificationsTest`, `FaqSyncTest` (signed sync, exact copy, validation), `FaqPagesTest` (admin / super-admin / staff / teacher access, teacher শুধু teacher FAQ, search ও category filter, safe Markdown)।
+`NoticeCreatedNotificationTest`, `ActivityLogNoticeTest`, `StudentNoticesTest`, `TeacherNoticesTest`, `PushSubscriptionTest`, `PushNotificationDeliveryTest`, `WebPushRenderHookTest`, `NotificationStatusPageTest`, `SmsEventNotificationsTest`, `FaqSyncTest` (signed sync, exact copy, validation), `FaqPagesTest` (admin / super-admin / staff / teacher access, teacher শুধু teacher FAQ, search ও category filter, safe Markdown)।
 
 ## ৫.১১ জানা সমস্যা ও সতর্কতা
 

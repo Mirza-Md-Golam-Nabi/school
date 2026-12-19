@@ -450,7 +450,7 @@ API ও JSON রিকোয়েস্টের exception সবসময় J
 - Manifest: `/manifest/{admin,teacher,student}.json`
 - `InstallGuideController` → `resources/views/install-guide.blade.php` - Android, iPhone, কম্পিউটার, Facebook in-app ব্রাউজারের নির্দেশনা
 - PWA install-এর জন্য HTTPS বাধ্যতামূলক (HTTP → HTTPS redirect আছে)
-- Web push: `filament.shared.webpush-subscribe` view → `POST /push-subscriptions`
+- Web push: `PushNotificationPlugin` (তিন প্যানেলে; student ও teacher-এ `->popup()`) → `filament.shared.webpush-{bar,dialog,subscribe}` view → `POST /push-subscriptions` - বিস্তারিত [Communication ৫.৮ক](features/05-communication.md)
 - প্রতিটা push-এর delivery রেকর্ড থাকে; ডিভাইস `acknowledge` না করলে retry হয় (`max_attempts` পর্যন্ত)
 
 ## ০.১৬ কোডিং নিয়ম

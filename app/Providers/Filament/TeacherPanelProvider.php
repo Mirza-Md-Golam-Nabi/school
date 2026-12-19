@@ -2,6 +2,7 @@
 
 namespace App\Providers\Filament;
 
+use App\Filament\Plugins\PushNotificationPlugin;
 use App\Filament\Plugins\PwaInstallPlugin;
 use App\Filament\Teacher\Pages\Auth\EditProfile;
 use App\Filament\Teacher\Pages\Auth\Login;
@@ -50,10 +51,7 @@ class TeacherPanelProvider extends PanelProvider
                 fn (): string => '<link rel="manifest" href="/manifest/teacher.json">',
             )
             ->plugin(PwaInstallPlugin::make())
-            ->renderHook(
-                PanelsRenderHook::BODY_END,
-                fn (): string => auth()->check() ? view('filament.shared.webpush-subscribe')->render() : '',
-            )
+            ->plugin(PushNotificationPlugin::make()->popup())
             ->renderHook(
                 PanelsRenderHook::USER_MENU_PROFILE_AFTER,
                 fn (): string => view('filament.shared.locale-switcher')->render(),
