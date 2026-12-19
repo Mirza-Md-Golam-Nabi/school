@@ -469,8 +469,10 @@ it('shows the parts on each paper only where the rule says so', function () {
 
     $tabulation = app(BuildExamTabulationSheetDetail::class)->handle($this->halfYearlyExam->refresh());
 
-    expect($tabulation['rows']->first()['marks'][$this->bangla->id]['parts'])->toBe(['T 12', 'HY 60', 'A 4'])
-        ->and($tabulation['partLegend'])->toBe('T = Tutorial, HY = Half Yearly, A = Attendance');
+    expect($tabulation['rows']->first()['marks'][$this->bangla->id]['parts'])->toBe(['T 12', 'A 4'])
+        // This exam's own marks are in its C column, not a part under it.
+        ->and($tabulation['rows']->first()['marks'][$this->bangla->id]['mark_parts']['written'])->toBe(80.0)
+        ->and($tabulation['partLegend'])->toBe('C = CQ, T = Tutorial, A = Attendance');
 
     $report = app(BuildExamResultReport::class)->handle($this->halfYearlyExam);
 

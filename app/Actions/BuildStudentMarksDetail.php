@@ -258,7 +258,8 @@ class BuildStudentMarksDetail
      * "Obtained Marks": every paper's own marks added up (a merged subject's
      * papers count separately, never its merged marks), less the additional
      * subject's first 40% of its full marks - 40 of 100; all of it when it
-     * earned less. Full marks are every paper's full marks added up.
+     * earned less or failed. Full marks are every paper's full marks added up.
+     * CalculateExamRankings saves the same number as the total marks.
      *
      * @param  Collection<int, array<string, mixed>>  $placedRows
      * @return array{obtained_marks: float, full_marks: float}
@@ -271,7 +272,9 @@ class BuildStudentMarksDetail
             $marks = (float) $row['obtained_marks'];
 
             if ($row['position_group'] === 2) {
-                $marks -= min($marks, (float) $row['full_marks'] * CalculateExamRankings::ADDITIONAL_SUBJECT_MARKS_DEDUCTION_PERCENTAGE / 100);
+                $marks = (float) $row['grade_point'] > 0.0
+                    ? max(0.0, $marks - (float) $row['full_marks'] * CalculateExamRankings::ADDITIONAL_SUBJECT_MARKS_DEDUCTION_PERCENTAGE / 100)
+                    : 0.0;
             }
 
             $obtained += $marks;

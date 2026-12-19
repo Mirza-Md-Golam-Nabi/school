@@ -104,7 +104,7 @@ it('counts a paper alone for a group that does not take the other paper of its m
         ->total_marks->toBe(80.0)
         ->and($rankingOf($humanitiesStudent))
         ->gpa->toBe(4.0)
-        ->total_marks->toBe(70.0);
+        ->total_marks->toBe(140.0);
 });
 
 it('shows the paper alone on the marksheet and tabulation sheet of a group that takes only it', function () {

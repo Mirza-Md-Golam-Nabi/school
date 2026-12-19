@@ -461,3 +461,62 @@ it('prints only a capital A, not the word Absent, in an absent student\'s mark c
     expect($html)->toMatch('/<td class="subject-col"[^>]*>\s*A\s*<\/td>/')
         ->and($html)->not->toContain('Absent');
 });
+
+it('gives each subject a column per marks part it is examined in, headed C, M and P', function () {
+    $class = Classes::create(['name' => 'Class 7', 'level' => ClassLevel::Secondary, 'order' => 7, 'has_group' => false]);
+    $exam = makeTabulationExam($class);
+    $student = makeTabulationStudent($class, 1);
+
+    $english = makeTabulationSubject($class, 'English', null, SubjectType::Compulsory);
+    $math = makeTabulationSubject($class, 'Mathematics', null, SubjectType::Compulsory);
+    $science = makeTabulationSubject($class, 'Science', null, SubjectType::Compulsory);
+
+    foreach ([
+        [$english, ['written_total' => 100], ['written_marks' => 71]],
+        [$math, ['written_total' => 70, 'mcq_total' => 30], ['written_marks' => 52, 'mcq_marks' => 23]],
+        [$science, ['written_total' => 50, 'mcq_total' => 25, 'practical_total' => 25], ['written_marks' => 41, 'mcq_marks' => 17, 'is_practical_absent' => true]],
+    ] as [$subject, $totals, $marks]) {
+        ExamSubjectConfig::create(['exam_id' => $exam->id, 'subject_id' => $subject->id, 'total_marks' => 100, 'pass_mark' => 33, ...$totals]);
+        StudentResult::create(['exam_id' => $exam->id, 'subject_id' => $subject->id, 'class_id' => $class->id, 'student_id' => $student->id, ...$marks]);
+    }
+
+    recordTabulationRanking($exam, $student, 204, 1);
+
+    $detail = app(BuildExamTabulationSheetDetail::class)->handle($exam);
+
+    expect($detail['columns']->pluck('mark_parts')->all())->toBe([
+        [$english->id => ['written']],
+        [$math->id => ['written', 'mcq']],
+        [$science->id => ['written', 'mcq', 'practical']],
+    ])
+        ->and($detail['partLegend'])->toBe('C = CQ, M = MCQ, P = Practical')
+        ->and($detail['rows'][0]['marks'][$science->id]['mark_parts'])->toBe(['written' => 41.0, 'mcq' => 17.0, 'practical' => 'A']);
+
+    $html = view($detail['view'], $detail)->render();
+    preg_match_all('/<th class="subject-col"[^>]*>([CMP])<\/th>/', $html, $letters);
+    preg_match_all('/<td class="subject-col"[^>]*>(\w+)<\/td>/', $html, $marks);
+
+    expect($letters[1])->toBe(['C', 'C', 'M', 'C', 'M', 'P'])
+        ->and($marks[1])->toBe(['71', '52', '23', '41', '17', 'A']);
+});
+
+it('gives a student absent in every subject one table row, with no empty second line', function () {
+    $class = Classes::create(['name' => 'Class 7', 'level' => ClassLevel::Secondary, 'order' => 7, 'has_group' => false]);
+    $exam = makeTabulationExam($class);
+    $math = makeTabulationSubject($class, 'Mathematics', null, SubjectType::Compulsory);
+    ExamSubjectConfig::create(['exam_id' => $exam->id, 'subject_id' => $math->id, 'written_total' => 70, 'mcq_total' => 30, 'total_marks' => 100, 'pass_mark' => 33]);
+
+    $absentStudent = makeTabulationStudent($class, 1);
+    $presentStudent = makeTabulationStudent($class, 2);
+    StudentResult::create(['exam_id' => $exam->id, 'subject_id' => $math->id, 'class_id' => $class->id, 'student_id' => $absentStudent->id, 'is_absent' => true]);
+    StudentResult::create(['exam_id' => $exam->id, 'subject_id' => $math->id, 'class_id' => $class->id, 'student_id' => $presentStudent->id, 'written_marks' => 50, 'mcq_marks' => 20]);
+    recordTabulationRanking($exam, $absentStudent, 0, 2);
+    recordTabulationRanking($exam, $presentStudent, 70, 1);
+
+    $detail = app(BuildExamTabulationSheetDetail::class)->handle($exam);
+    $body = str(view($detail['view'], $detail)->render())->between('<tbody>', '</tbody>');
+
+    // One row for the absent student, two (marks, then the total) for the other.
+    expect($body->substrCount('<tr>'))->toBe(3)
+        ->and($body->toString())->not->toMatch('/<tr>\s*<\/tr>/');
+});

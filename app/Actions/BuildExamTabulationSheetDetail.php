@@ -4,6 +4,7 @@ namespace App\Actions;
 
 use App\Actions\Attendance\ResolveGrandTotalAttendanceMarks;
 use App\Enums\ClassLevel;
+use App\Enums\ResultComponentSource;
 use App\Models\ClassGroupSubject;
 use App\Models\Exam;
 use App\Models\ExamSubjectConfig;
@@ -13,6 +14,7 @@ use App\Models\StudentMeritRanking;
 use App\Models\StudentResult;
 use App\Models\StudentSubjectExemption;
 use App\Models\Subject;
+use App\Support\MarksheetLayout;
 use Illuminate\Support\Collection;
 
 class BuildExamTabulationSheetDetail
@@ -23,12 +25,21 @@ class BuildExamTabulationSheetDetail
      */
     public const ABSENT_MARK = 'A';
 
+    /**
+     * The marks parts of an exam in the order their columns print under a
+     * subject, with the letter that heads each.
+     *
+     * @var array<string, string>
+     */
+    public const MARK_PART_LETTERS = ['written' => 'C', 'mcq' => 'M', 'practical' => 'P'];
+
     public function __construct(private readonly ResolveMergedSubjectOutcome $resolveMergedSubjectOutcome) {}
 
     /**
      * Build the print-ready data for an exam's tabulation sheet from the
      * already-calculated StudentMeritRanking rows: one row per student, one
-     * column per subject's total mark. The column set - and whether the
+     * column per subject's marks part (C / M / P), with the result rule's other
+     * parts and the subject's total under them. The column set - and whether the
      * sheet is split into group sections - depends on the exam's class:
      * Primary and Class 6-8 get one flat table, Class 9-10 (grouped) gets
      * one table per group, since each group takes different subjects.
@@ -81,7 +92,7 @@ class BuildExamTabulationSheetDetail
         ];
         // Attendance the result rule adds to the grand total: its own column before Total.
         $attendanceFullMarks = $rankings->max('attendance_full_marks');
-        $partLegend = collect($mergeContext['partLabels'])
+        $partLegend = collect([...self::markPartNames($exam, $subjectConfigs), ...$mergeContext['partLabels']])
             ->map(fn (string $short, string $name): string => $short === __($name) ? $short : "{$short} = ".__($name))
             ->implode(', ');
 
@@ -208,6 +219,7 @@ class BuildExamTabulationSheetDetail
                 'value' => ($result && ! $isAbsent) ? $result->effective_marks : null,
                 'is_absent' => $isAbsent,
                 'is_exempt' => $isExempt((int) $subject->id),
+                'mark_parts' => $result ? self::markParts($result) : [],
                 'parts' => $result ? self::partLines($result, $mergeContext['partLabels']) : [],
             ]];
         });
@@ -260,15 +272,16 @@ class BuildExamTabulationSheetDetail
     }
 
     /**
-     * The sheet's subject columns in order: an unmerged subject is one column;
+     * The sheet's subject columns in order: an unmerged subject is one paper;
      * a merged subject is three (1st paper | 2nd paper | merged marks) under
-     * its own name, placed where its first paper would be. A merge shows only
+     * its own name, placed where its first paper would be. Each paper has a
+     * column per marks part it is examined in (mark_parts). A merge shows only
      * when one of its papers is among the subjects.
      *
      * @param  Collection<int, Subject>  $subjects
      * @param  Collection<int, ExamSubjectMerge>  $merges
      * @param  Collection<int, ExamSubjectConfig>  $subjectConfigs  subject_id → config, for the subject's name in this exam
-     * @return Collection<int, array{key: int|string, label: string, papers: list<int>}>
+     * @return Collection<int, array{key: int|string, label: string, papers: list<int>, mark_parts: array<int, list<string>>}>
      */
     private function columnGroups(Collection $subjects, Collection $merges, Collection $subjectConfigs): Collection
     {
@@ -279,7 +292,7 @@ class BuildExamTabulationSheetDetail
             $merge = $merges->first(fn (ExamSubjectMerge $merge): bool => in_array((int) $subject->id, $merge->subjectIds(), true));
 
             if (! $merge) {
-                $columns->push(['key' => (int) $subject->id, 'label' => $subjectConfigs->get($subject->id)?->subjectDisplayName($subject) ?? $subject->display_name, 'papers' => [(int) $subject->id]]);
+                $columns->push(['key' => (int) $subject->id, 'label' => $subjectConfigs->get($subject->id)?->subjectDisplayName($subject) ?? $subject->display_name, 'papers' => [(int) $subject->id], 'mark_parts' => [(int) $subject->id => self::examinedParts($subjectConfigs->get($subject->id))]]);
 
                 continue;
             }
@@ -295,6 +308,10 @@ class BuildExamTabulationSheetDetail
                 'key' => "merge:{$merge->id}",
                 'label' => $merge->display_name,
                 'papers' => [$firstId, $secondId],
+                'mark_parts' => [
+                    $firstId => self::examinedParts($subjectConfigs->get($firstId)),
+                    $secondId => self::examinedParts($subjectConfigs->get($secondId)),
+                ],
             ]);
         }
 
@@ -302,9 +319,68 @@ class BuildExamTabulationSheetDetail
     }
 
     /**
-     * A short label for each of the result rule's parts - the first letter
-     * of each word (Half Yearly → HY, Tutorial → T); a part whose short label
-     * another part shares keeps its full name.
+     * The marks parts a subject is examined in (those with full marks), in
+     * column order - the written part alone where none is set.
+     *
+     * @return list<string>
+     */
+    private static function examinedParts(?ExamSubjectConfig $config): array
+    {
+        return array_values(array_filter(
+            array_keys(self::MARK_PART_LETTERS),
+            fn (string $part): bool => (float) $config?->{"{$part}_total"} > 0,
+        )) ?: ['written'];
+    }
+
+    /**
+     * What each marks part's letter on this sheet stands for, for the legend:
+     * the part's name as set for the class's marksheet → its letter.
+     *
+     * @param  Collection<int, ExamSubjectConfig>  $subjectConfigs
+     * @return array<string, string>
+     */
+    private static function markPartNames(Exam $exam, Collection $subjectConfigs): array
+    {
+        return collect(self::MARK_PART_LETTERS)
+            ->only($subjectConfigs->flatMap(fn (ExamSubjectConfig $config): array => self::examinedParts($config))->unique()->all())
+            ->mapWithKeys(fn (string $letter, string $part): array => [MarksheetLayout::markPartLabel($part, $exam->class) => $letter])
+            ->all();
+    }
+
+    /**
+     * The marks a student got in each part of this exam itself - the absent
+     * letter for a part they missed, null where no marks were entered.
+     *
+     * @return array<string, float|string|null>
+     */
+    private static function markParts(StudentResult $result): array
+    {
+        $isTheoryAbsent = $result->is_absent || $result->is_theory_absent;
+        $isPracticalAbsent = $result->is_absent || $result->is_practical_absent;
+
+        return [
+            'written' => $isTheoryAbsent ? self::ABSENT_MARK : $result->written_marks,
+            'mcq' => $isTheoryAbsent ? self::ABSENT_MARK : $result->mcq_marks,
+            'practical' => $isPracticalAbsent ? self::ABSENT_MARK : $result->practical_marks,
+        ];
+    }
+
+    /**
+     * Whether a result rule's part is this exam itself - its marks print in
+     * the C / M / P columns, not as a part under them.
+     *
+     * @param  array<string, mixed>  $component
+     */
+    private static function isOwnPart(array $component, Exam $exam): bool
+    {
+        return ($component['source'] ?? ResultComponentSource::Exam->value) === ResultComponentSource::Exam->value
+            && (int) ($component['exam_type_id'] ?? 0) === (int) $exam->exam_type_id;
+    }
+
+    /**
+     * A short label for each of the result rule's other parts - the first
+     * letter of each word (Class Test → CT, Tutorial → T); a part whose short
+     * label another part or a marks part (C / M / P) shares keeps its full name.
      *
      * @return array<string, string> part name → short label
      */
@@ -312,7 +388,7 @@ class BuildExamTabulationSheetDetail
     {
         // Attendance on the grand total is under no subject - it has its own column.
         $names = collect($exam->result_rule_snapshot['components'] ?? [])
-            ->reject(fn (array $component): bool => ResolveGrandTotalAttendanceMarks::isGrandTotal($component))
+            ->reject(fn (array $component): bool => ResolveGrandTotalAttendanceMarks::isGrandTotal($component) || self::isOwnPart($component, $exam))
             ->pluck('name')
             ->filter()
             ->unique()
@@ -325,7 +401,7 @@ class BuildExamTabulationSheetDetail
                 ->implode(''),
         ]);
 
-        $shared = $shortLabels->duplicates()->values();
+        $shared = $shortLabels->duplicates()->values()->merge(self::MARK_PART_LETTERS);
 
         return $shortLabels
             ->map(fn (string $short, string $name): string => $short === '' || $shared->contains($short) ? __($name) : $short)
@@ -333,8 +409,8 @@ class BuildExamTabulationSheetDetail
     }
 
     /**
-     * "T 12", "HY 60", "A 9" - what each part gave a result, for the cell
-     * under its total.
+     * "T 12", "A 9" - what each of the rule's other parts gave a result, for
+     * the cell under its C / M / P marks.
      *
      * @param  array<string, string>  $partLabels
      * @return list<string>
@@ -347,7 +423,8 @@ class BuildExamTabulationSheetDetail
 
         return collect($result->result_breakdown ?? [])
             ->where('held', true)
-            ->map(fn (array $part): string => ($partLabels[$part['name']] ?? __($part['name'])).' '.($part['is_absent'] ? self::ABSENT_MARK : rtrim(rtrim(number_format((float) $part['marks'], 2), '0'), '.')))
+            ->filter(fn (array $part): bool => isset($partLabels[$part['name']]))
+            ->map(fn (array $part): string => $partLabels[$part['name']].' '.($part['is_absent'] ? self::ABSENT_MARK : rtrim(rtrim(number_format((float) $part['marks'], 2), '0'), '.')))
             ->values()
             ->all();
     }

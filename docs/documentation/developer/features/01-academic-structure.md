@@ -351,7 +351,8 @@ Validation (`ResultRule::componentsProblem()`): duplicate exam type নয়, a
 
 **কোন কাগজে অংশ দেখাবে:** `result_rules.show_on_marksheet` (ডিফল্ট true), `show_on_tabulation_sheet`, `show_on_result_report` - `Exam::showsResultBreakdownOn($document)` (বর্তমান rule, rule না থাকলে snapshot-এর `display`)।
 - Marksheet / student result: `BuildStudentMarksDetail::components()` বন্ধ থাকলে খালি।
-- Tabulation: `BuildExamTabulationSheetDetail` - প্রতিটা mark cell-এ `parts` (যেমন `T 12`), `partLegend`; short label = প্রতিটা শব্দের প্রথম অক্ষর, মিলে গেলে পুরো নাম। অনুপস্থিত part-এ নম্বরের জায়গায় `BuildExamTabulationSheetDetail::ABSENT_MARK` (`'A'`)।
+- Tabulation: `BuildExamTabulationSheetDetail` - প্রতিটা mark cell-এ `mark_parts` (`written` / `mcq` / `practical` → নম্বর, অনুপস্থিত অংশে `ABSENT_MARK`, নম্বর না থাকলে null) ও `parts` (rule-এর **অন্য** অংশ, যেমন `T 12`; এই exam-এর নিজের component `isOwnPart()` দিয়ে বাদ); `partLegend` = C / M / P (নাম `MarksheetLayout::markPartLabel()`) + rule-এর অংশ। Short label = প্রতিটা শব্দের প্রথম অক্ষর; অন্য অংশ বা C / M / P-এর সাথে মিলে গেলে পুরো নাম। অনুপস্থিত part-এ নম্বরের জায়গায় `BuildExamTabulationSheetDetail::ABSENT_MARK` (`'A'`)।
+- Tabulation টেবিল: তিনটা view-ই `documents.partials.tabulation-table` include করে (view-এ শুধু header, CSS, `$reservedColumnsPercent`)। `columns[].mark_parts` = paper id → `examinedParts()` (config-এ যে `*_total` > ০; একটাও না থাকলে `written`), header-এ `MARK_PART_LETTERS`। প্রতি student দুই `<tr>`: C / M / P, তারপর `parts` + subject total; সব cell `$paperCell` (exempt / absent / এক অংশই total) হলে এক `<tr>` - খালি `<tr>` mPDF-এর টেবিল ভেঙে দেয়। Merged কলামের নাম `MarksheetLayout::label(MarksheetColumn::MergedTotal, $exam->class)`। টেস্ট: `ExamTabulationSheetTest`, `SubjectMergeResultTest`।
 - Tabulation absent cell: তিনটা tabulation view (`tabulation-sheet-primary`, `-secondary`, `-secondary-grouped`) `is_absent` cell-এ `BuildExamTabulationSheetDetail::ABSENT_MARK` (`'A'`) ছাপে, "Absent" নয় - একটাই constant, admin ও teacher panel একই route / action ব্যবহার করে। টেস্ট: `ExamTabulationSheetTest`।
 - Result report: `BuildExamResultReport::partRows()` - `must_pass` component অনুযায়ী `Failed in :part` row।
 
@@ -362,7 +363,7 @@ Rule-এর অংশ হওয়া exam type-এর subject config-এ "র�
 `CalculateExamRankings::execute(Exam)`:
 
 1. Weighted result হিসাব
-2. `summarizeStudents()` - প্রতি student `total_marks`, `gpa`, `is_overall_fail`, `is_fully_absent`, `failed_subject_count`, `failed_subject_keys` (`subject:{id}` / `merge:{id}`)। Exam result report-ও এটা ব্যবহার করে।
+2. `summarizeStudents()` - প্রতি student `total_marks` (merged subject-এ `ResolveMergedSubjectOutcome`-এর `papers_marks` / `papers_full_marks` - দুই paper-এর নিজের নম্বর, converted `marks` নয়; তাই `BuildStudentMarksDetail`-এর `obtained_marks`-এর সমান, টেস্ট `SubjectMergeResultTest`), `gpa`, `is_overall_fail`, `is_fully_absent`, `failed_subject_count`, `failed_subject_keys` (`subject:{id}` / `merge:{id}`)। Exam result report-ও এটা ব্যবহার করে।
 3. Ranking save + activity log `merit_ranking`
 
 GPA:
@@ -372,7 +373,7 @@ GPA = min(5.00, (Σ GP of compulsory + main_optional units + additionalBonus) / 
 additionalBonus = max(0, GP_extra − 2.0)          // ADDITIONAL_SUBJECT_GRADE_POINT_DEDUCTION
 extra total     = max(0, marks − full × 40%)      // ADDITIONAL_SUBJECT_MARKS_DEDUCTION_PERCENTAGE
 compulsory/main_optional fail বা absent → is_overall_fail, GPA = 0
-extra optional fail → কোনো প্রভাব নেই
+extra optional fail → কোনো প্রভাব নেই (marksheet-এর obtained_marks-এও ০ যোগ)
 exempt subject (১.৮গ) → result row নেই, তাই unit-ই নয় - divisor ও total থেকে বাদ
 ```
 

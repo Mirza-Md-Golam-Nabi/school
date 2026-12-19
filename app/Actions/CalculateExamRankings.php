@@ -172,8 +172,9 @@ class CalculateExamRankings
 
     /**
      * Per student: total marks and GPA. Each merged subject (two papers) counts
-     * as one subject - its converted marks go into the total and its single
-     * grade point into the GPA; every other subject counts on its own, and so
+     * as one subject in the GPA, by its single grade point, but its papers' own
+     * marks go into the total - the same total the marksheet's Obtained Marks
+     * prints; every other subject counts on its own, and so
      * does a merged paper whose other paper the student's group does not take.
      *
      * GPA = (grade points of the compulsory + main optional subjects
@@ -249,7 +250,12 @@ class CalculateExamRankings
                     $subjectConfigs->get($secondId),
                     $gradeScales,
                 );
-                $units[] = ['key' => "merge:{$merge->id}", 'subject_id' => $first ? $firstId : $secondId] + $outcome;
+                $units[] = [
+                    'key' => "merge:{$merge->id}",
+                    'subject_id' => $first ? $firstId : $secondId,
+                    'marks' => $outcome['papers_marks'],
+                    'full_marks' => $outcome['papers_full_marks'],
+                ] + $outcome;
             }
 
             $totalMarks = 0.0;

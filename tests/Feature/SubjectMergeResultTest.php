@@ -24,6 +24,7 @@ use App\Models\StudentResult;
 use App\Models\Subject;
 use App\Models\SubjectMerge;
 use App\Models\User;
+use App\Support\MarksheetLayout;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
@@ -95,7 +96,7 @@ function subjectMergeTestMarks(Exam $exam, StudentProfile $student, array $marks
     }
 }
 
-it('counts a merged subject once in the GPA and adds its converted marks to the total', function () {
+it('counts a merged subject once in the GPA and adds its papers\' own marks to the total', function () {
     $student = subjectMergeTestStudent($this->class, 1);
     // Bangla (60 + 70) ÷ 200 = 65 → A- (3.5); Math 82 → A+ (5).
     subjectMergeTestMarks($this->exam, $student, [$this->banglaFirst->id => 60, $this->banglaSecond->id => 70, $this->math->id => 82]);
@@ -104,7 +105,8 @@ it('counts a merged subject once in the GPA and adds its converted marks to the 
 
     $ranking = StudentMeritRanking::where('student_id', $student->id)->sole();
 
-    expect((float) $ranking->total_marks)->toBe(147.0)
+    // 60 + 70 + 82, not the converted 65 + 82.
+    expect((float) $ranking->total_marks)->toBe(212.0)
         ->and((float) $ranking->gpa)->toBe(4.25);
 });
 
@@ -173,7 +175,54 @@ it('gives a merged subject three tabulation columns: 1st, 2nd and merged', funct
         ->and($detail['columns']->pluck('key')->all())->toBe([$mergeKey, $this->math->id])
         ->and($detail['columns'][0]['papers'])->toBe([$this->banglaFirst->id, $this->banglaSecond->id])
         ->and($detail['rows'][0]['marks'][$mergeKey]['value'])->toBe(78.0)
-        ->and((float) $detail['rows'][0]['total_marks'])->toBe(138.0);
+        ->and((float) $detail['rows'][0]['total_marks'])->toBe(215.0);
+});
+
+it('prints the same total on the tabulation sheet as the obtained marks on the marksheet', function () {
+    $student = subjectMergeTestStudent($this->class, 1);
+    subjectMergeTestMarks($this->exam, $student, [$this->banglaFirst->id => 75, $this->banglaSecond->id => 80, $this->math->id => 60]);
+
+    app(CalculateExamRankings::class)->execute($this->exam);
+
+    $ranking = StudentMeritRanking::where('student_id', $student->id)->sole();
+    $summary = app(BuildStudentMarksDetail::class)->handle($ranking)['summary'];
+
+    expect((float) app(BuildExamTabulationSheetDetail::class)->handle($this->exam)['rows'][0]['total_marks'])
+        ->toBe($summary['obtained_marks'])
+        ->toBe(215.0);
+});
+
+it('ranks students of the same GPA by their papers\' own marks', function () {
+    $convertedHigher = subjectMergeTestStudent($this->class, 1);
+    $ownHigher = subjectMergeTestStudent($this->class, 2);
+    // Both A+ and A+. Converted: 80 + 95 = 175 against 85 + 88 = 173; own marks: 255 against 258.
+    subjectMergeTestMarks($this->exam, $convertedHigher, [$this->banglaFirst->id => 80, $this->banglaSecond->id => 80, $this->math->id => 95]);
+    subjectMergeTestMarks($this->exam, $ownHigher, [$this->banglaFirst->id => 85, $this->banglaSecond->id => 85, $this->math->id => 88]);
+
+    app(CalculateExamRankings::class)->execute($this->exam);
+
+    expect(StudentMeritRanking::where('student_id', $ownHigher->id)->value('class_rank'))->toBe(1)
+        ->and(StudentMeritRanking::where('student_id', $convertedHigher->id)->value('class_rank'))->toBe(2);
+});
+
+it('heads the merged column of the tabulation sheet with the marksheet\'s name for it', function () {
+    $student = subjectMergeTestStudent($this->class, 1);
+    subjectMergeTestMarks($this->exam, $student, [$this->banglaFirst->id => 75, $this->banglaSecond->id => 80, $this->math->id => 60]);
+    app(CalculateExamRankings::class)->execute($this->exam);
+
+    SchoolSetting::set(MarksheetLayout::COLUMNS_SETTING, json_encode(['merged_total' => ['label' => 'Total %']]));
+
+    $render = function (): string {
+        $detail = app(BuildExamTabulationSheetDetail::class)->handle($this->exam->fresh());
+
+        return view($detail['view'], $detail)->render();
+    };
+
+    expect($render())->toContain('>Total %</th>');
+
+    $this->class->update(['marksheet_settings' => ['columns' => ['merged_total' => ['label' => 'Percentage']]]]);
+
+    expect($render())->toContain('>Percentage</th>')->not->toContain('Total %');
 });
 
 it('copies the class merges onto a new exam with School Settings filling empty rules', function () {

@@ -19,15 +19,9 @@
     $signatureSrc = $imageSrc(SchoolSetting::get('principal_signature'));
     $classTeacherSignatureSrc = $imageSrc($exam->class?->classTeacher?->signature);
 
-    // Fixed-width columns (roll/name/total/gpa/grade/rank, + section/sec-rank
-    // when the class has sections) are reserved first; whatever percentage is
-    // left is split evenly across however many subjects this exam actually
-    // has, so the sheet stays balanced whether it's 6 subjects or 12.
+    // The fixed-width columns (roll / name / total / gpa / grade / rank, + section /
+    // sec-rank, + attendance) - what they leave is shared by the subject columns.
     $reservedColumnsPercent = 4 + ($hasSections ? 6 + 6 : 0) + 6 + 5 + 5 + 5 + 12 + (($attendanceFullMarks ?? null) !== null ? 6 : 0);
-    // A merged subject (e.g. Bangla 1st + 2nd paper) takes three columns: 1st | 2nd | merged.
-    $subjectCellCount = $columns->sum(fn (array $column): int => count($column['papers']) === 2 ? 3 : 1);
-    $headRows = $hasMerges ? 2 : 1;
-    $subjectColumnWidth = max((100 - $reservedColumnsPercent) / max($subjectCellCount, 1), 4);
 @endphp
 <!DOCTYPE html>
 <html>
@@ -160,10 +154,14 @@
             vertical-align: bottom;
         }
 
-        /* A result rule's parts (T 12, HY 60...) under a subject's total. */
+        /* A result rule's other parts (T 12...) under a subject's C / M / P marks. */
         .mark-part {
             font-size: 7px;
             color: #555555;
+        }
+
+        .subject-total {
+            font-weight: bold;
         }
 
         .part-legend {
@@ -222,82 +220,7 @@
         @endif
     </div>
 
-    <table class="tabulation">
-        <thead>
-            <tr>
-                <th class="roll-col" rowspan="{{ $headRows }}">Roll</th>
-                <th class="name-col" rowspan="{{ $headRows }}">Name</th>
-                @if ($hasSections)
-                    <th class="section-col" rowspan="{{ $headRows }}">Section</th>
-                @endif
-                @foreach ($columns as $column)
-                    @if (count($column['papers']) === 2)
-                        <th class="subject-col" colspan="3">{{ $column['label'] }}</th>
-                    @else
-                        <th class="subject-col" rowspan="{{ $headRows }}" style="width: {{ $subjectColumnWidth }}%">{{ $column['label'] }}</th>
-                    @endif
-                @endforeach
-                @if (($attendanceFullMarks ?? null) !== null)
-                    <th class="total-col" rowspan="{{ $headRows }}">Att. ({{ $formatMark((float) $attendanceFullMarks) }})</th>
-                @endif
-                <th class="total-col" rowspan="{{ $headRows }}">Total</th>
-                <th class="gpa-col" rowspan="{{ $headRows }}">GPA</th>
-                <th class="grade-col" rowspan="{{ $headRows }}">Grade</th>
-                <th class="rank-col" rowspan="{{ $headRows }}">Rank</th>
-                @if ($hasSections)
-                    <th class="sec-rank-col" rowspan="{{ $headRows }}">Sec. Rank</th>
-                @endif
-            </tr>
-            @if ($hasMerges)
-                <tr>
-                    @foreach ($columns as $column)
-                        @if (count($column['papers']) === 2)
-                            <th class="subject-col" style="width: {{ $subjectColumnWidth }}%">1st</th>
-                            <th class="subject-col" style="width: {{ $subjectColumnWidth }}%">2nd</th>
-                            <th class="subject-col" style="width: {{ $subjectColumnWidth }}%">Total</th>
-                        @endif
-                    @endforeach
-                </tr>
-            @endif
-        </thead>
-        <tbody>
-            @foreach ($rows as $row)
-                <tr>
-                    <td class="roll-col">{{ sprintf('%02d', $row['roll_no']) }}</td>
-                    <td class="name-col">{{ $row['name'] }}</td>
-                    @if ($hasSections)
-                        <td class="section-col">{{ $row['section_name'] ?? '-' }}</td>
-                    @endif
-                    @foreach ($columns as $column)
-                        @foreach (count($column['papers']) === 2 ? [...$column['papers'], $column['key']] : $column['papers'] as $cellKey)
-                            <td class="subject-col" style="width: {{ $subjectColumnWidth }}%">
-                                @if ($row['marks'][$cellKey]['is_exempt'] ?? false)
-                                    {{ __('Exempted') }}
-                                @elseif ($row['marks'][$cellKey]['is_absent'] ?? false)
-                                    {{ \App\Actions\BuildExamTabulationSheetDetail::ABSENT_MARK }}
-                                @else
-                                    {{ $formatMark($row['marks'][$cellKey]['value'] ?? null) }}
-                                    @foreach ($row['marks'][$cellKey]['parts'] ?? [] as $markPart)
-                                        <div class="mark-part">{{ $markPart }}</div>
-                                    @endforeach
-                                @endif
-                            </td>
-                        @endforeach
-                    @endforeach
-                    @if (($attendanceFullMarks ?? null) !== null)
-                        <td class="total-col">{{ $row['attendance_marks'] === null ? '-' : $formatMark((float) $row['attendance_marks']) }}</td>
-                    @endif
-                    <td class="total-col">{{ $formatMark($row['total_marks']) }}</td>
-                    <td class="gpa-col">{{ number_format($row['gpa'], 2) }}</td>
-                    <td class="grade-col">{{ $row['grade_label'] ?? '-' }}</td>
-                    <td class="rank-col">{{ $row['class_rank'] ?? '-' }}</td>
-                    @if ($hasSections)
-                        <td class="sec-rank-col">{{ $row['section_rank'] ?? '-' }}</td>
-                    @endif
-                </tr>
-            @endforeach
-        </tbody>
-    </table>
+    @include('documents.partials.tabulation-table')
 </body>
 
 </html>

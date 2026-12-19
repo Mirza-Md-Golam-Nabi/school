@@ -42,8 +42,11 @@ class ResolveMergedSubjectOutcome
      * marks are met - added together across the papers that check them, or
      * per paper, by the component rule.
      *
+     * papers_marks / papers_full_marks are the two papers' own marks added up
+     * - what a student's total marks count, never the converted marks.
+     *
      * @param  Collection<int, GradeScale>  $gradeScales
-     * @return array{marks: float, full_marks: float, grade: ?GradeScale, is_fail: bool, is_absent: bool}
+     * @return array{marks: float, full_marks: float, papers_marks: float, papers_full_marks: float, grade: ?GradeScale, is_fail: bool, is_absent: bool}
      */
     public function execute(
         ExamSubjectMerge $merge,
@@ -58,8 +61,9 @@ class ResolveMergedSubjectOutcome
             $this->paper($secondResult, $secondConfig, $gradeScales),
         ];
 
-        $papersFullMarks = array_sum(array_column($papers, 'full_marks'));
-        $percentage = $papersFullMarks > 0 ? array_sum(array_column($papers, 'marks')) / $papersFullMarks * 100 : 0.0;
+        $papersMarks = (float) array_sum(array_column($papers, 'marks'));
+        $papersFullMarks = (float) array_sum(array_column($papers, 'full_marks'));
+        $percentage = $papersFullMarks > 0 ? $papersMarks / $papersFullMarks * 100 : 0.0;
 
         $rounding = $merge->rounding ?? ResultRounding::Decimal;
         $marks = $rounding->apply($percentage / 100 * self::FULL_MARKS);
@@ -84,6 +88,8 @@ class ResolveMergedSubjectOutcome
         return [
             'marks' => $marks,
             'full_marks' => self::FULL_MARKS,
+            'papers_marks' => $papersMarks,
+            'papers_full_marks' => $papersFullMarks,
             'grade' => $grade,
             'is_fail' => $isFail,
             'is_absent' => $allAbsent,

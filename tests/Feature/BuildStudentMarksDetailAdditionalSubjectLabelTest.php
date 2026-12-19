@@ -100,7 +100,7 @@ it('appends "(Additional)" to the subject name only for the student\'s extra_opt
         ->and($subjectNames)->not->toContain('Biology (Additional)');
 });
 
-it('takes 2 grade points and 40 marks of the additional subject off the total GP and obtained marks', function (float $additionalMarks, string $totalGradePoint, float $obtainedMarks) {
+it('takes 2 grade points and 40 marks of the additional subject off the total GP and obtained marks', function (float $additionalMarks, string $totalGradePoint, float $obtainedMarks, int $additionalPassMark = 33) {
     $class = Classes::create(['name' => 'Class Ten', 'order' => 10, 'has_group' => true, 'is_active' => true]);
     $group = Group::create(['name' => 'Science', 'is_active' => true]);
     $class->groups()->attach($group->id);
@@ -130,7 +130,7 @@ it('takes 2 grade points and 40 marks of the additional subject off the total GP
             'subject_id' => $subject->id,
             'written_total' => 100,
             'total_marks' => 100,
-            'pass_mark' => 33,
+            'pass_mark' => $subject->is($higherMath) ? $additionalPassMark : 33,
         ]);
     }
 
@@ -172,4 +172,6 @@ it('takes 2 grade points and 40 marks of the additional subject off the total GP
     'additional subject well passed' => [80, '13.00', 200.0],
     // 35 → D (1): it adds nothing to either total.
     'additional subject below 40' => [35, '10.00', 160.0],
+    // 45 is above 40, but a failed additional subject adds nothing.
+    'additional subject failed above 40' => [45, '10.00', 160.0, 50],
 ]);
