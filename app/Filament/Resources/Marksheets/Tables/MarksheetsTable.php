@@ -9,6 +9,7 @@ use App\Models\Exam;
 use App\Models\Marksheet;
 use App\Models\StudentFeeInvoice;
 use App\Models\StudentProfile;
+use App\Support\ExamPdfFileName;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\BulkActionGroup;
@@ -85,7 +86,7 @@ class MarksheetsTable
                     ->modalSubmitActionLabel('Download')
                     ->action(fn (Marksheet $record): StreamedResponse => Storage::disk('local')->download(
                         $record->file_path,
-                        "marksheet-{$record->student_id}-{$record->exam_id}.pdf",
+                        ExamPdfFileName::forStudent($record),
                     )),
                 ActionGroup::make([
                     ViewAction::make(),

@@ -7,6 +7,7 @@ use App\Filament\Resources\Concerns\PdfGeneratedColumn;
 use App\Jobs\GenerateAdmitCardPdfJob;
 use App\Models\AdmitCard;
 use App\Models\Exam;
+use App\Support\ExamPdfFileName;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\BulkActionGroup;
@@ -63,7 +64,7 @@ class AdmitCardsTable
                     ->visible(fn (AdmitCard $record): bool => self::hasGeneratedFile($record))
                     ->action(fn (AdmitCard $record): StreamedResponse => Storage::disk('local')->download(
                         $record->file_path,
-                        "admit-card-{$record->student_id}-{$record->exam_id}.pdf",
+                        ExamPdfFileName::forStudent($record),
                     )),
                 ActionGroup::make([
                     ViewAction::make(),

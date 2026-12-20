@@ -13,6 +13,7 @@ use App\Models\ExamType;
 use App\Models\Marksheet;
 use App\Models\StudentProfile;
 use App\Models\User;
+use App\Support\ExamPdfFileName;
 use Filament\Actions\Testing\TestAction;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
@@ -199,7 +200,7 @@ it('downloads a single generated marksheet PDF from the row download action', fu
     Livewire::test(ManageClassMarksheets::class, ['classId' => $class->id])
         ->assertActionVisible(TestAction::make('download')->table($generated))
         ->callAction(TestAction::make('download')->table($generated))
-        ->assertFileDownloaded("marksheet-{$student->id}-{$exam->id}.pdf");
+        ->assertFileDownloaded(ExamPdfFileName::forStudent($generated));
 });
 
 it('hides the download action when the marksheet PDF is not generated', function () {

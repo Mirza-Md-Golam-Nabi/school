@@ -11,6 +11,7 @@ use App\Models\Exam;
 use App\Models\ExamType;
 use App\Models\StudentProfile;
 use App\Models\User;
+use App\Support\ExamPdfFileName;
 use Filament\Actions\Testing\TestAction;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
@@ -174,7 +175,7 @@ it('downloads a single generated admit card PDF from the row download action', f
     Livewire::test(ManageClassAdmitCards::class, ['classId' => $class->id])
         ->assertActionVisible(TestAction::make('download')->table($admitCard))
         ->callAction(TestAction::make('download')->table($admitCard))
-        ->assertFileDownloaded("admit-card-{$student->id}-{$exam->id}.pdf");
+        ->assertFileDownloaded(ExamPdfFileName::forStudent($admitCard));
 });
 
 it('hides the row download action when the admit card PDF is not generated', function () {

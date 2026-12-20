@@ -134,7 +134,7 @@ it('serves the stored bundle file instantly when it is ready in the chosen langu
         ->mountAction('downloadMarksheets')
         ->setActionData(['exam_id' => $exam->id, 'pattern' => MarksheetBundleType::Passed->value, 'subjectLanguage' => 'en'])
         ->callMountedAction()
-        ->assertFileDownloaded("marksheets-{$class->id}-{$exam->id}-passed.pdf", '%PDF-stored');
+        ->assertFileDownloaded(str("marksheets-{$class->name}-Half Yearly-".now()->year.'-passed.pdf')->replace(' ', '-')->toString(), '%PDF-stored');
 });
 
 it('builds the pdf on the fly when the stored bundle is in a different language', function () {
@@ -159,7 +159,7 @@ it('builds the pdf on the fly when the stored bundle is in a different language'
         ->mountAction('downloadMarksheets')
         ->setActionData(['exam_id' => $exam->id, 'pattern' => MarksheetBundleType::All->value, 'subjectLanguage' => 'en'])
         ->callMountedAction()
-        ->assertFileDownloaded("marksheets-{$class->id}-{$exam->id}.pdf");
+        ->assertFileDownloaded('marksheets-Marksheet-Bundle-Language-Class-Half-Yearly-'.now()->year.'.pdf');
 });
 
 it('downloads only students who failed in the chosen number of subjects', function () {
@@ -178,7 +178,7 @@ it('downloads only students who failed in the chosen number of subjects', functi
         ])
         ->callMountedAction()
         ->assertHasNoFormErrors()
-        ->assertFileDownloaded("marksheets-{$class->id}-{$exam->id}-failed-1-to-2-subjects.pdf");
+        ->assertFileDownloaded('marksheets-Marksheet-Failed-Count-Class-Half-Yearly-'.now()->year.'-failed-1-to-2-subjects.pdf');
 });
 
 it('shows a danger notification when no student failed in the chosen number of subjects', function () {

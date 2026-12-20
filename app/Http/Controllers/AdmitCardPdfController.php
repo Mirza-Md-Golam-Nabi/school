@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\AdmitCard;
+use App\Support\ExamPdfFileName;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -20,6 +21,6 @@ class AdmitCardPdfController extends Controller
 
         abort_unless($disk->exists($admitCard->file_path), 404);
 
-        return $disk->response($admitCard->file_path, "admit-card-{$admitCard->student_id}-{$admitCard->exam_id}.pdf");
+        return $disk->response($admitCard->file_path, ExamPdfFileName::forStudent($admitCard));
     }
 }

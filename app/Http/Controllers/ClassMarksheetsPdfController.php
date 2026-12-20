@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Actions\BuildCombinedClassMarksheetPdfAction;
 use App\Models\Classes;
 use App\Models\Exam;
+use App\Support\ExamPdfFileName;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
@@ -25,11 +26,9 @@ class ClassMarksheetsPdfController extends Controller
 
         $pdf = $action->handle($class, $exam, $subjectLanguage, $resultFilter);
 
-        $fileSuffix = $resultFilter ? "-{$resultFilter}" : '';
-
         return response($pdf, 200, [
             'Content-Type' => 'application/pdf',
-            'Content-Disposition' => "attachment; filename=\"marksheets-{$class->id}-{$exam->id}{$fileSuffix}.pdf\"",
+            'Content-Disposition' => ExamPdfFileName::attachmentHeader(ExamPdfFileName::forClass('marksheets', $class, $exam, $resultFilter)),
         ]);
     }
 }

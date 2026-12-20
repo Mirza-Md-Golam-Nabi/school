@@ -10,6 +10,7 @@ use App\Filament\Resources\Concerns\PageOrientationFields;
 use App\Models\Classes;
 use App\Models\Exam;
 use App\Models\MarksheetBundle;
+use App\Support\ExamPdfFileName;
 use App\Support\MarksheetLayout;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Field;
@@ -238,13 +239,13 @@ trait ManagesClassMarksheets
     {
         $suffix = match (true) {
             $pattern === self::PATTERN_FAILED_BY_SUBJECT_COUNT => $minFailedSubjects === $maxFailedSubjects
-                ? "-failed-{$minFailedSubjects}-subjects"
-                : "-failed-{$minFailedSubjects}-to-{$maxFailedSubjects}-subjects",
-            $pattern === MarksheetBundleType::All->value => '',
-            default => "-{$pattern}",
+                ? "failed-{$minFailedSubjects}-subjects"
+                : "failed-{$minFailedSubjects}-to-{$maxFailedSubjects}-subjects",
+            $pattern === MarksheetBundleType::All->value => null,
+            default => $pattern,
         };
 
-        return "marksheets-{$class->id}-{$exam->id}{$suffix}.pdf";
+        return ExamPdfFileName::forClass('marksheets', $class, $exam, $suffix);
     }
 
     /**

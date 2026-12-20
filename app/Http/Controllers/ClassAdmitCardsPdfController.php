@@ -6,6 +6,7 @@ use App\Actions\BuildCombinedClassAdmitCardsPdfAction;
 use App\Models\AdmitCardBundle;
 use App\Models\Classes;
 use App\Models\Exam;
+use App\Support\ExamPdfFileName;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -18,7 +19,7 @@ class ClassAdmitCardsPdfController extends Controller
      */
     public function __invoke(Classes $class, Exam $exam, BuildCombinedClassAdmitCardsPdfAction $action): Response
     {
-        $fileName = "admit-cards-{$class->id}-{$exam->id}.pdf";
+        $fileName = ExamPdfFileName::forClass('admit-cards', $class, $exam);
 
         if ($exam->class_id === $class->id) {
             $bundle = AdmitCardBundle::where('exam_id', $exam->id)->first();
@@ -30,7 +31,7 @@ class ClassAdmitCardsPdfController extends Controller
 
         return response($action->handle($class, $exam), 200, [
             'Content-Type' => 'application/pdf',
-            'Content-Disposition' => "attachment; filename=\"{$fileName}\"",
+            'Content-Disposition' => ExamPdfFileName::attachmentHeader($fileName),
         ]);
     }
 }

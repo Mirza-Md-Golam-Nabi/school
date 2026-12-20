@@ -118,7 +118,7 @@ it('downloads the open exam\'s stored bundle', function () {
         ->mountAction(TestAction::make('downloadMarksheets')->table())
         ->setActionData(['pattern' => MarksheetBundleType::All->value, 'subjectLanguage' => 'en'])
         ->callMountedAction()
-        ->assertFileDownloaded("marksheets-{$this->class->id}-{$this->exam->id}.pdf", '%PDF-stored');
+        ->assertFileDownloaded('marksheets-Marksheet-Tab-Class-Half-Yearly-'.now()->year.'.pdf', '%PDF-stored');
 });
 
 it('shows the tab to the class teacher on the teacher panel only', function () {
