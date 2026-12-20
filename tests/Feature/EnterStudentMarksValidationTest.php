@@ -194,3 +194,32 @@ it('rejects marks that exceed the configured totals (teacher)', function () {
         'student_id' => $student->id,
     ]);
 });
+
+it('shows 0 as the total when a student scored 0, and a hyphen only while no mark is entered', function () {
+    Filament::setCurrentPanel('admin');
+
+    $admin = grantSuperAdmin(User::factory()->create(['user_type' => UserType::Admin, 'is_active' => true]));
+    test()->actingAs($admin);
+
+    ['class' => $class, 'exam' => $exam, 'subject' => $subject, 'student' => $student] = setUpMarksValidationScenario();
+
+    $totalPattern = fn (string $total): string => '/<span class="text-sm font-semibold text-gray-900 dark:text-white">\s*'.$total.'\s*<\/span>/';
+
+    $component = Livewire::test(AdminEnterStudentMarks::class, [
+        'examId' => $exam->id,
+        'subjectId' => $subject->id,
+        'classId' => $class->id,
+    ]);
+
+    expect($component->html())->toMatch($totalPattern('-'));
+
+    $component->set("marks.{$student->id}.written_marks", '0');
+
+    expect($component->html())
+        ->toMatch($totalPattern('0'))
+        ->not->toMatch($totalPattern('-'));
+
+    $component->set("marks.{$student->id}.written_marks", '');
+
+    expect($component->html())->toMatch($totalPattern('-'));
+});

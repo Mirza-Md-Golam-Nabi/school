@@ -5,7 +5,8 @@ namespace App\Enums;
 use Filament\Support\Contracts\HasLabel;
 
 /**
- * Where the institute's logo prints in a marksheet's header.
+ * Where the institute's logo prints in the header of a marksheet or of an
+ * exam sheet (LogoSheet).
  */
 enum MarksheetLogoPosition: string implements HasLabel
 {

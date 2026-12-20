@@ -45,6 +45,7 @@
 | Admit Card | `admit_card_footer_text`, QR toggle | admit card PDF |
 | Marksheet | `marksheet_use_logo`, `marksheet_logo_position` (`top` / `left`), `marksheet_use_watermark`, `marksheet_watermark_text`, `marksheet_footer_text`, QR toggle | marksheet PDF |
 | Marksheet Columns & Page | `marksheet_columns` (JSON - প্রতিটা `MarksheetColumn`-এর `label`, `label_bn`, `hidden`, আর `hasOutOf()` কলামে `out_of`, `hasFractions()` কলামে `fractions`), `marksheet_orientation` (`P` / `L`) - `MarksheetLayout::schoolFormState()` / `saveSchoolSettings()` | marksheet PDF; CQ / MCQ / Practical-এর নাম marks entry, Excel ও subject config-এও |
+| Tabulation Sheet, Exam Report | `tabulation_sheet_use_logo`, `tabulation_sheet_logo_position`, `exam_report_use_logo`, `exam_report_logo_position` (`top` / `left` ডিফল্ট) - enum `LogoSheet` (`showsLogo()`, `logoPosition()`, `logoPath()`) | tabulation sheet ও exam result report PDF (`documents.partials.school-header`-এ `logoSheet`) |
 | Fee Payment Slip | QR toggle | slip PDF |
 | ID card | design / template / logo colour / fields / validity / issue date (প্রতি card type) | ID card page-এ set |
 | Question Bank | url, code, secret (encrypted), connected flag | `QuestionBankConnection` |
@@ -70,7 +71,7 @@ Document setting বদলালে আগে generate করা PDF বদল�
 
 ## ১৩.৬ টেস্ট
 
-`SchoolSettingsTest`, `CommonAttendanceStepsTest`, `GradeScaleSettingsTest`, `GradeScaleTest`, `QuestionBankConnectionTest`, `QuestionBankClassListApiTest`, `QuestionBankResultsApiTest`, `QuestionBankSchoolQuestionsTest`, `CollegeSessionDefaultsTest`।
+`SchoolSettingsTest`, `SheetLogoTest`, `CommonAttendanceStepsTest`, `GradeScaleSettingsTest`, `GradeScaleTest`, `QuestionBankConnectionTest`, `QuestionBankClassListApiTest`, `QuestionBankResultsApiTest`, `QuestionBankSchoolQuestionsTest`, `CollegeSessionDefaultsTest`।
 
 ## ১৩.৭ জানা সমস্যা ও সতর্কতা
 

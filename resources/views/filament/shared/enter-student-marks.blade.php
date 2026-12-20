@@ -208,6 +208,7 @@
                                     $computedTotal = $isAbsent
                                         ? null
                                         : ((float) ($entry['mcq_marks'] ?? 0) + (float) ($entry['written_marks'] ?? 0) + (float) ($entry['practical_marks'] ?? 0));
+                                    $hasAnyMark = isset($entry['mcq_marks']) || isset($entry['written_marks']) || isset($entry['practical_marks']);
                                 @endphp
                                 <tr class="border-b border-gray-100 transition-colors hover:bg-gray-50 last:border-0 dark:border-gray-800 dark:hover:bg-gray-800/30 {{ $isRowHidden ? 'hidden' : '' }} {{ $isAbsent ? 'bg-danger-50/30 dark:bg-danger-900/10' : ($isTheoryAbsent || $isPracticalAbsent ? 'bg-warning-50/40 dark:bg-warning-900/10' : '') }}"
                                     wire:key="student-{{ $student->id }}">
@@ -277,7 +278,7 @@
                                             <span class="text-sm font-semibold text-danger-600 dark:text-danger-400">Absent</span>
                                         @else
                                             <span class="text-sm font-semibold text-gray-900 dark:text-white">
-                                                {{ $computedTotal > 0 ? $computedTotal + 0 : '-' }}
+                                                {{ $hasAnyMark ? $computedTotal + 0 : '-' }}
                                             </span>
                                             @if ($isTheoryAbsent)
                                                 <span class="block text-xs text-warning-600 dark:text-warning-400">লিখিত Absent</span>

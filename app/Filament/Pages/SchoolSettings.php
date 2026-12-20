@@ -3,6 +3,7 @@
 namespace App\Filament\Pages;
 
 use App\Actions\SyncClassSubjectMergesAction;
+use App\Enums\LogoSheet;
 use App\Enums\MarksheetLogoPosition;
 use App\Enums\MergedAbsentRule;
 use App\Enums\MergedComponentPassRule;
@@ -91,6 +92,10 @@ class SchoolSettings extends Page
             Marksheet::SHOW_QR_SETTING => Marksheet::showsQrCode(),
             MarksheetLayout::LOGO_POSITION_SETTING => MarksheetLayout::logoPosition()->value,
             ...MarksheetLayout::schoolFormState(),
+            ...collect(LogoSheet::cases())->mapWithKeys(fn (LogoSheet $sheet): array => [
+                $sheet->showSetting() => $sheet->showsLogo(),
+                $sheet->positionSetting() => $sheet->logoPosition()->value,
+            ])->all(),
             FeePayment::SHOW_QR_SETTING => FeePayment::showsQrCode(),
             ResultRule::DEFAULT_FULL_MARKS_SETTING => SchoolSetting::get(ResultRule::DEFAULT_FULL_MARKS_SETTING, ResultRule::DEFAULT_FULL_MARKS),
             MeritRankOrder::SETTING => MeritRankOrder::forClass(null)->value,
@@ -342,6 +347,8 @@ class SchoolSettings extends Page
                     ->collapsible()
                     ->schema(MarksheetLayout::formComponents(forClass: false)),
 
+                ...array_map(self::logoSheetSection(...), LogoSheet::cases()),
+
                 Section::make('Fee Payment Slip')
                     ->schema([
                         Toggle::make(FeePayment::SHOW_QR_SETTING)
@@ -350,6 +357,27 @@ class SchoolSettings extends Page
                     ]),
             ])
             ->statePath('data');
+    }
+
+    /**
+     * Whether and where the institute's logo prints on one exam sheet.
+     */
+    private static function logoSheetSection(LogoSheet $sheet): Section
+    {
+        return Section::make($sheet->getLabel())
+            ->columns(2)
+            ->schema([
+                Toggle::make($sheet->showSetting())
+                    ->label('Show Institute Logo')
+                    ->live(),
+                Select::make($sheet->positionSetting())
+                    ->label('Logo Position')
+                    ->options(MarksheetLogoPosition::class)
+                    ->required()
+                    ->selectablePlaceholder(false)
+                    ->helperText('PDF-এর উপরে লোগো কোথায় বসবে। পরের ডাউনলোড থেকেই প্রযোজ্য।')
+                    ->visible(fn (Get $get): bool => (bool) $get($sheet->showSetting())),
+            ]);
     }
 
     protected function getHeaderActions(): array
@@ -394,6 +422,16 @@ class SchoolSettings extends Page
         SchoolSetting::set('marksheet_footer_text', $data['marksheet_footer_text'] ?? '');
         SchoolSetting::set(Marksheet::SHOW_QR_SETTING, ($data[Marksheet::SHOW_QR_SETTING] ?? false) ? '1' : '0');
         MarksheetLayout::saveSchoolSettings($data);
+
+        foreach (LogoSheet::cases() as $sheet) {
+            SchoolSetting::set($sheet->showSetting(), ($data[$sheet->showSetting()] ?? false) ? '1' : '0');
+
+            // Hidden, so left as it was, while the logo is switched off.
+            if (filled($logoPosition = $data[$sheet->positionSetting()] ?? null)) {
+                SchoolSetting::set($sheet->positionSetting(), $logoPosition instanceof BackedEnum ? $logoPosition->value : $logoPosition);
+            }
+        }
+
         SchoolSetting::set(FeePayment::SHOW_QR_SETTING, ($data[FeePayment::SHOW_QR_SETTING] ?? false) ? '1' : '0');
         SchoolSetting::set(ResultRule::DEFAULT_FULL_MARKS_SETTING, $data[ResultRule::DEFAULT_FULL_MARKS_SETTING]);
         SchoolSetting::set(MeritRankOrder::SETTING, $data[MeritRankOrder::SETTING] instanceof BackedEnum ? $data[MeritRankOrder::SETTING]->value : $data[MeritRankOrder::SETTING]);

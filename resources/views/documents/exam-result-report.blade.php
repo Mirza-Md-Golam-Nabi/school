@@ -1,15 +1,7 @@
 @php
+    use App\Enums\LogoSheet;
     use App\Models\SchoolSetting;
     use App\Support\PdfImage;
-
-    $schoolName = SchoolSetting::get('school_name', '');
-    $schoolEiinLine = SchoolSetting::eiinLine();
-    $schoolAddress = SchoolSetting::get('school_address', '');
-    $schoolEstablishedYear = SchoolSetting::get('school_established_year', '');
-    $schoolAddressLine = collect([
-        $schoolAddress,
-        $schoolEstablishedYear ? "Established: {$schoolEstablishedYear}" : null,
-    ])->filter()->implode(' | ');
 
     $imageSrc = fn (?string $path): ?string => PdfImage::path($path);
 
@@ -204,15 +196,7 @@
             <pagebreak />
         @endif
 
-        <div class="header">
-            <div class="school-name">{{ $schoolName }}</div>
-            @if ($schoolEiinLine)
-                <div class="school-address">{{ $schoolEiinLine }}</div>
-            @endif
-            @if ($schoolAddressLine)
-                <div class="school-address">{{ $schoolAddressLine }}</div>
-            @endif
-        </div>
+        @include('documents.partials.school-header', ['logoSheet' => LogoSheet::ExamReport])
         <div class="exam-info">
             <div class="title">Exam Result Report</div>
             <div class="subtitle">{{ $exam->examType?->name }} - {{ $exam->class?->display_name }} ({{ $exam->session_label }})</div>
