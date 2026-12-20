@@ -287,3 +287,27 @@ it('swaps in the new class\'s default merges when an exam moves to another class
     expect($exam->refresh()->has_custom_subject_merges)->toBeFalse()
         ->and($exam->subjectMerges()->pluck('name')->all())->toBe(['Class 7 Bangla']);
 });
+
+it('lists several merges with their papers without lazy loading', function (string $owner) {
+    $isExam = $owner === 'exam';
+    $record = $isExam ? subjectMergeTestExam($this->class) : $this->class;
+    $mergeModel = $isExam ? ExamSubjectMerge::class : SubjectMerge::class;
+    $ownerKey = $isExam ? 'exam_id' : 'class_id';
+
+    $merges = collect([
+        [$this->banglaFirst, $this->banglaSecond],
+        [Subject::create(['name' => 'English 1st Paper', 'is_active' => true]), Subject::create(['name' => 'English 2nd Paper', 'is_active' => true])],
+    ])->map(fn (array $papers) => $mergeModel::factory()->create([
+        $ownerKey => $record->id,
+        'first_subject_id' => $papers[0]->id,
+        'second_subject_id' => $papers[1]->id,
+    ]));
+
+    Livewire::test($isExam ? ExamSubjectMergesRelationManager::class : ClassSubjectMergesRelationManager::class, [
+        'ownerRecord' => $record,
+        'pageClass' => $isExam ? EditExam::class : EditClasses::class,
+    ])
+        ->assertCanSeeTableRecords($merges)
+        ->assertSee('Bangla 1st Paper + Bangla 2nd Paper')
+        ->assertSee('English 1st Paper + English 2nd Paper');
+})->with(['exam', 'class']);

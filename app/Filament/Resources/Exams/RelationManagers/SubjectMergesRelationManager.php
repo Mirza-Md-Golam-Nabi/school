@@ -16,6 +16,7 @@ use Filament\Schemas\Schema;
 use Filament\Support\Enums\Width;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 
 /**
  * This exam's subject merges - the class's default until changed here, after
@@ -50,6 +51,7 @@ class SubjectMergesRelationManager extends RelationManager
                 ? 'এই পরীক্ষার নিজস্ব মার্জ - ক্লাসের ডিফল্ট বদলালে এখানে বদলাবে না। আবার ক্লাসের সাথে মেলাতে "Apply Class Default" চাপুন।'
                 : 'ক্লাসের ডিফল্ট মার্জ - ক্লাসে বদলালে এখানেও বদলাবে। এখানে কিছু বদলালে এই পরীক্ষা নিজস্ব মার্জে চলবে।')
                 .' রেজাল্টে এই সাবজেক্টগুলো দুই পত্র মিলে একটা বিষয় হিসেবে গোনা হবে। বদলানোর পর Calculate Rankings আবার চালান। রেজাল্ট প্রকাশের পর বদলানো যায় না।')
+            ->modifyQueryUsing(fn (Builder $query): Builder => $query->with(['firstSubject', 'secondSubject']))
             ->columns(SubjectMergeFields::columns())
             ->headerActions([
                 Action::make('applyClassDefault')

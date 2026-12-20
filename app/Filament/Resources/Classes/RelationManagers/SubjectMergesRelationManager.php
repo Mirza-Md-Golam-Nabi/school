@@ -10,6 +10,7 @@ use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Schemas\Schema;
 use Filament\Support\Enums\Width;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 
 /**
  * The class's default subject merges (e.g. Bangla 1st + 2nd paper = Bangla),
@@ -34,6 +35,7 @@ class SubjectMergesRelationManager extends RelationManager
     {
         return $table
             ->description('এই ক্লাসের সব পরীক্ষায় এই মার্জগুলো নিজে থেকেই বসে, আর এখানে বদলালে পরীক্ষাগুলোতেও বদলায়। শুধু প্রকাশিত রেজাল্ট, আর যে পরীক্ষায় নিজে মার্জ বদলানো হয়েছে - সেগুলো বদলায় না।')
+            ->modifyQueryUsing(fn (Builder $query): Builder => $query->with(['firstSubject', 'secondSubject']))
             ->columns(SubjectMergeFields::columns())
             ->headerActions([
                 CreateAction::make()
