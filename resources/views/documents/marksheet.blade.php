@@ -6,6 +6,7 @@
     use App\Models\Marksheet;
     use App\Models\SchoolSetting;
     use App\Support\BengaliNumber;
+    use App\Support\ClassTeacherSignatures;
     use App\Support\MarksheetLayout;
     use App\Support\PdfImage;
 
@@ -42,7 +43,7 @@
     $studentPhotoSrc = $imageSrc($student->photo) ?? $student->placeholderPhotoPath();
     $sealSrc = $imageSrc(SchoolSetting::get('school_seal'));
     $signatureSrc = $imageSrc(SchoolSetting::get('principal_signature'));
-    $classTeacherSignatureSrc = $imageSrc($exam->class?->classTeacher?->signature);
+    $classTeacherSignatureSrc = ClassTeacherSignatures::forMarksheet($marksheet);
 
     // Class / Roll No and Group / Section print two to a row, like the printed marksheet.
     $pairedInfoFields = collect([
@@ -442,6 +443,8 @@
         </table>
         <div class="powered-by">Powered by: {{ config('central.platform_name') }}</div>
     </htmlpagefooter>
+    {{-- In a PDF of several of these, a page would otherwise keep the signatures of the one before it. --}}
+    <sethtmlpagefooter name="marksheetFooter" value="on" show-this-page="1" />
 
     <div class="sheet">
         <div class="header">

@@ -34,12 +34,12 @@ final class ExamPdfFileName
     public static function forStudent(Marksheet|AdmitCard $document): string
     {
         $exam = $document->exam;
-        [$sectionName, $rollNo] = self::sectionAndRoll($document);
+        ['section' => $section, 'roll_no' => $rollNo] = $document->student?->sectionAndRollFor($exam) ?? ['section' => null, 'roll_no' => null];
 
         return self::join([
             $document instanceof Marksheet ? 'marksheet' : 'admit-card',
             $exam->class?->name,
-            $sectionName,
+            $section?->name,
             $rollNo === null ? null : sprintf('Roll-%02d', $rollNo),
             $document->student?->user?->name,
             ...self::examSegments($exam),
@@ -57,36 +57,6 @@ final class ExamPdfFileName
             $fileName,
             str_replace(['%', '/', '\\'], '', Str::ascii($fileName)),
         );
-    }
-
-    /**
-     * The section and roll the student had in the exam's class: once promoted,
-     * those kept in the class history. Both null when neither is known, rather
-     * than the ones of another class.
-     *
-     * @return array{0: ?string, 1: ?int}
-     */
-    private static function sectionAndRoll(Marksheet|AdmitCard $document): array
-    {
-        $student = $document->student;
-        $exam = $document->exam;
-
-        if ($student === null) {
-            return [null, null];
-        }
-
-        if ($student->current_class_id === $exam->class_id && $student->session_year === $exam->session_year) {
-            return [$student->section?->name, $student->roll_no];
-        }
-
-        $history = $student->classHistories()
-            ->with('section')
-            ->where('class_id', $exam->class_id)
-            ->where('session_year', $exam->session_year)
-            ->latest('id')
-            ->first();
-
-        return [$history?->section?->name, $history?->roll_no];
     }
 
     /**

@@ -1,13 +1,5 @@
 @php
     use App\Enums\LogoSheet;
-    use App\Models\SchoolSetting;
-    use App\Support\PdfImage;
-
-    $imageSrc = fn (?string $path): ?string => PdfImage::path($path);
-
-    $sealSrc = $imageSrc(SchoolSetting::get('school_seal'));
-    $signatureSrc = $imageSrc(SchoolSetting::get('principal_signature'));
-    $classTeacherSignatureSrc = $imageSrc($exam->class?->classTeacher?->signature);
 
     $columnCount = count($columns);
 @endphp
@@ -120,34 +112,7 @@
 
 <body>
     <htmlpagefooter name="reportFooter">
-        <table class="signatures">
-            <tr>
-                <td>
-                    @if ($classTeacherSignatureSrc)
-                        <img src="{{ $classTeacherSignatureSrc }}" alt="Class Teacher Signature" width="80px"><br><br>
-                    @else
-                        <br><br><br>
-                    @endif
-                    Class Teacher
-                </td>
-                <td>
-                    @if ($sealSrc)
-                        <img src="{{ $sealSrc }}" alt="Seal" width="50px"><br><br>
-                    @else
-                        <br><br>
-                    @endif
-                    Institute Seal
-                </td>
-                <td>
-                    @if ($signatureSrc)
-                        <img src="{{ $signatureSrc }}" alt="Signature" width="80px"><br><br>
-                    @else
-                        <br><br>
-                    @endif
-                    {{ SchoolSetting::headSignatoryTitle() }}
-                </td>
-            </tr>
-        </table>
+        @include('documents.partials.sheet-signatures')
     </htmlpagefooter>
 
     @php

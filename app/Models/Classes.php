@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\BatchYear;
 use App\Enums\ClassLevel;
+use App\Enums\ClassTeacherSignatureMode;
 use App\Enums\MeritRankOrder;
 use App\Enums\PromotionRollPolicy;
 use App\Models\ClassGroupSubject;
@@ -31,7 +32,7 @@ class Classes extends Model
 
     protected $table = 'classes';
 
-    protected $fillable = ['name', 'name_bn', 'level', 'order', 'class_teacher_id', 'class_teacher_can_create_students', 'class_teacher_can_edit_students', 'has_section', 'has_group', 'promotion_roll_policy', 'batch_year', 'marksheet_settings', 'merit_rank_order', 'is_active'];
+    protected $fillable = ['name', 'name_bn', 'level', 'order', 'class_teacher_id', 'marksheet_teacher_signature', 'exam_sheet_teacher_signature', 'class_teacher_can_create_students', 'class_teacher_can_edit_students', 'has_section', 'has_group', 'promotion_roll_policy', 'batch_year', 'marksheet_settings', 'merit_rank_order', 'is_active'];
 
     protected $casts = [
         'level' => ClassLevel::class,
@@ -42,6 +43,8 @@ class Classes extends Model
         'marksheet_settings' => 'array',
         'merit_rank_order' => MeritRankOrder::class,
         'is_active' => 'boolean',
+        'marksheet_teacher_signature' => ClassTeacherSignatureMode::class,
+        'exam_sheet_teacher_signature' => ClassTeacherSignatureMode::class,
         'class_teacher_can_create_students' => 'boolean',
         'class_teacher_can_edit_students' => 'boolean',
     ];

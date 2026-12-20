@@ -3,7 +3,10 @@
 namespace App\Actions;
 
 use App\Models\Exam;
+use App\Models\Section;
+use App\Models\StudentMeritRanking;
 use App\Support\Concerns\BuildsMpdfDocuments;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\App;
 
 class BuildExamTabulationSheetPdfAction
@@ -28,15 +31,26 @@ class BuildExamTabulationSheetPdfAction
      * auto-detected orientation (portrait for Primary, landscape otherwise).
      * $subjectLanguage controls only the subject names printed on the PDF
      * (via Subject::display_name) - independent of the admin's own UI locale.
+     *
+     * $section limits the sheet to one section; $separateSections keeps the
+     * whole class but starts each section on a page of its own.
      */
-    public function handle(Exam $exam, string $pageSize = 'A4', ?string $orientation = null, string $subjectLanguage = 'en'): string
-    {
-        $detail = $this->buildDetail->handle($exam);
+    public function handle(
+        Exam $exam,
+        string $pageSize = 'A4',
+        ?string $orientation = null,
+        string $subjectLanguage = 'en',
+        ?Section $section = null,
+        bool $separateSections = false,
+    ): string {
+        $details = $this->details($exam, $section, $separateSections);
 
-        abort_if($detail['isEmpty'], 404, 'এই exam-এর জন্য এখনো ranking calculate করা হয়নি।');
+        abort_if($details === [], 404, $section === null
+            ? 'এই exam-এর জন্য এখনো ranking calculate করা হয়নি।'
+            : 'এই সেকশনের কোনো student-এর ranking নেই।');
 
         $resolvedPageSize = in_array($pageSize, self::PAGE_SIZES, true) ? $pageSize : 'A4';
-        $resolvedOrientation = in_array($orientation, self::ORIENTATIONS, true) ? $orientation : $detail['orientation'];
+        $resolvedOrientation = in_array($orientation, self::ORIENTATIONS, true) ? $orientation : $details[0]['orientation'];
 
         $mpdf = $this->makeMpdf($resolvedPageSize, $resolvedOrientation);
 
@@ -44,13 +58,47 @@ class BuildExamTabulationSheetPdfAction
         App::setLocale(array_key_exists($subjectLanguage, config('app.available_locales')) ? $subjectLanguage : 'en');
 
         try {
-            $html = view($detail['view'], $detail)->render();
+            foreach ($details as $index => $detail) {
+                if ($index > 0) {
+                    $mpdf->AddPage();
+                }
+
+                $mpdf->WriteHTML(view($detail['view'], $detail)->render());
+            }
         } finally {
             App::setLocale($currentLocale);
         }
 
-        $mpdf->WriteHTML($html);
-
         return $this->outputMpdfString($mpdf);
+    }
+
+    /**
+     * The sheets the PDF is made of, one after another: one, or one per
+     * section by name - students without a section come last.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function details(Exam $exam, ?Section $section, bool $separateSections): array
+    {
+        $rankings = $this->buildDetail->rankings($exam);
+
+        if ($section !== null) {
+            $rankings = $rankings->where('section_id', $section->id);
+        }
+
+        if ($rankings->isEmpty()) {
+            return [];
+        }
+
+        if ($section !== null || ! $separateSections) {
+            return [$this->buildDetail->handle($exam, $rankings, $section)];
+        }
+
+        return $rankings
+            ->groupBy(fn (StudentMeritRanking $ranking): string => (string) $ranking->section?->id)
+            ->sortBy(fn (Collection $sectionRankings): array => [$sectionRankings->first()->section === null, $sectionRankings->first()->section?->name])
+            ->map(fn (Collection $sectionRankings): array => $this->buildDetail->handle($exam, $sectionRankings, $sectionRankings->first()->section))
+            ->values()
+            ->all();
     }
 }

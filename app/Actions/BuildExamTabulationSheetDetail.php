@@ -10,6 +10,7 @@ use App\Models\Exam;
 use App\Models\ExamSubjectConfig;
 use App\Models\ExamSubjectMerge;
 use App\Models\GradeScale;
+use App\Models\Section;
 use App\Models\StudentMeritRanking;
 use App\Models\StudentResult;
 use App\Models\StudentSubjectExemption;
@@ -44,22 +45,24 @@ class BuildExamTabulationSheetDetail
      * Primary and Class 6-8 get one flat table, Class 9-10 (grouped) gets
      * one table per group, since each group takes different subjects.
      *
+     * A sheet of one section passes it as $section, with that section's own
+     * rankings; without $rankings the sheet holds the whole class.
+     *
+     * @param  ?Collection<int, StudentMeritRanking>  $rankings  from rankings()
      * @return array<string, mixed>
      */
-    public function handle(Exam $exam): array
+    public function handle(Exam $exam, ?Collection $rankings = null, ?Section $section = null): array
     {
         $exam->loadMissing(['examType', 'class']);
 
         $hasSections = $exam->class?->sections()->exists() ?? false;
 
-        $rankings = $exam->meritRankings()
-            ->with(['student.user', 'student.group', 'section'])
-            ->orderedByStudentRoll()
-            ->get();
+        $rankings = ($rankings ?? $this->rankings($exam))->values();
 
         if ($rankings->isEmpty()) {
             return [
                 'exam' => $exam,
+                'section' => $section,
                 'hasSections' => $hasSections,
                 'view' => null,
                 'orientation' => 'P',
@@ -101,6 +104,7 @@ class BuildExamTabulationSheetDetail
         if ($class?->has_group) {
             return [
                 'exam' => $exam,
+                'section' => $section,
                 'hasSections' => $hasSections,
                 'view' => 'documents.tabulation-sheet-secondary-grouped',
                 'orientation' => 'L',
@@ -116,6 +120,7 @@ class BuildExamTabulationSheetDetail
 
         return [
             'exam' => $exam,
+            'section' => $section,
             'hasSections' => $hasSections,
             'view' => $class?->level === ClassLevel::Primary
                 ? 'documents.tabulation-sheet-primary'
@@ -131,6 +136,19 @@ class BuildExamTabulationSheetDetail
                 fn (StudentMeritRanking $ranking): array => $this->buildRow($ranking, $subjects, $resultsByStudent, $gradeScales, $hasSections, $mergeContext)
             )->values(),
         ];
+    }
+
+    /**
+     * The exam's students as the sheet lists them, by roll.
+     *
+     * @return Collection<int, StudentMeritRanking>
+     */
+    public function rankings(Exam $exam): Collection
+    {
+        return $exam->meritRankings()
+            ->with(['student.user', 'student.group', 'section'])
+            ->orderedByStudentRoll()
+            ->get();
     }
 
     /**

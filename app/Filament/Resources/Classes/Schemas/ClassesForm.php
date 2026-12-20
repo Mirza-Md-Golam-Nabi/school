@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Classes\Schemas;
 
 use App\Enums\BatchYear;
 use App\Enums\ClassLevel;
+use App\Enums\ClassTeacherSignatureMode;
 use App\Enums\MeritRankOrder;
 use App\Enums\PromotionRollPolicy;
 use App\Models\TeacherProfile;
@@ -13,6 +14,7 @@ use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 
 class ClassesForm
@@ -51,6 +53,7 @@ class ClassesForm
                 Radio::make('has_section')
                     ->label('Has Section?')
                     ->required()
+                    ->live()
                     ->default(false)
                     ->boolean()
                     ->inline()
@@ -84,6 +87,23 @@ class ClassesForm
                     ->boolean()
                     ->inline()
                     ->inlineLabel(false),
+                Section::make('Class Teacher Signature')
+                    ->description('"সেকশন অনুযায়ী" দিলে প্রতিটা সেকশনের নিজের ক্লাস টিচারের সিগনেচার বসবে। কোন সেকশনের টিচার কে এবং কার সিগনেচার বসবে, তা নিচের Sections তালিকায় ঠিক করুন। মার্কশিটের পরিবর্তন নতুন জেনারেট করা মার্কশিটে প্রযোজ্য।')
+                    ->visible(fn (Get $get): bool => (bool) $get('has_section'))
+                    ->schema([
+                        Radio::make('marksheet_teacher_signature')
+                            ->label('মার্কশিটে')
+                            ->options(ClassTeacherSignatureMode::class)
+                            ->default(ClassTeacherSignatureMode::ClassTeacher)
+                            ->required(),
+                        Radio::make('exam_sheet_teacher_signature')
+                            ->label('Tabulation Sheet ও Exam Report-এ')
+                            ->options(ClassTeacherSignatureMode::class)
+                            ->default(ClassTeacherSignatureMode::ClassTeacher)
+                            ->required(),
+                    ])
+                    ->columns(2)
+                    ->columnSpanFull(),
                 Section::make('Marksheet')
                     ->description('শুধু এই ক্লাসের মার্কশিটের জন্য কলামের নাম, কোন কলাম লুকানো থাকবে, কত-এর মধ্যে (৮০/১০০) দেখাবে কিনা, রূপান্তরিত নম্বরের দশমিক দেখাবে কিনা ও পৃষ্ঠার দিক। খালি বা "Institute Settings অনুযায়ী" রাখলে Institute Settings-এর সেটিং চলবে। পরিবর্তন নতুন জেনারেট করা মার্কশিটে প্রযোজ্য।')
                     ->collapsible()

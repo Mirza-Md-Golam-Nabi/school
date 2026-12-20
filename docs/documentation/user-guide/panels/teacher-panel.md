@@ -256,7 +256,7 @@
 |---|---|
 | Exam Schedule | কোন বিষয়ের পরীক্ষা কোন তারিখে - যোগ (**New exam schedule**), বদল ও মোছা; **Download Schedule (PDF)** দিয়ে রুটিন ডাউনলোড। বিস্তারিত: [পরীক্ষার রুটিন](../features/01-academic-structure.md#১১৩-পরীক্ষার-রুটিন-exam-schedule) |
 | Merged Subjects | এই পরীক্ষায় কোন দুই বিষয় মিলে একটা বিষয় হবে (যেমন বাংলা ১ম পত্র + ২য় পত্র) - **Merge Subjects**, বদল, মোছা ও **Apply Class Default**। বিস্তারিত: [বিষয় মার্জ](../features/01-academic-structure.md#১৯-বিষয়-মার্জ-১ম-পত্র--২য়-পত্র) |
-| Tabulation Sheet | সব শিক্ষার্থীর নম্বর, GPA ও মেধাক্রম; **Download Tabulation Sheet (PDF)** দিয়ে ডাউনলোড |
+| Tabulation Sheet | সব শিক্ষার্থীর নম্বর, GPA ও মেধাক্রম; **Download Tabulation Sheet (PDF)** দিয়ে ডাউনলোড - পুরো ক্লাস একসাথে, সেকশন আলাদা পাতায়, বা শুধু একটা সেকশন |
 | Exam Report | GPA অনুযায়ী কতজন, পাস-ফেল, পাশ ও ফেল করা শিক্ষার্থীর তালিকা; **Download Report (PDF)** দিয়ে ডাউনলোড। বিস্তারিত: [ট্যাবুলেশন শিট ও রেজাল্ট রিপোর্ট](../features/01-academic-structure.md#১১৮-ট্যাবুলেশন-শিট-ও-রেজাল্ট-রিপোর্ট) |
 | Marksheets | এই পরীক্ষার মার্কশিট তৈরি (**Generate Marksheets**), সবার / পাস / ফেল করাদের মার্কশিট একসাথে ডাউনলোড (**Download Marksheets (PDF)**), আর প্রতিটা শিক্ষার্থীর মার্কশিটের তালিকা - **Download**, **View PDF**, **Regenerate**। Generate-এর পর কয়টা হয়েছে নিজে থেকেই দেখায়, শেষ হলে notification আসে। বিস্তারিত: [Marksheets ট্যাব](../features/01-academic-structure.md#marksheets-ট্যাব) |
 

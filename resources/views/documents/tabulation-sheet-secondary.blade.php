@@ -1,15 +1,7 @@
 @php
     use App\Enums\LogoSheet;
-    use App\Models\SchoolSetting;
-    use App\Support\PdfImage;
 
     $formatMark = fn (?float $mark): string => $mark === null ? '-' : rtrim(rtrim(number_format($mark, 2), '0'), '.');
-
-    $imageSrc = fn (?string $path): ?string => PdfImage::path($path);
-
-    $sealSrc = $imageSrc(SchoolSetting::get('school_seal'));
-    $signatureSrc = $imageSrc(SchoolSetting::get('principal_signature'));
-    $classTeacherSignatureSrc = $imageSrc($exam->class?->classTeacher?->signature);
 
     // The fixed-width columns (roll / name / total / gpa / grade / rank, + section /
     // sec-rank, + attendance) - what they leave is shared by the subject columns.
@@ -165,40 +157,15 @@
 
 <body>
     <htmlpagefooter name="tabulationFooter">
-        <table class="signatures">
-            <tr>
-                <td>
-                    @if ($classTeacherSignatureSrc)
-                        <img src="{{ $classTeacherSignatureSrc }}" alt="Class Teacher Signature" width="80px"><br><br>
-                    @else
-                        <br><br><br>
-                    @endif
-                    Class Teacher
-                </td>
-                <td>
-                    @if ($sealSrc)
-                        <img src="{{ $sealSrc }}" alt="Seal" width="50px"><br><br>
-                    @else
-                        <br><br>
-                    @endif
-                    Institute Seal
-                </td>
-                <td>
-                    @if ($signatureSrc)
-                        <img src="{{ $signatureSrc }}" alt="Signature" width="80px"><br><br>
-                    @else
-                        <br><br>
-                    @endif
-                    {{ SchoolSetting::headSignatoryTitle() }}
-                </td>
-            </tr>
-        </table>
+        @include('documents.partials.sheet-signatures')
     </htmlpagefooter>
+    {{-- In a PDF of several of these, a page would otherwise keep the signatures of the one before it. --}}
+    <sethtmlpagefooter name="tabulationFooter" value="on" show-this-page="1" />
 
     @include('documents.partials.school-header', ['logoSheet' => LogoSheet::TabulationSheet])
     <div class="exam-info">
         <div class="title">Tabulation Sheet</div>
-        <div class="subtitle">{{ $exam->examType?->name }} - {{ $exam->class?->display_name }} ({{ $exam->session_label }})</div>
+        <div class="subtitle">{{ $exam->examType?->name }} - {{ $exam->class?->display_name }} ({{ $exam->session_label }})@if ($section ?? null) - {{ $section->title() }}@endif</div>
         @if (! empty($partLegend))
             <div class="part-legend">{{ $partLegend }}</div>
         @endif

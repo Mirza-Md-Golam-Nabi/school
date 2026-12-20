@@ -142,6 +142,29 @@ class StudentProfile extends Model
         return $this->belongsTo(Section::class, 'current_section_id');
     }
 
+    /**
+     * The section and roll the student had in the exam's class: once promoted,
+     * those kept in the class history. Both null when neither is known, rather
+     * than the ones of another class.
+     *
+     * @return array{section: ?Section, roll_no: ?int}
+     */
+    public function sectionAndRollFor(Exam $exam): array
+    {
+        if ($this->current_class_id === $exam->class_id && $this->session_year === $exam->session_year) {
+            return ['section' => $this->section, 'roll_no' => $this->roll_no];
+        }
+
+        $history = $this->classHistories()
+            ->with('section')
+            ->where('class_id', $exam->class_id)
+            ->where('session_year', $exam->session_year)
+            ->latest('id')
+            ->first();
+
+        return ['section' => $history?->section, 'roll_no' => $history?->roll_no];
+    }
+
     public function group(): BelongsTo
     {
         return $this->belongsTo(Group::class, 'current_group_id');
