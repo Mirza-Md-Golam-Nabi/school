@@ -2,6 +2,8 @@
 
 namespace App\Filament\Concerns;
 
+use App\Actions\Attendance\BuildExamAttendanceSpreadsheetAction;
+use App\Actions\Attendance\ImportExamAttendanceFromSpreadsheetAction;
 use App\Actions\Attendance\ResolveManualAttendanceMarks;
 use App\Actions\Attendance\ResolveStudentAttendanceTotals;
 use App\Actions\Attendance\SaveExamAttendanceSummariesAction;
@@ -14,11 +16,14 @@ use App\Models\StudentAttendanceMark;
 use App\Models\StudentAttendanceSummary;
 use App\Models\StudentProfile;
 use Filament\Actions\Action;
+use Filament\Forms\Components\FileUpload;
 use Filament\Notifications\Notification;
 use Filament\Support\Enums\Size;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\Collection;
 use Livewire\Attributes\Url;
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * The "Attendance Totals" page: the class teacher or an admin writes each
@@ -29,9 +34,15 @@ use Livewire\Attributes\Url;
  * Where the exam's result rule wants one hand-written attendance number for
  * every subject, the page also has an "Attendance Marks" box per student,
  * saved on its own.
+ *
+ * Like Enter Marks, the page has a Section filter (other sections' rows stay
+ * on the page, hidden), Download / Upload Excel, and a browser draft of the
+ * boxes not yet saved (marks-entry-draft-script).
  */
 trait ManagesExamAttendanceTotals
 {
+    use FiltersMarksEntryBySection;
+
     #[Url(as: 'classId')]
     public int $classId = 0;
 
@@ -75,6 +86,7 @@ trait ManagesExamAttendanceTotals
         }
 
         $this->loadTotals();
+        $this->initSectionFilter();
     }
 
     public function updatedClassId(): void
@@ -84,11 +96,129 @@ trait ManagesExamAttendanceTotals
         $this->examId = (int) ($this->getExams()->first()?->id ?? 0);
 
         $this->loadTotals();
+        $this->initSectionFilter();
     }
 
     public function updatedExamId(): void
     {
         $this->loadTotals();
+        $this->initSectionFilter();
+    }
+
+    /**
+     * Whether a student's present-days or attendance-marks box failed
+     * validation - a hidden row with an error is shown again.
+     */
+    public function studentHasAttendanceErrors(int $studentId): bool
+    {
+        return $this->getErrorBag()->has("presentDays.{$studentId}")
+            || $this->getErrorBag()->has("attendanceMarks.{$studentId}");
+    }
+
+    protected function getHeaderActions(): array
+    {
+        return [
+            $this->downloadAttendanceSpreadsheetAction(),
+            $this->uploadAttendanceSpreadsheetAction(),
+        ];
+    }
+
+    /**
+     * The Section filter's students with the values the boxes show now.
+     */
+    protected function downloadAttendanceSpreadsheetAction(): Action
+    {
+        return Action::make('downloadAttendanceSpreadsheet')
+            ->label('Download Excel')
+            ->icon(Heroicon::OutlinedArrowDownTray)
+            ->color('gray')
+            ->hidden(fn (): bool => $this->getStudents()->isEmpty())
+            ->action(function (): StreamedResponse {
+                $exam = $this->resolveExam();
+
+                abort_unless($exam && $this->canManageClass($exam->class_id), 403);
+
+                $builder = app(BuildExamAttendanceSpreadsheetAction::class);
+
+                $contents = $builder->handle(
+                    $exam,
+                    $this->getStudentsInSectionFilter(),
+                    $this->workingDays,
+                    $this->presentDays,
+                    $this->attendanceMarks,
+                    $this->getAttendanceMarksForAllMax(),
+                );
+
+                return response()->streamDownload(
+                    fn () => print ($contents),
+                    $builder->fileName($exam, $this->getSectionFilterLabel()),
+                    ['Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'],
+                );
+            });
+    }
+
+    protected function uploadAttendanceSpreadsheetAction(): Action
+    {
+        return Action::make('uploadAttendanceSpreadsheet')
+            ->label('Upload Excel')
+            ->icon(Heroicon::OutlinedArrowUpTray)
+            ->modalHeading('Upload Attendance from Excel')
+            ->modalDescription('এই পেজের "Download Excel" থেকে নেওয়া ফাইলে উপস্থিতি লিখে এখানে আপলোড করুন। খালি ঘরের মান যেমন আছে তেমন থাকবে। ফাইলে একটা ভুল থাকলেও কিছুই সেভ হবে না - ভুলগুলো দেখানো হবে।')
+            ->modalSubmitActionLabel('Upload')
+            ->hidden(fn (): bool => $this->getStudents()->isEmpty())
+            ->schema([
+                FileUpload::make('file')
+                    ->label('Excel File (.xlsx)')
+                    ->acceptedFileTypes(['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'])
+                    ->maxSize(5120)
+                    ->storeFiles(false)
+                    ->required(),
+            ])
+            ->action(function (array $data): void {
+                $exam = $this->resolveExam();
+
+                abort_unless($exam && $this->canManageClass($exam->class_id), 403);
+
+                $file = $data['file'];
+
+                $result = app(ImportExamAttendanceFromSpreadsheetAction::class)->handle(
+                    $file instanceof TemporaryUploadedFile ? $file->getRealPath() : (string) $file,
+                    $exam,
+                    $this->getStudents(),
+                    $this->getAttendanceMarksForAllMax(),
+                    auth()->id(),
+                );
+
+                if ($result['errors'] !== []) {
+                    $shown = array_slice($result['errors'], 0, 15);
+                    $remaining = count($result['errors']) - count($shown);
+
+                    Notification::make()
+                        ->danger()
+                        ->title('আপলোড হয়নি - ফাইলে '.count($result['errors']).'টা ভুল আছে')
+                        ->body(implode('<br>', array_map('e', $shown)).($remaining > 0 ? "<br>...আরও {$remaining}টা" : ''))
+                        ->persistent()
+                        ->send();
+
+                    return;
+                }
+
+                $this->resetErrorBag();
+                $this->loadTotals();
+                $this->dispatch('marks-saved');
+
+                $body = "{$result['totals']} জনের মোট উপস্থিতি সেভ হয়েছে।";
+
+                if ($this->getAttendanceMarksForAllMax() !== null) {
+                    $body .= " {$result['marks']} জনের Attendance Marks সেভ হয়েছে।";
+                }
+
+                Notification::make()
+                    ->success()
+                    ->title('উপস্থিতি আপলোড হয়েছে')
+                    ->body($body.' খালি ঘরের মান আগের মতো আছে।')
+                    ->send();
+            });
     }
 
     /**
@@ -186,6 +316,8 @@ trait ManagesExamAttendanceTotals
             auth()->id(),
         );
 
+        $this->dispatch('marks-saved', fields: ['workingDays', 'presentDays']);
+
         Notification::make()
             ->success()
             ->title('মোট উপস্থিতি সেভ হয়েছে')
@@ -226,6 +358,7 @@ trait ManagesExamAttendanceTotals
 
         $this->resetErrorBag();
         $this->loadTotals();
+        $this->dispatch('marks-saved', fields: ['workingDays', 'presentDays']);
 
         Notification::make()
             ->success()
@@ -267,6 +400,8 @@ trait ManagesExamAttendanceTotals
             $maxMarks,
             auth()->id(),
         );
+
+        $this->dispatch('marks-saved', fields: ['attendanceMarks']);
 
         Notification::make()
             ->success()

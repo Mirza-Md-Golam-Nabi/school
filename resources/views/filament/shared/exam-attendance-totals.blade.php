@@ -4,6 +4,9 @@
         $exams = $this->getExams();
         $exam = $this->resolveExam();
         $students = $this->getStudents();
+        // Section filter: other sections' rows stay on the page, only hidden, so their typed values are kept.
+        $sectionOptions = $this->getSectionFilterOptions($students);
+        $shownStudentCount = $students->filter(fn ($student): bool => $this->isStudentInSectionFilter($student))->count();
         $deviceTotals = $this->getDeviceTotals();
         $savedIds = $this->getSavedStudentIds()->flip();
         $attendanceMarksMax = $this->getAttendanceMarksForAllMax();
@@ -11,7 +14,41 @@
         $selectClass = 'w-full rounded-lg border border-gray-300 bg-white px-2 py-1.5 text-xs shadow-sm focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500 sm:text-sm dark:border-gray-600 dark:bg-gray-800 dark:text-white';
     @endphp
 
-    <div class="space-y-3">
+    @include('filament.shared.marks-entry-draft-script')
+
+    <div
+        class="space-y-3"
+        wire:key="attendance-totals-draft-{{ $this->examId }}"
+        x-data="marksEntryDraft(@js('attendance:'.auth()->id().':'.$this->examId))"
+        x-on:input="record()"
+        x-on:change="record()"
+        x-on:marks-saved.window="saved($event)"
+    >
+
+        {{-- Unsaved draft from an earlier visit (power cut, closed tab ...) --}}
+        <div wire:ignore>
+            <div
+                x-show="pending"
+                x-cloak
+                class="flex flex-col gap-3 rounded-xl bg-warning-50 p-3 ring-1 ring-warning-600/20 sm:flex-row sm:items-center dark:bg-warning-400/10 dark:ring-warning-400/30"
+            >
+                <div class="flex flex-1 items-start gap-2">
+                    <x-heroicon-o-exclamation-triangle class="mt-0.5 h-5 w-5 shrink-0 text-warning-600 dark:text-warning-400" />
+                    <p class="text-xs text-warning-800 sm:text-sm dark:text-warning-200">
+                        এই ব্রাউজারে এই পরীক্ষার উপস্থিতির একটি অসংরক্ষিত খসড়া পাওয়া গেছে - <strong x-text="pendingCount"></strong> জনের
+                        (শেষ পরিবর্তন: <span x-text="pendingSavedAt"></span>)। ফিরিয়ে আনলে খসড়ার মানগুলো ঘরে বসবে, তারপর Save চাপতে হবে।
+                    </p>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    <x-filament::button size="sm" color="warning" icon="heroicon-o-arrow-uturn-left" x-on:click="restore()">
+                        খসড়া ফিরিয়ে আনুন
+                    </x-filament::button>
+                    <x-filament::button size="sm" color="gray" icon="heroicon-o-trash" x-on:click="discard()">
+                        খসড়া মুছে ফেলুন
+                    </x-filament::button>
+                </div>
+            </div>
+        </div>
 
         {{-- Class / exam picker --}}
         <div class="rounded-xl bg-white p-3 shadow-sm ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10">
@@ -48,6 +85,7 @@
                         max="366"
                         step="1"
                         wire:model.blur="workingDays"
+                        data-draft-field="workingDays"
                         @disabled(! $exam)
                         class="{{ $inputClass }} w-full @error('workingDays') border-danger-500 dark:border-danger-500 @enderror"
                     >
@@ -79,13 +117,25 @@
                 <div class="flex items-center gap-x-1.5 border-b border-gray-200 px-3 py-2.5 dark:border-gray-700 sm:px-4">
                     <x-heroicon-o-users class="h-4 w-4 text-gray-400" />
                     <span class="text-xs font-semibold text-gray-900 dark:text-white sm:text-sm">
-                        Students ({{ $students->count() }})
+                        Students ({{ $shownStudentCount === $students->count() ? $students->count() : $shownStudentCount.' / '.$students->count() }})
                     </span>
-                    @if ($savedIds->isNotEmpty())
-                        <x-filament::badge color="success" size="sm" class="ml-auto">
-                            সেভ করা: {{ $savedIds->count() }}
-                        </x-filament::badge>
-                    @endif
+                    <div class="ml-auto flex flex-wrap items-center gap-2">
+                        @if ($savedIds->isNotEmpty())
+                            <x-filament::badge color="success" size="sm">
+                                সেভ করা: {{ $savedIds->count() }}
+                            </x-filament::badge>
+                        @endif
+                        @if ($sectionOptions !== [])
+                            <label for="attendance-section-filter" class="text-xs text-gray-600 dark:text-gray-300 sm:text-sm">Section</label>
+                            <x-filament::input.wrapper class="w-40">
+                                <x-filament::input.select id="attendance-section-filter" wire:model.live="sectionFilter">
+                                    @foreach ($sectionOptions as $value => $label)
+                                        <option value="{{ $value }}">{{ $label }}</option>
+                                    @endforeach
+                                </x-filament::input.select>
+                            </x-filament::input.wrapper>
+                        @endif
+                    </div>
                 </div>
 
                 <div class="overflow-x-auto">
@@ -105,7 +155,7 @@
                         </thead>
                         <tbody>
                             @foreach ($students as $student)
-                                <tr class="border-b border-gray-100 last:border-0 hover:bg-gray-50 dark:border-gray-800 dark:hover:bg-gray-800/30" wire:key="student-{{ $student->id }}">
+                                <tr class="border-b border-gray-100 last:border-0 hover:bg-gray-50 dark:border-gray-800 dark:hover:bg-gray-800/30 {{ ! $this->isStudentInSectionFilter($student) && ! $this->studentHasAttendanceErrors($student->id) ? 'hidden' : '' }}" wire:key="student-{{ $student->id }}">
                                     <td class="px-2 py-2 text-xs text-gray-500 dark:text-gray-400 sm:px-4">{{ $student->roll_no }}</td>
                                     <td class="px-2 py-2 font-medium text-gray-900 dark:text-white sm:px-4">
                                         {{ $student->user?->name ?? '-' }}
@@ -122,6 +172,7 @@
                                             min="0"
                                             step="1"
                                             wire:model.blur="presentDays.{{ $student->id }}"
+                                            data-draft-field="presentDays.{{ $student->id }}"
                                             class="{{ $inputClass }} w-16 sm:w-20 @error('presentDays.'.$student->id) border-danger-500 dark:border-danger-500 @enderror"
                                         >
                                         @error('presentDays.'.$student->id)
@@ -136,8 +187,15 @@
             </div>
 
             <div class="flex flex-col gap-2 rounded-xl bg-white p-3 shadow-sm ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10 sm:flex-row sm:items-center sm:justify-between">
-                <div>
+                <div class="flex flex-wrap items-center gap-2">
                     {{ $this->resetToDeviceCountAction }}
+                    <div wire:ignore>
+                        <div x-show="unsavedCount > 0" x-cloak>
+                            <x-filament::badge color="warning" icon="heroicon-o-cloud-arrow-up">
+                                অসংরক্ষিত: <span x-text="unsavedCount"></span> জন
+                            </x-filament::badge>
+                        </div>
+                    </div>
                 </div>
 
                 <x-filament::button
@@ -184,7 +242,7 @@
                             </thead>
                             <tbody>
                                 @foreach ($students as $student)
-                                    <tr class="border-b border-gray-100 last:border-0 hover:bg-gray-50 dark:border-gray-800 dark:hover:bg-gray-800/30" wire:key="attendance-marks-{{ $student->id }}">
+                                    <tr class="border-b border-gray-100 last:border-0 hover:bg-gray-50 dark:border-gray-800 dark:hover:bg-gray-800/30 {{ ! $this->isStudentInSectionFilter($student) && ! $this->studentHasAttendanceErrors($student->id) ? 'hidden' : '' }}" wire:key="attendance-marks-{{ $student->id }}">
                                         <td class="px-2 py-2 text-xs text-gray-500 dark:text-gray-400 sm:px-4">{{ $student->roll_no }}</td>
                                         <td class="px-2 py-2 font-medium text-gray-900 dark:text-white sm:px-4">{{ $student->user?->name ?? '-' }}</td>
                                         <td class="px-2 py-1.5 text-center sm:px-3">
@@ -194,6 +252,7 @@
                                                 max="{{ $attendanceMarksMax }}"
                                                 step="0.01"
                                                 wire:model.blur="attendanceMarks.{{ $student->id }}"
+                                                data-draft-field="attendanceMarks.{{ $student->id }}"
                                                 class="{{ $inputClass }} w-16 sm:w-20 @error('attendanceMarks.'.$student->id) border-danger-500 dark:border-danger-500 @enderror"
                                             >
                                             @error('attendanceMarks.'.$student->id)

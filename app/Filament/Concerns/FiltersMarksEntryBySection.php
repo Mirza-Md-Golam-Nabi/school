@@ -7,7 +7,8 @@ use App\Models\StudentProfile;
 use Illuminate\Support\Collection;
 
 /**
- * The Section filter of the Enter Marks page (admin + teacher): shows only
+ * The Section filter of the Enter Marks and Attendance Totals pages (admin +
+ * teacher): shows only
  * one section's students, or all of them. Only the display is filtered -
  * every student's row stays on the page (hidden), so marks typed in one
  * section are kept when switching to another, Save Marks saves them all, and

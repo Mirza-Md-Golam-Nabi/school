@@ -6,6 +6,7 @@ use App\Enums\Permissions\AttendancePermission;
 use App\Filament\Concerns\HasAttendancePagePermission;
 use App\Filament\Concerns\ManagesExamAttendanceTotals;
 use App\Models\Classes;
+use App\Models\Section;
 use BackedEnum;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
@@ -51,6 +52,26 @@ class ExamAttendanceTotals extends Page
 
         return $teacherId !== null
             && Classes::whereKey($classId)->where('class_teacher_id', $teacherId)->exists();
+    }
+
+    /**
+     * Opens on the section the teacher is class teacher of, when exactly one
+     * section of the class is theirs; the other sections stay selectable.
+     */
+    protected function defaultSectionFilter(): string
+    {
+        $teacherId = auth()->user()?->teacherProfile?->id;
+
+        if ($teacherId === null) {
+            return self::ALL_SECTIONS;
+        }
+
+        $sectionIds = Section::query()
+            ->where('class_id', $this->classId)
+            ->where('class_teacher_id', $teacherId)
+            ->pluck('id');
+
+        return $sectionIds->count() === 1 ? (string) $sectionIds->first() : self::ALL_SECTIONS;
     }
 
     public function getClasses(): Collection

@@ -1,14 +1,17 @@
 {{--
-    Browser-side draft of the Enter Marks page (admin + teacher), so marks typed
-    but not yet saved survive a power cut, a closed tab or a stray Back press.
+    Browser-side draft of the Enter Marks and Attendance Totals pages (admin +
+    teacher), so marks typed but not yet saved survive a power cut, a closed
+    tab or a stray Back press.
 
     Every box carrying `data-draft-field="marks.{id}.mcq_marks"` (or
     `attendanceMarks.{id}`, or `combinedMarks.{exam id}.{id}.written_marks` for a
-    Tutorial column) is copied to localStorage on each keystroke - only
+    Tutorial column, or `presentDays.{id}` / `workingDays` on Attendance Totals)
+    is copied to localStorage on each keystroke - only
     the boxes that differ from the last saved (server) values. On the next visit
     a still-different draft is offered back through a banner; it is never filled
     in silently. A `marks-saved` event from the page (Save Marks / Excel upload)
-    clears the draft. Drafts older than 7 days are dropped.
+    clears the draft - only the boxes named in its `fields` (e.g. ['presentDays'])
+    when the page saves part of its boxes. Drafts older than 7 days are dropped.
 
     Leaving the page with unsaved boxes asks first: the browser's own prompt for
     Back / refresh / closing the tab, a Bengali confirm for the page's Back link.
@@ -72,6 +75,7 @@
                 pendingCount: 0,
                 pendingSavedAt: '',
                 unsavedCount: 0,
+                unsavedFieldCount: 0,
                 isLeaving: false,
 
                 init: function () {
@@ -80,7 +84,7 @@
                     this.loadPending();
 
                     this.onBeforeUnload = function (event) {
-                        if (this.unsavedCount > 0 && ! this.isLeaving) {
+                        if (this.unsavedFieldCount > 0 && ! this.isLeaving) {
                             event.preventDefault();
                             event.returnValue = '';
                         }
@@ -112,19 +116,32 @@
                 },
 
                 serverValue: function (path) {
-                    var data = { marks: this.$wire.marks, attendanceMarks: this.$wire.attendanceMarks, combinedMarks: this.$wire.combinedMarks };
+                    var data = {
+                        marks: this.$wire.marks,
+                        attendanceMarks: this.$wire.attendanceMarks,
+                        combinedMarks: this.$wire.combinedMarks,
+                        presentDays: this.$wire.presentDays,
+                        workingDays: this.$wire.workingDays,
+                    };
 
                     return path.split('.').reduce(function (value, key) {
                         return value === null || value === undefined ? undefined : value[key];
                     }, data);
                 },
 
-                /** The last saved values, as the server holds them. */
-                snapshotBaseline: function () {
-                    var baseline = {};
+                /**
+                 * The last saved values, as the server holds them - only the boxes
+                 * under the given groups (e.g. ['presentDays']) when given.
+                 */
+                snapshotBaseline: function (groups) {
+                    var baseline = groups ? Object.assign({}, this.baseline) : {};
 
                     this.fields().forEach(function (field) {
-                        baseline[field.dataset.draftField] = this.normalize(field, this.serverValue(field.dataset.draftField));
+                        var key = field.dataset.draftField;
+
+                        if (! groups || groups.indexOf(key.split('.')[0]) !== -1) {
+                            baseline[key] = this.normalize(field, this.serverValue(key));
+                        }
                     }, this);
 
                     this.baseline = baseline;
@@ -165,6 +182,11 @@
                     Object.keys(entries).forEach(function (key) {
                         var parts = key.split('.');
 
+                        // workingDays belongs to no student
+                        if (parts.length < 2) {
+                            return;
+                        }
+
                         // combinedMarks.{exam id}.{student id}.{field}
                         students[parts[0] === 'combinedMarks' ? parts[2] : parts[1]] = true;
                     });
@@ -193,6 +215,7 @@
                     var changes = this.currentChanges();
 
                     this.unsavedCount = this.studentCount(changes);
+                    this.unsavedFieldCount = Object.keys(changes).length;
 
                     // An old draft not yet restored or discarded is kept alongside the new typing.
                     writeStorage(this.storageKey, this.pending ? Object.assign({}, this.pending, changes) : changes);
@@ -211,6 +234,7 @@
                     wire.$commit();
 
                     this.unsavedCount = this.studentCount(entries);
+                    this.unsavedFieldCount = Object.keys(entries).length;
                     writeStorage(this.storageKey, entries);
                 },
 
@@ -223,16 +247,18 @@
                     this.record();
                 },
 
-                /** Save Marks / Excel upload succeeded: the screen now matches the server. */
-                saved: function () {
+                /** Save Marks / Excel upload succeeded: the screen (or the saved groups of boxes) now matches the server. */
+                saved: function (event) {
+                    var groups = event && event.detail && Array.isArray(event.detail.fields) ? event.detail.fields : null;
+
                     setTimeout(function () {
-                        this.snapshotBaseline();
+                        this.snapshotBaseline(groups);
 
                         if (this.pending) {
                             this.pending = this.stillDifferent(this.pending);
                             this.pendingCount = this.studentCount(this.pending);
 
-                            if (this.pendingCount === 0) {
+                            if (Object.keys(this.pending).length === 0) {
                                 this.pending = null;
                             }
                         }
@@ -242,7 +268,7 @@
                 },
 
                 confirmLeave: function (event) {
-                    if (this.unsavedCount === 0) {
+                    if (this.unsavedFieldCount === 0) {
                         return;
                     }
 
