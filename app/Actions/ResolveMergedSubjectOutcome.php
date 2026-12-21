@@ -37,10 +37,10 @@ class ResolveMergedSubjectOutcome
      *
      * Pass - "each paper": every paper passes on its own, exactly as an
      * unmerged subject would. "Combined": the merged marks reach the papers'
-     * combined pass percentage, a paper's result-rule component that must be
-     * passed on its own is passed, and the MCQ / written / practical pass
-     * marks are met - added together across the papers that check them, or
-     * per paper, by the component rule.
+     * combined pass percentage, each result-rule part that must be passed on
+     * its own is passed on the papers' marks in it taken together, and the
+     * MCQ / written / practical pass marks are met - added together across
+     * the papers that check them, or per paper, by the component rule.
      *
      * papers_marks / papers_full_marks are the two papers' own marks added up
      * - what a student's total marks count, never the converted marks.
@@ -135,10 +135,10 @@ class ResolveMergedSubjectOutcome
             return false;
         }
 
-        foreach ($papers as $paper) {
-            if ($paper['is_weighted'] && $paper['result']->failsARequiredComponent()) {
-                return false;
-            }
+        $weightedPapers = collect($papers)->where('is_weighted', true)->values();
+
+        if ($weightedPapers->isNotEmpty() && ! $this->passesRequiredComponentsCombined($merge, $weightedPapers)) {
+            return false;
         }
 
         // MCQ / written / practical marks exist only for an exam's own result.
@@ -162,6 +162,102 @@ class ResolveMergedSubjectOutcome
 
             if ($obtained < $required) {
                 return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * The result-rule parts that must be passed on their own (e.g. Annual),
+     * each judged on the papers taken together: the papers' percentages in
+     * the part, weighed by the part's full marks in each paper, must reach
+     * their pass percentages weighed the same way - (54 + 16) ÷ 200 = 35%
+     * passes a 33% pass mark though the 2nd paper alone does not. A part
+     * drawn from one exam also checks its MCQ / written / practical pass
+     * marks, added up or per paper by the merge's component rule.
+     *
+     * Under the "fail" absent rule, absence in a must-pass part fails the
+     * subject. An attendance part, or a part saved before its pass
+     * percentage was kept, is still judged in each paper on its own.
+     *
+     * @param  Collection<int, array<string, mixed>>  $weightedPapers
+     */
+    private function passesRequiredComponentsCombined(ExamSubjectMerge $merge, Collection $weightedPapers): bool
+    {
+        $componentGroups = $weightedPapers
+            ->flatMap(fn (array $paper): array => $paper['result']->result_breakdown ?? [])
+            ->filter(fn (array $component): bool => ($component['must_pass'] ?? false) && ($component['held'] ?? false))
+            ->groupBy(fn (array $component): string => ($component['source'] ?? 'exam') === 'exam'
+                ? 'exam:'.($component['exam_type_id'] ?? '')
+                : (string) $component['source']);
+
+        $failsWhenAbsent = ($merge->absent_rule ?? MergedAbsentRule::Fail) === MergedAbsentRule::Fail;
+        $checksPartsPerPaper = ($merge->component_pass_rule ?? MergedComponentPassRule::Combined) === MergedComponentPassRule::EachPaper;
+
+        foreach ($componentGroups as $components) {
+            $isJudgedTogether = $components->every(fn (array $component): bool => ($component['source'] ?? 'exam') === 'exam'
+                && array_key_exists('pass_percentage', $component)
+                && ! empty($component['exams']));
+
+            if (! $isJudgedTogether) {
+                if ($components->contains(fn (array $component): bool => ($component['passed'] ?? null) === false)) {
+                    return false;
+                }
+
+                continue;
+            }
+
+            $isAbsent = $components->contains(fn (array $component): bool => ($component['is_absent'] ?? false)
+                || collect($component['exams'])->contains(fn (array $exam): bool => $exam['is_partly_absent'] ?? false));
+
+            if ($failsWhenAbsent && $isAbsent) {
+                return false;
+            }
+
+            $weightOf = fn (array $component): float => (float) collect($component['exams'])->avg('total_marks');
+            $totalWeight = $components->sum($weightOf);
+
+            if ($totalWeight <= 0) {
+                continue;
+            }
+
+            $percentage = $components->sum(fn (array $component): float => (float) $component['percentage'] * $weightOf($component)) / $totalWeight;
+            $passPercentage = $components->sum(fn (array $component): float => (float) $component['pass_percentage'] * $weightOf($component)) / $totalWeight;
+
+            if (round($percentage, 2) < round($passPercentage, 2)) {
+                return false;
+            }
+
+            // MCQ / written / practical pass marks belong to a single exam.
+            $singleExamComponents = $components->filter(fn (array $component): bool => count($component['exams']) === 1
+                && array_key_exists('part_marks', $component['exams'][0]));
+
+            if ($singleExamComponents->count() !== $components->count()) {
+                continue;
+            }
+
+            if ($checksPartsPerPaper) {
+                if ($components->contains(fn (array $component): bool => ! ($component['exams'][0]['parts_passed'] ?? true))) {
+                    return false;
+                }
+
+                continue;
+            }
+
+            $partTotals = [];
+
+            foreach ($components as $component) {
+                foreach ($component['exams'][0]['part_marks'] as $partName => $partMarks) {
+                    $partTotals[$partName]['obtained'] = ($partTotals[$partName]['obtained'] ?? 0.0) + (float) $partMarks['obtained'];
+                    $partTotals[$partName]['required'] = ($partTotals[$partName]['required'] ?? 0.0) + (float) $partMarks['required'];
+                }
+            }
+
+            foreach ($partTotals as $partTotal) {
+                if (round($partTotal['obtained'], 2) < round($partTotal['required'], 2)) {
+                    return false;
+                }
             }
         }
 

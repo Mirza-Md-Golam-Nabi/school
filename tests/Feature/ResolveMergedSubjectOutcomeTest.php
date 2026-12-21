@@ -199,3 +199,26 @@ it('merges results built by a result rule using their final marks', function () 
         ->and($outcome['grade']->letter_grade)->toBe('A+')
         ->and($outcome['is_fail'])->toBeFalse();
 });
+
+it('judges a must-pass part saved without its pass percentage in each paper on its own', function () {
+    $weighted = fn (bool $passed): StudentResult => new StudentResult([
+        'total_marks' => 0,
+        'is_absent' => false,
+        'final_marks' => 60,
+        'final_full_marks' => 100,
+        'result_breakdown' => [[
+            'source' => 'exam',
+            'exam_type_id' => 1,
+            'name' => 'Annual',
+            'must_pass' => true,
+            'held' => true,
+            'percentage' => $passed ? 54 : 16,
+            'passed' => $passed,
+            'exams' => [['exam_id' => 1, 'marks' => $passed ? 54 : 16, 'total_marks' => 100, 'is_absent' => false]],
+        ]],
+    ]);
+
+    $outcome = resolveMergedOutcome(mergedOutcomeMerge(), $weighted(true), $weighted(false));
+
+    expect($outcome['is_fail'])->toBeTrue();
+});

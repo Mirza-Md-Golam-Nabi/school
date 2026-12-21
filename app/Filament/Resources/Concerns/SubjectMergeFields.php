@@ -102,6 +102,7 @@ class SubjectMergeFields
                     Select::make('pass_rule')
                         ->label('Pass Rule')
                         ->options(MergedPassRule::class)
+                        ->helperText('Combined-এ রেজাল্টের নিয়মের (Result Rules) "Must pass separately" অংশও (যেমন Annual) দুই পত্রের নম্বর যোগ করে দেখা হয়। Each Paper-এ প্রতিটা পত্রে আলাদা পাশ লাগে।')
                         ->placeholder($rulePlaceholder('pass_rule'))
                         ->default($rulesRequired ? $defaults['pass_rule'] : null)
                         ->required($rulesRequired),

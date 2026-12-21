@@ -293,13 +293,18 @@ class CalculateWeightedResults
         return $part + [
             'held' => true,
             'percentage' => $percentage,
+            'pass_percentage' => round((float) $counted->avg('pass_percentage'), 2),
             'is_absent' => $counted->every(fn (array $exam): bool => $exam['is_absent']),
             'passed' => $passed,
             'exams' => $counted->map(fn (array $exam): array => [
                 'exam_id' => $exam['exam_id'],
                 'marks' => $exam['marks'],
                 'total_marks' => $exam['total_marks'],
+                'pass_marks' => $exam['pass_marks'],
                 'is_absent' => $exam['is_absent'],
+                'is_partly_absent' => $exam['is_partly_absent'],
+                'part_marks' => $exam['part_marks'],
+                'parts_passed' => $exam['parts_passed'],
             ])->all(),
         ];
     }
@@ -356,6 +361,12 @@ class CalculateWeightedResults
     /**
      * What a student scored in one exam - several papers added together.
      *
+     * part_marks holds, per MCQ / written / practical part whose pass mark
+     * is checked, the marks obtained and the pass marks required (added up
+     * over the papers that check it); parts_passed says whether every paper
+     * meets its own part (and joint) pass marks. A merged subject passed on
+     * combined marks uses them to check a must-pass part across its papers.
+     *
      * @param  list<array{0: ExamSubjectConfig, 1: ?StudentResult}>  $papers
      * @return array<string, mixed>
      */
@@ -367,14 +378,30 @@ class CalculateWeightedResults
         $marks = (float) $papers->sum(fn (array $paper): float => ! $paper[1] || $paper[1]->is_absent ? 0.0 : (float) $paper[1]->total_marks);
         $passMarks = (float) $papers->sum(fn (array $paper): float => (float) $paper[0]->pass_mark);
 
+        $partMarks = [];
+
+        foreach ($papers as [$config, $result]) {
+            foreach ($config->checkedPartPassMarks() as $partName => $partPassMark) {
+                $partMarks[$partName]['obtained'] = ($partMarks[$partName]['obtained'] ?? 0.0)
+                    + (! $result || $result->is_absent ? 0.0 : (float) $result->{"{$partName}_marks"});
+                $partMarks[$partName]['required'] = ($partMarks[$partName]['required'] ?? 0.0) + $partPassMark;
+            }
+        }
+
         return [
             'exam_id' => $examId,
             'marks' => $marks,
             'total_marks' => $totalMarks,
+            'pass_marks' => $passMarks,
             'is_absent' => $papers->every(fn (array $paper): bool => ! $paper[1] || $paper[1]->is_absent),
+            'is_partly_absent' => $papers->contains(fn (array $paper): bool => $paper[1] !== null && $paper[1]->isPartlyAbsent()),
             'percentage' => $marks / $totalMarks * 100,
             'pass_percentage' => $passMarks / $totalMarks * 100,
             'passed' => $papers->every(fn (array $paper): bool => $paper[1] !== null && $paper[0]->isPassedBy($paper[1])),
+            'part_marks' => $partMarks,
+            'parts_passed' => $papers->every(fn (array $paper): bool => $paper[1] === null || $paper[1]->is_absent
+                ? ! $paper[0]->checksPartPassMarks()
+                : $paper[0]->passesPartMarks($paper[1])),
         ];
     }
 
