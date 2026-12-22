@@ -406,10 +406,10 @@ it('shows the 1st position student\'s total marks and gpa on every student\'s ma
     $html = view('documents.marksheet', compact('marksheet', 'rows', 'summary'))->render();
 
     expect($summary['top_rank_obtained_marks'])->toBe(95.0)
-        ->and($html)->toContain('1st Position Obtained Marks')
+        ->and($html)->toContain('Highest Marks')
         ->toContain('Obtained Marks')
         ->toContain('70 out of 100')
-        ->toContain('1st Position GPA')
+        ->toContain('Highest GPA')
         ->toMatch('/>\s*95\s*</')
         ->toContain('5.00 (A+)');
 });

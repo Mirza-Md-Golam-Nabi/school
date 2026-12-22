@@ -15,6 +15,22 @@ class Marksheet extends Model
 
     public const SHOW_QR_SETTING = 'marksheet_show_qr';
 
+    public const SHOW_RANK_SETTING = 'marksheet_show_rank';
+
+    public const TITLE_WIDTH_SETTING = 'marksheet_title_width';
+
+    /**
+     * Width of the marksheet's title box (mm) when the school sets none.
+     */
+    public const DEFAULT_TITLE_WIDTH = 64;
+
+    public const MIN_TITLE_WIDTH = 40;
+
+    /**
+     * Wider would push the centred box over the student photo on a portrait page.
+     */
+    public const MAX_TITLE_WIDTH = 120;
+
     /**
      * Letters and digits that can't be mistaken for one another when read off
      * paper and typed in by hand: no 0/O, 1/I/L.
@@ -130,6 +146,28 @@ class Marksheet extends Model
     public static function showsQrCode(): bool
     {
         return (bool) SchoolSetting::get(self::SHOW_QR_SETTING, '1');
+    }
+
+    /**
+     * Whether the class and section rank print on marksheets and show on the
+     * page their QR code opens. Off, the marksheet keeps the labels with
+     * empty boxes and the verification page leaves the ranks out.
+     */
+    public static function showsRank(): bool
+    {
+        return (bool) SchoolSetting::get(self::SHOW_RANK_SETTING, '1');
+    }
+
+    /**
+     * The title box's width in mm, kept within what the page layout allows.
+     */
+    public static function titleWidth(): int
+    {
+        $width = (int) SchoolSetting::get(self::TITLE_WIDTH_SETTING, (string) self::DEFAULT_TITLE_WIDTH);
+
+        return $width > 0
+            ? max(self::MIN_TITLE_WIDTH, min(self::MAX_TITLE_WIDTH, $width))
+            : self::DEFAULT_TITLE_WIDTH;
     }
 
     public function student(): BelongsTo

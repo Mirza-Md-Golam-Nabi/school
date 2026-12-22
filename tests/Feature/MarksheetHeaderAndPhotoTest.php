@@ -112,6 +112,30 @@ it('prints the student photo above the details in the left column, the title in 
         ->and($html)->toContain('<td class="label">Student ID</td>', '<td class="label">Student Name</td>');
 });
 
+it('prints Marksheet on the first title line and the exam with its session on the second', function () {
+    $html = renderPhotoTestMarksheet(null);
+
+    expect($html)->toMatch('/<div class="title">Marksheet<br>Half Yearly '.now()->year.'<\/div>/');
+});
+
+it('sizes the title box from the institute setting and keeps it centred', function () {
+    expect(renderPhotoTestMarksheet(null))->toMatch('/\.title \{\s*width: 64mm;\s*margin-left: -56\.3mm;/');
+
+    SchoolSetting::set(Marksheet::TITLE_WIDTH_SETTING, '100');
+
+    expect(renderPhotoTestMarksheet(null))->toMatch('/\.title \{\s*width: 100mm;\s*margin-left: -74\.3mm;/');
+});
+
+it('keeps a title width outside the allowed range within it', function (string $stored, int $expected) {
+    SchoolSetting::set(Marksheet::TITLE_WIDTH_SETTING, $stored);
+
+    expect(Marksheet::titleWidth())->toBe($expected);
+})->with([
+    'too narrow' => ['10', Marksheet::MIN_TITLE_WIDTH],
+    'too wide' => ['500', Marksheet::MAX_TITLE_WIDTH],
+    'empty' => ['', Marksheet::DEFAULT_TITLE_WIDTH],
+]);
+
 it('puts the grade scale under the title, apart from the details, with a rounded title box', function () {
     $html = renderPhotoTestMarksheet(null);
 

@@ -36,6 +36,8 @@
     // Settings' Logo Position), the verification QR in the right cell; the side
     // cells are equally wide, so the name stays centred either way.
     $verificationUrl = Marksheet::showsQrCode() ? $marksheet->verificationUrl() : null;
+    $showsRank = Marksheet::showsRank();
+    $rankText = fn (mixed $rank): string => $showsRank ? BengaliNumber::localize((string) ($rank ?? '-')) : '';
 
     $logoSrc = $useLogo ? $imageSrc(SchoolSetting::get('school_logo')) : null;
     $isLogoOnLeft = MarksheetLayout::logoPosition() === MarksheetLogoPosition::Left;
@@ -249,11 +251,15 @@
         }
 
         /* The negative margin pulls the title out of its column to the middle of the page:
-           page centre (93mm) - half the box (34mm) - the left column (62% = 115mm);
-           in landscape 136.5mm - 34mm - 62% of 273mm (169mm). */
+           page centre (93mm) - half the box with its padding and border (width + 4mm) / 2
+           - the left column (62% = 115mm); in landscape 136.5mm - half the box - 62% of 273mm (169mm). */
+        @php
+            $titleWidth = Marksheet::titleWidth();
+            $titleMarginLeft = round(($isLandscape ? 136.5 - 169.26 : 93 - 115.32) - ($titleWidth + 4) / 2, 1);
+        @endphp
         .title {
-            width: 64mm;
-            margin-left: {{ $isLandscape ? -67 : -56 }}mm;
+            width: {{ $titleWidth }}mm;
+            margin-left: {{ $titleMarginLeft }}mm;
             margin-bottom: 8px;
             font-size: 14px;
             font-weight: bold;
@@ -511,7 +517,7 @@
                     </table>
             </div>
             <div class="title-col">
-                <div class="title">{{ __('Marksheet') }} - {{ $exam->examType?->name }}<br>{{ BengaliNumber::localize($exam->session_label) }}</div>
+                <div class="title">{{ __('Marksheet') }}<br>{{ $exam->examType?->name }} {{ BengaliNumber::localize($exam->session_label) }}</div>
                     @if ($gradeScales->isNotEmpty())
                         <table class="grade-scale">
                             <thead>
@@ -673,11 +679,11 @@
                     [__('Obtained Marks'), __(':obtained out of :full', ['obtained' => $mark($summary['obtained_marks']), 'full' => $mark($summary['obtained_full_marks'])])],
                     ($summary['attendance_full_marks'] ?? null) !== null ? [__('Attendance Marks'), __(':obtained out of :full', ['obtained' => $mark($summary['attendance_marks']), 'full' => $mark($summary['attendance_full_marks'])])] : null,
                     [__('GPA'), BengaliNumber::localize((string) $summary['gpa']).' ('.$summary['overall_grade_label'].')'],
-                    [__('Class Rank'), BengaliNumber::localize((string) ($summary['class_rank'] ?? '-'))],
+                    [__('Class Rank'), $rankText($summary['class_rank'] ?? null)],
                     [__('Total GP'), BengaliNumber::localize((string) ($summary['total_grade_point'] ?? '-'))],
-                    $hasSections ? [__('Section Rank'), BengaliNumber::localize((string) ($summary['section_rank'] ?? '-'))] : null,
-                    [__('1st Position Obtained Marks'), $summary['top_rank_obtained_marks'] === null ? '-' : $mark($summary['top_rank_obtained_marks'])],
-                    [__('1st Position GPA'), $summary['top_rank_gpa'] ? BengaliNumber::localize((string) $summary['top_rank_gpa']).' ('.$summary['top_rank_grade_label'].')' : '-'],
+                    $hasSections ? [__('Section Rank'), $rankText($summary['section_rank'] ?? null)] : null,
+                    [__('Highest Marks'), $summary['top_rank_obtained_marks'] === null ? '-' : $mark($summary['top_rank_obtained_marks'])],
+                    [__('Highest GPA'), $summary['top_rank_gpa'] ? BengaliNumber::localize((string) $summary['top_rank_gpa']).' ('.$summary['top_rank_grade_label'].')' : '-'],
                     [__('Working Days'), BengaliNumber::localize((string) $summary['working_days'])],
                     [__('Present'), BengaliNumber::localize((string) $summary['present_days'])],
                 ])->filter()->values();
@@ -705,20 +711,20 @@
             </tr>
             <tr>
                 <td class="summary-label">{{ __('Class Rank') }}</td>
-                <td>{{ BengaliNumber::localize((string) ($summary['class_rank'] ?? '-')) }}</td>
+                <td>{{ $rankText($summary['class_rank'] ?? null) }}</td>
                 <td class="summary-label">{{ __('Total GP') }}</td>
                 <td>{{ BengaliNumber::localize((string) ($summary['total_grade_point'] ?? '-')) }}</td>
             </tr>
             @if ($hasSections)
                 <tr>
                     <td class="summary-label">{{ __('Section Rank') }}</td>
-                    <td colspan="3">{{ BengaliNumber::localize((string) ($summary['section_rank'] ?? '-')) }}</td>
+                    <td colspan="3">{{ $rankText($summary['section_rank'] ?? null) }}</td>
                 </tr>
             @endif
             <tr>
-                <td class="summary-label">{{ __('1st Position Obtained Marks') }}</td>
+                <td class="summary-label">{{ __('Highest Marks') }}</td>
                 <td>{{ $summary['top_rank_obtained_marks'] === null ? '-' : BengaliNumber::localize($formatMark((float) $summary['top_rank_obtained_marks'])) }}</td>
-                <td class="summary-label">{{ __('1st Position GPA') }}</td>
+                <td class="summary-label">{{ __('Highest GPA') }}</td>
                 <td>
                     @if ($summary['top_rank_gpa'])
                         {{ BengaliNumber::localize((string) $summary['top_rank_gpa']) }} ({{ $summary['top_rank_grade_label'] }})

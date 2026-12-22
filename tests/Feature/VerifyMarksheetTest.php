@@ -188,6 +188,44 @@ it('leaves the QR code off when the school turns it off', function () {
     expect($html)->not->toContain('<barcode');
 });
 
+it('shows the class and section rank on the marksheet and the verification page by default', function () {
+    $marksheet = makeVerifiableMarksheet();
+
+    $html = view('documents.marksheet', [
+        'marksheet' => $marksheet,
+        'rows' => collect(),
+        'summary' => [...makeEmptyMarksheetSummary(), 'class_rank' => 3],
+    ])->render();
+
+    expect(Marksheet::showsRank())->toBeTrue()
+        ->and($html)->toMatch('/Class Rank<\/td>\s*<td[^>]*>3<\/td>/');
+
+    $this->get($marksheet->verificationUrl())
+        ->assertOk()
+        ->assertSee('শ্রেণিতে মেধাক্রম');
+});
+
+it('leaves the rank boxes empty on the marksheet and the ranks off the verification page when the school hides them', function (string $orientation) {
+    SchoolSetting::set(Marksheet::SHOW_RANK_SETTING, '0');
+    $marksheet = makeVerifiableMarksheet();
+
+    $html = view('documents.marksheet', [
+        'marksheet' => $marksheet,
+        'rows' => collect(),
+        'summary' => [...makeEmptyMarksheetSummary(), 'class_rank' => 3, 'section_rank' => 2],
+        'orientation' => $orientation,
+    ])->render();
+
+    expect($html)->toContain('Class Rank')
+        ->toMatch('/Class Rank<\/td>\s*<td[^>]*><\/td>/');
+
+    $this->get($marksheet->verificationUrl())
+        ->assertOk()
+        ->assertSee('Mathematics')
+        ->assertDontSee('শ্রেণিতে মেধাক্রম')
+        ->assertDontSee('শাখায় মেধাক্রম');
+})->with(['portrait', 'landscape']);
+
 it('renders the marksheet pdf with the QR code', function () {
     Storage::fake('local');
     $marksheet = makeVerifiableMarksheet();

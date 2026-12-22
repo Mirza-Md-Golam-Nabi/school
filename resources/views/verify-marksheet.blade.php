@@ -1,4 +1,5 @@
 @php
+    use App\Models\Marksheet;
     use App\Support\BengaliNumber;
 
     /**
@@ -27,13 +28,14 @@
     ])->filter(fn (array $detail): bool => filled($detail[1])) : collect();
 
     $summary = $result['summary'] ?? null;
+    $showsRank = Marksheet::showsRank();
     $summaryLines = $summary ? collect([
         ['প্রাপ্ত নম্বর', $formatMark((float) $summary['obtained_marks']).' / '.$formatMark((float) $summary['obtained_full_marks'])],
         ['উপস্থিতি নম্বর', ($summary['attendance_full_marks'] ?? null) !== null ? $formatMark((float) $summary['attendance_marks']).' / '.$formatMark((float) $summary['attendance_full_marks']) : null],
         ['জিপিএ', BengaliNumber::convert((string) $summary['gpa']).($summary['overall_grade_label'] ? " ({$summary['overall_grade_label']})" : '')],
         ['মোট জিপি', BengaliNumber::convert((string) $summary['total_grade_point'])],
-        ['শ্রেণিতে মেধাক্রম', $summary['class_rank'] ? BengaliNumber::convert((string) $summary['class_rank']) : null],
-        ['শাখায় মেধাক্রম', $summary['section_rank'] ? BengaliNumber::convert((string) $summary['section_rank']) : null],
+        ['শ্রেণিতে মেধাক্রম', $showsRank && $summary['class_rank'] ? BengaliNumber::convert((string) $summary['class_rank']) : null],
+        ['শাখায় মেধাক্রম', $showsRank && $summary['section_rank'] ? BengaliNumber::convert((string) $summary['section_rank']) : null],
     ])->filter(fn (array $line): bool => filled($line[1])) : collect();
 
     // The scanned student's ID goes along, so they only type the password.

@@ -90,6 +90,8 @@ class SchoolSettings extends Page
             'marksheet_use_logo' => (bool) SchoolSetting::get('marksheet_use_logo', '1'),
             'marksheet_footer_text' => SchoolSetting::get('marksheet_footer_text', ''),
             Marksheet::SHOW_QR_SETTING => Marksheet::showsQrCode(),
+            Marksheet::SHOW_RANK_SETTING => Marksheet::showsRank(),
+            Marksheet::TITLE_WIDTH_SETTING => Marksheet::titleWidth(),
             MarksheetLayout::LOGO_POSITION_SETTING => MarksheetLayout::logoPosition()->value,
             ...MarksheetLayout::schoolFormState(),
             ...collect(LogoSheet::cases())->mapWithKeys(fn (LogoSheet $sheet): array => [
@@ -336,6 +338,17 @@ class SchoolSettings extends Page
                         TextInput::make('marksheet_footer_text')
                             ->label('Footer Text')
                             ->columnSpanFull(),
+                        TextInput::make(Marksheet::TITLE_WIDTH_SETTING)
+                            ->label('Title Box Width')
+                            ->integer()
+                            ->minValue(Marksheet::MIN_TITLE_WIDTH)
+                            ->maxValue(Marksheet::MAX_TITLE_WIDTH)
+                            ->suffix('mm')
+                            ->required()
+                            ->helperText('মার্কশিটের মাঝখানের "MARKSHEET / পরীক্ষার নাম" বক্সটা কত চওড়া হবে ('.Marksheet::MIN_TITLE_WIDTH.' - '.Marksheet::MAX_TITLE_WIDTH.' mm, ডিফল্ট '.Marksheet::DEFAULT_TITLE_WIDTH.')। পরীক্ষার নাম ভেঙে গেলে বাড়ান। পরিবর্তন নতুন জেনারেট করা মার্কশিটে প্রযোজ্য।'),
+                        Toggle::make(Marksheet::SHOW_RANK_SETTING)
+                            ->label('Show Class & Section Rank')
+                            ->helperText('বন্ধ করলে মার্কশিটে "Class Rank" ও "Section Rank" লেখা থাকবে কিন্তু ঘর খালি থাকবে, আর QR কোড স্ক্যান করা যাচাইয়ের পেজেও মেধাক্রম দেখাবে না। মার্কশিটে পরিবর্তন নতুন জেনারেট করা মার্কশিটে প্রযোজ্য, যাচাইয়ের পেজে সাথে সাথে।'),
                         Toggle::make(Marksheet::SHOW_QR_SETTING)
                             ->label('Show Verification QR Code')
                             ->helperText('স্ক্যান করলে বা কোড দিয়ে প্রতিষ্ঠানের রেকর্ডে থাকা আসল ফলাফল দেখা যায় - জাল মার্কশিট ধরা পড়ে। পরিবর্তন নতুন জেনারেট করা মার্কশিটে প্রযোজ্য।')
@@ -421,6 +434,8 @@ class SchoolSettings extends Page
         }
         SchoolSetting::set('marksheet_footer_text', $data['marksheet_footer_text'] ?? '');
         SchoolSetting::set(Marksheet::SHOW_QR_SETTING, ($data[Marksheet::SHOW_QR_SETTING] ?? false) ? '1' : '0');
+        SchoolSetting::set(Marksheet::SHOW_RANK_SETTING, ($data[Marksheet::SHOW_RANK_SETTING] ?? false) ? '1' : '0');
+        SchoolSetting::set(Marksheet::TITLE_WIDTH_SETTING, (string) (int) $data[Marksheet::TITLE_WIDTH_SETTING]);
         MarksheetLayout::saveSchoolSettings($data);
 
         foreach (LogoSheet::cases() as $sheet) {

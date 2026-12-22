@@ -120,6 +120,41 @@ it('shows the marksheet QR code by default and lets the school turn it off', fun
         ->and(Marksheet::showsQrCode())->toBeFalse();
 });
 
+it('shows the rank and a 64mm title box by default and lets the school change both', function () {
+    $admin = grantSuperAdmin(User::factory()->create(['user_type' => UserType::Admin, 'is_active' => true]));
+    test()->actingAs($admin);
+
+    Livewire::test(SchoolSettings::class)
+        ->assertSchemaStateSet([
+            Marksheet::SHOW_RANK_SETTING => true,
+            Marksheet::TITLE_WIDTH_SETTING => Marksheet::DEFAULT_TITLE_WIDTH,
+        ])
+        ->fillForm([
+            'school_name' => 'Test School',
+            Marksheet::SHOW_RANK_SETTING => false,
+            Marksheet::TITLE_WIDTH_SETTING => 90,
+        ])
+        ->call('save')
+        ->assertHasNoFormErrors()
+        ->assertNotified();
+
+    expect(Marksheet::showsRank())->toBeFalse()
+        ->and(Marksheet::titleWidth())->toBe(90);
+});
+
+it('refuses a marksheet title width outside the allowed range', function () {
+    $admin = grantSuperAdmin(User::factory()->create(['user_type' => UserType::Admin, 'is_active' => true]));
+    test()->actingAs($admin);
+
+    Livewire::test(SchoolSettings::class)
+        ->fillForm([
+            'school_name' => 'Test School',
+            Marksheet::TITLE_WIDTH_SETTING => 300,
+        ])
+        ->call('save')
+        ->assertHasFormErrors([Marksheet::TITLE_WIDTH_SETTING => 'max']);
+});
+
 it('defaults the college session start month to July and saves a new one', function () {
     $admin = grantSuperAdmin(User::factory()->create(['user_type' => UserType::Admin, 'is_active' => true]));
     test()->actingAs($admin);
