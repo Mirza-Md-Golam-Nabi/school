@@ -345,7 +345,7 @@ class SchoolSettings extends Page
                             ->maxValue(Marksheet::MAX_TITLE_WIDTH)
                             ->suffix('mm')
                             ->required()
-                            ->helperText('মার্কশিটের মাঝখানের "MARKSHEET / পরীক্ষার নাম" বক্সটা কত চওড়া হবে ('.Marksheet::MIN_TITLE_WIDTH.' - '.Marksheet::MAX_TITLE_WIDTH.' mm, ডিফল্ট '.Marksheet::DEFAULT_TITLE_WIDTH.')। পরীক্ষার নাম ভেঙে গেলে বাড়ান। পরিবর্তন নতুন জেনারেট করা মার্কশিটে প্রযোজ্য।'),
+                            ->helperText('মার্কশিটের মাঝখানের "MARKSHEET / পরীক্ষার নাম" বক্সটা কত চওড়া হবে ('.Marksheet::MIN_TITLE_WIDTH.' - '.Marksheet::MAX_TITLE_WIDTH.' mm, ডিফল্ট '.Marksheet::DEFAULT_TITLE_WIDTH.')। পরীক্ষার নাম ভেঙে গেলে বাড়ান। Portrait মার্কশিটে ডানে গ্রেড টেবিলের জন্য জায়গা রাখতে বক্স '.Marksheet::MAX_PORTRAIT_TITLE_WIDTH.' mm-এর বেশি চওড়া হয় না। পরিবর্তন নতুন জেনারেট করা মার্কশিটে প্রযোজ্য।'),
                         Toggle::make(Marksheet::SHOW_RANK_SETTING)
                             ->label('Show Class & Section Rank')
                             ->helperText('বন্ধ করলে মার্কশিটে "Class Rank" ও "Section Rank" লেখা থাকবে কিন্তু ঘর খালি থাকবে, আর QR কোড স্ক্যান করা যাচাইয়ের পেজেও মেধাক্রম দেখাবে না। মার্কশিটে পরিবর্তন নতুন জেনারেট করা মার্কশিটে প্রযোজ্য, যাচাইয়ের পেজে সাথে সাথে।'),

@@ -4,6 +4,7 @@ use App\Actions\BuildStudentMarksDetail;
 use App\Enums\AdmitCardDesign;
 use App\Enums\Gender;
 use App\Enums\MarksheetLogoPosition;
+use App\Enums\MarksheetOrientation;
 use App\Enums\StudentStatus;
 use App\Enums\SubjectType;
 use App\Enums\UserType;
@@ -55,7 +56,7 @@ function makePhotoTestStudent(?string $photo, Gender $gender = Gender::Male): ar
     return [$class, $exam, $student];
 }
 
-function renderPhotoTestMarksheet(?string $photo, Gender $gender = Gender::Male): string
+function renderPhotoTestMarksheet(?string $photo, Gender $gender = Gender::Male, ?MarksheetOrientation $orientation = null): string
 {
     [$class, $exam, $student] = makePhotoTestStudent($photo, $gender);
 
@@ -68,7 +69,9 @@ function renderPhotoTestMarksheet(?string $photo, Gender $gender = Gender::Male)
     $marksheet = Marksheet::create(['student_id' => $student->id, 'exam_id' => $exam->id]);
     ['rows' => $rows, 'summary' => $summary] = app(BuildStudentMarksDetail::class)->handle($ranking);
 
-    return view('documents.marksheet', compact('marksheet', 'rows', 'summary'))->render();
+    $orientation = $orientation?->value;
+
+    return view('documents.marksheet', array_filter(compact('marksheet', 'rows', 'summary', 'orientation'), fn (mixed $value): bool => $value !== null))->render();
 }
 
 function storePhotoTestImage(string $name, string $directory): string
@@ -104,11 +107,10 @@ it('prints Powered by with the platform name at the bottom of the page footer', 
         ->toMatch('/<div class="powered-by">Powered by: Acme Edu<\/div>\s*<\/htmlpagefooter>/');
 });
 
-it('prints the student photo above the details in the left column, the title in the right', function () {
+it('prints the student photo with the title beside it, then the details under both, in the left column', function () {
     $html = renderPhotoTestMarksheet(storePhotoTestImage('photo.jpg', 'student-profiles/photos'));
 
-    expect($html)->toMatch('/<div class="student-col">\s*<img class="photo"[^>]*alt="Photo"[^>]*>\s*<table class="info">/')
-        ->and($html)->toMatch('/<div class="title-col">\s*<div class="title">/')
+    expect($html)->toMatch('/<div class="student-col">\s*<div class="photo-col">\s*<img class="photo"[^>]*alt="Photo"[^>]*>\s*<\/div>\s*<div class="title-col">\s*<div class="title">.*?<\/div>\s*<\/div>\s*<div class="top-section-end"><\/div>\s*<table class="info">/s')
         ->and($html)->toContain('<td class="label">Student ID</td>', '<td class="label">Student Name</td>');
 });
 
@@ -118,35 +120,42 @@ it('prints Marksheet on the first title line and the exam with its session on th
     expect($html)->toMatch('/<div class="title">Marksheet<br>Half Yearly '.now()->year.'<\/div>/');
 });
 
-it('sizes the title box from the institute setting and keeps it centred', function () {
-    expect(renderPhotoTestMarksheet(null))->toMatch('/\.title \{\s*width: 64mm;\s*margin-left: -56\.3mm;/');
-
-    SchoolSetting::set(Marksheet::TITLE_WIDTH_SETTING, '100');
-
-    expect(renderPhotoTestMarksheet(null))->toMatch('/\.title \{\s*width: 100mm;\s*margin-left: -74\.3mm;/');
-});
-
-it('keeps a title width outside the allowed range within it', function (string $stored, int $expected) {
+it('sizes the title box from the institute setting and keeps it at the page centre', function (MarksheetOrientation $orientation, string $stored, string $width, string $marginLeft) {
     SchoolSetting::set(Marksheet::TITLE_WIDTH_SETTING, $stored);
 
-    expect(Marksheet::titleWidth())->toBe($expected);
+    expect(renderPhotoTestMarksheet(null, orientation: $orientation))
+        ->toMatch('/\.title-col \{\s*float: left;\s*width: '.$width.'mm;\s*margin-left: '.preg_quote($marginLeft).'mm;/');
 })->with([
+    'portrait default' => [MarksheetOrientation::Portrait, '64', '64', '31'],
+    'portrait, wider than it allows' => [MarksheetOrientation::Portrait, '100', '75', '25.5'],
+    'landscape default' => [MarksheetOrientation::Landscape, '64', '64', '78.5'],
+    'landscape wide' => [MarksheetOrientation::Landscape, '120', '120', '50.5'],
+]);
+
+it('keeps a title width outside the allowed range within it', function (string $stored, int $expected, MarksheetOrientation $orientation = MarksheetOrientation::Landscape) {
+    SchoolSetting::set(Marksheet::TITLE_WIDTH_SETTING, $stored);
+
+    expect(Marksheet::titleWidth($orientation))->toBe($expected);
+})->with([
+    'too wide for portrait' => ['100', Marksheet::MAX_PORTRAIT_TITLE_WIDTH, MarksheetOrientation::Portrait],
     'too narrow' => ['10', Marksheet::MIN_TITLE_WIDTH],
     'too wide' => ['500', Marksheet::MAX_TITLE_WIDTH],
     'empty' => ['', Marksheet::DEFAULT_TITLE_WIDTH],
 ]);
 
-it('puts the grade scale under the title, apart from the details, with a rounded title box', function () {
+it('puts a small grade scale on the right from the top, before the student column, with a rounded title box', function () {
     $html = renderPhotoTestMarksheet(null);
 
-    expect($html)->toMatch('/<div class="title-col">\s*<div class="title">.*?<\/div>\s*<table class="grade-scale">/s')
+    expect($html)->toMatch('/<div class="top-section">\s*<div class="grade-col">\s*<table class="grade-scale">.*?<\/table>\s*<\/div>\s*<div class="student-col">/s')
+        ->and($html)->toMatch('/table\.grade-scale td \{[^}]*font-size: 8px/')
+        ->and($html)->toContain('Letter Grade', 'Marks Interval', 'Grade Point')
         ->and($html)->toMatch('/\.title \{[^}]*border-radius/');
 });
 
 it('prints a boy or girl silhouette when the student has no photo', function (Gender $gender, string $placeholder) {
     $html = renderPhotoTestMarksheet(null, $gender);
 
-    expect($html)->toMatch('/<div class="student-col">\s*<img class="photo" src="[^"]*'.preg_quote($placeholder, '/').'"/');
+    expect($html)->toMatch('/<div class="photo-col">\s*<img class="photo" src="[^"]*'.preg_quote($placeholder, '/').'"/');
 })->with([
     'male' => [Gender::Male, 'student-male.svg'],
     'female' => [Gender::Female, 'student-female.svg'],

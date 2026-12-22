@@ -236,31 +236,42 @@
             margin-bottom: 10px;
         }
 
+        /* Widths in mm of the 186mm (portrait) / 273mm (landscape) text width: the grade
+           scale on the right, the student column (photo, title, details) the rest of it,
+           and in it the photo's own column. */
+        @php
+            [$contentWidth, $gradeColumnWidth, $photoColumnWidth] = $isLandscape ? [273, 55, 26] : [186, 50, 30];
+            $studentColumnWidth = $contentWidth - $gradeColumnWidth - 2;
+            $titleWidth = Marksheet::titleWidth($isLandscape ? MarksheetOrientation::Landscape : MarksheetOrientation::Portrait);
+            // From the photo column to the box's left edge, so the box sits at the page centre.
+            $titleMarginLeft = round($contentWidth / 2 - $titleWidth / 2 - $photoColumnWidth, 1);
+        @endphp
+        .grade-col {
+            float: right;
+            width: {{ $gradeColumnWidth }}mm;
+        }
+
         .student-col {
             float: left;
-            width: 62%;
+            width: {{ $studentColumnWidth }}mm;
+        }
+
+        .photo-col {
+            float: left;
+            width: {{ $photoColumnWidth }}mm;
         }
 
         .title-col {
-            float: right;
-            width: 38%;
+            float: left;
+            width: {{ $titleWidth }}mm;
+            margin-left: {{ $titleMarginLeft }}mm;
         }
 
         .top-section-end {
             clear: both;
         }
 
-        /* The negative margin pulls the title out of its column to the middle of the page:
-           page centre (93mm) - half the box with its padding and border (width + 4mm) / 2
-           - the left column (62% = 115mm); in landscape 136.5mm - half the box - 62% of 273mm (169mm). */
-        @php
-            $titleWidth = Marksheet::titleWidth();
-            $titleMarginLeft = round(($isLandscape ? 136.5 - 169.26 : 93 - 115.32) - ($titleWidth + 4) / 2, 1);
-        @endphp
         .title {
-            width: {{ $titleWidth }}mm;
-            margin-left: {{ $titleMarginLeft }}mm;
-            margin-bottom: 8px;
             font-size: 14px;
             font-weight: bold;
             text-transform: uppercase;
@@ -299,8 +310,8 @@
         table.grade-scale th,
         table.grade-scale td {
             border: 1px solid #999;
-            padding: {{ $isLandscape ? '1px 5px' : '3px 5px' }};
-            font-size: 10px;
+            padding: 1px 3px;
+            font-size: 8px;
             text-align: center;
         }
 
@@ -483,61 +494,66 @@
         </div>
 
         {{--
-            Two floated columns that flow on their own: the photo, then the student's details on
-            the left; the title, then the grade scale on the right. Each side's height comes from
-            its own content, so the grade scale always starts just under the title (however many
-            lines it wraps to) and the details just under the photo. Floated divs, not table
-            cells, because mPDF only draws the title's rounded corners on a block.
+            The grade scale floats to the right, from the top. The student column takes the rest:
+            the photo and, beside it, the title at the page centre, then the details under both.
+            The top is as tall as the taller side, not the title and the grade scale stacked.
+            Floated divs, not table cells, because mPDF only draws the title's rounded corners
+            on a block.
         --}}
         <div class="top-section">
-            <div class="student-col">
-                @php [$photoWidth, $photoHeight] = $isLandscape ? [80, 95] : [96, 114]; @endphp
-                <img class="photo" src="{{ $studentPhotoSrc }}" alt="Photo" width="{{ $photoWidth }}" height="{{ $photoHeight }}" style="width: {{ $photoWidth }}px; height: {{ $photoHeight }}px;">
-                    <table class="info">
-                        <tr>
-                            <td class="label">{{ __('Student ID') }}</td>
-                            <td colspan="3">{{ BengaliNumber::localize($student->idCardNumber()) }}</td>
-                        </tr>
-                        <tr>
-                            <td class="label">{{ __('Student Name') }}</td>
-                            <td colspan="3">{{ $student->user?->name }}</td>
-                        </tr>
-                        @foreach ($pairedInfoFields->chunk(2) as $fieldPair)
+            @if ($gradeScales->isNotEmpty())
+                <div class="grade-col">
+                    <table class="grade-scale">
+                        <thead>
                             <tr>
-                                @foreach ($fieldPair as $field)
-                                    <td class="label">{{ $field['label'] }}</td>
-                                    <td @if ($fieldPair->count() === 1) colspan="3" @endif>{{ $field['value'] }}</td>
-                                @endforeach
+                                <th>{{ __('Letter Grade') }}</th>
+                                <th>{{ __('Marks Interval') }}</th>
+                                <th>{{ __('Grade Point') }}</th>
                             </tr>
-                        @endforeach
-                        <tr>
-                            <td class="label">{{ __('Session') }}</td>
-                            <td colspan="3">{{ BengaliNumber::localize($student->session_label) }}</td>
-                        </tr>
-                    </table>
-            </div>
-            <div class="title-col">
-                <div class="title">{{ __('Marksheet') }}<br>{{ $exam->examType?->name }} {{ BengaliNumber::localize($exam->session_label) }}</div>
-                    @if ($gradeScales->isNotEmpty())
-                        <table class="grade-scale">
-                            <thead>
+                        </thead>
+                        <tbody>
+                            @foreach ($gradeScales as $scale)
                                 <tr>
-                                    <th>{{ __('Letter Grade') }}</th>
-                                    <th>{{ __('Marks Interval') }}</th>
-                                    <th>{{ __('Grade Point') }}</th>
+                                    <td>{{ $scale->letter_grade }}</td>
+                                    <td>{{ BengaliNumber::localize($formatMark($scale->min_mark) . ' - ' . $formatMark($scale->max_mark)) }}</td>
+                                    <td>{{ BengaliNumber::localize(number_format($scale->grade_point, 2)) }}</td>
                                 </tr>
-                            </thead>
-                            <tbody>
-                                @foreach ($gradeScales as $scale)
-                                    <tr>
-                                        <td>{{ $scale->letter_grade }}</td>
-                                        <td>{{ BengaliNumber::localize($formatMark($scale->min_mark) . ' - ' . $formatMark($scale->max_mark)) }}</td>
-                                        <td>{{ BengaliNumber::localize(number_format($scale->grade_point, 2)) }}</td>
-                                    </tr>
-                                @endforeach
-                            </tbody>
-                        </table>
-                    @endif
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            @endif
+            <div class="student-col">
+                <div class="photo-col">
+                    @php [$photoWidth, $photoHeight] = $isLandscape ? [80, 95] : [96, 114]; @endphp
+                    <img class="photo" src="{{ $studentPhotoSrc }}" alt="Photo" width="{{ $photoWidth }}" height="{{ $photoHeight }}" style="width: {{ $photoWidth }}px; height: {{ $photoHeight }}px;">
+                </div>
+                <div class="title-col">
+                    <div class="title">{{ __('Marksheet') }}<br>{{ $exam->examType?->name }} {{ BengaliNumber::localize($exam->session_label) }}</div>
+                </div>
+                <div class="top-section-end"></div>
+                <table class="info">
+                    <tr>
+                        <td class="label">{{ __('Student ID') }}</td>
+                        <td colspan="3">{{ BengaliNumber::localize($student->idCardNumber()) }}</td>
+                    </tr>
+                    <tr>
+                        <td class="label">{{ __('Student Name') }}</td>
+                        <td colspan="3">{{ $student->user?->name }}</td>
+                    </tr>
+                    @foreach ($pairedInfoFields->chunk(2) as $fieldPair)
+                        <tr>
+                            @foreach ($fieldPair as $field)
+                                <td class="label">{{ $field['label'] }}</td>
+                                <td @if ($fieldPair->count() === 1) colspan="3" @endif>{{ $field['value'] }}</td>
+                            @endforeach
+                        </tr>
+                    @endforeach
+                    <tr>
+                        <td class="label">{{ __('Session') }}</td>
+                        <td colspan="3">{{ BengaliNumber::localize($student->session_label) }}</td>
+                    </tr>
+                </table>
             </div>
             <div class="top-section-end"></div>
         </div>

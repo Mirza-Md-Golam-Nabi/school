@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\MarksheetOrientation;
 use App\Traits\OrdersByStudentRoll;
 use App\Traits\TracksPdfGeneration;
 use Illuminate\Database\Eloquent\Model;
@@ -27,9 +28,14 @@ class Marksheet extends Model
     public const MIN_TITLE_WIDTH = 40;
 
     /**
-     * Wider would push the centred box over the student photo on a portrait page.
+     * The widest the centred box may be on a landscape page.
      */
     public const MAX_TITLE_WIDTH = 120;
+
+    /**
+     * Wider would push the centred box into the grade scale on a portrait page.
+     */
+    public const MAX_PORTRAIT_TITLE_WIDTH = 75;
 
     /**
      * Letters and digits that can't be mistaken for one another when read off
@@ -159,14 +165,16 @@ class Marksheet extends Model
     }
 
     /**
-     * The title box's width in mm, kept within what the page layout allows.
+     * The title box's width in mm, kept within what the page layout allows:
+     * on a portrait page at most MAX_PORTRAIT_TITLE_WIDTH, whatever is set.
      */
-    public static function titleWidth(): int
+    public static function titleWidth(MarksheetOrientation $orientation = MarksheetOrientation::Landscape): int
     {
         $width = (int) SchoolSetting::get(self::TITLE_WIDTH_SETTING, (string) self::DEFAULT_TITLE_WIDTH);
+        $maxWidth = $orientation === MarksheetOrientation::Portrait ? self::MAX_PORTRAIT_TITLE_WIDTH : self::MAX_TITLE_WIDTH;
 
         return $width > 0
-            ? max(self::MIN_TITLE_WIDTH, min(self::MAX_TITLE_WIDTH, $width))
+            ? max(self::MIN_TITLE_WIDTH, min($maxWidth, $width))
             : self::DEFAULT_TITLE_WIDTH;
     }
 
