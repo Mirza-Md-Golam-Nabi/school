@@ -36,8 +36,9 @@ class ResolveMergedSubjectOutcome
      * absent rule, for that part's marks.
      *
      * Pass - "each paper": every paper passes on its own, exactly as an
-     * unmerged subject would. "Combined": the merged marks reach the papers'
-     * combined pass percentage, each result-rule part that must be passed on
+     * unmerged subject would. "Combined": the merged percentage, before any
+     * rounding, reaches the papers' combined pass percentage (so 28 + 22 of
+     * 100 + 50 with pass marks 33 + 17 passes though 33.33 rounds to 33), each result-rule part that must be passed on
      * its own is passed on the papers' marks in it taken together, and the
      * MCQ / written / practical pass marks are met - added together across
      * the papers that check them, or per paper, by the component rule.
@@ -76,7 +77,7 @@ class ResolveMergedSubjectOutcome
         $missedPassMark = match (true) {
             $anyAbsent && ($merge->absent_rule ?? MergedAbsentRule::Fail) === MergedAbsentRule::Fail => true,
             ($merge->pass_rule ?? MergedPassRule::Combined) === MergedPassRule::EachPaper => collect($papers)->contains('passes_alone', false),
-            default => ! $this->passesCombined($merge, $papers, $marks / self::FULL_MARKS * 100),
+            default => ! $this->passesCombined($merge, $papers, $percentage),
         };
 
         $isFail = $grade === null || $grade->grade_point <= 0.0 || $missedPassMark;

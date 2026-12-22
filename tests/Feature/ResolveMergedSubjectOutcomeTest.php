@@ -106,6 +106,39 @@ it('grades from the rounded marks', function () {
         ->and($rounded['grade']->letter_grade)->toBe('A+');
 });
 
+it('judges the combined pass mark on the merged marks before rounding', function (ResultRounding $rounding, float $expectedMarks) {
+    // 28 + 22 = 50 of 100 + 50 meets the pass marks 33 + 17 = 50 (33.33%),
+    // though 33.33 is shown rounded to 33.
+    $outcome = resolveMergedOutcome(
+        mergedOutcomeMerge(['rounding' => $rounding]),
+        mergedOutcomePaper(28),
+        mergedOutcomePaper(22),
+        mergedOutcomeConfig(100, 33),
+        mergedOutcomeConfig(50, 17),
+    );
+
+    expect($outcome['marks'])->toBe($expectedMarks)
+        ->and($outcome['papers_marks'])->toBe(50.0)
+        ->and($outcome['is_fail'])->toBeFalse();
+})->with([
+    'nearest' => [ResultRounding::Nearest, 33.0],
+    'down' => [ResultRounding::Down, 33.0],
+    'decimal' => [ResultRounding::Decimal, 33.33],
+]);
+
+it('still fails the combined pass mark one mark short of it', function () {
+    // 28 + 21 = 49 of 150 is 32.67% - below the 33.33% the pass marks need.
+    $outcome = resolveMergedOutcome(
+        mergedOutcomeMerge(['rounding' => ResultRounding::Up]),
+        mergedOutcomePaper(28),
+        mergedOutcomePaper(21),
+        mergedOutcomeConfig(100, 33),
+        mergedOutcomeConfig(50, 17),
+    );
+
+    expect($outcome['is_fail'])->toBeTrue();
+});
+
 it('fails the subject when one paper is absent under the fail rule', function () {
     $outcome = resolveMergedOutcome(mergedOutcomeMerge(), mergedOutcomePaper(70), mergedOutcomePaper(null));
 

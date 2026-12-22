@@ -302,6 +302,7 @@ Math (`ResolveMergedSubjectOutcome` - একমাত্র জায়গা):
 ```
 merged % = (p1 + p2) / (full1 + full2) × 100  → rounding rule
 grade    = rounded % থেকে
+combined pass = rounding-এর আগের merged % ≥ Σ(pass% × full) / Σfull  (round 2 ঘরে তুলনা)
 merit total-এ merged (converted) marks যায়, raw sum নয়
 GPA-তে merge একটা subject
 ```
