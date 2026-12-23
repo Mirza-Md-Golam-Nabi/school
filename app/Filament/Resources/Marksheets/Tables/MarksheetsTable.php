@@ -10,6 +10,7 @@ use App\Models\Marksheet;
 use App\Models\StudentFeeInvoice;
 use App\Models\StudentProfile;
 use App\Support\ExamPdfFileName;
+use Closure;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\BulkActionGroup;
@@ -29,8 +30,9 @@ class MarksheetsTable
 {
     /**
      * @param  bool  $showsExam  false on an exam's own Marksheets tab, where the Exam column and filter add nothing.
+     * @param  (Closure(): bool)|null  $canRegenerate  who may regenerate a marksheet; on an exam's tab, only those who may manage its result.
      */
-    public static function configure(Table $table, bool $showsExam = true): Table
+    public static function configure(Table $table, bool $showsExam = true, ?Closure $canRegenerate = null): Table
     {
         return $table
             ->modifyQueryUsing(fn ($query) => $query
@@ -101,6 +103,7 @@ class MarksheetsTable
                         ->icon(Heroicon::OutlinedArrowPath)
                         ->requiresConfirmation()
                         ->color('warning')
+                        ->visible($canRegenerate ?? true)
                         ->action(function (Marksheet $record) {
                             $record->update(Marksheet::queuedAttributes());
                             GenerateMarksheetPdfJob::dispatch($record->id);

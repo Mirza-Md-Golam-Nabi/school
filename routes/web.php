@@ -209,11 +209,11 @@ Route::get('/exams/{exam}/schedule/download', ExamSchedulePdfController::class)
     ->name('exams.schedule.download');
 
 Route::get('/exams/{exam}/tabulation-sheet/download', ExamTabulationSheetPdfController::class)
-    ->middleware(['auth', 'can:download-exam-documents,exam'])
+    ->middleware(['auth', 'can:download-exam-results,exam'])
     ->name('exams.tabulation-sheet.download');
 
 Route::get('/exams/{exam}/result-report/download', ExamResultReportPdfController::class)
-    ->middleware(['auth', 'can:download-exam-documents,exam'])
+    ->middleware(['auth', 'can:download-exam-results,exam'])
     ->name('exams.result-report.download');
 
 Route::get('/transfer-certificates/{transferCertificate}/download', TransferCertificatePdfController::class)

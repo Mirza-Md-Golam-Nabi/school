@@ -2,7 +2,8 @@
 
 namespace App\Filament\Resources\Exams\RelationManagers;
 
-use App\Filament\Resources\Exams\RelationManagers\Concerns\SharedWithExamClassTeacher;
+use App\Filament\Resources\Exams\Actions\ExamResultActions;
+use App\Filament\Resources\Exams\RelationManagers\Concerns\SharedAsExamResult;
 use App\Filament\Resources\Marksheets\Concerns\ManagesClassMarksheets;
 use App\Filament\Resources\Marksheets\Schemas\MarksheetInfolist;
 use App\Filament\Resources\Marksheets\Tables\MarksheetsTable;
@@ -28,8 +29,8 @@ use Illuminate\Support\Facades\Auth;
 class MarksheetsRelationManager extends RelationManager
 {
     use ManagesClassMarksheets;
-    use SharedWithExamClassTeacher {
-        SharedWithExamClassTeacher::canViewForRecord as canClassTeacherViewForRecord;
+    use SharedAsExamResult {
+        SharedAsExamResult::canViewForRecord as canViewResultForRecord;
     }
 
     protected static string $relationship = 'marksheets';
@@ -37,12 +38,13 @@ class MarksheetsRelationManager extends RelationManager
     protected static ?string $title = 'Marksheets';
 
     /**
-     * The class teacher on the teacher panel; on the admin panel, only users
-     * who may see marksheets in Document Management.
+     * On the teacher panel, whoever may see the exam's results (the class
+     * teacher, and the class's other teachers once published); on the admin
+     * panel, only users who may see marksheets in Document Management.
      */
     public static function canViewForRecord(Model $ownerRecord, string $pageClass): bool
     {
-        if (! static::canClassTeacherViewForRecord($ownerRecord, $pageClass)) {
+        if (! static::canViewResultForRecord($ownerRecord, $pageClass)) {
             return false;
         }
 
@@ -57,7 +59,7 @@ class MarksheetsRelationManager extends RelationManager
 
     public function table(Table $table): Table
     {
-        return MarksheetsTable::configure($table, showsExam: false)
+        return MarksheetsTable::configure($table, showsExam: false, canRegenerate: fn (): bool => ExamResultActions::canManage($this->getOwnerRecord()))
             ->description(fn (): ?View => PdfGenerationProgress::for(
                 Marksheet::query()->where('exam_id', $this->getOwnerRecord()->getKey()),
                 MarksheetBundle::query()->where('exam_id', $this->getOwnerRecord()->getKey()),
@@ -74,7 +76,8 @@ class MarksheetsRelationManager extends RelationManager
                 ...$table->getFilters(),
             ])
             ->headerActions([
-                $this->generateMarksheetsAction(),
+                $this->generateMarksheetsAction()
+                    ->visible(fn (): bool => ExamResultActions::canManage($this->getOwnerRecord())),
                 $this->downloadMarksheetsAction(),
             ])
             ->emptyStateHeading('এখনো কোনো marksheet তৈরি হয়নি')

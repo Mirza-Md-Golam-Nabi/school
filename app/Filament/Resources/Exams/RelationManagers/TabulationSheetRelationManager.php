@@ -4,7 +4,7 @@ namespace App\Filament\Resources\Exams\RelationManagers;
 
 use App\Enums\ClassLevel;
 use App\Filament\Resources\Concerns\PageOrientationFields;
-use App\Filament\Resources\Exams\RelationManagers\Concerns\SharedWithExamClassTeacher;
+use App\Filament\Resources\Exams\RelationManagers\Concerns\SharedAsExamResult;
 use App\Http\Controllers\ExamTabulationSheetPdfController;
 use App\Models\GradeScale;
 use App\Models\Section as SectionModel;
@@ -20,7 +20,7 @@ use Illuminate\Database\Eloquent\Builder;
 
 class TabulationSheetRelationManager extends RelationManager
 {
-    use SharedWithExamClassTeacher;
+    use SharedAsExamResult;
 
     protected static string $relationship = 'meritRankings';
 

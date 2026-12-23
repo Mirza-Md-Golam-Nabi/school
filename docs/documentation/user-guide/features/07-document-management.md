@@ -132,7 +132,7 @@ Download All-এ পরীক্ষা বেছে নিলে অবস্থ
 
 **মেনু:** Document Management → Marksheets
 
-**অন্য জায়গা থেকেও:** পরীক্ষার Edit পেজের **Marksheets** ট্যাবে একই Generate ও Download পাওয়া যায় - সেখানে পরীক্ষা বাছাই করতে হয় না ([Academic Structure → Marksheets ট্যাব](01-academic-structure.md#marksheets-ট্যাব))। শ্রেণি শিক্ষক নিজের প্যানেলে নিজের ক্লাসের পরীক্ষায় এই ট্যাব পান।
+**অন্য জায়গা থেকেও:** পরীক্ষার Edit পেজের **Marksheets** ট্যাবে একই Generate ও Download পাওয়া যায় - সেখানে পরীক্ষা বাছাই করতে হয় না ([Academic Structure → Marksheets ট্যাব](01-academic-structure.md#marksheets-ট্যাব))। শ্রেণি শিক্ষক নিজের প্যানেলে নিজের ক্লাসের পরীক্ষায় এই ট্যাব পান। রেজাল্ট প্রকাশের পর ওই ক্লাসে পড়ান এমন অন্য শিক্ষকরাও ট্যাবটা দেখেন ও মার্কশিট ডাউনলোড করতে পারেন, তবে তৈরি (Generate / Regenerate) করতে পারেন না।
 
 ### প্রস্তুতি
 

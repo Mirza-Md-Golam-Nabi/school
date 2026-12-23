@@ -233,9 +233,11 @@ Acting admin-রা ইচ্ছাকৃতভাবে bypass পায় ন
 
 `AppServiceProvider::boot()`-এ দুটো `Gate::define` - `download-class-students` (`Classes`) ও `download-student-profile` (`StudentProfile`)। দুটোই `ClassTeacherAccess::canSeeStudentsOf()` ডাকে: `view_student_profiles` permission, অথবা user ওই class-এর class teacher। "কোন class-এর class teacher" প্রশ্নের একমাত্র উত্তর `App\Support\ClassTeacherAccess::classIds($user, ?$permissionColumn)` - Teacher প্যানেলের `MyClassStudents` এটাই ব্যবহার করে।
 
-একই ধাঁচে `download-exam-documents` (`Exam`) - `view_academic` permission, অথবা `ClassTeacherAccess::isClassTeacherOf($user, $exam->class_id)`। পরীক্ষার রুটিন, ট্যাবুলেশন শিট ও রেজাল্ট রিপোর্টের PDF route-এ বসানো (`can:download-exam-documents,exam`)।
+একই ধাঁচে `download-exam-documents` (`Exam`) - `view_academic` permission, অথবা `ClassTeacherAccess::isClassTeacherOf($user, $exam->class_id)`। পরীক্ষার রুটিনের PDF route-এ বসানো (`can:download-exam-documents,exam`)।
 
-`view-marksheet-pdf` (`Marksheet`) - `view_marksheets` permission, অথবা marksheet-এর exam-এর class-এর class teacher। `/marksheets/{marksheet}/view` route-এ বসানো (`can:view-marksheet-pdf,marksheet`), যাতে teacher panel-এর exam **Marksheets** ট্যাব থেকে **View PDF** খোলে।
+`download-exam-results` (`Exam`) - `view_academic` permission, অথবা `ClassTeacherAccess::canSeeResultsOf($user, $exam)` (class teacher সবসময়; exam `is_published` হলে class-এ subject পড়ানো যেকোনো teacher)। ট্যাবুলেশন শিট ও রেজাল্ট রিপোর্টের PDF route-এ বসানো (`can:download-exam-results,exam`)।
+
+`view-marksheet-pdf` (`Marksheet`) - `view_marksheets` permission, অথবা marksheet-এর exam-এ `ClassTeacherAccess::canSeeResultsOf()`। `/marksheets/{marksheet}/view` route-এ বসানো (`can:view-marksheet-pdf,marksheet`), যাতে teacher panel-এর exam **Marksheets** ট্যাব থেকে **View PDF** খোলে।
 
 ### Permission তালিকা
 
@@ -397,8 +399,8 @@ Notification (database + webpush): `ExamMarksNotification`, `ExamResultPublished
 | `/attendance-report/employees/{year}/{month}/download` | কর্মীদের মাসিক উপস্থিতি |
 | `/attendance-report/teachers/{year}/{month}/download` | শিক্ষক উপস্থিতি শিট |
 | `/exams/{exam}/schedule/download` | পরীক্ষার রুটিন (gate `download-exam-documents`) |
-| `/exams/{exam}/tabulation-sheet/download` | ট্যাবুলেশন শিট (gate `download-exam-documents`) |
-| `/exams/{exam}/result-report/download` | রেজাল্ট রিপোর্ট (gate `download-exam-documents`) |
+| `/exams/{exam}/tabulation-sheet/download` | ট্যাবুলেশন শিট (gate `download-exam-results`) |
+| `/exams/{exam}/result-report/download` | রেজাল্ট রিপোর্ট (gate `download-exam-results`) |
 | `/fee-payments/{batchId}/slip` | ফি পেমেন্ট স্লিপ |
 
 ### Controller নিজেই auth চেক করে (named `login` route না থাকায়)

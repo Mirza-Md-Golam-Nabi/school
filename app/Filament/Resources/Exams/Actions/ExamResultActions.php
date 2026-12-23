@@ -46,6 +46,27 @@ class ExamResultActions
     }
 
     /**
+     * Whether the user may see the exam's result tabs (Merit Rankings,
+     * Tabulation Sheet, Exam Report, Marksheets): anyone on the admin panel's
+     * exam page; on the teacher panel the class teacher always, and the
+     * class's other teachers once the result is published.
+     */
+    public static function canViewResults(Exam $exam): bool
+    {
+        $user = Auth::user();
+
+        if (! $user) {
+            return false;
+        }
+
+        return match (Filament::getCurrentPanel()?->getId()) {
+            'admin' => true,
+            'teacher' => ClassTeacherAccess::canSeeResultsOf($user, $exam),
+            default => false,
+        };
+    }
+
+    /**
      * Header action: the class / section ranks and GPA of every student,
      * along with the exams entered together with this one. Runs on a
      * published exam too.

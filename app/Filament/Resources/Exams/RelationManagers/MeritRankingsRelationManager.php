@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Exams\RelationManagers;
 
 use App\Actions\BuildStudentMarksDetail;
 use App\Filament\Resources\Exams\Actions\ExamNotificationActions;
+use App\Filament\Resources\Exams\RelationManagers\Concerns\SharedAsExamResult;
 use App\Models\GradeScale;
 use App\Models\StudentMeritRanking;
 use Filament\Actions\Action;
@@ -17,6 +18,8 @@ use Illuminate\Database\Eloquent\Builder;
 
 class MeritRankingsRelationManager extends RelationManager
 {
+    use SharedAsExamResult;
+
     protected static string $relationship = 'meritRankings';
 
     protected static ?string $title = 'Merit Rankings';

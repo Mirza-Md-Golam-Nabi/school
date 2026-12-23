@@ -53,13 +53,18 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('download-class-students', fn (User $user, Classes $class): bool => ClassTeacherAccess::canSeeStudentsOf($user, $class->id));
         Gate::define('download-student-profile', fn (User $user, StudentProfile $student): bool => ClassTeacherAccess::canSeeStudentsOf($user, $student->current_class_id));
 
-        // An exam's Schedule, Tabulation Sheet and Exam Report PDFs: the
-        // admin-panel academic permission, or the class teacher of its class.
+        // An exam's Schedule PDF: the admin-panel academic permission, or the
+        // class teacher of its class.
         Gate::define('download-exam-documents', fn (User $user, Exam $exam): bool => $user->can('view_academic') || ClassTeacherAccess::isClassTeacherOf($user, $exam->class_id));
 
-        // One student's marksheet PDF: the admin-panel permission, or the class
-        // teacher of the marksheet exam's class (exam's Marksheets tab).
-        Gate::define('view-marksheet-pdf', fn (User $user, Marksheet $marksheet): bool => $user->can('view_marksheets') || ClassTeacherAccess::isClassTeacherOf($user, $marksheet->exam?->class_id));
+        // An exam's Tabulation Sheet and Exam Report PDFs: the admin-panel
+        // academic permission, the class teacher of its class, or once the
+        // result is published any teacher of that class.
+        Gate::define('download-exam-results', fn (User $user, Exam $exam): bool => $user->can('view_academic') || ClassTeacherAccess::canSeeResultsOf($user, $exam));
+
+        // One student's marksheet PDF: the admin-panel permission, or whoever
+        // may see the marksheet exam's results (exam's Marksheets tab).
+        Gate::define('view-marksheet-pdf', fn (User $user, Marksheet $marksheet): bool => $user->can('view_marksheets') || ($marksheet->exam !== null && ClassTeacherAccess::canSeeResultsOf($user, $marksheet->exam)));
 
         // A lazy-loaded relation inside a loop is an N+1 query. Outside
         // production it throws, so it is caught in development and tests.

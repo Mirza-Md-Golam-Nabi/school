@@ -118,8 +118,10 @@ class ExamResource extends Resource
     }
 
     /**
-     * The admin panel's exam tabs; Exam Schedule, Merged Subjects, Tabulation
-     * Sheet, Exam Report and Marksheets show only to the class teacher of the exam's class.
+     * The admin panel's exam tabs; Exam Schedule and Merged Subjects show only
+     * to the class teacher of the exam's class, and the result tabs (Merit
+     * Rankings, Tabulation Sheet, Exam Report, Marksheets) to the class
+     * teacher always and to the class's other teachers once published.
      */
     public static function getRelations(): array
     {

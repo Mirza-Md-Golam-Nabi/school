@@ -96,4 +96,19 @@ class ClassTeacherAccess
             ->map(fn (mixed $classId): int => (int) $classId)
             ->all();
     }
+
+    /**
+     * Whether a teacher may see the exam's results (merit rankings, tabulation
+     * sheet, exam report, marksheets): the class teacher of its class always,
+     * any other teacher of that class only once the result is published.
+     */
+    public static function canSeeResultsOf(User $user, Exam $exam): bool
+    {
+        if (static::isClassTeacherOf($user, $exam->class_id)) {
+            return true;
+        }
+
+        return $exam->is_published
+            && in_array((int) $exam->class_id, static::taughtClassIds($user), true);
+    }
 }

@@ -103,7 +103,7 @@ it('hides those tabs from a teacher who only teaches a subject in the class', fu
     }
 
     expect(SubjectConfigsRelationManager::canViewForRecord($this->exam, ViewExam::class))->toBeTrue()
-        ->and(MeritRankingsRelationManager::canViewForRecord($this->exam, ViewExam::class))->toBeTrue();
+        ->and(MeritRankingsRelationManager::canViewForRecord($this->exam, ViewExam::class))->toBeFalse();
 });
 
 it('keeps the tabs for an admin on the admin panel', function () {

@@ -3,7 +3,7 @@
 namespace App\Filament\Resources\Exams\RelationManagers;
 
 use App\Actions\BuildExamResultReport;
-use App\Filament\Resources\Exams\RelationManagers\Concerns\SharedWithExamClassTeacher;
+use App\Filament\Resources\Exams\RelationManagers\Concerns\SharedAsExamResult;
 use Filament\Actions\Action;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Schemas\Components\Section;
@@ -14,7 +14,7 @@ use Filament\Tables\Table;
 
 class ExamReportRelationManager extends RelationManager
 {
-    use SharedWithExamClassTeacher;
+    use SharedAsExamResult;
 
     protected static string $relationship = 'meritRankings';
 
