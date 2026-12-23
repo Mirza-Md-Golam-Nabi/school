@@ -73,11 +73,11 @@ class ExamForm
 
                 DatePicker::make('result_published_on')
                     ->label('Result Published On')
-                    ->helperText('মার্কশিট, টেবুলেশন শিট ও রেজাল্ট রিপোর্টে "Result Published: ..." হিসেবে ছাপা হয়। পাবলিশের সময় নিজে বসে (শিডিউলে হলে শিডিউলের তারিখ, হাতে হলে সেই দিন) - দরকার হলে বদলান। ফাঁকা থাকলে ছাপা হয় না।')
+                    ->helperText('মার্কশিট, টেবুলেশন শিট ও রেজাল্ট রিপোর্টে "Result Published: ..." হিসেবে ছাপা হয়। পাবলিশের আগে মার্কশিট প্রিন্ট করলে এখানে তারিখ দিন - ফাঁকা থাকলে শিডিউলের তারিখ ছাপা হয়। এখানে দেওয়া তারিখ পাবলিশের সময় বদলায় না; ফাঁকা থাকলে পাবলিশের সময় নিজে বসে (শিডিউলে হলে শিডিউলের তারিখ, হাতে হলে সেই দিন)।')
                     ->native(false)
                     ->displayFormat('j F Y')
                     ->nullable()
-                    ->visible(fn (?Exam $record): bool => (bool) $record?->is_published),
+                    ->visibleOn('edit'),
 
                 DatePicker::make('start_date')
                     ->label('Start Date')

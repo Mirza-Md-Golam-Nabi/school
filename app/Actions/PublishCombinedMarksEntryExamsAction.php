@@ -9,7 +9,7 @@ use App\Models\Exam;
  * (`combined_marks_entry`) is published, those Tutorials are published with
  * it. The admin can unpublish one again on its own page. No result
  * notification goes out for them - the exam's own one is enough. They take
- * the exam's result publish date.
+ * the exam's result publish date, unless one was given to them beforehand.
  */
 class PublishCombinedMarksEntryExamsAction
 {
@@ -29,7 +29,7 @@ class PublishCombinedMarksEntryExamsAction
 
             $sourceExam->update([
                 'is_published' => true,
-                'result_published_on' => $exam->result_published_on,
+                'result_published_on' => $sourceExam->result_published_on ?? $exam->result_published_on,
             ]);
             $published[] = $sourceExam->id;
         }

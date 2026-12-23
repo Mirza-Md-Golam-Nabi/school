@@ -93,10 +93,10 @@ class Exam extends Model
 
     protected static function booted(): void
     {
-        // Published by hand: the day it happened, unless a date came with it
-        // (the scheduler sends its scheduled date). A republish overwrites.
+        // Published by hand without a date: the day it happened. A date the
+        // admin gave beforehand (marksheets may be printed with it) is kept.
         static::saving(function (Exam $exam): void {
-            if ($exam->is_published && $exam->isDirty('is_published') && ! $exam->isDirty('result_published_on')) {
+            if ($exam->is_published && $exam->isDirty('is_published') && $exam->result_published_on === null) {
                 $exam->result_published_on = now()->toDateString();
             }
         });
@@ -360,16 +360,21 @@ class Exam extends Model
 
     /**
      * The result publish date as the result documents print it, "23 December
-     * 2026" (in Bengali under the 'bn' locale), or null while unpublished,
-     * without a date, or with the school setting off.
+     * 2026" (in Bengali under the 'bn' locale): the exam's date, else - while
+     * unpublished, since marksheets are printed before the result goes out -
+     * its scheduled publish date. Null without either, or with the school
+     * setting off.
      */
     public function resultPublishedDate(): ?string
     {
-        if (! $this->is_published || $this->result_published_on === null || ! self::showsResultPublishedDate()) {
+        if (! self::showsResultPublishedDate()) {
             return null;
         }
 
-        return BengaliNumber::localize($this->result_published_on->translatedFormat('j F Y'));
+        $date = $this->result_published_on
+            ?? ($this->is_published ? null : $this->effectiveScheduledPublishAt());
+
+        return $date === null ? null : BengaliNumber::localize($date->translatedFormat('j F Y'));
     }
 
     /**

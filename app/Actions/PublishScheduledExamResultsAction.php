@@ -174,7 +174,7 @@ class PublishScheduledExamResultsAction
 
         $exam->update([
             'is_published' => true,
-            'result_published_on' => $publishAt->toDateString(),
+            'result_published_on' => $exam->result_published_on ?? $publishAt->toDateString(),
             'scheduled_publish_handled_for' => $publishAt,
             'scheduled_publish_blocked_for' => null,
         ]);

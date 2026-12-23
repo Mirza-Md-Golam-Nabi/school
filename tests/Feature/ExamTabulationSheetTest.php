@@ -538,7 +538,7 @@ it('prints the result publish date under the title once the result is published'
 
     expect($render())->not->toContain('Result Published');
 
-    $exam->update(['is_published' => true, 'result_published_on' => '2026-12-23']);
+    $exam->update(['result_published_on' => '2026-12-23']);
 
     expect($render())->toMatch('/<div class="subtitle">[^<]*<\/div>\s*<div class="result-published"[^>]*>Result Published: 23 December 2026<\/div>/');
 });

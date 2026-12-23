@@ -84,7 +84,7 @@
 
 **মনে রাখুন:** এই সেটিং বদলালে আগের পরীক্ষার মেধাক্রম নিজে থেকে বদলায় না। পরীক্ষার **Calculate Rankings** আবার চাপলে তবেই নতুন নিয়মে হিসাব হয়।
 
-**Show Result Published Date** - চালু থাকলে (ডিফল্ট) মার্কশিট, Tabulation Sheet, Exam Report ও মার্কশিট যাচাইয়ের পেজে **Result Published: 23 December 2026**-এর মতো ফল প্রকাশের তারিখ দেখায়। তারিখটা আসে পরীক্ষার **Result Published On** থেকে ([ফল প্রকাশের তারিখ](01-academic-structure.md#ফল-প্রকাশের-তারিখ-result-published))। বদলালে আগে তৈরি মার্কশিট নিজে বদলায় না - আবার **Generate Marksheets** চালান।
+**Show Result Published Date** - চালু থাকলে (ডিফল্ট) মার্কশিট, Tabulation Sheet, Exam Report ও মার্কশিট যাচাইয়ের পেজে **Result Published: 23 December 2026**-এর মতো ফল প্রকাশের তারিখ দেখায়। তারিখটা আসে পরীক্ষার **Result Published On** থেকে, ফাঁকা থাকলে প্রকাশের আগে শিডিউলের তারিখ ([ফল প্রকাশের তারিখ](01-academic-structure.md#ফল-প্রকাশের-তারিখ-result-published))। বদলালে আগে তৈরি মার্কশিট নিজে বদলায় না - আবার **Generate Marksheets** চালান।
 
 **Attendance Marks - উপস্থিতির নম্বরের সাধারণ ধাপ**
 
