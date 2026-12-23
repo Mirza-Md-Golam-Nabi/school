@@ -71,6 +71,14 @@ class ExamForm
 
                 self::scheduledPublishAtField(),
 
+                DatePicker::make('result_published_on')
+                    ->label('Result Published On')
+                    ->helperText('মার্কশিট, টেবুলেশন শিট ও রেজাল্ট রিপোর্টে "Result Published: ..." হিসেবে ছাপা হয়। পাবলিশের সময় নিজে বসে (শিডিউলে হলে শিডিউলের তারিখ, হাতে হলে সেই দিন) - দরকার হলে বদলান। ফাঁকা থাকলে ছাপা হয় না।')
+                    ->native(false)
+                    ->displayFormat('j F Y')
+                    ->nullable()
+                    ->visible(fn (?Exam $record): bool => (bool) $record?->is_published),
+
                 DatePicker::make('start_date')
                     ->label('Start Date')
                     ->required()

@@ -8,7 +8,8 @@ use App\Models\Exam;
  * When an exam that enters its Tutorials' marks together with its own
  * (`combined_marks_entry`) is published, those Tutorials are published with
  * it. The admin can unpublish one again on its own page. No result
- * notification goes out for them - the exam's own one is enough.
+ * notification goes out for them - the exam's own one is enough. They take
+ * the exam's result publish date.
  */
 class PublishCombinedMarksEntryExamsAction
 {
@@ -26,7 +27,10 @@ class PublishCombinedMarksEntryExamsAction
                 continue;
             }
 
-            $sourceExam->update(['is_published' => true]);
+            $sourceExam->update([
+                'is_published' => true,
+                'result_published_on' => $exam->result_published_on,
+            ]);
             $published[] = $sourceExam->id;
         }
 

@@ -13,6 +13,7 @@ use App\Enums\ResultRounding;
 use App\Enums\WeekDay;
 use App\Filament\Concerns\HasSchoolSettingsPermission;
 use App\Models\AdmitCard;
+use App\Models\Exam;
 use App\Models\FeePayment;
 use App\Models\Marksheet;
 use App\Models\ResultRule;
@@ -92,6 +93,7 @@ class SchoolSettings extends Page
             Marksheet::SHOW_QR_SETTING => Marksheet::showsQrCode(),
             Marksheet::SHOW_RANK_SETTING => Marksheet::showsRank(),
             Marksheet::STUDENT_DOWNLOAD_SETTING => Marksheet::studentsCanDownload(),
+            Exam::SHOW_RESULT_PUBLISHED_DATE_SETTING => Exam::showsResultPublishedDate(),
             Marksheet::TITLE_WIDTH_SETTING => Marksheet::titleWidth(),
             MarksheetLayout::LOGO_POSITION_SETTING => MarksheetLayout::logoPosition()->value,
             ...MarksheetLayout::schoolFormState(),
@@ -236,6 +238,9 @@ class SchoolSettings extends Page
                             ->options(MeritRankOrder::class)
                             ->required()
                             ->helperText('মেরিট পজিশন কোনটা দেখে সাজানো হবে - প্রথমটা দিয়ে সাজানো হয়, সেটা সমান হলে দ্বিতীয়টা দেখা হয়। পাস করা শিক্ষার্থীরা সবসময় ফেল করাদের উপরে থাকে। কোনো ক্লাস চাইলে Classes → Edit থেকে নিজের জন্য আলাদা করতে পারে। পরিবর্তন পরের বার মেরিট পজিশন হিসাব করার সময় প্রযোজ্য।'),
+                        Toggle::make(Exam::SHOW_RESULT_PUBLISHED_DATE_SETTING)
+                            ->label('Show Result Published Date')
+                            ->helperText('চালু থাকলে মার্কশিট, টেবুলেশন শিট, রেজাল্ট রিপোর্ট ও মার্কশিট যাচাইয়ের পেজে "Result Published: 23 December 2026"-এর মতো ফল প্রকাশের তারিখ দেখায় (পরীক্ষার "Result Published On" থেকে)। মার্কশিটে পরিবর্তন নতুন জেনারেট করা মার্কশিটে প্রযোজ্য।'),
                     ]),
 
                 Section::make('Attendance Marks')
@@ -439,6 +444,7 @@ class SchoolSettings extends Page
         SchoolSetting::set(Marksheet::SHOW_QR_SETTING, ($data[Marksheet::SHOW_QR_SETTING] ?? false) ? '1' : '0');
         SchoolSetting::set(Marksheet::SHOW_RANK_SETTING, ($data[Marksheet::SHOW_RANK_SETTING] ?? false) ? '1' : '0');
         SchoolSetting::set(Marksheet::STUDENT_DOWNLOAD_SETTING, ($data[Marksheet::STUDENT_DOWNLOAD_SETTING] ?? false) ? '1' : '0');
+        SchoolSetting::set(Exam::SHOW_RESULT_PUBLISHED_DATE_SETTING, ($data[Exam::SHOW_RESULT_PUBLISHED_DATE_SETTING] ?? false) ? '1' : '0');
         SchoolSetting::set(Marksheet::TITLE_WIDTH_SETTING, (string) (int) $data[Marksheet::TITLE_WIDTH_SETTING]);
         MarksheetLayout::saveSchoolSettings($data);
 

@@ -1,6 +1,7 @@
 @php
     use App\Models\Marksheet;
     use App\Support\BengaliNumber;
+    use App\Support\DocumentLocale;
 
     /**
      * @var \App\Models\Marksheet|null $marksheet
@@ -25,6 +26,7 @@
         ['শাখা', $student?->section?->name],
         ['গ্রুপ', $student?->group?->name],
         ['পরীক্ষা', $exam?->examType?->name.' ('.$exam?->session_label.')'],
+        ['ফল প্রকাশের তারিখ', $exam ? DocumentLocale::using('bn', fn (): ?string => $exam->resultPublishedDate()) : null],
     ])->filter(fn (array $detail): bool => filled($detail[1])) : collect();
 
     $summary = $result['summary'] ?? null;

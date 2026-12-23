@@ -165,6 +165,7 @@
         <div class="exam-info">
             <div class="title">Exam Result Report</div>
             <div class="subtitle">{{ $exam->examType?->name }} - {{ $exam->class?->display_name }} ({{ $exam->session_label }})</div>
+            @include('documents.partials.result-published-line')
         </div>
 
         @foreach ($page['blocks'] as $block)

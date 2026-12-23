@@ -3,6 +3,7 @@
 use App\Enums\UserType;
 use App\Filament\Pages\SchoolSettings;
 use App\Models\AdmitCard;
+use App\Models\Exam;
 use App\Models\Marksheet;
 use App\Models\SchoolSetting;
 use App\Models\User;
@@ -221,4 +222,21 @@ it('falls back to the english school name and address in বাংলা when no
 
     expect(DocumentLocale::using('bn', fn (): string => SchoolSetting::schoolName()))->toBe('Test School')
         ->and(DocumentLocale::using('bn', fn (): string => SchoolSetting::schoolAddress()))->toBe('Dhaka');
+});
+
+it('shows the result publish date by default and lets the school turn it off', function () {
+    $admin = grantSuperAdmin(User::factory()->create(['user_type' => UserType::Admin, 'is_active' => true]));
+    test()->actingAs($admin);
+
+    Livewire::test(SchoolSettings::class)
+        ->assertSchemaStateSet([Exam::SHOW_RESULT_PUBLISHED_DATE_SETTING => true])
+        ->fillForm([
+            'school_name' => 'Test School',
+            Exam::SHOW_RESULT_PUBLISHED_DATE_SETTING => false,
+        ])
+        ->call('save')
+        ->assertHasNoFormErrors()
+        ->assertNotified();
+
+    expect(Exam::showsResultPublishedDate())->toBeFalse();
 });

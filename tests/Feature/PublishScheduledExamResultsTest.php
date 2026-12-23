@@ -11,11 +11,13 @@ use App\Models\Exam;
 use App\Models\ExamSubjectConfig;
 use App\Models\ExamType;
 use App\Models\ResultPublishSchedule;
+use App\Models\SchoolSetting;
 use App\Models\StudentMeritRanking;
 use App\Models\StudentProfile;
 use App\Models\StudentResult;
 use App\Models\Subject;
 use App\Models\User;
+use App\Support\DocumentLocale;
 use Filament\Notifications\DatabaseNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
@@ -244,4 +246,82 @@ it("saves a class exam's own publish time from the exam form and rejects a past 
         ->assertHasNoFormErrors();
 
     expect($exam->fresh()->scheduled_publish_at->eq($publishAt))->toBeTrue();
+});
+
+it('records the selected publish date when the scheduler publishes the result', function (): void {
+    $publishAt = now()->addDays(2)->setTime(10, 0);
+    ['exam' => $exam] = makeScheduledPublishExam('Class Six', withMarks: true, attributes: ['scheduled_publish_at' => $publishAt]);
+
+    $this->travelTo($publishAt->copy()->addDay());
+    app(PublishScheduledExamResultsAction::class)->handle();
+
+    expect($exam->fresh()->result_published_on->toDateString())->toBe($publishAt->toDateString());
+});
+
+it('records the day of a manual publish, also before its scheduled date or after it was held back, and overwrites it on a republish', function (): void {
+    $this->actingAs(grantSuperAdmin(User::factory()->create(['user_type' => UserType::Admin, 'is_active' => true])));
+
+    ['exam' => $early] = makeScheduledPublishExam('Class Six', withMarks: true, attributes: ['scheduled_publish_at' => now()->addDays(5)]);
+    ['exam' => $heldBack] = makeScheduledPublishExam('Class Seven', withMarks: false, attributes: ['scheduled_publish_at' => now()->addHour()]);
+
+    $this->travel(2)->hours();
+    app(PublishScheduledExamResultsAction::class)->handle();
+    expect($heldBack->fresh()->is_published)->toBeFalse();
+
+    $this->travel(1)->days();
+    $publishedDay = now()->toDateString();
+
+    Livewire::test(EditExam::class, ['record' => $early->id])
+        ->fillForm(['is_published' => true])
+        ->call('save')
+        ->assertHasNoFormErrors();
+    $heldBack->update(['is_published' => true]);
+
+    expect($early->fresh()->result_published_on->toDateString())->toBe($publishedDay)
+        ->and($heldBack->fresh()->result_published_on->toDateString())->toBe($publishedDay);
+
+    $heldBack->update(['is_published' => false]);
+    $this->travel(3)->days();
+    $heldBack->update(['is_published' => true]);
+
+    expect($heldBack->fresh()->result_published_on->toDateString())->toBe(now()->toDateString());
+});
+
+it('shows the result publish date on the exam form only once published, and lets the admin change it to a past date', function (): void {
+    $this->actingAs(grantSuperAdmin(User::factory()->create(['user_type' => UserType::Admin, 'is_active' => true])));
+
+    ['exam' => $exam] = makeScheduledPublishExam('Class Six', withMarks: true);
+
+    Livewire::test(EditExam::class, ['record' => $exam->id])
+        ->assertFormFieldHidden('result_published_on');
+
+    $exam->update(['is_published' => true]);
+
+    Livewire::test(EditExam::class, ['record' => $exam->id])
+        ->assertFormFieldVisible('result_published_on')
+        ->assertSchemaStateSet(['result_published_on' => now()->toDateString()])
+        ->fillForm(['result_published_on' => '2026-01-15'])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    expect($exam->fresh()->result_published_on->toDateString())->toBe('2026-01-15')
+        ->and($exam->fresh()->resultPublishedLabel())->toBe('Result Published: 15 January 2026');
+});
+
+it('prints no result publish date while unpublished, without a date or with the school setting off, and prints it in Bengali for a Bengali document', function (): void {
+    ['exam' => $exam] = makeScheduledPublishExam('Class Six', withMarks: true);
+
+    expect($exam->resultPublishedLabel())->toBeNull();
+
+    $exam->update(['is_published' => true, 'result_published_on' => '2026-12-23']);
+
+    expect($exam->fresh()->resultPublishedLabel())->toBe('Result Published: 23 December 2026')
+        ->and(DocumentLocale::using('bn', fn (): ?string => $exam->fresh()->resultPublishedLabel()))->toBe('ফল প্রকাশের তারিখ: ২৩ ডিসেম্বর ২০২৬');
+
+    SchoolSetting::set(Exam::SHOW_RESULT_PUBLISHED_DATE_SETTING, '0');
+    expect($exam->fresh()->resultPublishedLabel())->toBeNull();
+
+    SchoolSetting::set(Exam::SHOW_RESULT_PUBLISHED_DATE_SETTING, '1');
+    $exam->update(['result_published_on' => null]);
+    expect($exam->fresh()->resultPublishedLabel())->toBeNull();
 });

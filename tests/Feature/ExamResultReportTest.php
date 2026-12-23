@@ -371,3 +371,14 @@ it('shows the passed and failed student lists on the Exam Report tab', function 
         ->assertSee($failer->user->name)
         ->assertSee('Failed Subjects');
 });
+
+it('prints the result publish date under the report title once the result is published', function () {
+    [$exam, $subjects] = makeResultReportExam();
+    addResultReportStudent($exam, $subjects, [85, 90, 95]);
+    app(CalculateExamRankings::class)->execute($exam);
+    $exam->update(['is_published' => true, 'result_published_on' => '2026-12-23']);
+
+    $html = view('documents.exam-result-report', app(BuildExamResultReport::class)->handle($exam->fresh()))->render();
+
+    expect($html)->toMatch('/<div class="title">Exam Result Report<\/div>\s*<div class="subtitle">[^<]*<\/div>\s*<div class="result-published"[^>]*>Result Published: 23 December 2026<\/div>/');
+});

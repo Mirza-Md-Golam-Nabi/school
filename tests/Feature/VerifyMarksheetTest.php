@@ -255,3 +255,13 @@ function makeEmptyMarksheetSummary(): array
         'present_days' => 0,
     ];
 }
+
+it('shows the result publish date in Bengali on the verification page', function () {
+    $marksheet = makeVerifiableMarksheet();
+    $marksheet->exam->update(['result_published_on' => '2026-12-23']);
+
+    $this->get($marksheet->verificationUrl())
+        ->assertOk()
+        ->assertSee('ফল প্রকাশের তারিখ')
+        ->assertSee('২৩ ডিসেম্বর ২০২৬');
+});

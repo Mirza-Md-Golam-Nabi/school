@@ -520,3 +520,25 @@ it('gives a student absent in every subject one table row, with no empty second 
     expect($body->substrCount('<tr>'))->toBe(3)
         ->and($body->toString())->not->toMatch('/<tr>\s*<\/tr>/');
 });
+
+it('prints the result publish date under the title once the result is published', function () {
+    $class = Classes::create(['name' => 'Class 2', 'level' => ClassLevel::Primary, 'order' => 2, 'has_group' => false]);
+    $exam = makeTabulationExam($class);
+    $bangla = makeTabulationSubject($class, 'Bangla', null, SubjectType::Compulsory);
+    ExamSubjectConfig::create(['exam_id' => $exam->id, 'subject_id' => $bangla->id, 'written_total' => 100, 'total_marks' => 100, 'pass_mark' => 40]);
+    $student = makeTabulationStudent($class, 1);
+    recordTabulationResult($exam, $bangla, $student, 80);
+    recordTabulationRanking($exam, $student, 80, 1);
+
+    $render = function () use ($exam): string {
+        $detail = app(BuildExamTabulationSheetDetail::class)->handle($exam->fresh());
+
+        return view($detail['view'], $detail)->render();
+    };
+
+    expect($render())->not->toContain('Result Published');
+
+    $exam->update(['is_published' => true, 'result_published_on' => '2026-12-23']);
+
+    expect($render())->toMatch('/<div class="subtitle">[^<]*<\/div>\s*<div class="result-published"[^>]*>Result Published: 23 December 2026<\/div>/');
+});

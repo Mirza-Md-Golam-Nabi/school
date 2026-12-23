@@ -35,6 +35,12 @@ class Exam extends Model
     public const ADMIT_CARD_ROUTINE_ROWS_PER_COLUMN = 8;
 
     /**
+     * School setting: whether "Result Published: ..." prints on marksheets,
+     * tabulation sheets, exam result reports and the marksheet verify page.
+     */
+    public const SHOW_RESULT_PUBLISHED_DATE_SETTING = 'show_result_published_date';
+
+    /**
      * @var Collection<int, Collection<int, ClassGroupSubject>>|null
      */
     private ?Collection $syllabusRecordsBySubject = null;
@@ -49,6 +55,7 @@ class Exam extends Model
         'scheduled_publish_at',
         'scheduled_publish_handled_for',
         'scheduled_publish_blocked_for',
+        'result_published_on',
         'subject_marks_channels',
         'result_channels',
         'notify_result_on_publish',
@@ -71,6 +78,7 @@ class Exam extends Model
         'scheduled_publish_at' => 'datetime',
         'scheduled_publish_handled_for' => 'datetime',
         'scheduled_publish_blocked_for' => 'datetime',
+        'result_published_on' => 'date:Y-m-d',
         'subject_marks_channels' => 'array',
         'result_channels' => 'array',
         'notify_result_on_publish' => 'boolean',
@@ -85,6 +93,14 @@ class Exam extends Model
 
     protected static function booted(): void
     {
+        // Published by hand: the day it happened, unless a date came with it
+        // (the scheduler sends its scheduled date). A republish overwrites.
+        static::saving(function (Exam $exam): void {
+            if ($exam->is_published && $exam->isDirty('is_published') && ! $exam->isDirty('result_published_on')) {
+                $exam->result_published_on = now()->toDateString();
+            }
+        });
+
         static::deleting(function (Exam $exam): void {
             $exam->subjectConfigs()->delete();
         });
@@ -332,6 +348,39 @@ class Exam extends Model
     private function syllabusRecordsBySubject(): Collection
     {
         return $this->syllabusRecordsBySubject ??= ClassGroupSubject::recordsBySubjectForClass((int) $this->class_id);
+    }
+
+    /**
+     * Whether the result publish date prints on the result documents.
+     */
+    public static function showsResultPublishedDate(): bool
+    {
+        return (bool) SchoolSetting::get(self::SHOW_RESULT_PUBLISHED_DATE_SETTING, '1');
+    }
+
+    /**
+     * The result publish date as the result documents print it, "23 December
+     * 2026" (in Bengali under the 'bn' locale), or null while unpublished,
+     * without a date, or with the school setting off.
+     */
+    public function resultPublishedDate(): ?string
+    {
+        if (! $this->is_published || $this->result_published_on === null || ! self::showsResultPublishedDate()) {
+            return null;
+        }
+
+        return BengaliNumber::localize($this->result_published_on->translatedFormat('j F Y'));
+    }
+
+    /**
+     * "Result Published: 23 December 2026" for the result documents, or null
+     * when resultPublishedDate() is.
+     */
+    public function resultPublishedLabel(): ?string
+    {
+        $date = $this->resultPublishedDate();
+
+        return $date === null ? null : __('Result Published').': '.$date;
     }
 
     /**

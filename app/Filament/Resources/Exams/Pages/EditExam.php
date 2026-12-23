@@ -46,6 +46,8 @@ class EditExam extends EditRecord
             'end_date' => $data['end_date'],
             'is_published' => $willBePublished,
             'scheduled_publish_at' => array_key_exists('scheduled_publish_at', $data) ? $data['scheduled_publish_at'] : $record->scheduled_publish_at,
+            // Only on the form once published; a new publish sets it in Exam::booted().
+            'result_published_on' => array_key_exists('result_published_on', $data) ? $data['result_published_on'] : $record->result_published_on,
             'subject_marks_channels' => $data['subject_marks_channels'] ?? $record->subject_marks_channels,
             'result_channels' => $data['result_channels'] ?? $record->result_channels,
             'notify_result_on_publish' => (bool) ($data['notify_result_on_publish'] ?? $record->notify_result_on_publish),

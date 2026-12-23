@@ -38,6 +38,8 @@
     $verificationUrl = Marksheet::showsQrCode() ? $marksheet->verificationUrl() : null;
     $showsRank = Marksheet::showsRank();
     $rankText = fn (mixed $rank): string => $showsRank ? BengaliNumber::localize((string) ($rank ?? '-')) : '';
+    // "Result Published: ..." prints above the signatures, bottom left.
+    $resultPublishedLabel = $exam->resultPublishedLabel();
 
     $logoSrc = $useLogo ? $imageSrc(SchoolSetting::get('school_logo')) : null;
     $isLogoOnLeft = MarksheetLayout::logoPosition() === MarksheetLogoPosition::Left;
@@ -153,7 +155,7 @@
             margin-top: {{ $isLandscape ? 10 : 12 }}mm;
             margin-left: 12mm;
             margin-right: 12mm;
-            margin-bottom: {{ $isLandscape ? 30 : 45 }}mm;
+            margin-bottom: {{ ($isLandscape ? 30 : 45) + ($resultPublishedLabel ? 5 : 0) }}mm;
             margin-footer: {{ $isLandscape ? 7 : 11 }}mm;
             footer: html_marksheetFooter;
         }
@@ -375,6 +377,12 @@
             width: 25%;
         }
 
+        .result-published {
+            margin-bottom: 4px;
+            text-align: left;
+            font-size: 10px;
+        }
+
         .signatures {
             width: 100%;
             table-layout: fixed;
@@ -426,6 +434,9 @@
     <div class="page-border"></div>
 
     <htmlpagefooter name="marksheetFooter">
+        @if ($resultPublishedLabel)
+            <div class="result-published">{{ $resultPublishedLabel }}</div>
+        @endif
         <table class="signatures">
             <tr>
                 <td>

@@ -2,6 +2,7 @@
 
 use App\Actions\BuildExamMarksSpreadsheetAction;
 use App\Actions\CalculateWeightedResults;
+use App\Actions\PublishCombinedMarksEntryExamsAction;
 use App\Actions\ResolveCombinedMarksEntryExams;
 use App\Enums\CountMethod;
 use App\Enums\EmploymentStatus;
@@ -345,4 +346,13 @@ it('calculates the unpublished Tutorials\' rankings along with the Half Yearly\'
     expect(StudentMeritRanking::where('exam_id', $this->halfYearly->id)->exists())->toBeTrue()
         ->and(StudentMeritRanking::where('exam_id', $this->tutorial1->id)->exists())->toBeTrue()
         ->and(StudentMeritRanking::where('exam_id', $this->tutorial2->id)->exists())->toBeFalse();
+});
+
+it('gives the Tutorials published with the Half Yearly its result publish date', function () {
+    $this->halfYearly->update(['is_published' => true, 'result_published_on' => '2026-12-20']);
+
+    app(PublishCombinedMarksEntryExamsAction::class)->handle($this->halfYearly);
+
+    expect($this->tutorial1->fresh()->result_published_on->toDateString())->toBe('2026-12-20')
+        ->and($this->tutorial2->fresh()->result_published_on->toDateString())->toBe('2026-12-20');
 });
