@@ -22,6 +22,7 @@ use App\Http\Controllers\MarksheetPdfController;
 use App\Http\Controllers\PushNotificationDeliveryController;
 use App\Http\Controllers\PushSubscriptionController;
 use App\Http\Controllers\StaffIdCardsPdfController;
+use App\Http\Controllers\StudentMarksheetDownloadController;
 use App\Http\Controllers\StudentProfilePdfController;
 use App\Http\Controllers\SubjectListPdfController;
 use App\Http\Controllers\TeacherAttendanceSheetPdfController;
@@ -124,6 +125,12 @@ Route::get('/admit-cards/{admitCard}/view', AdmitCardPdfController::class)
 Route::get('/marksheets/{marksheet}/view', MarksheetPdfController::class)
     ->middleware(['auth', 'can:view-marksheet-pdf,marksheet'])
     ->name('marksheets.view');
+
+// A student's own marksheet - who may download what is checked in the
+// controller (StudentResultAccess), not by a permission.
+Route::get('/my-marksheets/{exam}/download', StudentMarksheetDownloadController::class)
+    ->middleware(['auth', 'throttle:30,1'])
+    ->name('marksheets.student.download');
 
 Route::get('/classes/{class}/marksheets/{exam}/download', ClassMarksheetsPdfController::class)
     ->middleware(['auth', 'can:view_marksheets'])

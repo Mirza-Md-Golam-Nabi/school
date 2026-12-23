@@ -5,7 +5,9 @@ namespace App\Filament\Student\Resources\ExamResults\Pages;
 use App\Actions\BuildStudentMarksDetail;
 use App\Filament\Student\Resources\ExamResults\ExamResultResource;
 use App\Models\Exam;
+use App\Models\Marksheet;
 use App\Models\StudentMeritRanking;
+use App\Support\StudentResultAccess;
 use Filament\Actions\Action;
 use Filament\Resources\Pages\Page;
 use Filament\Support\Icons\Heroicon;
@@ -22,6 +24,8 @@ class ViewExamResult extends Page
 
     public function mount(Exam $record): void
     {
+        abort_unless(StudentResultAccess::canViewExam(ExamResultResource::getStudentProfile(), $record), 404);
+
         $this->record = $record->load(['examType', 'class']);
     }
 
@@ -65,9 +69,35 @@ class ViewExamResult extends Page
         return view('filament.shared.student-marks-detail', compact('rows', 'summary'));
     }
 
+    /**
+     * The school lets students download marksheets and this is a current
+     * class exam, but the student's marksheet is not generated (or is
+     * outdated) yet.
+     */
+    private function isMarksheetPending(): bool
+    {
+        $student = ExamResultResource::getStudentProfile();
+
+        return $student !== null
+            && Marksheet::studentsCanDownload()
+            && StudentResultAccess::isCurrentClassExam($student, $this->record)
+            && StudentResultAccess::downloadableMarksheet($student, $this->record) === null;
+    }
+
     protected function getHeaderActions(): array
     {
         return [
+            ExamResultResource::downloadMarksheetAction()
+                ->record($this->record),
+
+            Action::make('marksheetNotReady')
+                ->label('Marksheet not ready yet')
+                ->icon(Heroicon::OutlinedClock)
+                ->color('gray')
+                ->disabled()
+                ->tooltip('Your marksheet will be available here once the school prepares it.')
+                ->visible(fn (): bool => $this->isMarksheetPending()),
+
             Action::make('back')
                 ->label('Back to Results')
                 ->icon(Heroicon::OutlinedArrowLeft)

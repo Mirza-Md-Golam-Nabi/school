@@ -7,7 +7,9 @@ use App\Filament\Student\Resources\ExamResults\Pages\ViewExamResult;
 use App\Models\Exam;
 use App\Models\StudentProfile;
 use App\Models\User;
+use App\Support\StudentResultAccess;
 use BackedEnum;
+use Filament\Actions\Action;
 use Filament\Resources\Resource;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
@@ -75,6 +77,9 @@ class ExamResultResource extends Resource
                     ->where('is_published', true)
                     ->whereHas('meritRankings');
             })
+            ->recordActions([
+                static::downloadMarksheetAction(),
+            ])
             ->recordUrl(fn (Exam $record): string => static::getUrl('view', ['record' => $record]))
             ->defaultSort('start_date', 'desc');
     }
@@ -90,6 +95,20 @@ class ExamResultResource extends Resource
             'index' => ListExamResults::route('/'),
             'view' => ViewExamResult::route('/{record}'),
         ];
+    }
+
+    /**
+     * Downloads the student's own generated marksheet for the exam; hidden
+     * when there is none to download (see StudentResultAccess).
+     */
+    public static function downloadMarksheetAction(): Action
+    {
+        return Action::make('downloadMarksheet')
+            ->label('Download Marksheet')
+            ->icon(Heroicon::OutlinedArrowDownTray)
+            ->color('success')
+            ->url(fn (Exam $record): string => route('marksheets.student.download', ['exam' => $record]))
+            ->visible(fn (Exam $record): bool => StudentResultAccess::downloadableMarksheet(static::getStudentProfile(), $record) !== null);
     }
 
     public static function getStudentProfile(): ?StudentProfile

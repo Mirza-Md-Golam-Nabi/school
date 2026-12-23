@@ -135,6 +135,7 @@
 | Show Verification QR Code | যাচাইয়ের QR - জাল মার্কশিট ধরা পড়ে |
 
 **মনে রাখুন:** Title Box Width ও Show Class & Section Rank বদলালে আগে তৈরি মার্কশিট নিজে বদলায় না - আবার **Generate Marksheets** চালান। যাচাইয়ের পেজে মেধাক্রম লুকানো সাথে সাথে কার্যকর হয়।
+| Students Can Download Their Marksheet | চালু থাকলে (ডিফল্ট) ফল প্রকাশের পর শিক্ষার্থী নিজের প্যানেলের **Exam Results** থেকে নিজের মার্কশিট PDF ডাউনলোড করতে পারে - শুধু বর্তমান ক্লাসের পরীক্ষার, আর মার্কশিট **Generate** করা থাকলে। বন্ধ করলে সাথে সাথে বাটন লুকিয়ে যায়। |
 
 ### জক. Marksheet Columns & Page
 

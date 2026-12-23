@@ -91,6 +91,7 @@ class SchoolSettings extends Page
             'marksheet_footer_text' => SchoolSetting::get('marksheet_footer_text', ''),
             Marksheet::SHOW_QR_SETTING => Marksheet::showsQrCode(),
             Marksheet::SHOW_RANK_SETTING => Marksheet::showsRank(),
+            Marksheet::STUDENT_DOWNLOAD_SETTING => Marksheet::studentsCanDownload(),
             Marksheet::TITLE_WIDTH_SETTING => Marksheet::titleWidth(),
             MarksheetLayout::LOGO_POSITION_SETTING => MarksheetLayout::logoPosition()->value,
             ...MarksheetLayout::schoolFormState(),
@@ -351,8 +352,10 @@ class SchoolSettings extends Page
                             ->helperText('বন্ধ করলে মার্কশিটে "Class Rank" ও "Section Rank" লেখা থাকবে কিন্তু ঘর খালি থাকবে, আর QR কোড স্ক্যান করা যাচাইয়ের পেজেও মেধাক্রম দেখাবে না। মার্কশিটে পরিবর্তন নতুন জেনারেট করা মার্কশিটে প্রযোজ্য, যাচাইয়ের পেজে সাথে সাথে।'),
                         Toggle::make(Marksheet::SHOW_QR_SETTING)
                             ->label('Show Verification QR Code')
-                            ->helperText('স্ক্যান করলে বা কোড দিয়ে প্রতিষ্ঠানের রেকর্ডে থাকা আসল ফলাফল দেখা যায় - জাল মার্কশিট ধরা পড়ে। পরিবর্তন নতুন জেনারেট করা মার্কশিটে প্রযোজ্য।')
-                            ->columnSpanFull(),
+                            ->helperText('স্ক্যান করলে বা কোড দিয়ে প্রতিষ্ঠানের রেকর্ডে থাকা আসল ফলাফল দেখা যায় - জাল মার্কশিট ধরা পড়ে। পরিবর্তন নতুন জেনারেট করা মার্কশিটে প্রযোজ্য।'),
+                        Toggle::make(Marksheet::STUDENT_DOWNLOAD_SETTING)
+                            ->label('Students Can Download Their Marksheet')
+                            ->helperText('চালু থাকলে ফল প্রকাশের পর শিক্ষার্থী নিজের প্যানেলের Exam Results থেকে নিজের মার্কশিট PDF ডাউনলোড করতে পারে - শুধু বর্তমান ক্লাসের পরীক্ষার, এবং মার্কশিট জেনারেট করা থাকলে। বন্ধ করলে সাথে সাথে বাটন লুকিয়ে যায়।'),
                     ]),
 
                 Section::make('Marksheet Columns & Page')
@@ -435,6 +438,7 @@ class SchoolSettings extends Page
         SchoolSetting::set('marksheet_footer_text', $data['marksheet_footer_text'] ?? '');
         SchoolSetting::set(Marksheet::SHOW_QR_SETTING, ($data[Marksheet::SHOW_QR_SETTING] ?? false) ? '1' : '0');
         SchoolSetting::set(Marksheet::SHOW_RANK_SETTING, ($data[Marksheet::SHOW_RANK_SETTING] ?? false) ? '1' : '0');
+        SchoolSetting::set(Marksheet::STUDENT_DOWNLOAD_SETTING, ($data[Marksheet::STUDENT_DOWNLOAD_SETTING] ?? false) ? '1' : '0');
         SchoolSetting::set(Marksheet::TITLE_WIDTH_SETTING, (string) (int) $data[Marksheet::TITLE_WIDTH_SETTING]);
         MarksheetLayout::saveSchoolSettings($data);
 

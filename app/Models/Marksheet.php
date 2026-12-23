@@ -20,6 +20,8 @@ class Marksheet extends Model
 
     public const TITLE_WIDTH_SETTING = 'marksheet_title_width';
 
+    public const STUDENT_DOWNLOAD_SETTING = 'marksheet_student_download';
+
     /**
      * Width of the marksheet's title box (mm) when the school sets none.
      */
@@ -162,6 +164,15 @@ class Marksheet extends Model
     public static function showsRank(): bool
     {
         return (bool) SchoolSetting::get(self::SHOW_RANK_SETTING, '1');
+    }
+
+    /**
+     * Whether students may download their own generated marksheet from the
+     * student panel. On unless the school switches it off.
+     */
+    public static function studentsCanDownload(): bool
+    {
+        return (bool) SchoolSetting::get(self::STUDENT_DOWNLOAD_SETTING, '1');
     }
 
     /**

@@ -86,7 +86,7 @@ Exam view-এ admin-এর `SubjectConfigsRelationManager` ব্যবহার
 |---|---|---|
 | `Dashboard` | - | |
 | `Notices` | - / 0 | `InteractsWithNotices` (read tracking) |
-| `Resources/ExamResults` | Results → Exam Results | শুধু student-এর class-এর `is_published = true` exam; `ViewExamResult` - পুরো class-এর merit list (rank, section rank, roll, name, section, marks, GPA) + নিজের marks detail |
+| `Resources/ExamResults` | Results → Exam Results | শুধু student-এর class-এর `is_published = true` exam; `ViewExamResult` - পুরো class-এর merit list (rank, section rank, roll, name, section, marks, GPA) + নিজের marks detail। `mount()` `StudentResultAccess::canViewExam()` না মিললে 404 - published এবং student-এর বর্তমান class + session অথবা নিজের `student_class_history`-র class + session (Academic History-র link); অন্য class-এর exam ID দিলে খোলে না। তালিকা ও view-এ **Download Marksheet** (নিজের generated marksheet, শুধু বর্তমান class - [07 ৭.৫](features/07-document-management.md#৭৫-marksheet)) |
 | `Resources/FeeInvoices` | Fees → Fee Invoices | নিজের invoice; view modal (amount breakdown, payments); `AcademicHistoryFees` page |
 | `AcademicHistory` | History | `student_class_history` card; `AcademicHistoryClass` (লুকানো) - সেই বছরের attendance, fee paid, Main exam result |
 | `MyAttendanceRanking` | লুকানো | class-এর attendance ranking |
@@ -115,7 +115,7 @@ Exam view-এ admin-এর `SubjectConfigsRelationManager` ব্যবহার
 
 ## ১৪.৫ টেস্ট
 
-`AdminDashboardWidgetsTest`, `StudentAttendanceOverviewWidgetTest`, `TeacherAttendanceOverviewWidgetTest`, `StaffAttendanceOverviewWidgetTest`, `IncomeExpenseOverviewWidgetTest`, `TeacherDashboardWidgetsTest`, `TeacherSubjectsOverviewTest`, `TeacherSalaryOverviewTest`, `TeacherAttendanceOverviewTest`, `TeacherExamClassListTest`, `TeacherExamClassTeacherTabsTest`, `TeacherEnterMarksRestrictionTest`, `TeacherFeeCollectionTest`, `TeacherFeeInvoiceCrudTest`, `TeacherMyProfileTest`, `ClassTeacherResetStudentPasswordTest`, `ClassTeacherManageStudentsTest`, `TeacherNoticesTest`, `MySalaryPageTest`, `StudentDashboardWidgetsTest`, `StudentAttendanceDashboardTest`, `StudentMyAttendanceRankingTest`, `StudentMyProfileTest`, `StudentNoticesTest`, `AcademicHistoryTest`, `ViewExamResultMarksDetailTest`, `PanelLogoutRedirectTest`, `PwaInstallTest`, `FaqPagesTest`।
+`AdminDashboardWidgetsTest`, `StudentAttendanceOverviewWidgetTest`, `TeacherAttendanceOverviewWidgetTest`, `StaffAttendanceOverviewWidgetTest`, `IncomeExpenseOverviewWidgetTest`, `TeacherDashboardWidgetsTest`, `TeacherSubjectsOverviewTest`, `TeacherSalaryOverviewTest`, `TeacherAttendanceOverviewTest`, `TeacherExamClassListTest`, `TeacherExamClassTeacherTabsTest`, `TeacherEnterMarksRestrictionTest`, `TeacherFeeCollectionTest`, `TeacherFeeInvoiceCrudTest`, `TeacherMyProfileTest`, `ClassTeacherResetStudentPasswordTest`, `ClassTeacherManageStudentsTest`, `TeacherNoticesTest`, `MySalaryPageTest`, `StudentDashboardWidgetsTest`, `StudentAttendanceDashboardTest`, `StudentMyAttendanceRankingTest`, `StudentMyProfileTest`, `StudentNoticesTest`, `AcademicHistoryTest`, `ViewExamResultMarksDetailTest`, `StudentMarksheetDownloadTest`, `PanelLogoutRedirectTest`, `PwaInstallTest`, `FaqPagesTest`।
 
 ## ১৪.৬ জানা সমস্যা ও সতর্কতা
 
