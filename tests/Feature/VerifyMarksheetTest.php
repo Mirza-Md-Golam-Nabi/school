@@ -226,6 +226,51 @@ it('leaves the rank boxes empty on the marksheet and the ranks off the verificat
         ->assertDontSee('শাখায় মেধাক্রম');
 })->with(['portrait', 'landscape']);
 
+it('hides only a failed student\'s ranks on the marksheet and the verification page when the school hides failed students\' ranks', function (string $orientation) {
+    SchoolSetting::set(Marksheet::HIDE_FAILED_RANK_SETTING, '1');
+    $marksheet = makeVerifiableMarksheet();
+    $summary = [...makeEmptyMarksheetSummary(), 'class_rank' => 3, 'section_rank' => 2];
+
+    $failedHtml = view('documents.marksheet', [
+        'marksheet' => $marksheet,
+        'rows' => collect(),
+        'summary' => [...$summary, 'is_overall_fail' => true],
+        'orientation' => $orientation,
+    ])->render();
+
+    $passedHtml = view('documents.marksheet', [
+        'marksheet' => $marksheet,
+        'rows' => collect(),
+        'summary' => [...$summary, 'is_overall_fail' => false],
+        'orientation' => $orientation,
+    ])->render();
+
+    expect($failedHtml)->toMatch('/Class Rank<\/td>\s*<td[^>]*><\/td>/')
+        ->and($passedHtml)->toMatch('/Class Rank<\/td>\s*<td[^>]*>3<\/td>/');
+
+    $this->get($marksheet->verificationUrl())
+        ->assertOk()
+        ->assertSee('শ্রেণিতে মেধাক্রম');
+
+    StudentMeritRanking::where('student_id', $marksheet->student_id)->update(['gpa' => 0]);
+
+    $this->get($marksheet->verificationUrl())
+        ->assertOk()
+        ->assertSee('Mathematics')
+        ->assertDontSee('শ্রেণিতে মেধাক্রম');
+})->with(['portrait', 'landscape']);
+
+it('shows a failed student\'s ranks by default', function () {
+    $marksheet = makeVerifiableMarksheet();
+    StudentMeritRanking::where('student_id', $marksheet->student_id)->update(['gpa' => 0]);
+
+    expect(Marksheet::hidesFailedStudentsRank())->toBeFalse();
+
+    $this->get($marksheet->verificationUrl())
+        ->assertOk()
+        ->assertSee('শ্রেণিতে মেধাক্রম');
+});
+
 it('renders the marksheet pdf with the QR code', function () {
     Storage::fake('local');
     $marksheet = makeVerifiableMarksheet();

@@ -92,6 +92,7 @@ class SchoolSettings extends Page
             'marksheet_footer_text' => SchoolSetting::get('marksheet_footer_text', ''),
             Marksheet::SHOW_QR_SETTING => Marksheet::showsQrCode(),
             Marksheet::SHOW_RANK_SETTING => Marksheet::showsRank(),
+            Marksheet::HIDE_FAILED_RANK_SETTING => Marksheet::hidesFailedStudentsRank(),
             Marksheet::STUDENT_DOWNLOAD_SETTING => Marksheet::studentsCanDownload(),
             Exam::SHOW_RESULT_PUBLISHED_DATE_SETTING => Exam::showsResultPublishedDate(),
             Marksheet::TITLE_WIDTH_SETTING => Marksheet::titleWidth(),
@@ -354,7 +355,12 @@ class SchoolSettings extends Page
                             ->helperText('মার্কশিটের মাঝখানের "MARKSHEET / পরীক্ষার নাম" বক্সটা কত চওড়া হবে ('.Marksheet::MIN_TITLE_WIDTH.' - '.Marksheet::MAX_TITLE_WIDTH.' mm, ডিফল্ট '.Marksheet::DEFAULT_TITLE_WIDTH.')। পরীক্ষার নাম ভেঙে গেলে বাড়ান। Portrait মার্কশিটে ডানে গ্রেড টেবিলের জন্য জায়গা রাখতে বক্স '.Marksheet::MAX_PORTRAIT_TITLE_WIDTH.' mm-এর বেশি চওড়া হয় না। পরিবর্তন নতুন জেনারেট করা মার্কশিটে প্রযোজ্য।'),
                         Toggle::make(Marksheet::SHOW_RANK_SETTING)
                             ->label('Show Class & Section Rank')
+                            ->live()
                             ->helperText('বন্ধ করলে মার্কশিটে "Class Rank" ও "Section Rank" লেখা থাকবে কিন্তু ঘর খালি থাকবে, আর QR কোড স্ক্যান করা যাচাইয়ের পেজেও মেধাক্রম দেখাবে না। মার্কশিটে পরিবর্তন নতুন জেনারেট করা মার্কশিটে প্রযোজ্য, যাচাইয়ের পেজে সাথে সাথে।'),
+                        Toggle::make(Marksheet::HIDE_FAILED_RANK_SETTING)
+                            ->label('Hide Rank of Failed Students')
+                            ->visible(fn (Get $get): bool => (bool) $get(Marksheet::SHOW_RANK_SETTING))
+                            ->helperText('চালু করলে যে শিক্ষার্থী ফেল করেছে শুধু তার মার্কশিটে "Class Rank" ও "Section Rank"-এর ঘর খালি থাকবে, আর তার QR কোড স্ক্যান করা যাচাইয়ের পেজেও মেধাক্রম দেখাবে না। পাস করা শিক্ষার্থীর মেধাক্রম আগের মতোই দেখাবে। মার্কশিটে পরিবর্তন নতুন জেনারেট করা মার্কশিটে প্রযোজ্য, যাচাইয়ের পেজে সাথে সাথে।'),
                         Toggle::make(Marksheet::SHOW_QR_SETTING)
                             ->label('Show Verification QR Code')
                             ->helperText('স্ক্যান করলে বা কোড দিয়ে প্রতিষ্ঠানের রেকর্ডে থাকা আসল ফলাফল দেখা যায় - জাল মার্কশিট ধরা পড়ে। পরিবর্তন নতুন জেনারেট করা মার্কশিটে প্রযোজ্য।'),
@@ -443,6 +449,9 @@ class SchoolSettings extends Page
         SchoolSetting::set('marksheet_footer_text', $data['marksheet_footer_text'] ?? '');
         SchoolSetting::set(Marksheet::SHOW_QR_SETTING, ($data[Marksheet::SHOW_QR_SETTING] ?? false) ? '1' : '0');
         SchoolSetting::set(Marksheet::SHOW_RANK_SETTING, ($data[Marksheet::SHOW_RANK_SETTING] ?? false) ? '1' : '0');
+        if (array_key_exists(Marksheet::HIDE_FAILED_RANK_SETTING, $data)) {
+            SchoolSetting::set(Marksheet::HIDE_FAILED_RANK_SETTING, $data[Marksheet::HIDE_FAILED_RANK_SETTING] ? '1' : '0');
+        }
         SchoolSetting::set(Marksheet::STUDENT_DOWNLOAD_SETTING, ($data[Marksheet::STUDENT_DOWNLOAD_SETTING] ?? false) ? '1' : '0');
         SchoolSetting::set(Exam::SHOW_RESULT_PUBLISHED_DATE_SETTING, ($data[Exam::SHOW_RESULT_PUBLISHED_DATE_SETTING] ?? false) ? '1' : '0');
         SchoolSetting::set(Marksheet::TITLE_WIDTH_SETTING, (string) (int) $data[Marksheet::TITLE_WIDTH_SETTING]);

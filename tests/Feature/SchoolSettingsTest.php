@@ -143,6 +143,26 @@ it('shows the rank and a 64mm title box by default and lets the school change bo
         ->and(Marksheet::titleWidth())->toBe(90);
 });
 
+it('shows failed students\' ranks by default and lets the school hide them', function () {
+    $admin = grantSuperAdmin(User::factory()->create(['user_type' => UserType::Admin, 'is_active' => true]));
+    test()->actingAs($admin);
+
+    Livewire::test(SchoolSettings::class)
+        ->assertSchemaStateSet([
+            Marksheet::HIDE_FAILED_RANK_SETTING => false,
+        ])
+        ->fillForm([
+            'school_name' => 'Test School',
+            Marksheet::HIDE_FAILED_RANK_SETTING => true,
+        ])
+        ->call('save')
+        ->assertHasNoFormErrors()
+        ->assertNotified();
+
+    expect(Marksheet::hidesFailedStudentsRank())->toBeTrue()
+        ->and(Marksheet::showsRank())->toBeTrue();
+});
+
 it('refuses a marksheet title width outside the allowed range', function () {
     $admin = grantSuperAdmin(User::factory()->create(['user_type' => UserType::Admin, 'is_active' => true]));
     test()->actingAs($admin);

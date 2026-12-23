@@ -94,6 +94,8 @@ class BuildStudentMarksDetail
         $summary = [
             'total_marks' => $ranking->total_marks,
             'class_rank' => $ranking->class_rank,
+            // An overall fail (or a full absence) always ranks with GPA 0.
+            'is_overall_fail' => (float) $ranking->gpa <= 0,
             'section_rank' => $ranking->section_rank,
             'gpa' => number_format((float) $ranking->gpa, 2),
             // Attendance the result rule adds to the grand total counts here

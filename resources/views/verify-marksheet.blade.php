@@ -30,7 +30,7 @@
     ])->filter(fn (array $detail): bool => filled($detail[1])) : collect();
 
     $summary = $result['summary'] ?? null;
-    $showsRank = Marksheet::showsRank();
+    $showsRank = $summary && Marksheet::showsRankFor($summary);
     $summaryLines = $summary ? collect([
         ['প্রাপ্ত নম্বর', $formatMark((float) $summary['obtained_marks']).' / '.$formatMark((float) $summary['obtained_full_marks'])],
         ['উপস্থিতি নম্বর', ($summary['attendance_full_marks'] ?? null) !== null ? $formatMark((float) $summary['attendance_marks']).' / '.$formatMark((float) $summary['attendance_full_marks']) : null],

@@ -36,7 +36,7 @@
     // Settings' Logo Position), the verification QR in the right cell; the side
     // cells are equally wide, so the name stays centred either way.
     $verificationUrl = Marksheet::showsQrCode() ? $marksheet->verificationUrl() : null;
-    $showsRank = Marksheet::showsRank();
+    $showsRank = Marksheet::showsRankFor($summary);
     $rankText = fn (mixed $rank): string => $showsRank ? BengaliNumber::localize((string) ($rank ?? '-')) : '';
     // "Result Published: ..." prints above the signatures, bottom left.
     $resultPublishedLabel = $exam->resultPublishedLabel();

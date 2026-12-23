@@ -18,6 +18,8 @@ class Marksheet extends Model
 
     public const SHOW_RANK_SETTING = 'marksheet_show_rank';
 
+    public const HIDE_FAILED_RANK_SETTING = 'marksheet_hide_failed_rank';
+
     public const TITLE_WIDTH_SETTING = 'marksheet_title_width';
 
     public const STUDENT_DOWNLOAD_SETTING = 'marksheet_student_download';
@@ -164,6 +166,27 @@ class Marksheet extends Model
     public static function showsRank(): bool
     {
         return (bool) SchoolSetting::get(self::SHOW_RANK_SETTING, '1');
+    }
+
+    /**
+     * Whether a failed student's class and section rank stay off their
+     * marksheet and verification page. Off unless the school switches it on.
+     */
+    public static function hidesFailedStudentsRank(): bool
+    {
+        return (bool) SchoolSetting::get(self::HIDE_FAILED_RANK_SETTING, '0');
+    }
+
+    /**
+     * Whether this student's ranks print: the school shows ranks, and the
+     * student passed or the school shows failed students' ranks too.
+     *
+     * @param  array{is_overall_fail?: bool}  $summary
+     */
+    public static function showsRankFor(array $summary): bool
+    {
+        return self::showsRank()
+            && ! (self::hidesFailedStudentsRank() && ($summary['is_overall_fail'] ?? false));
     }
 
     /**
