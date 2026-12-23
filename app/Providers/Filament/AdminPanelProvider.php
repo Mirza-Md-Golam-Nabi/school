@@ -6,6 +6,7 @@ use App\Filament\Admin\Pages\Auth\EditProfile;
 use App\Filament\Admin\Pages\Auth\Login;
 use App\Filament\Admin\Pages\Auth\RequestPasswordReset;
 use App\Filament\Admin\Pages\Dashboard;
+use App\Filament\Plugins\FeatureSearchPlugin;
 use App\Filament\Plugins\PushNotificationPlugin;
 use App\Filament\Plugins\PwaInstallPlugin;
 use App\Http\Middleware\SetLocale;
@@ -56,6 +57,7 @@ class AdminPanelProvider extends PanelProvider
             )
             ->plugin(PwaInstallPlugin::make())
             ->plugin(PushNotificationPlugin::make())
+            ->plugin(FeatureSearchPlugin::make())
             ->renderHook(
                 PanelsRenderHook::USER_MENU_PROFILE_AFTER,
                 fn (): string => view('filament.shared.locale-switcher')->render(),

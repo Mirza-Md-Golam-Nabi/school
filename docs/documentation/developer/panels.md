@@ -7,6 +7,7 @@ Provider, auth ও middleware: [00-architecture.md](00-architecture.md#০৫-�
 ## সূচিপত্র
 
 - [১৪.১ Admin panel](#১৪১-admin-panel)
+- [১৪.১ক Admin feature search (Ctrl + K)](#১৪১ক-admin-feature-search-ctrl--k)
 - [১৪.২ Teacher panel](#১৪২-teacher-panel)
 - [১৪.৩ Student panel](#১৪৩-student-panel)
 - [১৪.৪ শেয়ার করা কোড](#১৪৪-শেয়ার-করা-কোড)
@@ -34,6 +35,29 @@ Dashboard: `app/Filament/Admin/Pages/Dashboard.php` - columns `default 2, md 2, 
 
 Navigation ম্যাপ: [00-architecture.md ০.৮](00-architecture.md#০৮-admin-প্যানেলের-navigation-ম্যাপ)।
 
+## ১৪.১ক Admin feature search (Ctrl + K)
+
+শুধু admin প্যানেলে। Filament-এর global search (record খোঁজে) বন্ধই আছে; এটা আলাদা - কোন মেনু / ফিচার কোথায় আছে সেটা খোঁজে। ব্যবহারকারী নির্দেশিকা: [admin-panel ক.৪ক](../user-guide/panels/admin-panel.md#ক৪ক-মেনু-ও-ফিচার-খোঁজা-ctrl--k)।
+
+| অংশ | কোথায় / কী করে |
+|---|---|
+| Plugin | `App\Filament\Plugins\FeatureSearchPlugin` - `AdminPanelProvider`-এ যুক্ত। `authenticatedRoutes()`-এ route, `GLOBAL_SEARCH_BEFORE` hook-এ topbar বাটন, `BODY_END` hook-এ popup |
+| Route | `GET /admin/feature-search?q=` → `filament.admin.feature-search` → `AdminFeatureSearchController` (invokable), validation `AdminFeatureSearchRequest` (`q` nullable, max 100)। JSON: `results[]` - `id, kind, group, title, breadcrumb, url, description` |
+| Catalog | `App\Support\FeatureSearch\AdminFeatureSearchCatalog::entries()` - panel-এর সব Resource ও Page থেকে, যেগুলোর `shouldRegisterNavigation()` ও `canAccess()` true (অর্থাৎ ইউজার যা খুলতে পারে), আর panel-এর নিজস্ব `navigationItems` (যেমন Question Bank)। sidebar-এর ক্রমে সাজানো (group ক্রম, তারপর sort) - সমান score হলে এই ক্রম থাকে |
+| Keyword | `App\Support\FeatureSearch\AdminFeatureKeywords::menus()` - class => বাংলা / ইংরেজি / বাংলিশ keyword ও এক লাইনের বিবরণ। **নতুন admin মেনু যোগ করলে এখানে entry দিতে হবে** - না দিলে `AdminFeatureSearchTest` fail করে |
+| Entry | `FeatureSearchEntry` (readonly) + `App\Enums\FeatureSearchEntryKind` (`Menu`; popup-এর group label) |
+| Matching | `App\Actions\SearchAdminFeaturesAction::handle(query, entries, limit = 15)` - নিচে দেখুন |
+| View | `resources/views/filament/shared/feature-search-trigger.blade.php` (বাটন), `feature-search.blade.php` (popup + inline CSS + `window.featureSearch` Alpine component)। Tailwind build লাগে না |
+
+**Matching (`SearchAdminFeaturesAction`):**
+
+- Normalize: ছোট হাতের অক্ষর, যতিচিহ্ন বাদ (বাংলার ZWJ / ZWNJ রাখে), ইংরেজি বহুবচনের শেষের `s` বাদ (`marks` = `mark`)।
+- প্রতিটা শব্দের সেরা মিল: title (exact 10 / prefix 7 / ভেতরে 5), keyword (8 / 6 / 4), breadcrumb 3, description 2। শব্দটা নিজেই কোনো শব্দ দিয়ে শুরু হলে (`মার্কশিটের` ⊃ `মার্কশিট`) prefix-এর চেয়ে ১ কম।
+- ইংরেজি শব্দে বানান ভুল (levenshtein ≤ 1, ৭+ অক্ষরে ≤ 2): title-এ 6, keyword-এ 3।
+- পুরো লেখা title-এর সমান +15, title-এর শুরু +8; কোনো keyword-এর সমান +12, (একাধিক শব্দ হলে) keyword-এর ভেতরে +6।
+- কয়টা শব্দ মিলল সেটা আগে, তারপর score। অর্ধেকের কম শব্দ মিললে বাদ। একই URL একবারই।
+
+**Popup (Alpine):** Ctrl/⌘ + K বা `/` (input-এ টাইপ করার সময় নয়) খোলে; ১৮০ms debounce, `AbortController`; ↑ ↓ Enter, Ctrl + Enter নতুন ট্যাব, Esc। খালি অবস্থায় শেষ ৬টা খোলা result `localStorage` (`feature-search-recent`)-এ থাকে, না থাকলে উদাহরণ chip।
 ## ১৪.২ Teacher panel
 
 ### Pages (`app/Filament/Teacher/Pages/`)
@@ -115,7 +139,7 @@ Exam view-এ admin-এর `SubjectConfigsRelationManager` ব্যবহার
 
 ## ১৪.৫ টেস্ট
 
-`AdminDashboardWidgetsTest`, `StudentAttendanceOverviewWidgetTest`, `TeacherAttendanceOverviewWidgetTest`, `StaffAttendanceOverviewWidgetTest`, `IncomeExpenseOverviewWidgetTest`, `TeacherDashboardWidgetsTest`, `TeacherSubjectsOverviewTest`, `TeacherSalaryOverviewTest`, `TeacherAttendanceOverviewTest`, `TeacherExamClassListTest`, `TeacherExamClassTeacherTabsTest`, `TeacherEnterMarksRestrictionTest`, `TeacherFeeCollectionTest`, `TeacherFeeInvoiceCrudTest`, `TeacherMyProfileTest`, `ClassTeacherResetStudentPasswordTest`, `ClassTeacherManageStudentsTest`, `TeacherNoticesTest`, `MySalaryPageTest`, `StudentDashboardWidgetsTest`, `StudentAttendanceDashboardTest`, `StudentMyAttendanceRankingTest`, `StudentMyProfileTest`, `StudentNoticesTest`, `AcademicHistoryTest`, `ViewExamResultMarksDetailTest`, `StudentMarksheetDownloadTest`, `PanelLogoutRedirectTest`, `PwaInstallTest`, `FaqPagesTest`।
+`AdminDashboardWidgetsTest`, `StudentAttendanceOverviewWidgetTest`, `TeacherAttendanceOverviewWidgetTest`, `StaffAttendanceOverviewWidgetTest`, `IncomeExpenseOverviewWidgetTest`, `TeacherDashboardWidgetsTest`, `TeacherSubjectsOverviewTest`, `TeacherSalaryOverviewTest`, `TeacherAttendanceOverviewTest`, `TeacherExamClassListTest`, `TeacherExamClassTeacherTabsTest`, `TeacherEnterMarksRestrictionTest`, `TeacherFeeCollectionTest`, `TeacherFeeInvoiceCrudTest`, `TeacherMyProfileTest`, `ClassTeacherResetStudentPasswordTest`, `ClassTeacherManageStudentsTest`, `TeacherNoticesTest`, `MySalaryPageTest`, `StudentDashboardWidgetsTest`, `StudentAttendanceDashboardTest`, `StudentMyAttendanceRankingTest`, `StudentMyProfileTest`, `StudentNoticesTest`, `AcademicHistoryTest`, `ViewExamResultMarksDetailTest`, `StudentMarksheetDownloadTest`, `PanelLogoutRedirectTest`, `PwaInstallTest`, `FaqPagesTest`, `AdminFeatureSearchTest`।
 
 ## ১৪.৬ জানা সমস্যা ও সতর্কতা
 

@@ -106,7 +106,7 @@ composer run dev            # serve + queue:listen + vite একসাথে
 | `app/Filament/Student/` | Student প্যানেল - একই কাঠামো |
 | `app/Filament/Widgets/` | Admin ড্যাশবোর্ড widget |
 | `app/Filament/Concerns/`, `app/Filament/Resources/Concerns/` | একাধিক Resource-এ শেয়ার করা trait |
-| `app/Filament/Plugins/` | `PwaInstallPlugin` |
+| `app/Filament/Plugins/` | `PwaInstallPlugin`, `PushNotificationPlugin`, `FeatureSearchPlugin` (শুধু admin - [panels ১৪.১ক](panels.md#১৪১ক-admin-feature-search-ctrl--k)) |
 | `app/Actions/` | Business logic (Create*, Generate*, Build*Pdf*, Calculate*, Process* ...) |
 | `app/Models/` | ৭৯টা Eloquent model |
 | `app/Enums/` | Status, type ও permission enum |
@@ -118,7 +118,7 @@ composer run dev            # serve + queue:listen + vite একসাথে
 | `app/Notifications/` | Database + WebPush (+ SMS channel) notification |
 | `app/Observers/` | `AttendanceObserver`, `ActingAdminObserver`, `DeviceEnrollmentObserver` |
 | `app/Listeners/` | Login / Logout / Failed login activity log (auto-discovered) |
-| `app/Support/` | Helper: সেটিং store, PDF image, QR, ID card layout, Bengali number, HMAC signature, Question Bank সংযোগ |
+| `app/Support/` | Helper: `FeatureSearch/` (admin মেনু খোঁজার catalog ও keyword), সেটিং store, PDF image, QR, ID card layout, Bengali number, HMAC signature, Question Bank সংযোগ |
 | `app/Services/` | `WorkingDaysCalculator` |
 | `app/Traits/` | `HasUserType`, `HasAcademicSession`, `HasIdCardToken`, `MergesTwoSubjects`, `LogsRelationLabels`, অর্ডারিং trait |
 
@@ -133,7 +133,7 @@ composer run dev            # serve + queue:listen + vite একসাথে
 | Password reset | ইমেইল লিংক (`Admin\Pages\Auth\RequestPasswordReset`; staff-কে লিংক পাঠায় না - admin reset করেন) | ইমেইল লিংক | Recovery PIN (`RequestPinPasswordReset`); PIN না থাকলে admin বা class teacher reset করেন |
 | Email verification | হ্যাঁ (staff বাদে - `User::hasVerifiedEmail()` staff-এর জন্য সবসময় true) | হ্যাঁ | হ্যাঁ (স্টুডেন্ট তৈরির সময় `email_verified_at` সেট হয়ে যায়) |
 | `databaseTransactions()` | হ্যাঁ | না | - |
-| Global search | বন্ধ | - | - |
+| Global search | বন্ধ (তার বদলে মেনু খোঁজার `FeatureSearchPlugin`, Ctrl + K) | - | - |
 | Discover | `Filament/Resources`, `Filament/Pages`, `Filament/Widgets` | `Filament/Teacher/*` | `Filament/Student/*` |
 | Manifest | `/manifest/admin.json` | `/manifest/teacher.json` | `/manifest/student.json` |
 
