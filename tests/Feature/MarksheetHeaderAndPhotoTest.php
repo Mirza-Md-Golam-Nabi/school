@@ -209,10 +209,11 @@ it('prints CQ, not Written, in a Bengali marksheet too', function () {
         ->not->toContain('লিখিত');
 });
 
-it('prints the result publish date above the signatures at the bottom left, or nothing with the setting off', function () {
+it('prints the result publish date under the academic transcript table, or nothing with the setting off', function () {
     $html = renderPhotoTestMarksheet(null);
 
-    expect($html)->toMatch('/<htmlpagefooter name="marksheetFooter">\s*<div class="result-published">Result Published: '.now()->format('j F Y').'<\/div>\s*<table class="signatures">/');
+    expect($html)->toMatch('/<table class="summary">.*?<\/table>\s*<div class="result-published">Result Published: '.now()->format('j F Y').'<\/div>/s')
+        ->and($html)->toMatch('/<htmlpagefooter name="marksheetFooter">\s*<table class="signatures">/');
 
     SchoolSetting::set(Exam::SHOW_RESULT_PUBLISHED_DATE_SETTING, '0');
 

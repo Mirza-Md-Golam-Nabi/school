@@ -38,7 +38,7 @@
     $verificationUrl = Marksheet::showsQrCode() ? $marksheet->verificationUrl() : null;
     $showsRank = Marksheet::showsRankFor($summary);
     $rankText = fn (mixed $rank): string => $showsRank ? BengaliNumber::localize((string) ($rank ?? '-')) : '';
-    // "Result Published: ..." prints above the signatures, bottom left.
+    // "Result Published: ..." prints under the Academic Transcript table, left.
     $resultPublishedLabel = $exam->resultPublishedLabel();
 
     $logoSrc = $useLogo ? $imageSrc(SchoolSetting::get('school_logo')) : null;
@@ -155,7 +155,7 @@
             margin-top: {{ $isLandscape ? 10 : 12 }}mm;
             margin-left: 12mm;
             margin-right: 12mm;
-            margin-bottom: {{ ($isLandscape ? 30 : 45) + ($resultPublishedLabel ? 5 : 0) }}mm;
+            margin-bottom: {{ $isLandscape ? 30 : 45 }}mm;
             margin-footer: {{ $isLandscape ? 7 : 11 }}mm;
             footer: html_marksheetFooter;
         }
@@ -378,7 +378,7 @@
         }
 
         .result-published {
-            margin-bottom: 4px;
+            margin-top: 4px;
             text-align: left;
             font-size: 10px;
         }
@@ -434,9 +434,6 @@
     <div class="page-border"></div>
 
     <htmlpagefooter name="marksheetFooter">
-        @if ($resultPublishedLabel)
-            <div class="result-published">{{ $resultPublishedLabel }}</div>
-        @endif
         <table class="signatures">
             <tr>
                 <td>
@@ -776,6 +773,10 @@
                 <td>{{ BengaliNumber::localize((string) $summary['present_days']) }}</td>
             </tr>
         </table>
+        @endif
+
+        @if ($resultPublishedLabel)
+            <div class="result-published">{{ $resultPublishedLabel }}</div>
         @endif
 
         @if ($footerText)
