@@ -64,7 +64,7 @@
 | Academic Structure | Subjects, Groups, Classes, Exam Types, Exams, Result Publish Schedule, Result Rules, Subject Exemptions | [১. Academic Structure](../features/01-academic-structure.md) |
 | Attendance | Student Attendance, Teacher Attendance, Staff Attendance, Attendance Ranking, Attendance Totals, Late Arrivals, Attendance Devices, Settings | [২. Attendance](../features/02-attendance.md) |
 | User Profile | Students, Teachers, Staff, Promote | [৩. User Profile](../features/03-user-profile.md) |
-| Fee & Finance | Fee Types, Fee Discounts, Student Discounts, School Accounts, Fee Structures, Fee Invoices, Fee Payments, Waiver Report | [৪. Fee & Finance](../features/04-fee-and-finance.md) |
+| Fee & Finance | Fee Types, Fee Discounts, Student Discounts, School Accounts, Fee Structures, Fee Packages, Fee Invoices, Fee Payments, Waiver Report | [৪. Fee & Finance](../features/04-fee-and-finance.md) |
 | Communication | Notices, Notification Status, FAQ | [৫. Communication](../features/05-communication.md), FAQ: [৫.৯ক](../features/05-communication.md#৫৯ক-faq---সাধারণ-প্রশ্ন-উত্তর) |
 | SMS | SMS Settings, SMS Vendors, Recharge Requests, Balance History, SMS Logs | [৬. SMS](../features/06-sms.md) |
 | Document Management | Admit Cards, Marksheets, Seat Plan, Student ID Card, Teacher ID Card, Staff ID Card, Attendance Report | [৭. Document Management](../features/07-document-management.md) |
@@ -93,7 +93,7 @@
 | ৮ | শিক্ষক ও স্টাফ প্রোফাইল (শিক্ষক Excel দিয়েও) | User Profile → Teachers / Staff |
 | ৯ | ক্লাসে শ্রেণি শিক্ষক ও বিষয় শিক্ষক | Academic Structure → Classes → Edit |
 | ১০ | শিক্ষার্থী ভর্তি (Excel দিয়েও) | User Profile → Students |
-| ১১ | স্কুল অ্যাকাউন্ট, ফি-এর ধরন, ফি কাঠামো, ছাড় | Fee & Finance |
+| ১১ | স্কুল অ্যাকাউন্ট, ফি-এর ধরন, ফি কাঠামো, ছাড়, ভর্তি প্যাকেজ (Fee Packages) | Fee & Finance |
 | ১২ | বেতনের অংশ ও প্রত্যেকের বেতন কাঠামো | Salary Management |
 | ১৩ | ছুটির ধরন ও বরাদ্দ | HR & Staff Management → Leave Types |
 | ১৪ | SMS চালু ও ঘটনা বেছে নেওয়া, রিচার্জ | SMS → SMS Settings |

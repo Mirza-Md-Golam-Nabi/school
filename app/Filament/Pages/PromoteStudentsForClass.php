@@ -6,10 +6,13 @@ use App\Actions\CollectPromotionFeesAction;
 use App\Actions\FindDuplicateRollsAction;
 use App\Actions\PromoteStudentsAction;
 use App\Actions\ResolveDefaultPromotionOptionalSubjects;
+use App\Actions\ResolvePromotionRollAction;
 use App\Enums\ExamConfigType;
 use App\Enums\PaymentMethod;
 use App\Enums\Permissions\ProfilePermission;
+use App\Enums\PromotionRollScope;
 use App\Enums\PromotionStatus;
+use App\Filament\Concerns\CollectsFeePackages;
 use App\Filament\Concerns\CollectsFeePaymentWaivers;
 use App\Filament\Concerns\DescribesPromotionSession;
 use App\Filament\Concerns\RequiresPermission;
@@ -18,13 +21,13 @@ use App\Models\Classes;
 use App\Models\ClassGroup;
 use App\Models\ClassGroupSubject;
 use App\Models\Exam;
+use App\Models\FeePackage;
 use App\Models\FeePayment;
-use App\Models\FeeStructure;
 use App\Models\Section;
 use App\Models\StudentMeritRanking;
 use App\Models\StudentProfile;
 use BackedEnum;
-use Carbon\Carbon;
+use Closure;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
@@ -49,6 +52,7 @@ use Livewire\Attributes\Url;
 
 class PromoteStudentsForClass extends Page implements HasTable
 {
+    use CollectsFeePackages;
     use CollectsFeePaymentWaivers;
     use DescribesPromotionSession;
     use InteractsWithTable;
@@ -74,6 +78,8 @@ class PromoteStudentsForClass extends Page implements HasTable
     public int $year = 0;
 
     private ?CollectPromotionFeesAction $collectPromotionFees = null;
+
+    private ?ResolvePromotionRollAction $promotionRolls = null;
 
     public function mount(): void
     {
@@ -112,6 +118,26 @@ class PromoteStudentsForClass extends Page implements HasTable
                 ->icon('heroicon-o-queue-list')
                 ->color('success')
                 ->url(BulkPromoteStudentsForClass::getUrl(['classId' => $this->classId, 'year' => $this->year])),
+
+            Action::make('renumberRollsByGroup')
+                ->label('Group অনুযায়ী রোল সাজান')
+                ->icon('heroicon-o-arrows-up-down')
+                ->color('warning')
+                ->visible(fn (): bool => (bool) $this->resolveClass()?->booksRollsOnPromotion()
+                    && $this->resolveClass()?->promotion_roll_scope === PromotionRollScope::Group)
+                ->requiresConfirmation()
+                ->modalHeading('Group অনুযায়ী রোল সাজাবেন?')
+                ->modalDescription('পরের ক্লাসের নতুন সেশনের প্রতিটা group-এ রোল 1 থেকে নতুন করে বসবে: আগে এই ক্লাসে পাস করা ছাত্ররা (মেধাক্রম অনুযায়ী), তারপর বাকিরা তাদের এখনকার রোলের ক্রমে। সবাইকে promote করা শেষ হলে চাপুন।')
+                ->modalSubmitActionLabel('হ্যাঁ, সাজাও')
+                ->action(function (): void {
+                    $class = $this->resolveClass();
+                    $changed = $class ? $this->promotionRolls()->renumberByGroup($class, $this->year) : 0;
+
+                    Notification::make()
+                        ->success()
+                        ->title("{$changed} জন ছাত্রের রোল বদলেছে")
+                        ->send();
+                }),
         ];
     }
 
@@ -142,6 +168,24 @@ class PromoteStudentsForClass extends Page implements HasTable
                     ->label('Section')
                     ->placeholder('-'),
 
+                TextColumn::make('main_exam_result')
+                    ->label('Result')
+                    ->badge()
+                    ->state(fn (StudentProfile $record): ?string => match ($this->promotionRolls()->resultFor($record)['passed'] ?? null) {
+                        true => 'Pass',
+                        false => 'Fail',
+                        default => null,
+                    })
+                    ->color(fn (?string $state): string => $state === 'Pass' ? 'success' : 'danger')
+                    ->placeholder('-')
+                    ->toggleable(),
+
+                TextColumn::make('main_exam_merit_rank')
+                    ->label('Merit Rank')
+                    ->state(fn (StudentProfile $record): ?int => $this->promotionRolls()->resultFor($record)['class_rank'] ?? null)
+                    ->placeholder('-')
+                    ->toggleable(),
+
                 TextColumn::make('status')
                     ->label('Status')
                     ->badge(),
@@ -168,20 +212,28 @@ class PromoteStudentsForClass extends Page implements HasTable
                 $status = $nextClassId ? PromotionStatus::Promoted : PromotionStatus::Graduated;
                 $groupId = $this->resolveDefaultGroupId($record, $nextClassId);
                 $optionalDefaults = $this->resolveDefaultOptionalSubjects($record, $nextClassId, $groupId);
+                $sectionId = $this->resolveDefaultSectionId($record, $nextClassId);
 
                 return [
                     'status' => $status->value,
                     'class_id' => $nextClassId,
-                    'section_id' => null,
+                    'section_id' => $sectionId,
                     'group_id' => $groupId,
                     'main_optional_subject_ids' => $optionalDefaults['main_optional_subject_ids'],
                     'extra_optional_subject_id' => $optionalDefaults['extra_optional_subject_id'],
-                    'roll_no' => $status === PromotionStatus::Promoted
-                        ? ($this->resolveClass()?->keepsRollOnPromotion() ? $record->roll_no : ($this->resolveMeritRoll($record) ?? $record->roll_no))
-                        : null,
+                    'roll_no' => match (true) {
+                        $status !== PromotionStatus::Promoted => null,
+                        (bool) $this->resolveClass()?->booksRollsOnPromotion() => $this->promotionRolls()->suggestedRoll($record, $status->value, Classes::find($nextClassId), $sectionId),
+                        (bool) $this->resolveClass()?->keepsRollOnPromotion() => $record->roll_no,
+                        default => $this->resolveMeritRoll($record) ?? $record->roll_no,
+                    },
                     'remarks' => null,
+                    'fee_package_id' => null,
                     'fee_structure_ids' => [],
                     'fee_months' => [1],
+                    'waive_previous_dues' => false,
+                    'previous_dues_paid' => null,
+                    'previous_dues_waiver_reason' => null,
                     'total_waiver' => null,
                     'waiver_reason' => null,
                     'amount_paid' => null,
@@ -209,11 +261,14 @@ class PromoteStudentsForClass extends Page implements HasTable
                         }
 
                         if ((int) $get('class_id') === (int) $classId) {
+                            $this->refillBookedRoll($set, $get, $record);
+
                             return;
                         }
 
                         $set('class_id', $classId);
                         $this->resetTargetClassDependents($set, $record, $classId);
+                        $this->refillBookedRoll($set, $get, $record);
                     }),
 
                 Select::make('class_id')
@@ -224,11 +279,10 @@ class PromoteStudentsForClass extends Page implements HasTable
                     ->live()
                     ->required(fn (Get $get): bool => in_array($this->statusValue($get), self::ADVANCING_STATUSES, true))
                     ->disabled(fn (Get $get): bool => in_array($this->statusValue($get), self::LEAVING_STATUSES, true))
-                    ->afterStateUpdated(fn (Set $set, Get $get, StudentProfile $record) => $this->resetTargetClassDependents(
-                        $set,
-                        $record,
-                        $get('class_id') ? (int) $get('class_id') : null,
-                    )),
+                    ->afterStateUpdated(function (Set $set, Get $get, StudentProfile $record): void {
+                        $this->resetTargetClassDependents($set, $record, $get('class_id') ? (int) $get('class_id') : null);
+                        $this->refillBookedRoll($set, $get, $record);
+                    }),
 
                 Select::make('section_id')
                     ->label('Section')
@@ -236,6 +290,8 @@ class PromoteStudentsForClass extends Page implements HasTable
                         ? Section::dropdownOptionsByClass((int) $get('class_id'))->toArray()
                         : [])
                     ->searchable()
+                    ->live()
+                    ->afterStateUpdated(fn (Set $set, Get $get, StudentProfile $record) => $this->refillBookedRoll($set, $get, $record))
                     ->visible(fn (Get $get): bool => ! in_array($this->statusValue($get), self::LEAVING_STATUSES, true)
                         && $get('class_id')
                         && Section::dropdownOptionsByClass((int) $get('class_id'))->isNotEmpty()),
@@ -299,12 +355,48 @@ class PromoteStudentsForClass extends Page implements HasTable
                         'not_in' => 'Extra optional subject must be different from the main optional subjects.',
                     ]),
 
+                TextEntry::make('previous_result')
+                    ->label('আগের ফলাফল (Main পরীক্ষা)')
+                    ->state(fn (StudentProfile $record): ?string => $this->previousResultText($record))
+                    ->visible(fn (Get $get, StudentProfile $record): bool => in_array($this->statusValue($get), self::ADVANCING_STATUSES, true)
+                        && $this->previousResultText($record) !== null),
+
+                TextEntry::make('roll_booking')
+                    ->label('রোল বুকিং')
+                    ->state(function (Get $get, StudentProfile $record): ?string {
+                        $targetClass = $get('class_id') ? Classes::find($get('class_id')) : null;
+
+                        if (! $targetClass) {
+                            return null;
+                        }
+
+                        $bookedUpTo = $this->promotionRolls()->bookedUpTo($record, $targetClass, $get('section_id') ? (int) $get('section_id') : null);
+
+                        return $bookedUpTo > 0
+                            ? "{$bookedUpTo} পর্যন্ত বুক হয়েছে → পরের রোল: ".($bookedUpTo + 1)
+                            : 'এখনো কোনো রোল বুক হয়নি → পরের রোল: 1';
+                    })
+                    ->visible(fn (Get $get, StudentProfile $record): bool => in_array($this->statusValue($get), self::ADVANCING_STATUSES, true)
+                        && filled($get('class_id'))
+                        && $this->promotionRolls()->appliesTo($record)),
+
                 TextInput::make('roll_no')
                     ->label('New Roll (Merit)')
                     ->numeric()
                     ->minValue(1)
                     ->required(fn (Get $get): bool => in_array($this->statusValue($get), self::ADVANCING_STATUSES, true))
-                    ->disabled(fn (Get $get): bool => in_array($this->statusValue($get), self::LEAVING_STATUSES, true)),
+                    ->disabled(fn (Get $get): bool => in_array($this->statusValue($get), self::LEAVING_STATUSES, true))
+                    ->readOnly(fn (Get $get, StudentProfile $record): bool => $this->isRollLocked($get, $record))
+                    ->helperText(fn (Get $get, StudentProfile $record): ?string => $this->isRollLocked($get, $record)
+                        ? 'পাস করা ছাত্র - মেধাক্রম অনুযায়ী রোল, বদলানো যাবে না।'
+                        : null)
+                    ->rule(fn (Get $get, StudentProfile $record): Closure => function (string $attribute, mixed $value, Closure $fail) use ($get, $record): void {
+                        $conflict = $this->bookedRollConflict($get, $record, $value);
+
+                        if ($conflict !== null && $this->promotionRolls()->blocksBookedRoll($record)) {
+                            $fail($conflict);
+                        }
+                    }),
 
                 TextEntry::make('final_merit_rank')
                     ->label('Final Merit Rank (Main Exam)')
@@ -334,6 +426,16 @@ class PromoteStudentsForClass extends Page implements HasTable
 
                     $action->halt();
                 }
+
+                $targetClass = filled($data['class_id'] ?? null) ? Classes::find($data['class_id']) : null;
+
+                if ($this->promotionRolls()->isLocked($record, $status->value, $targetClass)) {
+                    $data['roll_no'] = $this->promotionRolls()->meritRoll($record, $status->value, $targetClass);
+                }
+
+                $bookedRollWarning = $targetClass && filled($data['roll_no'] ?? null)
+                    ? $this->promotionRolls()->conflict($record, $status->value, $targetClass, filled($data['section_id'] ?? null) ? (int) $data['section_id'] : null, (int) $data['roll_no'])
+                    : null;
 
                 $collectsFees = in_array($status, [PromotionStatus::Promoted, PromotionStatus::Repeated], true);
                 $feeStructureIds = $collectsFees ? array_filter((array) ($data['fee_structure_ids'] ?? [])) : [];
@@ -372,6 +474,7 @@ class PromoteStudentsForClass extends Page implements HasTable
                             'payment_date' => $data['payment_date'] ?? null,
                             'transaction_id' => $data['transaction_id'] ?? null,
                             'received_by' => Auth::id(),
+                            ...self::feePackagePaymentOptions($data),
                         ],
                     );
                 });
@@ -390,16 +493,30 @@ class PromoteStudentsForClass extends Page implements HasTable
                         ->send();
                 }
 
+                if ($bookedRollWarning !== null) {
+                    Notification::make()
+                        ->warning()
+                        ->title('বুক করা রোল দেওয়া হয়েছে')
+                        ->body($bookedRollWarning)
+                        ->persistent()
+                        ->send();
+                }
+
                 $this->warnAboutDuplicateRolls([$record->id]);
             });
     }
 
     /**
      * ঐচ্ছিক ফি কালেকশন - Target Class ও নতুন সেশনের fee structure থেকে admin যেগুলো
-     * বেছে নেয় সেগুলোর ইনভয়েস তৈরি হয়; টাকা কম দিলে (বা না দিলে) বাকিটা due থাকে।
+     * বেছে নেয় (বা একটা Fee Package বেছে নিলে তার সব ফি) সেগুলোর ইনভয়েস তৈরি হয়;
+     * টাকা কম দিলে (বা না দিলে) বাকিটা due থাকে। প্যাকেজ নিলে ছাত্রের পুরনো
+     * বকেয়াও একই রিসিটে আসে - আগে পরিশোধ, অথবা মওকুফ।
      */
     private function feeCollectionSection(): SchemaSection
     {
+        $context = fn (Get $get, StudentProfile $record): ?array => $this->feeContext($get, $record);
+        $afterChange = fn (Set $set, Get $get, StudentProfile $record) => $this->syncFeeAmount($set, $get, $record);
+
         return SchemaSection::make('Fee Collection')
             ->description('ঐচ্ছিক - কোনো ফি সিলেক্ট না করলে শুধু promote হবে।')
             ->compact()
@@ -410,35 +527,29 @@ class PromoteStudentsForClass extends Page implements HasTable
                     ->color('warning')
                     ->state(fn (Get $get, StudentProfile $record): string => (Classes::find($get('class_id'))?->name ?? 'এই ক্লাস')
                         .' - '.$this->feeSessionYear($record).' সেশনের কোনো active fee structure নেই। আগে Fee Structure তৈরি করুন, অথবা ফি ছাড়াই promote করুন।')
-                    ->visible(fn (Get $get, StudentProfile $record): bool => $this->feeStructureOptions($get, $record) === []),
+                    ->visible(fn (Get $get, StudentProfile $record): bool => ! $this->hasFeeStructures($get, $record)),
 
-                Select::make('fee_structure_ids')
-                    ->label('Fees to Collect')
-                    ->multiple()
-                    ->options(fn (Get $get, StudentProfile $record): array => $this->feeStructureOptions($get, $record))
-                    ->visible(fn (Get $get, StudentProfile $record): bool => $this->feeStructureOptions($get, $record) !== [])
-                    ->live()
-                    ->afterStateUpdated(fn (Set $set, Get $get, StudentProfile $record) => $this->syncFeeAmount($set, $get, $record)),
+                self::feePackageSelect($context, $afterChange)
+                    ->visible(fn (Get $get, StudentProfile $record): bool => $this->hasFeeStructures($get, $record) && FeePackage::active()->exists()),
 
-                Select::make('fee_months')
-                    ->label('Months (Monthly Fees)')
-                    ->multiple()
-                    ->options(fn (): array => collect(range(1, 12))
-                        ->mapWithKeys(fn (int $month): array => [$month => Carbon::createFromFormat('!m', (string) $month)->format('F')])
-                        ->all())
-                    ->visible(fn (Get $get): bool => $this->hasMonthlyFeeSelected($get))
-                    ->required(fn (Get $get): bool => $this->hasMonthlyFeeSelected($get))
-                    ->live()
-                    ->afterStateUpdated(fn (Set $set, Get $get, StudentProfile $record) => $this->syncFeeAmount($set, $get, $record)),
+                self::feePackageMissingWarning($context),
+
+                self::feeStructureSelect($context, $afterChange)
+                    ->visible(fn (Get $get, StudentProfile $record): bool => $this->hasFeeStructures($get, $record)),
+
+                self::feeMonthsSelect($afterChange),
+
+                self::previousDuesSection($context, $afterChange),
 
                 TextEntry::make('fee_total_payable')
                     ->label('Total Payable')
                     ->helperText('নির্ধারিত Discount এবং আগে পরিশোধ করা টাকা বাদ দিয়ে')
-                    ->state(fn (Get $get, StudentProfile $record): string => '৳'.number_format($this->feePayableTotal($get, $record), 2))
-                    ->visible(fn (Get $get): bool => $this->hasFeeSelected($get)),
+                    ->state(fn (Get $get, StudentProfile $record): string => '৳'.number_format($this->feeBill($get, $record)['previous_taken'] + $this->feeBill($get, $record)['new_fees_due'], 2))
+                    ->visible(fn (Get $get): bool => self::hasFeeStructureSelected($get)),
 
-                self::totalWaiverInput(fn (Get $get, StudentProfile $record): float => $this->feePayableTotal($get, $record))
-                    ->visible(fn (Get $get): bool => $this->hasFeeSelected($get)),
+                self::totalWaiverInput(fn (Get $get, StudentProfile $record): float => $this->feeBill($get, $record)['new_fees_due'])
+                    ->afterStateUpdated($afterChange)
+                    ->visible(fn (Get $get): bool => self::hasFeeStructureSelected($get)),
 
                 TextInput::make('amount_paid')
                     ->label('Amount Received')
@@ -446,9 +557,9 @@ class PromoteStudentsForClass extends Page implements HasTable
                     ->numeric()
                     ->prefix('৳')
                     ->minValue(0)
-                    ->maxValue(fn (Get $get, StudentProfile $record): float => max(0, round($this->feePayableTotal($get, $record) - (float) $get('total_waiver'), 2)))
+                    ->maxValue(fn (Get $get, StudentProfile $record): float => $this->feeBill($get, $record)['payable'])
                     ->live(onBlur: true)
-                    ->visible(fn (Get $get): bool => $this->hasFeeSelected($get)),
+                    ->visible(fn (Get $get): bool => self::hasFeeStructureSelected($get)),
 
                 self::waiverReasonInput(),
 
@@ -490,7 +601,10 @@ class PromoteStudentsForClass extends Page implements HasTable
         $set('group_id', $groupId);
         $set('main_optional_subject_ids', $optionalDefaults['main_optional_subject_ids']);
         $set('extra_optional_subject_id', $optionalDefaults['extra_optional_subject_id']);
+        $set('fee_package_id', null);
         $set('fee_structure_ids', []);
+        $set('waive_previous_dues', false);
+        $set('previous_dues_paid', null);
         $set('total_waiver', null);
         $set('amount_paid', null);
     }
@@ -505,18 +619,20 @@ class PromoteStudentsForClass extends Page implements HasTable
     }
 
     /**
-     * @return array<int, string>
+     * @return array{student: StudentProfile, class_id: int, session_year: int}|null
      */
-    private function feeStructureOptions(Get $get, StudentProfile $record): array
+    private function feeContext(Get $get, StudentProfile $record): ?array
+    {
+        return $get('class_id')
+            ? ['student' => $record, 'class_id' => (int) $get('class_id'), 'session_year' => $this->feeSessionYear($record)]
+            : null;
+    }
+
+    private function hasFeeStructures(Get $get, StudentProfile $record): bool
     {
         return $this->collectPromotionFees()
             ->availableStructures($get('class_id') ? (int) $get('class_id') : null, $this->feeSessionYear($record))
-            ->mapWithKeys(fn (FeeStructure $structure): array => [
-                $structure->id => $structure->feeType->name
-                    .' ('.($structure->feeType->is_monthly ? 'Monthly' : 'One-time').')'
-                    .' - ৳'.number_format((float) $structure->amount, 2),
-            ])
-            ->all();
+            ->isNotEmpty();
     }
 
     /**
@@ -528,59 +644,37 @@ class PromoteStudentsForClass extends Page implements HasTable
         return $this->collectPromotionFees ??= app(CollectPromotionFeesAction::class);
     }
 
-    private function hasFeeSelected(Get $get): bool
-    {
-        return array_filter((array) $get('fee_structure_ids')) !== [];
-    }
-
-    private function hasMonthlyFeeSelected(Get $get): bool
-    {
-        $feeStructureIds = array_filter((array) $get('fee_structure_ids'));
-
-        return $feeStructureIds !== []
-            && FeeStructure::whereIn('id', $feeStructureIds)
-                ->whereHas('feeType', fn ($query) => $query->where('is_monthly', true))
-                ->exists();
-    }
-
     /**
-     * Cash or a discount makes a receipt, so both need the payment details.
+     * Cash, a discount or waived old dues make a receipt, so they need the payment details.
      */
     private function isReceivingPayment(Get $get): bool
     {
-        return $this->hasFeeSelected($get)
-            && ((float) $get('amount_paid') > 0 || (float) $get('total_waiver') > 0);
-    }
-
-    private function feePayableTotal(Get $get, StudentProfile $record): float
-    {
-        if (! $get('class_id') || ! $this->hasFeeSelected($get)) {
-            return 0;
-        }
-
-        return $this->collectPromotionFees()->payableTotal(
-            $record,
-            (int) $get('class_id'),
-            $this->feeSessionYear($record),
-            (array) $get('fee_structure_ids'),
-            (array) $get('fee_months'),
-        );
+        return self::hasFeeStructureSelected($get)
+            && ((float) $get('amount_paid') > 0 || (float) $get('total_waiver') > 0 || ($get('waive_previous_dues') && self::canWaivePreviousFeeDues()));
     }
 
     /**
-     * Fill the amount with the total payable for the selected fees and
-     * months, less any discount already typed (empty when no fee is chosen).
+     * @return array{new_fees_due: float, previous_due: float, previous_taken: float, discount: float, payable: float}
+     */
+    private function feeBill(Get $get, StudentProfile $record): array
+    {
+        return self::feePackageBill($this->feeContext($get, $record), $get);
+    }
+
+    /**
+     * Fill the amount with what is left to pay - old dues being taken, the
+     * selected fees and months, less any discount (empty when no fee is chosen).
      */
     private function syncFeeAmount(Set $set, Get $get, StudentProfile $record): void
     {
-        if (! $this->hasFeeSelected($get)) {
+        if (! self::hasFeeStructureSelected($get)) {
             $set('total_waiver', null);
             $set('amount_paid', null);
 
             return;
         }
 
-        $set('amount_paid', self::amountAfterWaiver($this->feePayableTotal($get, $record), $get('total_waiver')));
+        $set('amount_paid', number_format($this->feeBill($get, $record)['payable'], 2, '.', ''));
     }
 
     /**
@@ -655,6 +749,110 @@ class PromoteStudentsForClass extends Page implements HasTable
             $get('class_id') ? (int) $get('class_id') : null,
             $get('group_id') ? (int) $get('group_id') : null,
         );
+    }
+
+    private function promotionRolls(): ResolvePromotionRollAction
+    {
+        return $this->promotionRolls ??= app(ResolvePromotionRollAction::class);
+    }
+
+    /**
+     * When rolls are booked and the new class numbers them per section, the
+     * student goes to the same-named section of the new class by default.
+     */
+    private function resolveDefaultSectionId(StudentProfile $record, ?int $targetClassId): ?int
+    {
+        $targetClass = $targetClassId ? Classes::find($targetClassId) : null;
+
+        if (! $targetClass
+            || ! $this->promotionRolls()->appliesTo($record)
+            || $this->promotionRolls()->scopeFor($record, $targetClass) !== PromotionRollScope::Section
+            || ! $record->section) {
+            return null;
+        }
+
+        return Section::query()
+            ->active()
+            ->where('class_id', $targetClass->id)
+            ->where('name', $record->section->name)
+            ->value('id');
+    }
+
+    /**
+     * Re-fill the roll after the status, class or section changed - only
+     * when this class books rolls (otherwise a typed roll is left alone).
+     */
+    private function refillBookedRoll(Set $set, Get $get, StudentProfile $record): void
+    {
+        if (! $this->promotionRolls()->appliesTo($record)) {
+            return;
+        }
+
+        $status = $this->statusValue($get);
+
+        if (! in_array($status, self::ADVANCING_STATUSES, true)) {
+            return;
+        }
+
+        $targetClass = $get('class_id') ? Classes::find($get('class_id')) : null;
+
+        if ($targetClass && blank($get('section_id')) && ($sectionId = $this->resolveDefaultSectionId($record, $targetClass->id))) {
+            $set('section_id', $sectionId);
+        }
+
+        $set('roll_no', $this->promotionRolls()->suggestedRoll(
+            $record,
+            $status,
+            $targetClass,
+            $get('section_id') ? (int) $get('section_id') : null,
+        ));
+    }
+
+    private function isRollLocked(Get $get, StudentProfile $record): bool
+    {
+        return $this->promotionRolls()->isLocked(
+            $record,
+            (string) $this->statusValue($get),
+            $get('class_id') ? Classes::find($get('class_id')) : null,
+        );
+    }
+
+    private function bookedRollConflict(Get $get, StudentProfile $record, mixed $roll): ?string
+    {
+        $targetClass = $get('class_id') ? Classes::find($get('class_id')) : null;
+
+        if (! $targetClass || blank($roll) || ! in_array($this->statusValue($get), self::ADVANCING_STATUSES, true)) {
+            return null;
+        }
+
+        return $this->promotionRolls()->conflict(
+            $record,
+            (string) $this->statusValue($get),
+            $targetClass,
+            $get('section_id') ? (int) $get('section_id') : null,
+            (int) $roll,
+        );
+    }
+
+    /**
+     * e.g. "Fail (3 বিষয়ে) · GPA 0.00 · Class rank 24 · Section rank 11".
+     */
+    private function previousResultText(StudentProfile $record): ?string
+    {
+        $result = $this->promotionRolls()->resultFor($record);
+
+        if ($result === null) {
+            return null;
+        }
+
+        $failedCount = $result['passed'] ? null : $this->promotionRolls()->failedSubjectCount($record);
+
+        return collect([
+            $result['passed'] ? 'Pass' : 'Fail'.($failedCount ? " ({$failedCount} বিষয়ে)" : ''),
+            'GPA '.number_format($result['gpa'], 2),
+            $result['class_rank'] !== null ? 'Class rank '.$result['class_rank'] : null,
+            $result['section_rank'] !== null ? 'Section rank '.$result['section_rank'] : null,
+        ])->filter()->implode(' · ');
     }
 
     private function resolveMeritRoll(StudentProfile $record): ?int

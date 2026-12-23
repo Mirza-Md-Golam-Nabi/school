@@ -5,8 +5,10 @@ namespace App\Filament\Pages;
 use App\Actions\FindDuplicateRollsAction;
 use App\Actions\PromoteStudentsAction;
 use App\Actions\ResolveDefaultPromotionOptionalSubjects;
+use App\Actions\ResolvePromotionRollAction;
 use App\Enums\ExamConfigType;
 use App\Enums\Permissions\ProfilePermission;
+use App\Enums\PromotionRollScope;
 use App\Enums\PromotionStatus;
 use App\Filament\Concerns\DescribesPromotionSession;
 use App\Filament\Concerns\RequiresPermission;
@@ -67,6 +69,20 @@ class BulkPromoteStudentsForClass extends Page
     public Collection $meritRanks;
 
     /**
+     * The class gives passed students their merit roll and failed students
+     * the next free roll (Class → Roll On Promotion).
+     */
+    public bool $booksRolls = false;
+
+    /**
+     * Merit rolls that may not be changed, keyed by student_id - passed
+     * students when the class locks their roll.
+     *
+     * @var array<int, int>
+     */
+    public array $lockedRolls = [];
+
+    /**
      * Per-request memo. The blade asks for the same class / section / group /
      * optional-subject options once per student row, so without this every
      * render ran several queries per student.
@@ -118,7 +134,7 @@ class BulkPromoteStudentsForClass extends Page
             $this->promotions[$student->id] = [
                 'status' => $defaultStatus->value,
                 'class_id' => $nextClass?->id,
-                'section_id' => null,
+                'section_id' => $this->resolveDefaultSectionId($student, $nextClass),
                 'group_id' => $groupId,
                 'main_optional_subject_ids' => $optionalDefaults['main_optional_subject_ids'],
                 'extra_optional_subject_id' => $optionalDefaults['extra_optional_subject_id'],
@@ -128,6 +144,87 @@ class BulkPromoteStudentsForClass extends Page
                 'remarks' => null,
             ];
         }
+
+        $this->booksRolls = (bool) $this->resolveClass()?->booksRollsOnPromotion();
+
+        if ($this->booksRolls && $defaultStatus === PromotionStatus::Promoted) {
+            $this->fillBookedRolls($students, $nextClass);
+        }
+    }
+
+    /**
+     * Passed students get their merit roll (locked unless the class lets it
+     * be changed); the others, best result first, each get the next free
+     * roll of their new class (or section).
+     *
+     * @param  EloquentCollection<int, StudentProfile>  $students
+     */
+    private function fillBookedRolls(EloquentCollection $students, ?Classes $nextClass): void
+    {
+        $rolls = $this->promotionRolls();
+        $nextFree = [];
+
+        $ordered = $students->sortBy(fn (StudentProfile $student): array => [
+            $rolls->resultFor($student)['class_rank'] ?? PHP_INT_MAX,
+            $student->roll_no ?? PHP_INT_MAX,
+            $student->id,
+        ]);
+
+        foreach ($ordered as $student) {
+            $status = PromotionStatus::Promoted->value;
+            $sectionId = $this->promotions[$student->id]['section_id'] ?? null;
+            $meritRoll = $rolls->meritRoll($student, $status, $nextClass);
+
+            if ($meritRoll !== null) {
+                $this->promotions[$student->id]['roll_no'] = $meritRoll;
+
+                if ($rolls->isLocked($student, $status, $nextClass)) {
+                    $this->lockedRolls[$student->id] = $meritRoll;
+                }
+
+                continue;
+            }
+
+            if (! $nextClass) {
+                continue;
+            }
+
+            $bucket = $this->rollBucketKey($student, $nextClass, $sectionId);
+            $nextFree[$bucket] ??= $rolls->bookedUpTo($student, $nextClass, $sectionId) + 1;
+            $this->promotions[$student->id]['roll_no'] = $nextFree[$bucket]++;
+        }
+    }
+
+    /**
+     * When rolls are booked per section, the student goes to the same-named
+     * section of the new class by default.
+     */
+    private function resolveDefaultSectionId(StudentProfile $student, ?Classes $targetClass): ?int
+    {
+        if (! $targetClass
+            || ! $this->resolveClass()?->booksRollsOnPromotion()
+            || $this->promotionRolls()->scopeFor($student, $targetClass) !== PromotionRollScope::Section
+            || ! $student->current_section_id) {
+            return null;
+        }
+
+        $sectionName = Section::whereKey($student->current_section_id)->value('name');
+
+        return $this->getSectionOptions($targetClass->id)->search($sectionName) ?: null;
+    }
+
+    /**
+     * Students sharing a roll list: same new class, and same section when
+     * rolls go per section.
+     */
+    private function rollBucketKey(StudentProfile $student, Classes $targetClass, ?int $sectionId): string
+    {
+        return $targetClass->id.'|'.($this->promotionRolls()->scopeFor($student, $targetClass) === PromotionRollScope::Section ? (int) $sectionId : 'all');
+    }
+
+    private function promotionRolls(): ResolvePromotionRollAction
+    {
+        return $this->memoize('promotionRolls', fn (): ResolvePromotionRollAction => app(ResolvePromotionRollAction::class));
     }
 
     /**
@@ -383,6 +480,12 @@ class BulkPromoteStudentsForClass extends Page
             }
         }
 
+        $bookedRollWarnings = $this->checkBookedRolls();
+
+        if ($bookedRollWarnings === null) {
+            return;
+        }
+
         $mainOptionalCountMismatches = $this->countMainOptionalMismatches();
 
         app(PromoteStudentsAction::class)->handle($this->promotions, Auth::id());
@@ -401,12 +504,82 @@ class BulkPromoteStudentsForClass extends Page
                 ->send();
         }
 
+        if ($bookedRollWarnings !== []) {
+            Notification::make()
+                ->warning()
+                ->title('বুক করা রোল দেওয়া হয়েছে')
+                ->body(new HtmlString(collect($bookedRollWarnings)->map(fn (string $line): string => e($line))->implode('<br>')))
+                ->persistent()
+                ->send();
+        }
+
         $this->warnAboutDuplicateRolls(array_keys(array_filter(
             $this->promotions,
             fn (array $row): bool => in_array($row['status'], [PromotionStatus::Promoted->value, PromotionStatus::Repeated->value], true),
         )));
 
         $this->redirect(PromoteStudentsForClass::getUrl(['classId' => $this->classId, 'year' => $this->year]));
+    }
+
+    /**
+     * For a class that books rolls: puts locked merit rolls back, then checks
+     * every promoted / repeating student's roll against the rolls kept for
+     * passed students, the new class and the other rows of this submit.
+     * Null when a booked roll stops the promotion (the reasons are shown);
+     * otherwise the warnings to show after promoting.
+     *
+     * @return list<string>|null
+     */
+    private function checkBookedRolls(): ?array
+    {
+        if (! $this->booksRolls) {
+            return [];
+        }
+
+        $rolls = $this->promotionRolls();
+        $students = $this->getStudents()->keyBy('id');
+        $takenInBatch = [];
+        $conflicts = [];
+        $blocks = false;
+
+        foreach ($this->promotions as $studentId => $row) {
+            $student = $students->get($studentId);
+            $targetClass = $this->classById(filled($row['class_id'] ?? null) ? (int) $row['class_id'] : null);
+
+            if (! $student || ! $targetClass || ! in_array($row['status'], [PromotionStatus::Promoted->value, PromotionStatus::Repeated->value], true)) {
+                continue;
+            }
+
+            if ($rolls->isLocked($student, $row['status'], $targetClass)) {
+                $this->promotions[$studentId]['roll_no'] = $rolls->meritRoll($student, $row['status'], $targetClass);
+            }
+
+            $sectionId = filled($row['section_id'] ?? null) ? (int) $row['section_id'] : null;
+            $roll = (int) $this->promotions[$studentId]['roll_no'];
+            $bucket = $this->rollBucketKey($student, $targetClass, $sectionId);
+
+            $conflict = $rolls->conflict($student, $row['status'], $targetClass, $sectionId, $roll, $takenInBatch[$bucket] ?? []);
+
+            if ($conflict !== null) {
+                $conflicts[] = ($student->user?->name ?? "#{$studentId}").': '.$conflict;
+                $blocks = $blocks || $rolls->blocksBookedRoll($student);
+            }
+
+            $takenInBatch[$bucket][$roll] ??= $student->user?->name ?? "#{$studentId}";
+        }
+
+        if ($blocks) {
+            Notification::make()
+                ->danger()
+                ->title('বুক করা রোল দেওয়া যাবে না')
+                ->body(new HtmlString(collect($conflicts)->map(fn (string $line): string => e($line))->implode('<br>')))
+                ->persistent()
+                ->send();
+
+            return null;
+        }
+
+        return $conflicts;
     }
 
     /**

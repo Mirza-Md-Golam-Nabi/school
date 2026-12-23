@@ -33,6 +33,14 @@ enum FeePermission: string
     /** default invoice আবার আদায়যোগ্য করা */
     case RECOVER_FEE_DEFAULT = 'recover_fee_default';
 
+    case VIEW_FEE_PACKAGES = 'view_fee_packages';
+    case CREATE_FEE_PACKAGES = 'create_fee_packages';
+    case EDIT_FEE_PACKAGES = 'edit_fee_packages';
+    case DELETE_FEE_PACKAGES = 'delete_fee_packages';
+
+    /** ফি নেওয়ার সময় ছাত্রের পুরনো বকেয়া মওকুফ করা - ডিফল্টভাবে শুধু admin role-এ */
+    case WAIVE_PREVIOUS_FEE_DUES = 'waive_previous_fee_dues';
+
     case VIEW_FEE_PAYMENTS = 'view_fee_payments';
     case CREATE_FEE_PAYMENTS = 'create_fee_payments';
     case EDIT_FEE_PAYMENTS = 'edit_fee_payments';

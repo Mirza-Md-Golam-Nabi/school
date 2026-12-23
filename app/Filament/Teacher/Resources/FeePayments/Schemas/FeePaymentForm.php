@@ -4,6 +4,7 @@ namespace App\Filament\Teacher\Resources\FeePayments\Schemas;
 
 use App\Enums\PaymentMethod;
 use App\Enums\StudentStatus;
+use App\Filament\Concerns\CollectsFeePackages;
 use App\Filament\Concerns\CollectsFeePaymentWaivers;
 use App\Filament\Concerns\ScansStudentIdCard;
 use App\Filament\Teacher\Concerns\ScopesToClassTeacherStudents;
@@ -23,6 +24,7 @@ use Filament\Schemas\Schema;
 
 class FeePaymentForm
 {
+    use CollectsFeePackages;
     use CollectsFeePaymentWaivers;
     use ScansStudentIdCard;
     use ScopesToClassTeacherStudents;
@@ -83,6 +85,8 @@ class FeePaymentForm
                             ])
                             ->columnSpanFull(),
 
+                        ...self::feeCounterPackageComponents(),
+
                         Select::make('invoice_ids')
                             ->label('Select Invoices to Pay')
                             ->multiple()
@@ -111,14 +115,15 @@ class FeePaymentForm
                                         ];
                                     });
                             })
-                            ->required()
+                            ->required(fn (Get $get): bool => blank($get('fee_package_id')))
+                            ->visible(fn (Get $get): bool => blank($get('fee_package_id')))
                             ->native(false)
                             ->live()
                             ->afterStateUpdated(fn (Get $get, Set $set, ?array $state) => self::syncSelectedInvoicesTotal($get, $set, $state))
                             ->columnSpanFull(),
 
                         ...self::selectedInvoicesTotalComponents(),
-                        self::invoiceTotalWaiverInput(),
+                        self::feeCounterWaiverInput(),
                     ]),
 
                 Section::make('Payment Info')

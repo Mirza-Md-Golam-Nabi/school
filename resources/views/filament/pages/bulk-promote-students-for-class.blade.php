@@ -33,6 +33,15 @@
                 <x-slot name="heading">এই ক্লাসে এই session-এ কোনো active student নেই।</x-slot>
             </x-filament::empty-state>
         @else
+            @if ($booksRolls)
+                <div class="flex items-center gap-x-2 rounded-xl bg-info-50 px-4 py-2.5 ring-1 ring-info-600/20 dark:bg-info-950 dark:ring-info-400/20">
+                    <x-heroicon-o-information-circle class="h-4 w-4 shrink-0 text-info-600 dark:text-info-400" />
+                    <p class="text-xs text-info-700 dark:text-info-400">
+                        পাস করা ছাত্ররা মেধাক্রম অনুযায়ী রোল পেয়েছে; ফেল করা ছাত্ররা ফলাফলের ক্রমে পরের ফাঁকা রোল পেয়েছে। চাইলে ফেল করা ছাত্রের রোল বদলাতে পারবেন।
+                    </p>
+                </div>
+            @endif
+
             @if ($keepsCurrentRoll)
                 <div class="flex items-center gap-x-2 rounded-xl bg-info-50 px-4 py-2.5 ring-1 ring-info-600/20 dark:bg-info-950 dark:ring-info-400/20">
                     <x-heroicon-o-information-circle class="h-4 w-4 shrink-0 text-info-600 dark:text-info-400" />
@@ -192,6 +201,10 @@
                                             <input
                                                 type="number"
                                                 min="1"
+                                                @if (isset($lockedRolls[$student->id]) && ($row['status'] ?? null) === \App\Enums\PromotionStatus::Promoted->value)
+                                                    readonly
+                                                    title="পাস করা ছাত্র - মেধাক্রম অনুযায়ী রোল, বদলানো যাবে না।"
+                                                @endif
                                                 wire:model="promotions.{{ $student->id }}.roll_no"
                                                 class="w-20 rounded-lg border border-gray-400 bg-white px-2 py-1.5 text-center text-sm shadow-sm transition focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500 dark:border-gray-500 dark:bg-gray-800 dark:text-white">
                                         @endif

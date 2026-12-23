@@ -3,10 +3,12 @@
 namespace App\Models;
 
 use App\Enums\BatchYear;
+use App\Enums\BookedRollAction;
 use App\Enums\ClassLevel;
 use App\Enums\ClassTeacherSignatureMode;
 use App\Enums\MeritRankOrder;
 use App\Enums\PromotionRollPolicy;
+use App\Enums\PromotionRollScope;
 use App\Models\ClassGroupSubject;
 use App\Models\Group;
 use App\Models\Section;
@@ -32,13 +34,17 @@ class Classes extends Model
 
     protected $table = 'classes';
 
-    protected $fillable = ['name', 'name_bn', 'level', 'order', 'class_teacher_id', 'marksheet_teacher_signature', 'exam_sheet_teacher_signature', 'class_teacher_can_create_students', 'class_teacher_can_edit_students', 'has_section', 'has_group', 'promotion_roll_policy', 'batch_year', 'marksheet_settings', 'merit_rank_order', 'is_active'];
+    protected $fillable = ['name', 'name_bn', 'level', 'order', 'class_teacher_id', 'marksheet_teacher_signature', 'exam_sheet_teacher_signature', 'class_teacher_can_create_students', 'class_teacher_can_edit_students', 'has_section', 'has_group', 'promotion_roll_policy', 'promotion_roll_scope', 'promotion_passed_roll_editable', 'promotion_booked_roll_action', 'promotion_repeat_next_roll', 'batch_year', 'marksheet_settings', 'merit_rank_order', 'is_active'];
 
     protected $casts = [
         'level' => ClassLevel::class,
         'has_section' => 'boolean',
         'has_group' => 'boolean',
         'promotion_roll_policy' => PromotionRollPolicy::class,
+        'promotion_roll_scope' => PromotionRollScope::class,
+        'promotion_passed_roll_editable' => 'boolean',
+        'promotion_booked_roll_action' => BookedRollAction::class,
+        'promotion_repeat_next_roll' => 'boolean',
         'batch_year' => BatchYear::class,
         'marksheet_settings' => 'array',
         'merit_rank_order' => MeritRankOrder::class,
@@ -77,6 +83,15 @@ class Classes extends Model
     public function keepsRollOnPromotion(): bool
     {
         return $this->promotion_roll_policy === PromotionRollPolicy::KeepCurrent;
+    }
+
+    /**
+     * Whether promoting this class's students gives passed students their
+     * merit roll and failed students the next free roll, in arrival order.
+     */
+    public function booksRollsOnPromotion(): bool
+    {
+        return $this->promotion_roll_policy === PromotionRollPolicy::MeritThenSerial;
     }
 
     /**

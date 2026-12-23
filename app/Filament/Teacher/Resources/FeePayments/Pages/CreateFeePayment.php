@@ -2,6 +2,7 @@
 
 namespace App\Filament\Teacher\Resources\FeePayments\Pages;
 
+use App\Actions\CollectFeeCounterPackageAction;
 use App\Actions\ProcessFeePaymentAction;
 use App\Filament\Teacher\Concerns\ScopesToClassTeacherStudents;
 use App\Filament\Teacher\Resources\FeePayments\FeePaymentResource;
@@ -47,6 +48,10 @@ class CreateFeePayment extends CreateRecord
                 ->send();
 
             throw new Halt;
+        }
+
+        if (filled($data['fee_package_id'] ?? null)) {
+            return app(CollectFeeCounterPackageAction::class)->handle($data);
         }
 
         return app(ProcessFeePaymentAction::class)->handle($data);

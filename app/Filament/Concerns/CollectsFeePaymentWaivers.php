@@ -112,10 +112,15 @@ trait CollectsFeePaymentWaivers
     }
 
     /**
-     * Clear the bill, discount and amount when the student changes.
+     * Clear the bill, discount and amount (and any fee package chosen) when
+     * the student changes.
      */
     protected static function resetFeePaymentTotals(Set $set): void
     {
+        $set('fee_package_id', null);
+        $set('fee_structure_ids', []);
+        $set('waive_previous_dues', false);
+        $set('previous_dues_paid', null);
         $set('invoice_ids', []);
         $set('invoices_due', null);
         $set('total_waiver', null);

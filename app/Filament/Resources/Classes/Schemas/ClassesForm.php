@@ -3,16 +3,19 @@
 namespace App\Filament\Resources\Classes\Schemas;
 
 use App\Enums\BatchYear;
+use App\Enums\BookedRollAction;
 use App\Enums\ClassLevel;
 use App\Enums\ClassTeacherSignatureMode;
 use App\Enums\MeritRankOrder;
 use App\Enums\PromotionRollPolicy;
+use App\Enums\PromotionRollScope;
 use App\Models\TeacherProfile;
 use App\Support\MarksheetLayout;
 use Filament\Forms\Components\Checkbox;
 use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
@@ -70,7 +73,34 @@ class ClassesForm
                     ->options(PromotionRollPolicy::class)
                     ->default(PromotionRollPolicy::Merit)
                     ->required()
-                    ->helperText('এই ক্লাস থেকে promote / repeat করার সময় নতুন রোল কীভাবে বসবে। Promotion পেজে রোল সবসময় হাতে বদলানো যায়।'),
+                    ->live()
+                    ->helperText('এই ক্লাস থেকে promote / repeat করার সময় নতুন রোল কীভাবে বসবে। "পাস করলে Merit" ছাড়া অন্য নিয়মে Promotion পেজে রোল সবসময় হাতে বদলানো যায়।'),
+                Section::make('Promotion Roll Settings')
+                    ->description('পাস করা ছাত্ররা merit অনুযায়ী রোল পায় (এই রোলগুলো তাদের জন্য সংরক্ষিত থাকে); ফেল করা ছাত্রদের মধ্যে যে আগে ভর্তি হয় সে পরের ফাঁকা রোল পায়।')
+                    ->visible(fn (Get $get): bool => self::policyValue($get('promotion_roll_policy')) === PromotionRollPolicy::MeritThenSerial->value)
+                    ->columns(2)
+                    ->columnSpanFull()
+                    ->schema([
+                        Select::make('promotion_roll_scope')
+                            ->label('রোলের হিসাব')
+                            ->options(PromotionRollScope::class)
+                            ->default(PromotionRollScope::WholeClass)
+                            ->required()
+                            ->helperText('নতুন ক্লাসের রোল কীভাবে গোনা হবে। নতুন ক্লাসে section বা group না থাকলে পুরো ক্লাস ধরা হয়। Group অনুযায়ী হলে সবাইকে promote করার পর "Group অনুযায়ী রোল সাজান" চাপুন।'),
+                        Select::make('promotion_booked_roll_action')
+                            ->label('বুক রোল আবার দিলে')
+                            ->options(BookedRollAction::class)
+                            ->default(BookedRollAction::Block)
+                            ->required()
+                            ->helperText('পাস করা ছাত্রদের জন্য সংরক্ষিত রোল, বা অন্য কাউকে দেওয়া রোল আবার দিলে।'),
+                        Toggle::make('promotion_passed_roll_editable')
+                            ->label('পাস করা ছাত্রের রোল Promotion পেজে বদলানো যাবে')
+                            ->default(false),
+                        Toggle::make('promotion_repeat_next_roll')
+                            ->label('Repeat করা ছাত্রও পরের ফাঁকা রোল পাবে')
+                            ->helperText('বন্ধ থাকলে Repeat করা ছাত্রের রোল খালি থাকবে - হাতে লিখতে হবে।')
+                            ->default(true),
+                    ]),
                 Select::make('batch_year')
                     ->label('Batch Session')
                     ->options(BatchYear::class)
@@ -111,5 +141,14 @@ class ClassesForm
                     ->schema(MarksheetLayout::formComponents(forClass: true))
                     ->columnSpanFull(),
             ]);
+    }
+
+    /**
+     * The Select holds the plain string straight after filling and the enum
+     * once touched - compare by value either way.
+     */
+    private static function policyValue(mixed $policy): ?string
+    {
+        return $policy instanceof PromotionRollPolicy ? $policy->value : $policy;
     }
 }

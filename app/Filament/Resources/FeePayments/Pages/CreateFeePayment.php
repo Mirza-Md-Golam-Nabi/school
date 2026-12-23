@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\FeePayments\Pages;
 
+use App\Actions\CollectFeeCounterPackageAction;
 use App\Actions\ProcessFeePaymentAction;
 use App\Filament\Resources\FeePayments\FeePaymentResource;
 use App\Models\FeePayment;
@@ -37,6 +38,10 @@ class CreateFeePayment extends CreateRecord
 
     protected function handleRecordCreation(array $data): Model
     {
+        if (filled($data['fee_package_id'] ?? null)) {
+            return app(CollectFeeCounterPackageAction::class)->handle($data);
+        }
+
         return app(ProcessFeePaymentAction::class)->handle($data);
     }
 

@@ -18,7 +18,8 @@ class PromoteStudentsAction
     public function handle(array $promotions, ?int $promotedBy): int
     {
         $students = StudentProfile::whereIn('id', array_map('intval', array_keys($promotions)))
-            ->with('class')
+            // user: the activity log names each student it updates
+            ->with(['class', 'user:id,name'])
             ->get()
             ->keyBy('id');
 
