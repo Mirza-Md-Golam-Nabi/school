@@ -5,6 +5,7 @@ namespace App\Support;
 use App\Enums\Permissions\AcademicPermission;
 use App\Models\Classes;
 use App\Models\Exam;
+use App\Models\TeacherSubject;
 use App\Models\User;
 
 /**
@@ -73,5 +74,26 @@ class ClassTeacherAccess
 
         return static::canEnterAllMarksOf($user, $exam)
             && $exam->subjectConfigs()->where('subject_id', $subjectId)->exists();
+    }
+
+    /**
+     * IDs of the classes the user has ever been assigned to teach a subject in.
+     *
+     * @return list<int>
+     */
+    public static function taughtClassIds(?User $user): array
+    {
+        $teacherId = $user?->teacherProfile?->id;
+
+        if (! $teacherId) {
+            return [];
+        }
+
+        return TeacherSubject::query()
+            ->where('teacher_id', $teacherId)
+            ->distinct()
+            ->pluck('class_id')
+            ->map(fn (mixed $classId): int => (int) $classId)
+            ->all();
     }
 }

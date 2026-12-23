@@ -2,7 +2,6 @@
 
 namespace App\Filament\Teacher\Concerns;
 
-use App\Models\TeacherSubject;
 use App\Support\ClassTeacherAccess;
 
 trait ScopesToTaughtClasses
@@ -14,16 +13,7 @@ trait ScopesToTaughtClasses
      */
     protected static function currentTeacherTaughtClassIds(): array
     {
-        $teacherId = auth()->user()?->teacherProfile?->id;
-
-        if (! $teacherId) {
-            return [];
-        }
-
-        return TeacherSubject::where('teacher_id', $teacherId)
-            ->distinct()
-            ->pluck('class_id')
-            ->toArray();
+        return ClassTeacherAccess::taughtClassIds(auth()->user());
     }
 
     /**
