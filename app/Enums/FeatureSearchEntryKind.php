@@ -10,6 +10,9 @@ enum FeatureSearchEntryKind: string
 {
     case Menu = 'menu';
 
+    /** A section, tab or button inside a page, which the page scrolls to and highlights. */
+    case Place = 'place';
+
     /**
      * The popup's heading for the results of this kind.
      */
@@ -17,6 +20,7 @@ enum FeatureSearchEntryKind: string
     {
         return match ($this) {
             self::Menu => 'মেনু',
+            self::Place => 'পেজের ভেতরে',
         };
     }
 }

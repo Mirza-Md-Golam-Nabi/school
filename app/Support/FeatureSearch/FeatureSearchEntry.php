@@ -6,7 +6,8 @@ use App\Enums\FeatureSearchEntryKind;
 
 /**
  * One place in the admin panel the feature search can send the admin to: a
- * menu page now, with the words it answers to.
+ * menu page, or a section, tab or button inside a page (its `target`, the
+ * label the page highlights), with the words it answers to.
  */
 final readonly class FeatureSearchEntry
 {
@@ -21,10 +22,11 @@ final readonly class FeatureSearchEntry
         public string $url,
         public array $keywords = [],
         public ?string $description = null,
+        public ?string $target = null,
     ) {}
 
     /**
-     * @return array{id: string, kind: string, group: string, title: string, breadcrumb: string, url: string, description: ?string}
+     * @return array{id: string, kind: string, group: string, title: string, breadcrumb: string, url: string, description: ?string, target: ?string}
      */
     public function toArray(): array
     {
@@ -36,6 +38,7 @@ final readonly class FeatureSearchEntry
             'breadcrumb' => $this->breadcrumb,
             'url' => $this->url,
             'description' => $this->description,
+            'target' => $this->target,
         ];
     }
 }

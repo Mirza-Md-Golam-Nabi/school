@@ -9,8 +9,10 @@ use App\Filament\Admin\Pages\Dashboard;
 use App\Models\Permission;
 use App\Models\User;
 use App\Support\FeatureSearch\AdminFeatureKeywords;
+use App\Support\FeatureSearch\AdminFeaturePlaces;
 use App\Support\FeatureSearch\FeatureSearchEntry;
 use Filament\Facades\Filament;
+use Filament\Resources\Resource;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Spatie\Permission\Models\Role;
 
@@ -145,3 +147,39 @@ it('shows the search button in the admin topbar', function () {
         ->assertSee('fs-trigger', false)
         ->assertSee('featureSearch(', false);
 });
+
+it('finds a section inside a page and links to it with the label to highlight', function () {
+    $this->actingAs(featureSearchSuperAdmin());
+
+    $result = collect($this->getJson(route('filament.admin.feature-search', ['q' => 'marksheet column']))
+        ->assertOk()
+        ->json('results'))
+        ->firstWhere('kind', 'place');
+
+    expect($result)
+        ->title->toBe('মার্কশিটের কলামের নাম ও পৃষ্ঠার দিক')
+        ->target->toBe('Marksheet Columns & Page')
+        ->group->toBe('পেজের ভেতরে')
+        ->breadcrumb->toBe('Institute Settings › Institute Settings › Marksheet Columns & Page')
+        ->url->toContain('/admin/institute-settings?fs-target=Marksheet+Columns+%26+Page');
+});
+
+it('leaves out the places inside a page the user may not open', function () {
+    $staff = User::factory()->create(['user_type' => UserType::Staff, 'is_active' => true]);
+    $staff->assignRole('staff');
+    $this->actingAs($staff);
+
+    $kinds = collect($this->getJson(route('filament.admin.feature-search', ['q' => 'generate invoice']))->json('results'))->pluck('kind');
+
+    expect($kinds)->not->toContain('place');
+});
+
+it('shows every searchable place on its page under the same label', function (string $page, string $target) {
+    $this->actingAs(featureSearchSuperAdmin());
+
+    $url = is_subclass_of($page, Resource::class) ? $page::getUrl('index') : $page::getUrl();
+
+    $this->get($url)->assertOk()->assertSee($target);
+})->with(fn (): array => collect(AdminFeaturePlaces::all())
+    ->mapWithKeys(fn (array $place): array => [class_basename($place['page']).' → '.$place['target'] => [$place['page'], $place['target']]])
+    ->all());

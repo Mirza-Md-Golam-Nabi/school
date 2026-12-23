@@ -53,9 +53,82 @@
     .fs-footer { display: flex; gap: 1rem; padding: .5rem 1rem; font-size: .7rem; color: rgb(148 163 184); border-top: 1px solid rgb(226 232 240); }
     .dark .fs-footer { border-color: rgb(255 255 255 / .08); }
     @media (max-width: 640px) { .fs-footer { display: none; } }
+
+    .fs-highlight { outline: 3px solid var(--primary-500) !important; outline-offset: 4px; border-radius: .75rem; animation: fs-pulse 1.1s ease-in-out 3; }
+    @keyframes fs-pulse { 50% { outline-color: color-mix(in oklab, var(--primary-500) 25%, transparent); } }
 </style>
 
 <script>
+    /**
+     * Scrolls to the section heading, tab or button labelled `target` on this
+     * page, opens it if it is a folded section or a tab, and highlights it.
+     * Livewire may still be drawing the page, so it looks again for a while.
+     */
+    window.featureSearchHighlight = function (target) {
+        const wanted = target.trim().toLowerCase();
+        const textOf = (el) => (el.textContent || '').replace(/\s+/g, ' ').trim().toLowerCase();
+
+        const find = () => {
+            const candidates = [
+                ...document.querySelectorAll('.fi-section-header-heading'),
+                ...document.querySelectorAll('.fi-tabs-item-label'),
+                ...document.querySelectorAll('.fi-btn, .fi-link, .fi-dropdown-list-item'),
+            ];
+
+            return candidates.find((el) => textOf(el) === wanted)
+                ?? candidates.find((el) => textOf(el).startsWith(wanted));
+        };
+
+        const reveal = (el) => {
+            let box = el;
+            const tab = el.closest('.fi-tabs-item');
+            const section = el.closest('.fi-section');
+
+            if (tab) {
+                tab.click();
+                box = tab;
+            } else if (section) {
+                section.dispatchEvent(new CustomEvent('expand'));
+                box = section;
+            } else {
+                box = el.closest('.fi-btn, .fi-link, .fi-dropdown-list-item') ?? el;
+            }
+
+            box.scrollIntoView({ behavior: 'smooth', block: box === section ? 'start' : 'center' });
+            box.classList.add('fs-highlight');
+            setTimeout(() => box.classList.remove('fs-highlight'), 3600);
+        };
+
+        let tries = 0;
+        const look = () => {
+            const el = find();
+
+            if (el) {
+                reveal(el);
+            } else if (++tries < 40) {
+                setTimeout(look, 150);
+            }
+        };
+
+        look();
+    };
+
+    (function () {
+        const parameter = @js(\App\Support\FeatureSearch\AdminFeatureSearchCatalog::TARGET_PARAMETER);
+        const url = new URL(window.location.href);
+        const target = url.searchParams.get(parameter);
+
+        if (! target) {
+            return;
+        }
+
+        url.searchParams.delete(parameter);
+        window.history.replaceState(window.history.state, '', url.toString());
+
+        const start = () => window.featureSearchHighlight(target);
+        document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', start) : start();
+    })();
+
     window.featureSearch = function (config) {
         const RECENT_KEY = 'feature-search-recent';
 
@@ -181,6 +254,15 @@
                 }
 
                 this.close();
+
+                const destination = new URL(item.url, window.location.origin);
+
+                if (item.target && destination.pathname === window.location.pathname) {
+                    window.featureSearchHighlight(item.target);
+
+                    return;
+                }
+
                 window.location.href = item.url;
             },
 
@@ -247,7 +329,8 @@
                                 x-on:click.prevent="choose(item, $event.ctrlKey || $event.metaKey)"
                             >
                                 <span class="fs-item__icon" aria-hidden="true">
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+                                    <svg x-show="item.kind === 'menu'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+                                    <svg x-show="item.kind === 'place'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg>
                                 </span>
                                 <span class="fs-item__body">
                                     <span class="fs-item__title" x-text="item.title"></span>

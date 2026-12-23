@@ -45,7 +45,8 @@ Navigation ম্যাপ: [00-architecture.md ০.৮](00-architecture.md#০�
 | Route | `GET /admin/feature-search?q=` → `filament.admin.feature-search` → `AdminFeatureSearchController` (invokable), validation `AdminFeatureSearchRequest` (`q` nullable, max 100)। JSON: `results[]` - `id, kind, group, title, breadcrumb, url, description` |
 | Catalog | `App\Support\FeatureSearch\AdminFeatureSearchCatalog::entries()` - panel-এর সব Resource ও Page থেকে, যেগুলোর `shouldRegisterNavigation()` ও `canAccess()` true (অর্থাৎ ইউজার যা খুলতে পারে), আর panel-এর নিজস্ব `navigationItems` (যেমন Question Bank)। sidebar-এর ক্রমে সাজানো (group ক্রম, তারপর sort) - সমান score হলে এই ক্রম থাকে |
 | Keyword | `App\Support\FeatureSearch\AdminFeatureKeywords::menus()` - class => বাংলা / ইংরেজি / বাংলিশ keyword ও এক লাইনের বিবরণ। **নতুন admin মেনু যোগ করলে এখানে entry দিতে হবে** - না দিলে `AdminFeatureSearchTest` fail করে |
-| Entry | `FeatureSearchEntry` (readonly) + `App\Enums\FeatureSearchEntryKind` (`Menu`; popup-এর group label) |
+| Place | `App\Support\FeatureSearch\AdminFeaturePlaces::all()` - পেজের ভেতরের section heading, tab বা header action বাটন: `page` (Page / Resource class), `target` (পেজে যেমন লেখা হুবহু সেই label), বাংলা `title`, keyword, বিবরণ। Catalog এগুলোকে `Place` entry বানায় শুধু যদি তার `page`-এর মেনু ইউজার খুলতে পারে; URL = মেনুর URL + `?fs-target=<target>` (`AdminFeatureSearchCatalog::TARGET_PARAMETER`), breadcrumb = মেনুর breadcrumb › target, keyword-এ target নিজেও থাকে। **কোনো section / বাটনের label বদলালে এখানেও বদলাতে হবে** - test প্রতিটা পেজ খুলে label আছে কিনা দেখে |
+| Entry | `FeatureSearchEntry` (readonly; `target` = place-এর label) + `App\Enums\FeatureSearchEntryKind` (`Menu` "মেনু", `Place` "পেজের ভেতরে"; popup-এর group label) |
 | Matching | `App\Actions\SearchAdminFeaturesAction::handle(query, entries, limit = 15)` - নিচে দেখুন |
 | View | `resources/views/filament/shared/feature-search-trigger.blade.php` (বাটন), `feature-search.blade.php` (popup + inline CSS + `window.featureSearch` Alpine component)। Tailwind build লাগে না |
 
@@ -55,9 +56,12 @@ Navigation ম্যাপ: [00-architecture.md ০.৮](00-architecture.md#০�
 - প্রতিটা শব্দের সেরা মিল: title (exact 10 / prefix 7 / ভেতরে 5), keyword (8 / 6 / 4), breadcrumb 3, description 2। শব্দটা নিজেই কোনো শব্দ দিয়ে শুরু হলে (`মার্কশিটের` ⊃ `মার্কশিট`) prefix-এর চেয়ে ১ কম।
 - ইংরেজি শব্দে বানান ভুল (levenshtein ≤ 1, ৭+ অক্ষরে ≤ 2): title-এ 6, keyword-এ 3।
 - পুরো লেখা title-এর সমান +15, title-এর শুরু +8; কোনো keyword-এর সমান +12, (একাধিক শব্দ হলে) keyword-এর ভেতরে +6।
-- কয়টা শব্দ মিলল সেটা আগে, তারপর score। অর্ধেকের কম শব্দ মিললে বাদ। একই URL একবারই।
+- title-এর শুরুর bonus শুধু যখন লেখাটা title-এর অন্তত অর্ধেক। `Menu` entry +6 (এক শব্দে মেনু তার ভেতরের অংশের আগে আসে)।
+- কয়টা শব্দ মিলল সেটা আগে, তারপর score, তারপর catalog-এর ক্রম (মেনু sidebar-এর ক্রমে, তারপর place)। অর্ধেকের কম শব্দ মিললে বাদ। একই URL একবারই।
 
 **Popup (Alpine):** Ctrl/⌘ + K বা `/` (input-এ টাইপ করার সময় নয়) খোলে; ১৮০ms debounce, `AbortController`; ↑ ↓ Enter, Ctrl + Enter নতুন ট্যাব, Esc। খালি অবস্থায় শেষ ৬টা খোলা result `localStorage` (`feature-search-recent`)-এ থাকে, না থাকলে উদাহরণ chip।
+
+**Deep link ও highlight:** `feature-search.blade.php`-এর `window.featureSearchHighlight(target)` প্রতিটা admin পেজে চলে। URL-এ `fs-target` থাকলে সেটা `history.replaceState` দিয়ে মুছে `.fi-section-header-heading`, `.fi-tabs-item-label`, `.fi-btn / .fi-link / .fi-dropdown-list-item`-এর মধ্যে হুবহু (না পেলে শুরুতে মেলা) লেখা খোঁজে - Livewire দেরিতে আঁকলে ১৫০ms পরপর ৪০ বার পর্যন্ত। Tab হলে click, section হলে `expand` event (ভাঁজ খোলে), তারপর `scrollIntoView` ও `.fs-highlight` (৩.৬ সেকেন্ড)। একই পেজের place বাছলে reload না করে সরাসরি highlight।
 ## ১৪.২ Teacher panel
 
 ### Pages (`app/Filament/Teacher/Pages/`)

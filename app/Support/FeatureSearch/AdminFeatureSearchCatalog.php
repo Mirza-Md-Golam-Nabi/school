@@ -15,16 +15,57 @@ use UnitEnum;
  * Everything in the admin panel the signed-in user may open, as feature-search
  * entries: every sidebar menu, read from the panel itself so a new menu is
  * found without any change here, with its other names from
- * {@see AdminFeatureKeywords}. A menu the user may not open is left out.
+ * {@see AdminFeatureKeywords}; then the sections, tabs and buttons inside
+ * those pages from {@see AdminFeaturePlaces}. A menu the user may not open is
+ * left out, and so is every place inside it.
  */
 class AdminFeatureSearchCatalog
 {
+    /**
+     * The query parameter that tells a page which section, tab or button to
+     * scroll to and highlight.
+     */
+    public const string TARGET_PARAMETER = 'fs-target';
+
     /**
      * @return list<FeatureSearchEntry>
      */
     public function entries(): array
     {
-        return $this->menuEntries(Filament::getPanel('admin'));
+        $menus = $this->menuEntries(Filament::getPanel('admin'));
+
+        return [...$menus, ...$this->placeEntries($menus)];
+    }
+
+    /**
+     * @param  list<FeatureSearchEntry>  $menus
+     * @return list<FeatureSearchEntry>
+     */
+    private function placeEntries(array $menus): array
+    {
+        $menusById = collect($menus)->keyBy('id');
+        $entries = [];
+
+        foreach (AdminFeaturePlaces::all() as $place) {
+            $menu = $menusById->get('menu:'.$place['page']);
+
+            if ($menu === null) {
+                continue;
+            }
+
+            $entries[] = new FeatureSearchEntry(
+                id: "place:{$place['page']}:{$place['target']}",
+                kind: FeatureSearchEntryKind::Place,
+                title: $place['title'],
+                breadcrumb: "{$menu->breadcrumb} › {$place['target']}",
+                url: $menu->url.(str_contains($menu->url, '?') ? '&' : '?').http_build_query([self::TARGET_PARAMETER => $place['target']]),
+                keywords: [$place['target'], ...$place['keywords']],
+                description: $place['description'],
+                target: $place['target'],
+            );
+        }
+
+        return $entries;
     }
 
     /**

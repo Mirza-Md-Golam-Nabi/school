@@ -2,6 +2,7 @@
 
 namespace App\Actions;
 
+use App\Enums\FeatureSearchEntryKind;
 use App\Support\FeatureSearch\FeatureSearchEntry;
 
 /**
@@ -35,6 +36,9 @@ class SearchAdminFeaturesAction
     private const int BREADCRUMB = 3;
 
     private const int DESCRIPTION = 2;
+
+    /** A menu beats a section inside it when both match as well, so one plain word opens the menu. */
+    private const int MENU_BONUS = 6;
 
     /**
      * @param  list<FeatureSearchEntry>  $entries
@@ -121,8 +125,12 @@ class SearchAdminFeaturesAction
 
         if ($title === $normalizedQuery) {
             $score += 15;
-        } elseif (str_starts_with($title, $normalizedQuery)) {
+        } elseif (str_starts_with($title, $normalizedQuery) && mb_strlen($normalizedQuery) * 2 >= mb_strlen($title)) {
             $score += 8;
+        }
+
+        if ($entry->kind === FeatureSearchEntryKind::Menu) {
+            $score += self::MENU_BONUS;
         }
 
         if (in_array($normalizedQuery, $keywordPhrases, true)) {
