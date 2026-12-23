@@ -15,6 +15,7 @@ use App\Models\Exam;
 use App\Models\ExamSubjectConfig;
 use App\Models\ExamType;
 use App\Models\Group;
+use App\Models\SchoolSetting;
 use App\Models\StudentMeritRanking;
 use App\Models\StudentProfile;
 use App\Models\StudentResult;
@@ -521,7 +522,7 @@ it('gives a student absent in every subject one table row, with no empty second 
         ->and($body->toString())->not->toMatch('/<tr>\s*<\/tr>/');
 });
 
-it('prints the result publish date under the title once the result is published', function () {
+it('prints the result publish date on the right of the part legend line under the title', function () {
     $class = Classes::create(['name' => 'Class 2', 'level' => ClassLevel::Primary, 'order' => 2, 'has_group' => false]);
     $exam = makeTabulationExam($class);
     $bangla = makeTabulationSubject($class, 'Bangla', null, SubjectType::Compulsory);
@@ -530,15 +531,24 @@ it('prints the result publish date under the title once the result is published'
     recordTabulationResult($exam, $bangla, $student, 80);
     recordTabulationRanking($exam, $student, 80, 1);
 
-    $render = function () use ($exam): string {
+    $render = function (?string $partLegend = null) use ($exam): string {
         $detail = app(BuildExamTabulationSheetDetail::class)->handle($exam->fresh());
 
-        return view($detail['view'], $detail)->render();
+        return view($detail['view'], [...$detail, 'partLegend' => $partLegend])->render();
     };
 
-    expect($render())->not->toContain('Result Published');
+    expect($render())->not->toContain('Result Published')
+        ->not->toContain('legend-line');
 
     $exam->update(['result_published_on' => '2026-12-23']);
 
-    expect($render())->toMatch('/<div class="subtitle">[^<]*<\/div>\s*<div class="result-published"[^>]*>Result Published: 23 December 2026<\/div>/');
+    expect($render())->toMatch('/<div class="subtitle">[^<]*<\/div>\s*<table class="legend-line"[^>]*>\s*<tr>\s*<td[^>]*><\/td>\s*<td[^>]*>\s*<\/td>\s*<td[^>]*text-align: right;[^>]*>\s*<span class="result-published"[^>]*>Result Published: 23 December 2026<\/span>/');
+
+    // The C / M / P legend sits in the centre cell of the same line, the date on its right.
+    expect($render('C = CQ, M = MCQ, P = Practical'))->toMatch('/<table class="legend-line"[^>]*>\s*<tr>\s*<td[^>]*><\/td>\s*<td[^>]*text-align: center;[^>]*>\s*<span class="part-legend">C = CQ, M = MCQ, P = Practical<\/span>\s*<\/td>\s*<td[^>]*text-align: right;[^>]*>\s*<span class="result-published"[^>]*>Result Published: 23 December 2026<\/span>/');
+
+    SchoolSetting::set(Exam::SHOW_RESULT_PUBLISHED_DATE_SETTING, '0');
+
+    expect($render('C = CQ, M = MCQ, P = Practical'))->toContain('<span class="part-legend">C = CQ, M = MCQ, P = Practical</span>')
+        ->not->toContain('Result Published');
 });

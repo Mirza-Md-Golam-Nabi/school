@@ -180,10 +180,7 @@
             <div class="exam-info">
                 <div class="title">Tabulation Sheet</div>
                 <div class="subtitle">{{ $exam->examType?->name }} - {{ $exam->class?->display_name }} ({{ $exam->session_label }})@if ($section ?? null) - {{ $section->title() }}@endif</div>
-                @include('documents.partials.result-published-line')
-                @if (! empty($partLegend))
-                    <div class="part-legend">{{ $partLegend }}</div>
-                @endif
+                @include('documents.partials.tabulation-legend-line')
             </div>
 
             <div class="group-heading">{{ $block['group']->display_name }} {{ __('Group') }}</div>
