@@ -8,9 +8,9 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * Something typed in the admin feature search (Ctrl + K) that found nothing,
- * kept once per text with how often it was searched, so the missing words
- * can be added to the search.
+ * Something typed in the feature search (Ctrl + K) of a panel (admin or
+ * teacher) that found nothing, kept once per panel and text with how often
+ * it was searched, so the missing words can be added to the search.
  */
 class FeatureSearchMiss extends Model
 {
@@ -18,6 +18,7 @@ class FeatureSearchMiss extends Model
     use HasFactory;
 
     protected $fillable = [
+        'panel',
         'query',
         'times',
         'last_user_id',

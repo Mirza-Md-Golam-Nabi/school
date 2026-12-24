@@ -1,6 +1,6 @@
 <?php
 
-use App\Actions\SearchAdminFeaturesAction;
+use App\Actions\SearchFeaturesAction;
 use App\Enums\FeatureSearchEntryKind;
 use App\Enums\Gender;
 use App\Enums\PermissionRegistry;
@@ -141,7 +141,7 @@ it('ranks the entry matching more of the typed words first', function () {
         keywords: $keywords,
     );
 
-    $results = app(SearchAdminFeaturesAction::class)->handle('exam mark', [
+    $results = app(SearchFeaturesAction::class)->handle('exam mark', [
         $entry('Exams', ['পরীক্ষা']),
         $entry('Enter Marks', ['exam', 'মার্কস']),
         $entry('Notices', ['নোটিশ']),
@@ -172,8 +172,8 @@ it('finds a section inside a page and links to it with the label to highlight', 
         ->title->toBe('মার্কশিটের কলামের নাম ও পৃষ্ঠার দিক')
         ->target->toBe('Marksheet Columns & Page')
         ->group->toBe('পেজের ভেতরে')
-        ->breadcrumb->toBe('Institute Settings › Institute Settings › Marksheet Columns & Page')
-        ->url->toContain('/admin/institute-settings?fs-target=Marksheet+Columns+%26+Page');
+        ->breadcrumb->toBe('Institute Settings › Institute Settings › Marksheet Settings › Marksheet Columns & Page')
+        ->url->toContain('/admin/institute-settings/marksheet?fs-target=Marksheet+Columns+%26+Page');
 });
 
 it('leaves out the places inside a page the user may not open', function () {

@@ -1084,7 +1084,7 @@ MCQ / CQ / Practical-এর নাম মার্কশিটের কলা�
 | Maximum Marks | শুধু "Only to the grand total" বাছলে। উপস্থিতিতে সর্বোচ্চ কত নম্বর (যেমন ১৫)। |
 | Attendance marks come from | **Worked out from the days present** (উপস্থিতির দিন থেকে হিসাব - নিচের সব ঘর এর জন্য)। **Written by hand - one number for every subject** (হাতে লেখা, সব বিষয়ে একই নম্বর)। **Written by hand - each subject separately** (হাতে লেখা, প্রতিটা বিষয়ে আলাদা)। হাতে লেখা বাছলে নিচের Attendance Marks, ধাপ, Late / Leave ঘরগুলো আসে না। বিস্তারিত [১.১৫খ](#১১৫খ-উপস্থিতির-নম্বর-হাতে-লেখা)। |
 | Attendance Marks | **Proportional** - উপস্থিতির হার অনুযায়ী নম্বর (৮৫% উপস্থিতিতে ১০-এর মধ্যে ৮.৫)। **Steps** - আপনার লেখা ধাপ টেবিল অনুযায়ী নম্বর। |
-| Use the common steps from Institute Settings | শুধু Steps বাছলে, নতুন অংশে ডিফল্ট চালু। চালু থাকলে ধাপ ও উপস্থিতির পাস নম্বর আসে **Institute Settings → Result → Attendance Steps** থেকে - এখানে টেবিল বা পাস নম্বর লিখতে হয় না। ঘরের নিচে সাধারণ টেবিলটা দেখায়। |
+| Use the common steps from Institute Settings | শুধু Steps বাছলে, নতুন অংশে ডিফল্ট চালু। চালু থাকলে ধাপ ও উপস্থিতির পাস নম্বর আসে **Institute Settings → Institute Settings → Result Settings → Attendance Steps** থেকে - এখানে টেবিল বা পাস নম্বর লিখতে হয় না। ঘরের নিচে সাধারণ টেবিলটা দেখায়। |
 | Attendance steps | শুধু Steps বাছলে **এবং** ওপরের ঘর বন্ধ থাকলে (এই নিয়মের নিজের টেবিল)। প্রতিটা ধাপে **Present at least** (কমপক্ষে কত % উপস্থিতি) ও **Marks** লিখুন (**Add Step**)। যে সর্বোচ্চ ধাপে পৌঁছাবে সেই নম্বর পাবে। কোনো ধাপে না পৌঁছালে ০। |
 | Count Late as present | টিক দিলে দেরিতে আসার দিন (Late) উপস্থিত ধরা হবে |
 | Count Leave as present | টিক দিলে ছুটির দিন (Leave) উপস্থিত ধরা হবে। টিক না দিলে অনুপস্থিত। |
@@ -1345,7 +1345,7 @@ GPA = (২১.৫ + ২) ÷ ৫ = ৪.৭০।
 
 **উদাহরণ:** রহিমের GPA ৪.৫০, মোট নম্বর ১৭৮। করিমের GPA ৫.০০, মোট নম্বর ১৭০। "GPA আগে" নিয়মে করিম ১ম, রহিম ২য়। "মোট নম্বর আগে" নিয়মে রহিম ১ম, করিম ২য়।
 
-**নিয়ম কোথায় বাছবেন:** পুরো প্রতিষ্ঠানের জন্য **Institute Settings → Result → Merit Position Order**। কোনো ক্লাসের জন্য আলাদা চাইলে **Classes → Edit → Merit Position Order** (খালি রাখলে Institute Settings অনুযায়ী)। মোট নম্বরে উপস্থিতির নম্বরও ধরা হয়, যদি Result Rule সেটা সর্বমোটে যোগ করে ([১.১৫ঘ](#১১৫ঘ-উপস্থিতির-নম্বর-শুধু-সর্বমোট-নম্বরে-যোগ))।
+**নিয়ম কোথায় বাছবেন:** পুরো প্রতিষ্ঠানের জন্য **Institute Settings → Institute Settings → Result Settings → Merit Position Order**। কোনো ক্লাসের জন্য আলাদা চাইলে **Classes → Edit → Merit Position Order** (খালি রাখলে Institute Settings অনুযায়ী)। মোট নম্বরে উপস্থিতির নম্বরও ধরা হয়, যদি Result Rule সেটা সর্বমোটে যোগ করে ([১.১৫ঘ](#১১৫ঘ-উপস্থিতির-নম্বর-শুধু-সর্বমোট-নম্বরে-যোগ))।
 
 **মনে রাখুন:** নিয়ম বদলালে আগের মেধাক্রম নিজে থেকে বদলায় না। পরীক্ষার **Calculate Rankings** আবার চাপলে তবেই নতুন নিয়মে হিসাব হয়।
 
@@ -1381,10 +1381,10 @@ GPA = (২১.৫ + ২) ÷ ৫ = ৪.৭০।
 - PDF-এ প্রতিটা বিষয়ের নিচে পরীক্ষার অংশ অনুযায়ী কলাম থাকে - **C** = CQ, **M** = MCQ, **P** = Practical। বিষয়ে শুধু CQ থাকলে একটা কলাম (C), CQ ও MCQ থাকলে দুইটা (C, M), তিনটাই থাকলে তিনটা (C, M, P)। কলামের নিচে ওই অংশে পাওয়া নম্বর।
 - নম্বরগুলোর নিচে **মোটা অক্ষরে** বিষয়ের মোট নম্বর। শুধু একটা অংশের বিষয়ে অন্য কোনো অংশ যোগ না হলে নম্বরটা একবারই ছাপা হয়।
 - রেজাল্ট কোনো Result Rule-এ তৈরি হলে এবং নিয়মে **Tabulation Sheet** চালু থাকলে, C / M / P নম্বরের নিচে ছোট করে অন্য অংশের নম্বর ছাপা হয় (যেমন Tutorial = T 18)। পাতার উপরে লেখা থাকে কোন অক্ষর কোন অংশ। কোনো অংশে অনুপস্থিত থাকলে নম্বরের জায়গায় **A** ছাপা হয় (যেমন T A) ([১.১৫](#১১৫-result-rules---একাধিক-পরীক্ষা-মিলিয়ে-রেজাল্ট))। রুলের রেজাল্টে C / M / P হলো এই পরীক্ষার আসল নম্বর, আর মোটা অক্ষরের নম্বর রুলের ভাগ অনুযায়ী রূপান্তরের পরের মোট - তাই সরাসরি যোগ করলে মিলবে না।
-- যৌথ বিষয়ের (যেমন বাংলা ১ম + ২য়) শেষ কলামে ১০০-তে রূপান্তরিত নম্বর থাকে। কলামের নাম আসে মার্কশিটের **Total** কলামের নাম থেকে (যেমন "Total %") - বদলাতে Institute Settings-এ বা ক্লাসের Edit → Marksheet-এ ওই নাম বদলান। দেখুন [Document Management](07-document-management.md)।
+- যৌথ বিষয়ের (যেমন বাংলা ১ম + ২য়) শেষ কলামে ১০০-তে রূপান্তরিত নম্বর থাকে। কলামের নাম আসে মার্কশিটের **Total** কলামের নাম থেকে (যেমন "Total %") - বদলাতে Institute Settings → Institute Settings → Marksheet Settings-এ বা ক্লাসের Edit → Marksheet-এ ওই নাম বদলান। দেখুন [Document Management](07-document-management.md)।
 - সবার শেষের **Total** কলামে মার্কশিটের **Obtained Marks**-এর সমান নম্বর থাকে। আগে হিসাব করা পরীক্ষায় না মিললে আবার **Calculate Rankings** চাপুন।
 - কোনো বিষয়ে অনুপস্থিত শিক্ষার্থীর ঘরে PDF-এ শুধু বড় হাতের **A** ছাপা হয় - পুরো "Absent" লেখা নয়। অ্যাডমিন ও শ্রেণি শিক্ষক দুজনের ডাউনলোড করা PDF-এ একই রকম।
-- PDF-এর উপরে প্রতিষ্ঠানের লোগো, নাম ও ঠিকানা ছাপা হয়। লোগো দেখাবে কিনা এবং মাঝখানে না বাম পাশে বসবে, তা **Institute Settings → Tabulation Sheet** থেকে ঠিক করুন ([Institute Settings](13-school-settings.md#জখ-tabulation-sheet-ও-exam-report))।
+- PDF-এর উপরে প্রতিষ্ঠানের লোগো, নাম ও ঠিকানা ছাপা হয়। লোগো দেখাবে কিনা এবং মাঝখানে না বাম পাশে বসবে, তা **Institute Settings → Institute Settings → Print Documents → Tabulation Sheet** থেকে ঠিক করুন ([Institute Settings](13-school-settings.md#tabulation-sheet-ও-exam-report))।
 - শিরোনামের নিচে একই লাইনে মাঝখানে কোন অক্ষর কোন অংশ (যেমন **C = CQ, M = MCQ, P = Practical**), আর ডান পাশে **Result Published: ...** তারিখ (প্রকাশের আগেও, তারিখ বা শিডিউল থাকলে) ([ফল প্রকাশের তারিখ](#ফল-প্রকাশের-তারিখ-result-published))।
 
 ### Exam Report
@@ -1400,7 +1400,7 @@ GPA = (২১.৫ + ২) ÷ ৫ = ৪.৭০।
 
 **Download Report (PDF)** চাপলে রিপোর্টটি PDF হিসেবে পাওয়া যায়। সব বিষয়ে অনুপস্থিত শিক্ষার্থীরা পরীক্ষার্থীর হিসাবে গোনা হয় না।
 
-PDF-এর প্রতিটা পাতার উপরে প্রতিষ্ঠানের লোগো, নাম ও ঠিকানা ছাপা হয়। লোগো দেখাবে কিনা এবং কোথায় বসবে, তা **Institute Settings → Exam Report** থেকে ঠিক করুন ([Institute Settings](13-school-settings.md#জখ-tabulation-sheet-ও-exam-report))। শিরোনামের নিচে ডান পাশে **Result Published: ...** তারিখ থাকে (প্রকাশের আগেও, তারিখ বা শিডিউল থাকলে) ([ফল প্রকাশের তারিখ](#ফল-প্রকাশের-তারিখ-result-published))।
+PDF-এর প্রতিটা পাতার উপরে প্রতিষ্ঠানের লোগো, নাম ও ঠিকানা ছাপা হয়। লোগো দেখাবে কিনা এবং কোথায় বসবে, তা **Institute Settings → Institute Settings → Print Documents → Exam Report** থেকে ঠিক করুন ([Institute Settings](13-school-settings.md#tabulation-sheet-ও-exam-report))। শিরোনামের নিচে ডান পাশে **Result Published: ...** তারিখ থাকে (প্রকাশের আগেও, তারিখ বা শিডিউল থাকলে) ([ফল প্রকাশের তারিখ](#ফল-প্রকাশের-তারিখ-result-published))।
 
 রেজাল্ট কোনো Result Rule-এ তৈরি হলে এবং নিয়মে **Result Report** চালু থাকলে একটা বাড়তি টেবিল আসে - **Part-wise Failed Students**: যেসব অংশে আলাদা পাস লাগে (যেমন Tutorial, উপস্থিতি), প্রতিটায় কতজন ফেল করেছে।
 
@@ -1513,7 +1513,7 @@ Document Management → Marksheets-এর মতোই কাজ করে, শ�
 - এই সুবিধা চালুর আগে প্রকাশিত পরীক্ষায় তারিখ ফাঁকা থাকে, তাই কিছু ছাপা হয় না। দরকার হলে **Result Published On**-এ তারিখ বসিয়ে দিন।
 - প্রকাশের আগে মার্কশিট প্রিন্ট করার আগে দেখে নিন **Result Published On** বা শিডিউলে ঠিক তারিখ আছে কিনা।
 - মার্কশিটে তারিখ বসাতে বা বদলাতে **Generate Marksheets** আবার চালান। Tabulation Sheet, Exam Report ও যাচাইয়ের পেজে সাথে সাথে আসে।
-- পুরোপুরি বন্ধ করতে চাইলে **Institute Settings → Result → Show Result Published Date** বন্ধ করুন ([Institute Settings](13-school-settings.md#ঙ-result---রেজাল্ট))।
+- পুরোপুরি বন্ধ করতে চাইলে **Institute Settings → Institute Settings → Result Settings → Show Result Published Date** বন্ধ করুন ([Institute Settings](13-school-settings.md#ঘ-result-settings---রেজাল্টের-নিয়ম))।
 
 ## ১.২০ মার্কস ও রেজাল্ট পাঠানো (Push / SMS)
 
@@ -1575,7 +1575,7 @@ Document Management → Marksheets-এর মতোই কাজ করে, শ�
 | ক্লাসের ধরন | শিক্ষাবর্ষ | উদাহরণ |
 |---|---|---|
 | স্কুল (Pre-Primary, Primary, Secondary) | জানুয়ারি – ডিসেম্বর | Session ২০২৬ = জানুয়ারি ২০২৬ – ডিসেম্বর ২০২৬ |
-| কলেজ (Level = College) | Institute Settings-এ দেওয়া মাস থেকে (ডিফল্ট জুলাই) | Session ২০২৬-২৭ = জুলাই ২০২৬ – জুন ২০২৭ |
+| কলেজ (Level = College) | Institute Settings → Institute Settings → Session & Working Days-এ দেওয়া মাস থেকে (ডিফল্ট জুলাই) | Session ২০২৬-২৭ = জুলাই ২০২৬ – জুন ২০২৭ |
 
 শিক্ষাবর্ষ সবসময় শুরুর বছর দিয়ে চেনা হয়। শিক্ষক বরাদ্দ, পরীক্ষা ও প্রমোশন - সব জায়গায় এই শিক্ষাবর্ষ ব্যবহৃত হয়।
 

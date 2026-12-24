@@ -74,7 +74,7 @@
 | Fund Management | Transaction Categories, Fund Transactions, Account Transfers, Account Ledger, Account Statement | [১০. Fund Management](../features/10-fund-management.md) |
 | User Management | Roles & Permissions | [১১. User Management](../features/11-user-management.md) |
 | Activity Log | Activity Log, Search Misses (শুধু Super Admin) | [১২. Activity Log](../features/12-activity-log.md) |
-| Institute Settings | Institute Settings, Grading Scale, Question Bank | [১৩. Institute Settings](../features/13-school-settings.md) |
+| Institute Settings | Institute Settings (ক্লিক করলে নিচে সাব মেনু: Institute Profile, Logo, Seal & Signature, Session & Working Days, Result Settings, Marksheet Settings, Print Documents), Grading Scale, Question Bank | [১৩. Institute Settings](../features/13-school-settings.md) |
 | (গ্রুপ ছাড়া) | My ID Card - শুধু স্টাফ দেখেন, নিজের আইডি কার্ডের প্রিভিউ ও ছবির পজিশন | [৭.৮ Teacher ID Card ও Staff ID Card](../features/07-document-management.md#৭৮-teacher-id-card-ও-staff-id-card) |
 | - | Question Bank (সংযুক্ত থাকলে, নতুন ট্যাবে খোলে) | [১৩.৪](../features/13-school-settings.md#১৩৪-question-bank---প্রশ্নব্যাংক-সংযোগ) |
 
@@ -83,6 +83,8 @@
 কোন কাজ কোন মেনুতে আছে মনে না থাকলে খুঁজে নিন। উপরের বারে **মেনু খুঁজুন** বক্সে চাপুন, অথবা কীবোর্ডে **Ctrl + K** (Mac-এ **⌘ + K**) বা **/** চাপুন। একটা খোঁজার জানালা খুলবে।
 
 **ধাপ ১:** কী খুঁজছেন লিখুন - বাংলা, ইংরেজি বা বাংলিশ যেকোনোভাবে, এমনকি প্রশ্নের মতো করেও। যেমন: `আইডি কার্ড`, `id card`, `exam mark`, `মার্কস কিভাবে দিব`, `ফি কিভাবে নিব`, `hajira`। শিক্ষার্থীর নাম, Student ID বা রোল লিখলে শিক্ষার্থীও খুঁজে পাবেন।
+
+লেখার সময় বক্সের বাঁ পাশের 🔍 চিহ্নের জায়গায় একটা ছোট ঘুরন্ত গোল চাকা দেখাবে - মানে আপনার লেখা খোঁজা হচ্ছে। ফলাফল এলে চাকা থেমে আবার 🔍 হয়ে যায়।
 
 **ধাপ ২:** নিচে মিলে যাওয়া ফলাফল ভাগ ভাগ করে আসবে:
 
@@ -93,7 +95,7 @@
 | **কীভাবে করবেন** | এই নির্দেশিকার কোনো অংশ, যেমন **মার্কস এন্ট্রি** | জানালার ভেতরেই খোলে: কোন মেনু দিয়ে যেতে হয় (**মেনু:**) আর ধাপগুলো। নিচে দুটো বাটন - **ওখানে যান →** (সেই মেনুর পেজ খোলে) আর **পুরো নির্দেশিকা পড়ুন ↗** (নতুন ট্যাবে নির্দেশিকার ঠিক সেই অংশ খোলে)। আবার Enter চাপলেও সেই পেজে যায় |
 | **শিক্ষার্থী** | নাম, Student ID বা রোল মিললে শিক্ষার্থী - নিচে ক্লাস, সেকশন, রোল ও ID লেখা থাকে | শিক্ষার্থীর প্রোফাইল খোলে |
 
-প্রতিটা ফলাফলের নিচে লেখা থাকে সেটা কোথায় (যেমন `Institute Settings › Institute Settings › Marksheet Columns & Page`) আর এক লাইনে কী কাজের।
+প্রতিটা ফলাফলের নিচে লেখা থাকে সেটা কোথায় (যেমন `Institute Settings › Institute Settings › Marksheet Settings › Marksheet Columns & Page`) আর এক লাইনে কী কাজের।
 
 **ধাপ ৩:** যেটায় যেতে চান সেটায় চাপুন, অথবা **↑ ↓** দিয়ে বেছে **Enter** চাপুন। **Ctrl + Enter** চাপলে নতুন ট্যাবে খোলে। বন্ধ করতে **Esc**।
 
@@ -109,6 +111,9 @@
 - কিছু না পেলে অন্য শব্দে চেষ্টা করুন - যেমন বাংলার বদলে ইংরেজি নাম। যে লেখায় কিছু পাওয়া যায়নি সেটা মনে রাখা হয়, Super Admin **Activity Log → Search Misses**-এ দেখতে পান ([১২.৮](../features/12-activity-log.md#১২৮-search-misses---খোঁজায়-যা-পাওয়া-যায়নি))।
 
 **নির্দেশিকা প্যানেলের ভেতরেই:** **পুরো নির্দেশিকা পড়ুন** চাপলে এই ব্যবহার নির্দেশিকাই প্যানেলের ভেতরে খোলে - বাঁ পাশে সব অধ্যায়ের তালিকা, ডানে লেখা। এক অধ্যায়ের লিংক থেকে অন্য অধ্যায়েও যাওয়া যায়।
+
+শিক্ষক প্যানেলেও একই খোঁজা আছে - [খ.৩ক](teacher-panel.md#খ৩ক-মেনু-ও-ফিচার-খোঁজা-ctrl--k)।
+
 ## ক.৫ নতুন স্কুল সেটআপের চেকলিস্ট
 
 সুপার অ্যাডমিন হিসেবে এই ক্রমে কাজ করুন:
@@ -116,7 +121,7 @@
 | ক্রম | কাজ | মেনু |
 |---|---|---|
 | ১ | নিজের পাসওয়ার্ড বদলান, স্বাক্ষরের ছবি দিন (ফি স্লিপের জন্য) | উপরে ডানে নিজের নাম → প্রোফাইল |
-| ২ | প্রতিষ্ঠানের তথ্য, Institute Code, সাপ্তাহিক ছুটি, লোগো, স্বাক্ষর, সিল | Institute Settings → Institute Settings |
+| ২ | প্রতিষ্ঠানের তথ্য, Institute Code, সাপ্তাহিক ছুটি, লোগো, স্বাক্ষর, সিল | Institute Settings → Institute Settings → Institute Profile, Logo, Seal & Signature ও Session & Working Days |
 | ৩ | গ্রেডিং স্কেল দেখে নিন | Institute Settings → Grading Scale |
 | ৪ | admin ও staff রোলে অনুমতি দিন | User Management → Roles & Permissions |
 | ৫ | উপস্থিতির সময় ও দেরির সীমা | Attendance → Settings |

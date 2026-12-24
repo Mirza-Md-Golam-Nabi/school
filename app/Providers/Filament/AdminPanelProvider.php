@@ -6,6 +6,7 @@ use App\Filament\Admin\Pages\Auth\EditProfile;
 use App\Filament\Admin\Pages\Auth\Login;
 use App\Filament\Admin\Pages\Auth\RequestPasswordReset;
 use App\Filament\Admin\Pages\Dashboard;
+use App\Filament\Pages\InstituteSettings\InstituteSettingsPage;
 use App\Filament\Plugins\FeatureSearchPlugin;
 use App\Filament\Plugins\PushNotificationPlugin;
 use App\Filament\Plugins\PwaInstallPlugin;
@@ -79,6 +80,7 @@ class AdminPanelProvider extends PanelProvider
             ])
             ->navigationItems([
                 QuestionBankConnection::navigationItem('school'),
+                InstituteSettingsPage::parentNavigationItem(),
             ])
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\Filament\Pages')

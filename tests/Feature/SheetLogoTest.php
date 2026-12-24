@@ -12,7 +12,7 @@ use App\Enums\MarksheetLogoPosition;
 use App\Enums\StudentStatus;
 use App\Enums\SubjectType;
 use App\Enums\UserType;
-use App\Filament\Pages\SchoolSettings;
+use App\Filament\Pages\InstituteSettings\PrintDocumentSettings;
 use App\Models\Classes;
 use App\Models\ClassGroupSubject;
 use App\Models\Exam;
@@ -167,7 +167,7 @@ it('saves each sheet\'s logo choice in Institute Settings, keeping the position 
     $tabulation = LogoSheet::TabulationSheet;
     $report = LogoSheet::ExamReport;
 
-    Livewire::test(SchoolSettings::class)
+    Livewire::test(PrintDocumentSettings::class)
         ->assertSchemaStateSet([
             $tabulation->showSetting() => true,
             $tabulation->positionSetting() => MarksheetLogoPosition::Left,
@@ -182,7 +182,7 @@ it('saves each sheet\'s logo choice in Institute Settings, keeping the position 
         ->and($tabulation->showsLogo())->toBeTrue()
         ->and($report->showsLogo())->toBeFalse();
 
-    Livewire::test(SchoolSettings::class)
+    Livewire::test(PrintDocumentSettings::class)
         ->fillForm([$tabulation->showSetting() => false])
         ->call('save')
         ->assertHasNoFormErrors();

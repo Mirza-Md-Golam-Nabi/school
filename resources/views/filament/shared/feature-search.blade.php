@@ -26,6 +26,10 @@
     .fs-input-row { display: flex; align-items: center; gap: .6rem; padding: .85rem 1rem; border-bottom: 1px solid rgb(226 232 240); }
     .dark .fs-input-row { border-color: rgb(255 255 255 / .08); }
     .fs-input-row svg { width: 1.25rem; height: 1.25rem; flex: none; color: rgb(148 163 184); }
+    .fs-spinner { flex: none; width: 1.15rem; height: 1.15rem; margin: .05rem; border-radius: 999px; border: 2px solid color-mix(in oklab, var(--primary-500) 22%, transparent); border-top-color: var(--primary-500); animation: fs-spin .7s linear infinite; }
+    @keyframes fs-spin { to { transform: rotate(360deg); } }
+    @media (prefers-reduced-motion: reduce) { .fs-spinner { animation-duration: 1.6s; } }
+    .fs-sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
     .fs-input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font-size: 1rem; color: inherit; box-shadow: none !important; padding: 0; }
     .fs-input::placeholder { color: rgb(148 163 184); }
     .fs-esc { font-size: .68rem; padding: .1rem .4rem; border-radius: .35rem; border: 1px solid rgb(203 213 225); color: rgb(100 116 139); cursor: pointer; background: transparent; }
@@ -125,7 +129,7 @@
     };
 
     (function () {
-        const parameter = @js(\App\Support\FeatureSearch\AdminFeatureSearchCatalog::TARGET_PARAMETER);
+        const parameter = @js(\App\Support\FeatureSearch\FeatureSearchCatalog::TARGET_PARAMETER);
         const url = new URL(window.location.href);
         const target = url.searchParams.get(parameter);
 
@@ -149,6 +153,8 @@
             results: [],
             active: 0,
             loading: false,
+            pending: false,
+            requestId: 0,
             searched: false,
             recent: [],
             examples: ['আইডি কার্ড', 'exam mark', 'মার্কশিট', 'ফি কিভাবে নিব', 'রেজাল্ট প্রকাশ', 'ভর্তি'],
@@ -211,12 +217,15 @@
                 this.expanded = null;
 
                 if (this.query.trim() === '') {
+                    this.controller?.abort();
                     this.results = [];
                     this.searched = false;
+                    this.pending = false;
 
                     return;
                 }
 
+                this.pending = true;
                 this.timer = setTimeout(() => this.fetchResults(), 180);
             },
 
@@ -224,6 +233,7 @@
                 this.controller?.abort();
                 this.controller = new AbortController();
                 this.loading = true;
+                const requestId = ++this.requestId;
 
                 try {
                     const url = new URL(config.url, window.location.origin);
@@ -238,13 +248,17 @@
 
                     if (this.results.length === 0) {
                         this.missTimer = setTimeout(() => this.logMiss(), 1500);
-                    }                } catch (e) {
+                    }
+                } catch (e) {
                     if (e.name !== 'AbortError') {
                         this.results = [];
                         this.searched = true;
                     }
                 } finally {
-                    this.loading = false;
+                    if (requestId === this.requestId) {
+                        this.loading = false;
+                        this.pending = false;
+                    }
                 }
             },
 
@@ -353,7 +367,9 @@
     >
         <div class="fs-panel" role="dialog" aria-modal="true" aria-label="মেনু বা ফিচার খুঁজুন">
             <div class="fs-input-row">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+                <svg x-show="! pending" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+                <span class="fs-spinner" x-show="pending" x-cloak aria-hidden="true"></span>
+                <span class="fs-sr-only" role="status" aria-live="polite" x-text="pending ? 'খোঁজা হচ্ছে…' : ''"></span>
                 <input
                     x-ref="input"
                     x-model="query"
@@ -425,7 +441,7 @@
                     </div>
                 </div>
 
-                <div class="fs-empty" x-show="query.trim() !== '' && searched && ! loading && results.length === 0">
+                <div class="fs-empty" x-show="query.trim() !== '' && searched && ! pending && results.length === 0">
                     "<span x-text="query"></span>" দিয়ে কিছু পাওয়া যায়নি। অন্য শব্দে চেষ্টা করুন - যেমন বাংলার বদলে ইংরেজি।
                 </div>
             </div>

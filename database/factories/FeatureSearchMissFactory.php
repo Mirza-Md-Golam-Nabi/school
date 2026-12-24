@@ -18,6 +18,7 @@ class FeatureSearchMissFactory extends Factory
     public function definition(): array
     {
         return [
+            'panel' => 'admin',
             'query' => fake()->unique()->words(2, true),
             'times' => 1,
             'last_user_id' => null,

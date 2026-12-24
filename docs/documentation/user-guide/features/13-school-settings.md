@@ -19,7 +19,7 @@
 
 | মেনু | কাজ |
 |---|---|
-| Institute Settings | প্রতিষ্ঠানের তথ্য, ছুটির দিন, শিক্ষাবর্ষ, লোগো-স্বাক্ষর, রেজাল্ট, ডকুমেন্ট |
+| Institute Settings | এখানে ক্লিক করলে নিচে ৬টা সাব মেনু খোলে - প্রতিষ্ঠানের তথ্য, লোগো-স্বাক্ষর, ছুটির দিন ও শিক্ষাবর্ষ, রেজাল্ট, মার্কশিট ও অন্যান্য ডকুমেন্ট (দেখুন ১৩.২) |
 | Grading Scale | গ্রেড ও গ্রেড পয়েন্ট |
 | Question Bank | প্রশ্নব্যাংক অ্যাপের সাথে সংযোগ |
 
@@ -27,11 +27,28 @@
 
 **মেনু:** Institute Settings → Institute Settings
 
-সব ঘর পূরণ করে নিচে **Save Settings** চাপুন।
+বাম পাশের **Institute Settings** গ্রুপের ভিতরে আবার **Institute Settings** নামে একটা মেনু আছে। এতে ক্লিক করলে প্রথম সাব মেনু **Institute Profile** খোলে, আর তার নিচে সব সাব মেনু দেখা যায়:
 
-`[স্ক্রিনশট: Institute Settings]`
+| সাব মেনু | ভিতরে যা আছে |
+|---|---|
+| Institute Profile | প্রতিষ্ঠানের নাম, কোড, ঠিকানা, EIIN ও প্রতিষ্ঠার সাল |
+| Logo, Seal & Signature | লোগো, সিল, প্রধানের পদবি ও স্বাক্ষর |
+| Session & Working Days | সাপ্তাহিক ছুটির দিন ও কলেজের শিক্ষাবর্ষ শুরুর মাস |
+| Result Settings | রেজাল্টের পূর্ণমান, মেধাক্রম, ফল প্রকাশের তারিখ, উপস্থিতির নম্বরের ধাপ ও মার্জ করা বিষয়ের নিয়ম |
+| Marksheet Settings | মার্কশিটের লোগো, জলছাপ, র‍্যাংক, QR, শিক্ষার্থীর ডাউনলোড, কলামের নাম ও পৃষ্ঠার দিক |
+| Print Documents | প্রবেশপত্র, Tabulation Sheet, Exam Report ও ফি রশিদের সেটিং |
 
-### ক. General - সাধারণ
+প্রতিটা সাব মেনুতে ঘর পূরণ করে উপরের **Save Settings** চাপুন।
+
+**মনে রাখুন:** প্রতিটা সাব মেনুর **Save Settings** শুধু সেই পেজের ঘরগুলো সেভ করে। তাই এক পেজে বদলে Save না করে অন্য পেজে গেলে সেই পরিবর্তন হারিয়ে যায়।
+
+`[স্ক্রিনশট: Institute Settings-এর সাব মেনু]`
+
+### ক. Institute Profile - প্রতিষ্ঠানের তথ্য
+
+**মেনু:** Institute Settings → Institute Settings → Institute Profile
+
+#### Name & Code
 
 | ঘর | বিবরণ |
 |---|---|
@@ -41,35 +58,59 @@
 
 **সতর্কতা:** Institute Code বদলালে শুধু **নতুন** শিক্ষার্থীর ID-তে প্রভাব পড়ে। আগে তৈরি ID বদলায় না। তাই প্রথম শিক্ষার্থী ভর্তির আগেই ঠিক করে নিন।
 
-### খ. Working Days - সাপ্তাহিক ছুটি
+#### Address & EIIN
 
-**Weekend Days** - যে দিনগুলো সাপ্তাহিক ছুটি (যেমন শুক্রবার, শনিবার)। এই দিনগুলো উপস্থিতি, ছুটির আবেদন ও রিপোর্টে কার্যদিবস হিসেবে গোনা হয় না।
+| ঘর | বিবরণ |
+|---|---|
+| Institute Address | ঠিকানা (ইংরেজি) |
+| Institute Address (বাংলা) | বাংলা ডকুমেন্টের জন্য। খালি রাখলে ইংরেজি ঠিকানা। |
+| EIIN Number | ডকুমেন্টে প্রতিষ্ঠানের নামের নিচে "EIIN: …" হিসেবে ছাপা হয় |
+| Established Year | প্রতিষ্ঠার সাল |
 
-সরকারি ছুটির জন্য দেখুন [HR & Staff → Public Holidays](08-hr-and-staff.md)।
+### খ. Logo, Seal & Signature - লোগো, সিল ও স্বাক্ষর
 
-### গ. Academic Session - শিক্ষাবর্ষ
-
-**College Session Start Month** - কলেজের (একাদশ-দ্বাদশ) শিক্ষাবর্ষ কোন মাসে শুরু হয় (ডিফল্ট জুলাই → সেশন ২০২৬-২৭)। প্রতিষ্ঠানের বাকি সব ক্লাসের শিক্ষাবর্ষ জানুয়ারি থেকে ডিসেম্বর।
-
-### ঘ. Branding - লোগো, সিল ও স্বাক্ষর
+**মেনু:** Institute Settings → Institute Settings → Logo, Seal & Signature
 
 অ্যাডমিট কার্ড, মার্কশিট, আইডি কার্ড ইত্যাদি সব ডকুমেন্টে ব্যবহৃত হয়।
+
+#### Logo & Seal
 
 | ঘর | বিবরণ |
 |---|---|
 | Institute Logo | প্রতিষ্ঠানের লোগো (হোম পেজেও দেখায়) |
 | Institute Seal / Stamp | প্রতিষ্ঠানের সিল |
+
+#### Head Signatory
+
+| ঘর | বিবরণ |
+|---|---|
 | Head Signatory Title (English) | প্রধানের পদবি, যেমন Headmaster, Principal - স্বাক্ষরের নিচে ছাপা হয় |
 | Head Signatory Title (বাংলা) | যেমন প্রধান শিক্ষক, অধ্যক্ষ |
 | Head Signatory's Signature | প্রধানের স্বাক্ষরের ছবি |
-| Institute Address | ঠিকানা (ইংরেজি) |
-| Institute Address (বাংলা) | বাংলা ডকুমেন্টের জন্য |
-| EIIN Number | ডকুমেন্টে প্রতিষ্ঠানের নামের নিচে "EIIN: …" হিসেবে ছাপা হয় |
-| Established Year | প্রতিষ্ঠার সাল |
 
 **টিপস:** স্বাক্ষর ও সিলের ছবি সাদা বা স্বচ্ছ ব্যাকগ্রাউন্ডে দিন, যাতে ডকুমেন্টে পরিষ্কার দেখায়।
 
-### ঙ. Result - রেজাল্ট
+### গ. Session & Working Days - ছুটির দিন ও শিক্ষাবর্ষ
+
+**মেনু:** Institute Settings → Institute Settings → Session & Working Days
+
+#### Working Days
+
+**Weekend Days** - যে দিনগুলো সাপ্তাহিক ছুটি (যেমন শুক্রবার, শনিবার)। এই দিনগুলো উপস্থিতি, ছুটির আবেদন ও রিপোর্টে কার্যদিবস হিসেবে গোনা হয় না।
+
+সরকারি ছুটির জন্য দেখুন [HR & Staff → Public Holidays](08-hr-and-staff.md)।
+
+#### Academic Session
+
+**College Session Start Month** - কলেজের (একাদশ-দ্বাদশ) শিক্ষাবর্ষ কোন মাসে শুরু হয় (ডিফল্ট জুলাই → সেশন ২০২৬-২৭)। প্রতিষ্ঠানের বাকি সব ক্লাসের শিক্ষাবর্ষ জানুয়ারি থেকে ডিসেম্বর।
+
+### ঘ. Result Settings - রেজাল্টের নিয়ম
+
+**মেনু:** Institute Settings → Institute Settings → Result Settings
+
+গ্রেড ও গ্রেড পয়েন্ট এখানে নয়, **Grading Scale** মেনুতে (১৩.৩)।
+
+#### Result
 
 **Result Full Marks** - Result Rule-এ পূর্ণমান না দিলে রেজাল্ট এই মানে তৈরি হয় (ডিফল্ট ১০০)।
 
@@ -86,7 +127,7 @@
 
 **Show Result Published Date** - চালু থাকলে (ডিফল্ট) মার্কশিট, Tabulation Sheet, Exam Report ও মার্কশিট যাচাইয়ের পেজে **Result Published: 23 December 2026**-এর মতো ফল প্রকাশের তারিখ দেখায়। তারিখটা আসে পরীক্ষার **Result Published On** থেকে, ফাঁকা থাকলে প্রকাশের আগে শিডিউলের তারিখ ([ফল প্রকাশের তারিখ](01-academic-structure.md#ফল-প্রকাশের-তারিখ-result-published))। বদলালে আগে তৈরি মার্কশিট নিজে বদলায় না - আবার **Generate Marksheets** চালান।
 
-**Attendance Marks - উপস্থিতির নম্বরের সাধারণ ধাপ**
+#### Attendance Marks - উপস্থিতির নম্বরের সাধারণ ধাপ
 
 উপস্থিতি থেকে কত নম্বর পাবে (যেমন ৯০% উপস্থিতিতে ১০, ৮০%-এ ৯), সেই টেবিল এখানে **একবার** লিখুন। সব ক্লাস ও সব Result Rule (Half Yearly, Yearly, Pre-test...) এই টেবিল থেকে নম্বর নেয় - নিয়মের উপস্থিতি অংশে **Use the common steps from Institute Settings** চালু থাকলে। নিয়ম বদলাতে চাইলে শুধু এখানে বদলান।
 
@@ -103,7 +144,7 @@
 - কোনো নিয়মে উপস্থিতির নম্বর টেবিলের সমান না হলে (যেমন টেবিল ১০ নম্বরের, কিন্তু নিয়মে উপস্থিতি ৫ নম্বর) Save করার পর সতর্কবার্তা আসে এবং কোন কোন নিয়ম মিলছে না তা দেখায়। সেই নিয়মগুলোতে উপস্থিতির ভাগ বদলান। না বদলালে সব ধাপ ও পাস নম্বর অনুপাতে বসবে (৯০% = ১০ হয়ে যাবে ৫)।
 - যে পরীক্ষার রেজাল্ট Publish হয়ে গেছে, টেবিল বদলালেও তার রেজাল্ট বদলায় না। Publish না হওয়া পরীক্ষায় পরের হিসাবে নতুন টেবিল খাটে।
 
-### চ. Merged Subjects - মার্জের ডিফল্ট নিয়ম
+#### Merged Subjects - মার্জের ডিফল্ট নিয়ম
 
 দুইটা বিষয় মিলে একটা বিষয় (যেমন বাংলা ১ম + ২য় পত্র = বাংলা) - সব মার্জের ডিফল্ট নিয়ম। কোনো মার্জে চাইলে ক্লাস বা পরীক্ষা থেকে আলাদা নিয়ম দেওয়া যায়।
 
@@ -116,14 +157,11 @@
 
 বিস্তারিত: [Academic Structure → বিষয় মার্জ](01-academic-structure.md)।
 
-### ছ. Admit Card
+### ঙ. Marksheet Settings - মার্কশিট
 
-| ঘর | বিবরণ |
-|---|---|
-| Footer Text | কার্ডের নিচে ছাপা লেখা (যেমন "পরীক্ষার হলে মোবাইল নিষিদ্ধ") |
-| Show Verification QR Code | কার্ডে যাচাইয়ের QR কোড |
+**মেনু:** Institute Settings → Institute Settings → Marksheet Settings
 
-### জ. Marksheet
+#### Marksheet
 
 | ঘর | বিবরণ |
 |---|---|
@@ -140,7 +178,7 @@
 
 **মনে রাখুন:** Title Box Width, Show Class & Section Rank ও Hide Rank of Failed Students বদলালে আগে তৈরি মার্কশিট নিজে বদলায় না - আবার **Generate Marksheets** চালান। যাচাইয়ের পেজে মেধাক্রম লুকানো সাথে সাথে কার্যকর হয়।
 
-### জক. Marksheet Columns & Page
+#### Marksheet Columns & Page
 
 মার্কশিটের নম্বরের টেবিলের কলামের নাম, কোন কলাম লুকানো থাকবে ও পৃষ্ঠার দিক - পুরো প্রতিষ্ঠানের ডিফল্ট।
 
@@ -156,7 +194,18 @@
 - কোনো ক্লাস চাইলে **Classes → Edit → Marksheet** থেকে নিজের জন্য আলাদা নাম, লুকানো, Show Out Of Marks, Show Fractions ও দিক দিতে পারে।
 - কলামগুলোর বিবরণ: [Document Management → মার্কশিটের কলাম ও পৃষ্ঠার দিক](07-document-management.md#৭৫ক-মার্কশিটের-কলাম-ও-পৃষ্ঠার-দিক)।
 
-### জখ. Tabulation Sheet ও Exam Report
+### চ. Print Documents - অন্যান্য ছাপা ডকুমেন্ট
+
+**মেনু:** Institute Settings → Institute Settings → Print Documents
+
+#### Admit Card
+
+| ঘর | বিবরণ |
+|---|---|
+| Footer Text | কার্ডের নিচে ছাপা লেখা (যেমন "পরীক্ষার হলে মোবাইল নিষিদ্ধ") |
+| Show Verification QR Code | কার্ডে যাচাইয়ের QR কোড |
+
+#### Tabulation Sheet ও Exam Report
 
 দুটো আলাদা অংশ - ট্যাবুলেশন শিট ও রেজাল্ট রিপোর্টের PDF-এর জন্য লোগো আলাদা করে ঠিক করা যায়। দুটোতেই একই ঘর:
 
@@ -167,11 +216,11 @@
 
 **মনে রাখুন:**
 
-- লোগো আসে Branding অংশের **Institute Logo** থেকে। সেখানে লোগো আপলোড করা না থাকলে শুধু নাম ও ঠিকানা ছাপা হয়।
+- লোগো আসে **Logo, Seal & Signature** সাব মেনুর **Institute Logo** থেকে। সেখানে লোগো আপলোড করা না থাকলে শুধু নাম ও ঠিকানা ছাপা হয়।
 - মাঝখানে বসালে উপরে বাড়তি জায়গা লাগে, তাই এক পাতায় কম শিক্ষার্থী ধরতে পারে।
 - পরিবর্তন পরের ডাউনলোড থেকেই দেখা যায়, আবার Calculate Rankings করতে হয় না।
 
-### ঝ. Fee Payment Slip
+#### Fee Payment Slip
 
 **Show Verification QR Code** - রসিদে QR, যাতে জাল বা ঘষামাজা করা রসিদ ধরা পড়ে।
 
@@ -248,16 +297,19 @@
 ## ১৩.৬ সাধারণ প্রশ্ন ও সমাধান
 
 **প্রশ্ন: ডকুমেন্টে লোগো বা স্বাক্ষর আসছে না।**
-উত্তর: Branding অংশে ছবি আপলোড করে Save করুন, তারপর ডকুমেন্ট আবার Generate করুন।
+উত্তর: Institute Settings → Institute Settings → **Logo, Seal & Signature**-এ ছবি আপলোড করে Save করুন, তারপর ডকুমেন্ট আবার Generate করুন।
 
 **প্রশ্ন: Student ID-র প্রথম ৩ সংখ্যা ভুল।**
-উত্তর: Institute Code ঠিক করুন। তবে আগে তৈরি ID বদলাবে না - শুধু নতুনদের ঠিক হবে।
+উত্তর: **Institute Profile** সাব মেনুতে Institute Code ঠিক করুন। তবে আগে তৈরি ID বদলাবে না - শুধু নতুনদের ঠিক হবে।
 
 **প্রশ্ন: শুক্রবারেও উপস্থিতি Absent হচ্ছে।**
-উত্তর: Weekend Days-এ শুক্রবার টিক দেওয়া নেই।
+উত্তর: **Session & Working Days** সাব মেনুর Weekend Days-এ শুক্রবার টিক দেওয়া নেই।
 
 **প্রশ্ন: উপস্থিতির নম্বরের ধাপ বদলাতে প্রতিটা Result Rule খুলতে হচ্ছে।**
-উত্তর: Institute Settings → Result-এর **Attendance Steps**-এ একবার লিখুন, আর প্রতিটা নিয়মের উপস্থিতি অংশে **Use the common steps from Institute Settings** চালু রাখুন। এরপর বদলাতে শুধু Institute Settings-এ বদলালেই হবে।
+উত্তর: Institute Settings → Institute Settings → **Result Settings**-এর **Attendance Steps**-এ একবার লিখুন, আর প্রতিটা নিয়মের উপস্থিতি অংশে **Use the common steps from Institute Settings** চালু রাখুন। এরপর বদলাতে শুধু সেখানে বদলালেই হবে।
+
+**প্রশ্ন: আগের Institute Settings পেজের সব ঘর এখন কোথায়?**
+উত্তর: ঘরগুলো ৬টা সাব মেনুতে ভাগ হয়েছে - কোনটা কোথায় তা ১৩.২-এর টেবিলে দেখুন। অথবা **Ctrl+K** চেপে ঘরের নাম লিখে খুঁজুন।
 
 **প্রশ্ন: কলেজের সেশন ভুল দেখাচ্ছে।**
 উত্তর: College Session Start Month ঠিক আছে কিনা এবং ক্লাসের Level = College কিনা দেখুন।

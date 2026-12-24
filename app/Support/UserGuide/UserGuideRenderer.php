@@ -16,7 +16,7 @@ class UserGuideRenderer
     /**
      * @param  Closure(string $name): string  $urlForFile  The panel URL of a guide file.
      */
-    public function render(string $name, Closure $urlForFile): string
+    public function render(string $name, Closure $urlForFile, string $panelId = 'admin'): string
     {
         $markdown = (string) @file_get_contents(UserGuideFiles::path($name));
 
@@ -27,7 +27,7 @@ class UserGuideRenderer
 
         $html = $this->addHeadingAnchors($html);
 
-        return $this->rewriteLinks($html, $name, $urlForFile);
+        return $this->rewriteLinks($html, $name, $urlForFile, $panelId);
     }
 
     private function addHeadingAnchors(string $html): string
@@ -45,13 +45,16 @@ class UserGuideRenderer
     }
 
     /**
+     * A link to a guide file the panel does not show (the teacher guide's
+     * links to admin chapters) loses its address and reads as plain text.
+     *
      * @param  Closure(string $name): string  $urlForFile
      */
-    private function rewriteLinks(string $html, string $name, Closure $urlForFile): string
+    private function rewriteLinks(string $html, string $name, Closure $urlForFile, string $panelId): string
     {
         $directory = str_contains($name, '/') ? dirname($name) : '';
 
-        return preg_replace_callback('/href="([^"]+)"/u', function (array $match) use ($directory, $urlForFile): string {
+        return preg_replace_callback('/href="([^"]+)"/u', function (array $match) use ($directory, $urlForFile, $panelId): string {
             $href = html_entity_decode($match[1], ENT_QUOTES | ENT_HTML5);
 
             if (preg_match('/^[a-z][a-z0-9+.-]*:/i', $href) || str_starts_with($href, '#')) {
@@ -66,8 +69,8 @@ class UserGuideRenderer
 
             $target = $this->resolve($directory, substr((string) $path, 0, -3));
 
-            if (! UserGuideFiles::exists($target)) {
-                return $match[0];
+            if (! UserGuideFiles::exists($target, $panelId)) {
+                return 'data-guide-elsewhere';
             }
 
             $url = $urlForFile($target).($fragment !== null ? '#'.$fragment : '');

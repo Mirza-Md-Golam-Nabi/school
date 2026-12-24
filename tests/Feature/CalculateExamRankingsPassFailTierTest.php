@@ -6,7 +6,7 @@ use App\Enums\MeritRankOrder;
 use App\Enums\StudentStatus;
 use App\Enums\SubjectType;
 use App\Enums\UserType;
-use App\Filament\Pages\SchoolSettings;
+use App\Filament\Pages\InstituteSettings\ResultSettings;
 use App\Filament\Resources\Classes\Pages\EditClasses;
 use App\Models\Classes;
 use App\Models\Exam;
@@ -181,7 +181,7 @@ it('saves the merit position order from Institute Settings and the class form', 
 
     SchoolSetting::set('school_name', 'Test School');
 
-    Livewire::test(SchoolSettings::class)
+    Livewire::test(ResultSettings::class)
         ->assertSet('data.'.MeritRankOrder::SETTING, MeritRankOrder::GpaFirst->value)
         ->set('data.'.MeritRankOrder::SETTING, MeritRankOrder::TotalMarksFirst->value)
         ->call('save')

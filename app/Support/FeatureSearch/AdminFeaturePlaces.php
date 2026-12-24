@@ -3,8 +3,13 @@
 namespace App\Support\FeatureSearch;
 
 use App\Enums\LogoSheet;
+use App\Filament\Pages\InstituteSettings\BrandingSettings;
+use App\Filament\Pages\InstituteSettings\InstituteProfileSettings;
+use App\Filament\Pages\InstituteSettings\MarksheetSettings;
+use App\Filament\Pages\InstituteSettings\PrintDocumentSettings;
+use App\Filament\Pages\InstituteSettings\ResultSettings;
+use App\Filament\Pages\InstituteSettings\SessionWorkingDaysSettings;
 use App\Filament\Pages\ManageAttendanceSettings;
-use App\Filament\Pages\SchoolSettings;
 use App\Filament\Pages\SmsSettings;
 use App\Filament\Resources\AdmitCards\AdmitCardResource;
 use App\Filament\Resources\FeePayments\FeePaymentResource;
@@ -45,66 +50,91 @@ class AdminFeaturePlaces
     {
         $places = [
             [
-                'target' => 'General',
+                'page' => InstituteProfileSettings::class,
+                'target' => 'Name & Code',
                 'title' => 'প্রতিষ্ঠানের নাম ও কোড',
                 'keywords' => ['স্কুলের নাম', 'প্রতিষ্ঠানের নাম', 'school name', 'institute name', 'institute code', 'কোড'],
                 'description' => 'প্রতিষ্ঠানের নাম (ইংরেজি ও বাংলা) এবং কোড',
             ],
             [
+                'page' => SessionWorkingDaysSettings::class,
                 'target' => 'Working Days',
                 'title' => 'সাপ্তাহিক ছুটির দিন',
                 'keywords' => ['সাপ্তাহিক ছুটি', 'weekend', 'শুক্রবার', 'শনিবার', 'friday', 'working days', 'কর্মদিবস'],
                 'description' => 'সপ্তাহের কোন দিন স্কুল বন্ধ',
             ],
             [
+                'page' => SessionWorkingDaysSettings::class,
                 'target' => 'Academic Session',
                 'title' => 'কলেজের সেশন শুরুর মাস',
                 'keywords' => ['সেশন', 'শিক্ষাবর্ষ', 'session', 'college session', 'কলেজ'],
                 'description' => 'কলেজের শিক্ষাবর্ষ কোন মাসে শুরু',
             ],
             [
-                'target' => 'Branding',
-                'title' => 'লোগো, সিল, স্বাক্ষর ও ঠিকানা',
-                'keywords' => ['লোগো', 'logo', 'সিল', 'seal', 'stamp', 'স্বাক্ষর', 'signature', 'প্রধান শিক্ষক', 'principal', 'ঠিকানা', 'address', 'eiin', 'প্রতিষ্ঠার সাল'],
-                'description' => 'সব ডকুমেন্টে ছাপা হওয়া লোগো, সিল, প্রধানের স্বাক্ষর, ঠিকানা ও EIIN',
+                'page' => InstituteProfileSettings::class,
+                'target' => 'Address & EIIN',
+                'title' => 'প্রতিষ্ঠানের ঠিকানা, EIIN ও প্রতিষ্ঠার সাল',
+                'keywords' => ['ঠিকানা', 'address', 'eiin', 'প্রতিষ্ঠার সাল', 'established year'],
+                'description' => 'ডকুমেন্টে নামের নিচে ছাপা ঠিকানা, EIIN ও প্রতিষ্ঠার সাল',
             ],
             [
+                'page' => BrandingSettings::class,
+                'target' => 'Logo & Seal',
+                'title' => 'প্রতিষ্ঠানের লোগো ও সিল',
+                'keywords' => ['লোগো', 'logo', 'সিল', 'seal', 'stamp', 'মোহর'],
+                'description' => 'সব ডকুমেন্টে ছাপা হওয়া লোগো ও সিল',
+            ],
+            [
+                'page' => BrandingSettings::class,
+                'target' => 'Head Signatory',
+                'title' => 'প্রধানের পদবি ও স্বাক্ষর',
+                'keywords' => ['স্বাক্ষর', 'signature', 'প্রধান শিক্ষক', 'principal', 'অধ্যক্ষ', 'head teacher', 'পদবি'],
+                'description' => 'ডকুমেন্টে প্রধানের স্বাক্ষর ও তার নিচের পদবি',
+            ],
+            [
+                'page' => ResultSettings::class,
                 'target' => 'Result',
                 'title' => 'রেজাল্টের পূর্ণমান, মেধাক্রম ও প্রকাশের তারিখ',
                 'keywords' => ['মেধাক্রম', 'merit order', 'rank order', 'পূর্ণমান', 'full marks', 'প্রকাশের তারিখ', 'published date', 'result setting'],
                 'description' => 'রেজাল্টের পূর্ণমান, মেধাক্রম কীভাবে হবে ও প্রকাশের তারিখ দেখানো',
             ],
             [
+                'page' => ResultSettings::class,
                 'target' => 'Attendance Marks',
                 'title' => 'উপস্থিতির নম্বরের ধাপ',
                 'keywords' => ['উপস্থিতির নম্বর', 'attendance marks', 'হাজিরার নম্বর', 'attendance steps'],
                 'description' => 'কত শতাংশ উপস্থিতিতে কত নম্বর - সব রেজাল্ট রুলের জন্য',
             ],
             [
+                'page' => ResultSettings::class,
                 'target' => 'Merged Subjects',
                 'title' => 'মার্জ করা বিষয়ের পাসের নিয়ম',
                 'keywords' => ['মার্জ', 'merge', 'merged subject', '১ম পত্র', '২য় পত্র', 'first paper', 'second paper', 'পত্র'],
                 'description' => '১ম + ২য় পত্র মিলিয়ে একটা বিষয় - পাস, অনুপস্থিতি ও রাউন্ডিংয়ের নিয়ম',
             ],
             [
+                'page' => PrintDocumentSettings::class,
                 'target' => 'Admit Card',
                 'title' => 'প্রবেশপত্রের ফুটার ও QR কোড',
                 'keywords' => ['প্রবেশপত্র', 'admit card', 'admit footer', 'qr'],
                 'description' => 'প্রবেশপত্রের নিচের লেখা ও যাচাইয়ের QR কোড',
             ],
             [
+                'page' => MarksheetSettings::class,
                 'target' => 'Marksheet',
                 'title' => 'মার্কশিটের লোগো, জলছাপ, র‍্যাংক ও ডাউনলোড',
                 'keywords' => ['মার্কশিট সেটিংস', 'marksheet setting', 'জলছাপ', 'watermark', 'র‍্যাংক', 'rank', 'ফেল করা শিক্ষার্থীর র‍্যাংক', 'qr', 'শিক্ষার্থী মার্কশিট ডাউনলোড', 'student download'],
                 'description' => 'মার্কশিটে লোগো, জলছাপ, ফুটার, র‍্যাংক দেখানো, QR ও শিক্ষার্থীর ডাউনলোড',
             ],
             [
+                'page' => MarksheetSettings::class,
                 'target' => 'Marksheet Columns & Page',
                 'title' => 'মার্কশিটের কলামের নাম ও পৃষ্ঠার দিক',
                 'keywords' => ['মার্কশিটের কলাম', 'column', 'কলাম', 'cq', 'mcq', 'সৃজনশীল', 'portrait', 'landscape', 'পৃষ্ঠার দিক', 'orientation', 'out of'],
                 'description' => 'কলামের নাম বদলানো বা লুকানো, পোর্ট্রেট / ল্যান্ডস্কেপ',
             ],
             [
+                'page' => PrintDocumentSettings::class,
                 'target' => 'Fee Payment Slip',
                 'title' => 'ফি রশিদের QR কোড',
                 'keywords' => ['রশিদ', 'receipt', 'slip', 'ফি রশিদ', 'qr'],
@@ -114,6 +144,7 @@ class AdminFeaturePlaces
 
         foreach (LogoSheet::cases() as $sheet) {
             $places[] = [
+                'page' => PrintDocumentSettings::class,
                 'target' => $sheet->getLabel(),
                 'title' => "{$sheet->getLabel()}-এর লোগো",
                 'keywords' => [$sheet->getLabel(), 'লোগো', 'logo', $sheet === LogoSheet::TabulationSheet ? 'ট্যাবুলেশন' : 'রিপোর্ট'],
@@ -121,7 +152,7 @@ class AdminFeaturePlaces
             ];
         }
 
-        return array_map(fn (array $place): array => ['page' => SchoolSettings::class, ...$place], $places);
+        return $places;
     }
 
     /**

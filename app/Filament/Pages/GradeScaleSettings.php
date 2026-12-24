@@ -34,6 +34,8 @@ class GradeScaleSettings extends Page
 
     protected static ?string $navigationLabel = 'Grading Scale';
 
+    protected static ?int $navigationSort = 1;
+
     protected static ?string $title = 'Exam Grading Scale';
 
     public function mount(): void

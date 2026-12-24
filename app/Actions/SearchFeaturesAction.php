@@ -21,7 +21,7 @@ use App\Support\FeatureSearch\FeatureSearchSynonyms;
  * The entries' words are read once by {@see index()}; a caller that searches
  * the same entries again (every keystroke) can keep that index.
  */
-class SearchAdminFeaturesAction
+class SearchFeaturesAction
 {
     private const int TITLE_EXACT = 10;
 

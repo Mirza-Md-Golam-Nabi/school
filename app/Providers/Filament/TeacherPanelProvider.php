@@ -2,6 +2,7 @@
 
 namespace App\Providers\Filament;
 
+use App\Filament\Plugins\FeatureSearchPlugin;
 use App\Filament\Plugins\PushNotificationPlugin;
 use App\Filament\Plugins\PwaInstallPlugin;
 use App\Filament\Teacher\Pages\Auth\EditProfile;
@@ -52,6 +53,7 @@ class TeacherPanelProvider extends PanelProvider
             )
             ->plugin(PwaInstallPlugin::make())
             ->plugin(PushNotificationPlugin::make()->popup())
+            ->plugin(FeatureSearchPlugin::make())
             ->renderHook(
                 PanelsRenderHook::USER_MENU_PROFILE_AFTER,
                 fn (): string => view('filament.shared.locale-switcher')->render(),

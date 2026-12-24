@@ -5,7 +5,7 @@ use App\Enums\Gender;
 use App\Enums\StudentStatus;
 use App\Enums\SubjectType;
 use App\Enums\UserType;
-use App\Filament\Pages\SchoolSettings;
+use App\Filament\Pages\InstituteSettings\BrandingSettings;
 use App\Models\Classes;
 use App\Models\Exam;
 use App\Models\ExamSubjectConfig;
@@ -63,9 +63,8 @@ function renderSignatoryTestMarksheet(?TeacherProfile $classTeacher = null): str
 it('saves the head signatory titles from school settings', function () {
     $this->actingAs(grantSuperAdmin(User::factory()->create()));
 
-    Livewire::test(SchoolSettings::class)
+    Livewire::test(BrandingSettings::class)
         ->fillForm([
-            'school_name' => 'Test School',
             SchoolSetting::HEAD_TITLE_SETTING => 'Head Teacher',
             SchoolSetting::HEAD_TITLE_BN_SETTING => 'প্রধান',
         ])

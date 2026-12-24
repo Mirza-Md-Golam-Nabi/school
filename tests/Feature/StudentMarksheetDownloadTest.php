@@ -3,7 +3,7 @@
 use App\Enums\Gender;
 use App\Enums\StudentStatus;
 use App\Enums\UserType;
-use App\Filament\Pages\SchoolSettings;
+use App\Filament\Pages\InstituteSettings\MarksheetSettings;
 use App\Filament\Student\Resources\ExamResults\Pages\ListExamResults;
 use App\Filament\Student\Resources\ExamResults\Pages\ViewExamResult;
 use App\Models\Classes;
@@ -246,10 +246,9 @@ it('allows student downloads by default and lets the school switch them off', fu
 
     expect(Marksheet::studentsCanDownload())->toBeTrue();
 
-    Livewire::test(SchoolSettings::class)
+    Livewire::test(MarksheetSettings::class)
         ->assertSchemaStateSet([Marksheet::STUDENT_DOWNLOAD_SETTING => true])
         ->fillForm([
-            'school_name' => 'Test School',
             Marksheet::STUDENT_DOWNLOAD_SETTING => false,
         ])
         ->call('save')

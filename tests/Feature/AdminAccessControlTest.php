@@ -4,8 +4,13 @@ use App\Enums\ActingAdminLevel;
 use App\Enums\PermissionRegistry;
 use App\Enums\UserType;
 use App\Filament\Pages\GradeScaleSettings;
+use App\Filament\Pages\InstituteSettings\BrandingSettings;
+use App\Filament\Pages\InstituteSettings\InstituteProfileSettings;
+use App\Filament\Pages\InstituteSettings\MarksheetSettings;
+use App\Filament\Pages\InstituteSettings\PrintDocumentSettings;
+use App\Filament\Pages\InstituteSettings\ResultSettings;
+use App\Filament\Pages\InstituteSettings\SessionWorkingDaysSettings;
 use App\Filament\Pages\QuestionBankSettings;
-use App\Filament\Pages\SchoolSettings;
 use App\Filament\Resources\ActingAdmins\ActingAdminResource;
 use App\Filament\Resources\ActingAdmins\Pages\ListActingAdmins;
 use App\Filament\Resources\Roles\Pages\ListRoles;
@@ -55,7 +60,12 @@ it('blocks a user without permissions from roles, acting admins and settings pag
     'role create' => fn () => RoleResource::getUrl('create'),
     'acting admins' => fn () => ActingAdminResource::getUrl('index'),
     'acting admin create' => fn () => ActingAdminResource::getUrl('create'),
-    'school settings' => fn () => SchoolSettings::getUrl(),
+    'InstituteProfileSettings' => fn () => InstituteProfileSettings::getUrl(),
+    'BrandingSettings' => fn () => BrandingSettings::getUrl(),
+    'SessionWorkingDaysSettings' => fn () => SessionWorkingDaysSettings::getUrl(),
+    'ResultSettings' => fn () => ResultSettings::getUrl(),
+    'MarksheetSettings' => fn () => MarksheetSettings::getUrl(),
+    'PrintDocumentSettings' => fn () => PrintDocumentSettings::getUrl(),
     'grade scale settings' => fn () => GradeScaleSettings::getUrl(),
     'question bank settings' => fn () => QuestionBankSettings::getUrl(),
 ]);
@@ -128,7 +138,12 @@ it('shows school settings read-only without the edit permission', function (stri
         ->call($method)
         ->assertForbidden();
 })->with([
-    'school settings' => [SchoolSettings::class, 'save'],
+    'InstituteProfileSettings' => [InstituteProfileSettings::class, 'save'],
+    'BrandingSettings' => [BrandingSettings::class, 'save'],
+    'SessionWorkingDaysSettings' => [SessionWorkingDaysSettings::class, 'save'],
+    'ResultSettings' => [ResultSettings::class, 'save'],
+    'MarksheetSettings' => [MarksheetSettings::class, 'save'],
+    'PrintDocumentSettings' => [PrintDocumentSettings::class, 'save'],
     'grade scale' => [GradeScaleSettings::class, 'save'],
     'question bank' => [QuestionBankSettings::class, 'saveAndConnect'],
 ]);
@@ -136,7 +151,7 @@ it('shows school settings read-only without the edit permission', function (stri
 it('shows the save action once the edit permission is granted', function () {
     test()->actingAs(staffUser('view_school_settings', 'edit_school_settings'));
 
-    Livewire::test(SchoolSettings::class)->assertActionVisible('save');
+    Livewire::test(InstituteProfileSettings::class)->assertActionVisible('save');
 });
 
 it('has no public registration page on any panel', function (string $panel) {

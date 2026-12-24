@@ -16,15 +16,14 @@ use Illuminate\Support\Facades\Cache;
 use UnitEnum;
 
 /**
- * Everything in the admin panel the signed-in user may open, as feature-search
- * entries: every sidebar menu, read from the panel itself so a new menu is
- * found without any change here, with its other names from
- * {@see AdminFeatureKeywords}; then the sections, tabs and buttons inside
- * those pages from {@see AdminFeaturePlaces}; then every user-guide section
- * ({@see UserGuideSections}) with its steps. A menu the user may not open is
- * left out, and so is every place inside it and every guide section about it.
- */
-class AdminFeatureSearchCatalog
+ * Everything in a panel (admin or teacher) the signed-in user may open, as
+ * feature-search entries: every sidebar menu, read from the panel itself so a
+ * new menu is found without any change here, with its other names; then the
+ * sections, tabs and buttons inside those pages; then every section of the
+ * panel's user guide ({@see UserGuideSections}) with its steps - what each
+ * panel reads is in {@see FeatureSearchPanels}. A menu the user may not open
+ * is left out, and so is every place inside it and every guide section about it.
+ */class FeatureSearchCatalog
 {
     /**
      * The query parameter that tells a page which section, tab or button to
@@ -35,30 +34,33 @@ class AdminFeatureSearchCatalog
     /**
      * @return list<FeatureSearchEntry>
      */
-    public function entries(): array
+    public function entries(string $panelId = 'admin'): array
     {
-        $panel = Filament::getPanel('admin');
-        $menus = $this->menuEntries($panel);
+        $panel = Filament::getPanel($panelId);
+        $config = FeatureSearchPanels::config($panelId);
+        $menus = $this->menuEntries($panel, $config['menus']);
 
-        return [...$menus, ...$this->placeEntries($menus), ...$this->howToEntries($panel, $menus)];
+        return [...$menus, ...$this->placeEntries($menus, $config['places']), ...$this->howToEntries($panel, $menus, $config)];
     }
 
     /**
      * @param  list<FeatureSearchEntry>  $menus
+     * @param  array{howTos: array<string, array{keywords?: list<string>, menu?: class-string}>, guidePage: class-string<UserGuide>}  $config
      * @return list<FeatureSearchEntry>
      */
-    private function howToEntries(Panel $panel, array $menus): array
+    private function howToEntries(Panel $panel, array $menus, array $config): array
     {
         $menusById = collect($menus)->keyBy('id');
         $labels = $this->menuLabels($panel);
         $labelPattern = '/(?<![\p{L}\p{N}])(?:'
             .implode('|', array_map(fn (string $label): string => preg_quote($label, '/'), array_keys($labels)))
             .')(?![\p{L}\p{N}])/u';
-        $guideBaseUrl = UserGuide::getUrl();
-        $extras = AdminFeatureHowTos::extras();
+        $guidePage = $config['guidePage'];
+        $guideBaseUrl = $guidePage::getUrl(panel: $panel->getId());
+        $extras = $config['howTos'];
         $entries = [];
 
-        foreach (UserGuideSections::all() as $section) {
+        foreach (UserGuideSections::all($panel->getId()) as $section) {
             $extra = $extras[$section['file'].'|'.$section['number']] ?? [];
             $menuClass = $extra['menu'] ?? $this->menuNamedIn((string) $section['menuPath'], $labels, $labelPattern);
             $menu = $menuClass !== null ? $menusById->get('menu:'.$menuClass) : null;
@@ -67,7 +69,7 @@ class AdminFeatureSearchCatalog
                 continue;
             }
 
-            $guideUrl = UserGuide::urlFor($section['file'], $section['anchor'], $guideBaseUrl);
+            $guideUrl = $guidePage::urlFor($section['file'], $section['anchor'], $guideBaseUrl);
             $place = $section['parent'] ?? trim($section['number'].' '.$section['title']);
 
             $entries[] = new FeatureSearchEntry(
@@ -140,14 +142,15 @@ class AdminFeatureSearchCatalog
 
     /**
      * @param  list<FeatureSearchEntry>  $menus
+     * @param  list<array{page: class-string, target: string, title: string, keywords: list<string>, description: string}>  $places
      * @return list<FeatureSearchEntry>
      */
-    private function placeEntries(array $menus): array
+    private function placeEntries(array $menus, array $places): array
     {
         $menusById = collect($menus)->keyBy('id');
         $entries = [];
 
-        foreach (AdminFeaturePlaces::all() as $place) {
+        foreach ($places as $place) {
             $menu = $menusById->get('menu:'.$place['page']);
 
             if ($menu === null) {
@@ -170,17 +173,17 @@ class AdminFeatureSearchCatalog
     }
 
     /**
+     * @param  array<class-string, array{keywords: list<string>, description: string}>  $keywords
      * @return list<FeatureSearchEntry>
      */
-    private function menuEntries(Panel $panel): array
+    private function menuEntries(Panel $panel, array $keywords): array
     {
-        $keywords = AdminFeatureKeywords::menus();
 
         return array_map(fn (array $menu): FeatureSearchEntry => new FeatureSearchEntry(
             id: 'menu:'.$menu['id'],
             kind: FeatureSearchEntryKind::Menu,
             title: $menu['title'],
-            breadcrumb: filled($menu['group']) ? "{$menu['group']} › {$menu['title']}" : $menu['title'],
+            breadcrumb: implode(' › ', array_filter([$menu['group'], $menu['parent'], $menu['title']])),
             url: $menu['url'],
             keywords: $keywords[$menu['id']]['keywords'] ?? [],
             description: $keywords[$menu['id']]['description'] ?? null,
@@ -193,7 +196,7 @@ class AdminFeatureSearchCatalog
      * keystroke, so the answer is kept for a few minutes per set of roles
      * and permissions (a change to them is seen at once).
      *
-     * @return list<array{id: string, title: string, group: ?string, url: string}>
+     * @return list<array{id: string, title: string, group: ?string, parent: ?string, url: string}>
      */
     private function accessibleMenus(Panel $panel): array
     {
@@ -207,6 +210,7 @@ class AdminFeatureSearchCatalog
             $user?->getRoleNames()->sort()->implode(','),
             $user?->getAllPermissions()->pluck('name')->sort()->implode(','),
             app()->getLocale(),
+            $panel->getId(),
             implode(',', $classes),
         ]));
 
@@ -215,7 +219,7 @@ class AdminFeatureSearchCatalog
 
     /**
      * @param  list<class-string>  $classes
-     * @return list<array{id: string, title: string, group: ?string, url: string}>
+     * @return list<array{id: string, title: string, group: ?string, parent: ?string, url: string}>
      */
     private function buildAccessibleMenus(Panel $panel, array $classes): array
     {
@@ -249,6 +253,7 @@ class AdminFeatureSearchCatalog
             'id' => $item[0],
             'title' => (string) $item[1]->getLabel(),
             'group' => $this->groupLabel($item[1]),
+            'parent' => $item[1]->getParentItem(),
             'url' => (string) $item[1]->getUrl(),
         ], $items);
     }

@@ -12,7 +12,7 @@ use App\Enums\MarksheetColumn;
 use App\Enums\MarksheetLogoPosition;
 use App\Enums\MarksheetOrientation;
 use App\Enums\SubjectType;
-use App\Filament\Pages\SchoolSettings;
+use App\Filament\Pages\InstituteSettings\MarksheetSettings;
 use App\Filament\Resources\Classes\Pages\EditClasses;
 use App\Jobs\GenerateMarksheetPdfJob;
 use App\Models\Classes;
@@ -192,9 +192,8 @@ it('hides a column for the school unless a class shows it, and picks the orienta
 it('saves the column names, hidden columns and orientation from institute settings', function () {
     $this->actingAs(grantSuperAdmin(User::factory()->create()));
 
-    Livewire::test(SchoolSettings::class)
+    Livewire::test(MarksheetSettings::class)
         ->fillForm([
-            'school_name' => 'Test School',
             'marksheet_columns.written.label' => 'Creative',
             'marksheet_columns.written.label_bn' => 'সৃজনশীল',
             'marksheet_columns.best.hidden' => true,

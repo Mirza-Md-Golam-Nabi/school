@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 
 /**
- * Every "##" and "###" section of the admin user guide, as the feature
+ * Every "##" and "###" section of a panel's user guide, as the feature
  * search shows it: its title, where in the panel it is (the section's
  * "**মেনু:**" line, or its parent section's) and its first steps.
  *
@@ -21,9 +21,9 @@ class UserGuideSections
     /**
      * @return list<array{file: string, anchor: string, number: ?string, title: string, chapter: string, parent: ?string, menuPath: ?string, steps: list<string>}>
      */
-    public static function all(): array
+    public static function all(string $panelId = 'admin'): array
     {
-        $files = UserGuideFiles::names();
+        $files = UserGuideFiles::names($panelId);
         $version = md5(implode('|', array_map(
             fn (string $name): string => $name.':'.@filemtime(UserGuideFiles::path($name)),
             $files,

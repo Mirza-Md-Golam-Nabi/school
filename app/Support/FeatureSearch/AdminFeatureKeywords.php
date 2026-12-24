@@ -9,13 +9,18 @@ use App\Filament\Pages\Faqs;
 use App\Filament\Pages\FeatureSearchMisses;
 use App\Filament\Pages\FeeWaiverReport;
 use App\Filament\Pages\GradeScaleSettings;
+use App\Filament\Pages\InstituteSettings\BrandingSettings;
+use App\Filament\Pages\InstituteSettings\InstituteProfileSettings;
+use App\Filament\Pages\InstituteSettings\MarksheetSettings;
+use App\Filament\Pages\InstituteSettings\PrintDocumentSettings;
+use App\Filament\Pages\InstituteSettings\ResultSettings;
+use App\Filament\Pages\InstituteSettings\SessionWorkingDaysSettings;
 use App\Filament\Pages\LateArrivalsReport;
 use App\Filament\Pages\ManageAttendanceSettings;
 use App\Filament\Pages\MyIdCard;
 use App\Filament\Pages\NotificationStatus;
 use App\Filament\Pages\PromoteStudents;
 use App\Filament\Pages\QuestionBankSettings;
-use App\Filament\Pages\SchoolSettings;
 use App\Filament\Pages\SeatPlan;
 use App\Filament\Pages\SmsSettings;
 use App\Filament\Pages\StaffAttendance;
@@ -355,9 +360,29 @@ class AdminFeatureKeywords
                 'keywords' => ['প্রশ্ন ব্যাংক', 'question bank', 'অনলাইন পরীক্ষা', 'online exam', 'mcq'],
                 'description' => 'Question Bank অ্যাপের সাথে সংযোগ',
             ],
-            SchoolSettings::class => [
-                'keywords' => ['সেটিংস', 'settings', 'স্কুলের তথ্য', 'প্রতিষ্ঠান', 'institute', 'লোগো', 'logo', 'স্বাক্ষর', 'signature', 'শিক্ষাবর্ষ', 'session', 'মার্কশিট সেটিংস', 'branding'],
-                'description' => 'স্কুলের নাম, লোগো, শিক্ষাবর্ষ, মার্কশিট ও অন্যান্য সেটিংস',
+            InstituteProfileSettings::class => [
+                'keywords' => ['সেটিংস', 'settings', 'স্কুলের তথ্য', 'প্রতিষ্ঠানের তথ্য', 'প্রতিষ্ঠান', 'institute', 'স্কুলের নাম', 'ঠিকানা', 'address', 'eiin', 'institute code'],
+                'description' => 'প্রতিষ্ঠানের নাম, কোড, ঠিকানা, EIIN ও প্রতিষ্ঠার সাল',
+            ],
+            BrandingSettings::class => [
+                'keywords' => ['লোগো', 'logo', 'সিল', 'seal', 'স্বাক্ষর', 'signature', 'প্রধান শিক্ষক', 'principal', 'branding'],
+                'description' => 'ডকুমেন্টে ছাপা লোগো, সিল, প্রধানের পদবি ও স্বাক্ষর',
+            ],
+            SessionWorkingDaysSettings::class => [
+                'keywords' => ['সাপ্তাহিক ছুটি', 'weekend', 'working days', 'শিক্ষাবর্ষ', 'session', 'সেশন', 'কলেজ'],
+                'description' => 'সাপ্তাহিক ছুটির দিন ও কলেজের সেশন শুরুর মাস',
+            ],
+            ResultSettings::class => [
+                'keywords' => ['রেজাল্ট সেটিংস', 'result setting', 'মেধাক্রম', 'merit', 'পূর্ণমান', 'full marks', 'উপস্থিতির নম্বর', 'attendance marks', 'মার্জ', 'merge'],
+                'description' => 'রেজাল্টের পূর্ণমান, মেধাক্রম, উপস্থিতির নম্বরের ধাপ ও মার্জ করা বিষয়ের নিয়ম',
+            ],
+            MarksheetSettings::class => [
+                'keywords' => ['মার্কশিট সেটিংস', 'marksheet setting', 'জলছাপ', 'watermark', 'র‍্যাংক', 'rank', 'কলাম', 'column', 'portrait', 'landscape'],
+                'description' => 'মার্কশিটের লোগো, জলছাপ, র‍্যাংক, QR, কলামের নাম ও পৃষ্ঠার দিক',
+            ],
+            PrintDocumentSettings::class => [
+                'keywords' => ['প্রবেশপত্র', 'admit card', 'টেবুলেশন', 'tabulation', 'exam report', 'রশিদ', 'receipt', 'slip', 'qr', 'প্রিন্ট', 'print'],
+                'description' => 'প্রবেশপত্র, টেবুলেশন শিট, পরীক্ষার রিপোর্ট ও ফি রশিদের লোগো, ফুটার ও QR কোড',
             ],
             MyIdCard::class => [
                 'keywords' => ['আমার আইডি কার্ড', 'my id card', 'নিজের কার্ড'],

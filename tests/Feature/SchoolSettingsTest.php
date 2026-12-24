@@ -1,7 +1,12 @@
 <?php
 
 use App\Enums\UserType;
-use App\Filament\Pages\SchoolSettings;
+use App\Filament\Pages\InstituteSettings\BrandingSettings;
+use App\Filament\Pages\InstituteSettings\InstituteProfileSettings;
+use App\Filament\Pages\InstituteSettings\MarksheetSettings;
+use App\Filament\Pages\InstituteSettings\PrintDocumentSettings;
+use App\Filament\Pages\InstituteSettings\ResultSettings;
+use App\Filament\Pages\InstituteSettings\SessionWorkingDaysSettings;
 use App\Models\AdmitCard;
 use App\Models\Exam;
 use App\Models\Marksheet;
@@ -9,27 +14,80 @@ use App\Models\SchoolSetting;
 use App\Models\User;
 use App\Support\AcademicSession;
 use App\Support\DocumentLocale;
+use Filament\Facades\Filament;
+use Filament\Navigation\NavigationItem;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 
 uses(RefreshDatabase::class);
 
-it('serves the settings page at an institute-neutral URL and redirects the old one', function () {
-    expect(SchoolSettings::getUrl())->toEndWith('/admin/institute-settings');
+it('serves the settings sub-menus at institute-neutral URLs and sends old links to the first one', function () {
+    expect(InstituteProfileSettings::getUrl())->toEndWith('/admin/institute-settings/profile');
 
     test()->get('/admin/school-settings')
-        ->assertRedirect('/admin/institute-settings')
+        ->assertRedirect('/admin/institute-settings/profile')
         ->assertStatus(301);
+
+    test()->get('/admin/institute-settings')
+        ->assertRedirect('/admin/institute-settings/profile');
+});
+
+it('lists the six settings sub-menus under Institute Settings inside the Institute Settings group', function () {
+    $admin = grantSuperAdmin(User::factory()->create(['user_type' => UserType::Admin, 'is_active' => true]));
+    test()->actingAs($admin);
+
+    Filament::setCurrentPanel('admin');
+
+    $group = collect(Filament::getNavigation())
+        ->first(fn ($group): bool => $group->getLabel() === 'Institute Settings');
+
+    $items = collect($group->getItems())->keyBy(fn (NavigationItem $item): string => $item->getLabel());
+
+    expect($items->keys()->all())->toBe(['Institute Settings', 'Grading Scale', 'Question Bank'])
+        ->and(collect($items->get('Institute Settings')->getChildItems())->map->getLabel()->all())->toBe([
+            'Institute Profile',
+            'Logo, Seal & Signature',
+            'Session & Working Days',
+            'Result Settings',
+            'Marksheet Settings',
+            'Print Documents',
+        ])
+        ->and($items->get('Institute Settings')->getUrl())->toBe(InstituteProfileSettings::getUrl());
+});
+
+it('saves only its own page, leaving the settings of the other sub-menus as they were', function () {
+    $admin = grantSuperAdmin(User::factory()->create(['user_type' => UserType::Admin, 'is_active' => true]));
+    test()->actingAs($admin);
+
+    SchoolSetting::set('school_name', 'Old School');
+    SchoolSetting::set('marksheet_footer_text', 'Head Teacher');
+    SchoolSetting::set(SchoolSetting::HEAD_TITLE_SETTING, 'Principal');
+
+    Livewire::test(MarksheetSettings::class)
+        ->fillForm(['marksheet_footer_text' => 'Principal'])
+        ->call('save')
+        ->assertHasNoFormErrors()
+        ->assertNotified();
+
+    expect(SchoolSetting::get('marksheet_footer_text'))->toBe('Principal')
+        ->and(SchoolSetting::get('school_name'))->toBe('Old School')
+        ->and(SchoolSetting::get(SchoolSetting::HEAD_TITLE_SETTING))->toBe('Principal');
 });
 
 it('saves the school established year and marksheet document settings', function () {
     $admin = grantSuperAdmin(User::factory()->create(['user_type' => UserType::Admin, 'is_active' => true]));
     test()->actingAs($admin);
 
-    Livewire::test(SchoolSettings::class)
+    Livewire::test(InstituteProfileSettings::class)
         ->fillForm([
             'school_name' => 'Test School',
             'school_established_year' => 2000,
+        ])
+        ->call('save')
+        ->assertNotified();
+
+    Livewire::test(MarksheetSettings::class)
+        ->fillForm([
             'marksheet_use_logo' => true,
             'marksheet_use_watermark' => true,
             'marksheet_watermark_text' => 'ORIGINAL',
@@ -52,12 +110,26 @@ it('loads previously saved settings back into the form', function () {
     SchoolSetting::set('school_established_year', '1998');
     SchoolSetting::set('marksheet_footer_text', 'Head Teacher');
 
-    Livewire::test(SchoolSettings::class)
-        ->assertSchemaStateSet([
-            'school_established_year' => '1998',
-            'marksheet_footer_text' => 'Head Teacher',
-        ]);
+    Livewire::test(InstituteProfileSettings::class)
+        ->assertSchemaStateSet(['school_established_year' => '1998']);
+
+    Livewire::test(MarksheetSettings::class)
+        ->assertSchemaStateSet(['marksheet_footer_text' => 'Head Teacher']);
 });
+
+it('opens every settings sub-menu for an admin', function (string $page) {
+    $admin = grantSuperAdmin(User::factory()->create(['user_type' => UserType::Admin, 'is_active' => true]));
+    test()->actingAs($admin);
+
+    test()->get($page::getUrl())->assertOk();
+})->with([
+    InstituteProfileSettings::class,
+    BrandingSettings::class,
+    SessionWorkingDaysSettings::class,
+    ResultSettings::class,
+    MarksheetSettings::class,
+    PrintDocumentSettings::class,
+]);
 
 it('saves the school EIIN number and prints it as an EIIN line', function () {
     $admin = grantSuperAdmin(User::factory()->create(['user_type' => UserType::Admin, 'is_active' => true]));
@@ -65,7 +137,7 @@ it('saves the school EIIN number and prints it as an EIIN line', function () {
 
     expect(SchoolSetting::eiinLine())->toBe('');
 
-    Livewire::test(SchoolSettings::class)
+    Livewire::test(InstituteProfileSettings::class)
         ->fillForm([
             'school_name' => 'Test School',
             SchoolSetting::EIIN_SETTING => ' 123456 ',
@@ -77,7 +149,7 @@ it('saves the school EIIN number and prints it as an EIIN line', function () {
     expect(SchoolSetting::get(SchoolSetting::EIIN_SETTING))->toBe('123456')
         ->and(SchoolSetting::eiinLine())->toBe('EIIN: 123456');
 
-    Livewire::test(SchoolSettings::class)
+    Livewire::test(InstituteProfileSettings::class)
         ->assertSchemaStateSet([SchoolSetting::EIIN_SETTING => '123456']);
 });
 
@@ -87,10 +159,9 @@ it('shows the admit card QR code by default and lets the school turn it off', fu
 
     expect(AdmitCard::showsQrCode())->toBeTrue();
 
-    Livewire::test(SchoolSettings::class)
+    Livewire::test(PrintDocumentSettings::class)
         ->assertSchemaStateSet([AdmitCard::SHOW_QR_SETTING => true])
         ->fillForm([
-            'school_name' => 'Test School',
             AdmitCard::SHOW_QR_SETTING => false,
         ])
         ->call('save')
@@ -107,10 +178,9 @@ it('shows the marksheet QR code by default and lets the school turn it off', fun
 
     expect(Marksheet::showsQrCode())->toBeTrue();
 
-    Livewire::test(SchoolSettings::class)
+    Livewire::test(MarksheetSettings::class)
         ->assertSchemaStateSet([Marksheet::SHOW_QR_SETTING => true])
         ->fillForm([
-            'school_name' => 'Test School',
             Marksheet::SHOW_QR_SETTING => false,
         ])
         ->call('save')
@@ -125,13 +195,12 @@ it('shows the rank and a 64mm title box by default and lets the school change bo
     $admin = grantSuperAdmin(User::factory()->create(['user_type' => UserType::Admin, 'is_active' => true]));
     test()->actingAs($admin);
 
-    Livewire::test(SchoolSettings::class)
+    Livewire::test(MarksheetSettings::class)
         ->assertSchemaStateSet([
             Marksheet::SHOW_RANK_SETTING => true,
             Marksheet::TITLE_WIDTH_SETTING => Marksheet::DEFAULT_TITLE_WIDTH,
         ])
         ->fillForm([
-            'school_name' => 'Test School',
             Marksheet::SHOW_RANK_SETTING => false,
             Marksheet::TITLE_WIDTH_SETTING => 90,
         ])
@@ -147,12 +216,11 @@ it('shows failed students\' ranks by default and lets the school hide them', fun
     $admin = grantSuperAdmin(User::factory()->create(['user_type' => UserType::Admin, 'is_active' => true]));
     test()->actingAs($admin);
 
-    Livewire::test(SchoolSettings::class)
+    Livewire::test(MarksheetSettings::class)
         ->assertSchemaStateSet([
             Marksheet::HIDE_FAILED_RANK_SETTING => false,
         ])
         ->fillForm([
-            'school_name' => 'Test School',
             Marksheet::HIDE_FAILED_RANK_SETTING => true,
         ])
         ->call('save')
@@ -167,9 +235,8 @@ it('refuses a marksheet title width outside the allowed range', function () {
     $admin = grantSuperAdmin(User::factory()->create(['user_type' => UserType::Admin, 'is_active' => true]));
     test()->actingAs($admin);
 
-    Livewire::test(SchoolSettings::class)
+    Livewire::test(MarksheetSettings::class)
         ->fillForm([
-            'school_name' => 'Test School',
             Marksheet::TITLE_WIDTH_SETTING => 300,
         ])
         ->call('save')
@@ -180,10 +247,9 @@ it('defaults the college session start month to July and saves a new one', funct
     $admin = grantSuperAdmin(User::factory()->create(['user_type' => UserType::Admin, 'is_active' => true]));
     test()->actingAs($admin);
 
-    Livewire::test(SchoolSettings::class)
+    Livewire::test(SessionWorkingDaysSettings::class)
         ->assertSchemaStateSet([AcademicSession::COLLEGE_START_MONTH_SETTING => 7])
         ->fillForm([
-            'school_name' => 'Test School',
             AcademicSession::COLLEGE_START_MONTH_SETTING => 6,
         ])
         ->call('save')
@@ -198,7 +264,7 @@ it('rejects an EIIN number that is not digits only', function () {
     $admin = grantSuperAdmin(User::factory()->create(['user_type' => UserType::Admin, 'is_active' => true]));
     test()->actingAs($admin);
 
-    Livewire::test(SchoolSettings::class)
+    Livewire::test(InstituteProfileSettings::class)
         ->fillForm([
             'school_name' => 'Test School',
             SchoolSetting::EIIN_SETTING => '12AB',
@@ -212,7 +278,7 @@ it('saves the বাংলা school name and address and prints them only in �
     $admin = grantSuperAdmin(User::factory()->create(['user_type' => UserType::Admin, 'is_active' => true]));
     test()->actingAs($admin);
 
-    Livewire::test(SchoolSettings::class)
+    Livewire::test(InstituteProfileSettings::class)
         ->fillForm([
             'school_name' => 'Test School',
             'school_address' => 'Dhaka',
@@ -229,7 +295,7 @@ it('saves the বাংলা school name and address and prints them only in �
         ->and(DocumentLocale::using('bn', fn (): string => SchoolSetting::schoolName()))->toBe('টেস্ট স্কুল')
         ->and(DocumentLocale::using('bn', fn (): string => SchoolSetting::schoolAddress()))->toBe('ঢাকা');
 
-    Livewire::test(SchoolSettings::class)
+    Livewire::test(InstituteProfileSettings::class)
         ->assertSchemaStateSet([
             SchoolSetting::SCHOOL_NAME_BN_SETTING => 'টেস্ট স্কুল',
             SchoolSetting::SCHOOL_ADDRESS_BN_SETTING => 'ঢাকা',
@@ -248,10 +314,9 @@ it('shows the result publish date by default and lets the school turn it off', f
     $admin = grantSuperAdmin(User::factory()->create(['user_type' => UserType::Admin, 'is_active' => true]));
     test()->actingAs($admin);
 
-    Livewire::test(SchoolSettings::class)
+    Livewire::test(ResultSettings::class)
         ->assertSchemaStateSet([Exam::SHOW_RESULT_PUBLISHED_DATE_SETTING => true])
         ->fillForm([
-            'school_name' => 'Test School',
             Exam::SHOW_RESULT_PUBLISHED_DATE_SETTING => false,
         ])
         ->call('save')

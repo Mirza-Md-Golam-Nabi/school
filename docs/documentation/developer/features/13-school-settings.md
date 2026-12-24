@@ -18,7 +18,7 @@
 
 | অংশ | ফাইল |
 |---|---|
-| Pages | `app/Filament/Pages/SchoolSettings.php` (URL `/admin/institute-settings` - `$slug`, যাতে স্কুল / কলেজ / মাদ্রাসা সবখানে মানায়; পুরনো `/admin/school-settings` `routes/web.php`-এ 301 redirect), `GradeScaleSettings.php`, `QuestionBankSettings.php` |
+| Pages | `app/Filament/Pages/InstituteSettings/` - abstract `InstituteSettingsPage` (`HasSchoolSettingsPermission`, group ও `$navigationParentItem` = `PARENT_ITEM` 'Institute Settings', view `filament.pages.school-settings`, header **Save Settings** → `save()` = authorize → `saveSettings($this->form->getState())` → notification → `afterSave()`; sub-class দেয় `formState()`, `formComponents()`, `saveSettings()`; `parentNavigationItem()` = sidebar-এর parent item, `AdminPanelProvider::navigationItems()`-এ) ও ছয়টা sub-page: `InstituteProfileSettings` (`/admin/institute-settings/profile`), `BrandingSettings` (`/logo-seal-signature`), `SessionWorkingDaysSettings` (`/session-working-days`), `ResultSettings` (`/result`, `afterSave()`-এ attendance step warning), `MarksheetSettings` (`/marksheet`), `PrintDocumentSettings` (`/print-documents`)। প্রতিটা পেজ শুধু নিজের key পড়ে ও লেখে। `routes/web.php`: পুরনো `/admin/school-settings` → 301 ও `/admin/institute-settings` → 302, দুটোই `/admin/institute-settings/profile`-এ। আলাদা: `GradeScaleSettings.php`, `QuestionBankSettings.php` |
 | Model / store | `app/Models/SchoolSetting.php` (`get()`, `schoolCode()`, `eiinLine()`), `app/Support/SchoolSettingStore.php` |
 | Attendance steps | `app/Support/CommonAttendanceSteps.php` (`steps()`, `outOf()`, `passMarks()`, `stepsFor()`, `passMarksFor()`, `mismatchWarning()`, `rulesNotFitting()`) |
 | Seeder | `DocumentSettingsSeeder` |
@@ -33,20 +33,21 @@
 
 ## ১৩.৩ Key তালিকা
 
-| Section | Key | ব্যবহার |
+| Page → Section | Key | ব্যবহার |
 |---|---|---|
-| General | `school_name`, `school_name_bn`, `school_code` | document; `school_code` → `StudentProfile::makeStudentIdNo()` (শুধু নতুন ID) |
-| Working Days | `weekend_days` (JSON) | `WorkingDaysCalculator` |
-| Academic Session | college session start month | `AcademicSession::collegeStartMonth()` (ডিফল্ট ৭) |
-| Branding | `school_logo`, `school_seal`, head signatory title en / bn, `principal_signature`, `school_address`, `school_address_bn`, EIIN, `school_established_year` | সব document, home page |
-| Result | `result_full_marks`; `merit_rank_order` (`MeritRankOrder`: `gpa_first` ডিফল্ট / `total_marks_first`); `show_result_published_date` (`Exam::SHOW_RESULT_PUBLISHED_DATE_SETTING`, ডিফল্ট `1`) | `show_result_published_date` → `Exam::resultPublishedLabel()` (marksheet, tabulation, exam report, verify পেজ - [01 - ১.৭ক](01-academic-structure.md#১৭ক-scheduled-result-publish)); `ResultRule::resolvedFullMarks()`; `MeritRankOrder::forClass()` → `CalculateExamRankings` (class-এর `merit_rank_order` থাকলে সেটা আগে, দেখুন [01 - ১.১২](01-academic-structure.md#১১২-ranking-ও-gpa)) |
-| Attendance Marks | `result_attendance_steps` (JSON `[{min_percent, marks}]`, বড় থেকে ছোট), `result_attendance_steps_out_of` (ডিফল্ট ১০), `result_attendance_pass_marks` (ডিফল্ট ৪) | `CommonAttendanceSteps` → `use_common_attendance_steps` চালু Result Rule-এর attendance অংশ; ডিফল্ট টেবিল `DEFAULT_STEPS` (৯০→১০ ... ৪০→৪)। Save-এর পর `rulesNotFitting()` থাকলে warning notification। |
-| Merged Subjects | default `pass_rule`, `component_pass_rule`, `absent_rule`, `rounding` | merge rule null হলে |
-| Admit Card | `admit_card_footer_text`, QR toggle | admit card PDF |
-| Marksheet | `marksheet_use_logo`, `marksheet_logo_position` (`top` / `left`), `marksheet_use_watermark`, `marksheet_watermark_text`, `marksheet_footer_text`, QR toggle, `marksheet_title_width` (mm, `Marksheet::titleWidth()` - ৪০-১২০-এ আটকানো, portrait-এ সর্বোচ্চ ৭৫, ডিফল্ট ৬৪), `marksheet_show_rank` (`Marksheet::showsRank()`, ডিফল্ট `1`), `marksheet_hide_failed_rank` (`Marksheet::hidesFailedStudentsRank()`, ডিফল্ট `0`; form-এ শুধু `marksheet_show_rank` চালু থাকলে দেখায়, লুকানো থাকলে save-এ আগের মান থাকে), `marksheet_student_download` (`Marksheet::studentsCanDownload()`, ডিফল্ট `1`) | marksheet PDF; `marksheet_show_rank` ও `marksheet_hide_failed_rank` verify পেজেও; `marksheet_student_download` student panel-এর Download Marksheet |
-| Marksheet Columns & Page | `marksheet_columns` (JSON - প্রতিটা `MarksheetColumn`-এর `label`, `label_bn`, `hidden`, আর `hasOutOf()` কলামে `out_of`, `hasFractions()` কলামে `fractions`), `marksheet_orientation` (`P` / `L`) - `MarksheetLayout::schoolFormState()` / `saveSchoolSettings()` | marksheet PDF; CQ / MCQ / Practical-এর নাম marks entry, Excel ও subject config-এও |
-| Tabulation Sheet, Exam Report | `tabulation_sheet_use_logo`, `tabulation_sheet_logo_position`, `exam_report_use_logo`, `exam_report_logo_position` (`top` / `left` ডিফল্ট) - enum `LogoSheet` (`showsLogo()`, `logoPosition()`, `logoPath()`) | tabulation sheet ও exam result report PDF (`documents.partials.school-header`-এ `logoSheet`) |
-| Fee Payment Slip | QR toggle | slip PDF |
+| Institute Profile → Name & Code | `school_name`, `school_name_bn`, `school_code` | document; `school_code` → `StudentProfile::makeStudentIdNo()` (শুধু নতুন ID) |
+| Session & Working Days → Working Days | `weekend_days` (JSON) | `WorkingDaysCalculator` |
+| Session & Working Days → Academic Session | college session start month | `AcademicSession::collegeStartMonth()` (ডিফল্ট ৭) |
+| Institute Profile → Address & EIIN | `school_address`, `school_address_bn`, EIIN, `school_established_year` | সব document, home page |
+| Logo, Seal & Signature → Logo & Seal, Head Signatory | `school_logo`, `school_seal`, head signatory title en / bn, `principal_signature` | সব document, home page |
+| Result Settings → Result | `result_full_marks`; `merit_rank_order` (`MeritRankOrder`: `gpa_first` ডিফল্ট / `total_marks_first`); `show_result_published_date` (`Exam::SHOW_RESULT_PUBLISHED_DATE_SETTING`, ডিফল্ট `1`) | `show_result_published_date` → `Exam::resultPublishedLabel()` (marksheet, tabulation, exam report, verify পেজ - [01 - ১.৭ক](01-academic-structure.md#১৭ক-scheduled-result-publish)); `ResultRule::resolvedFullMarks()`; `MeritRankOrder::forClass()` → `CalculateExamRankings` (class-এর `merit_rank_order` থাকলে সেটা আগে, দেখুন [01 - ১.১২](01-academic-structure.md#১১২-ranking-ও-gpa)) |
+| Result Settings → Attendance Marks | `result_attendance_steps` (JSON `[{min_percent, marks}]`, বড় থেকে ছোট), `result_attendance_steps_out_of` (ডিফল্ট ১০), `result_attendance_pass_marks` (ডিফল্ট ৪) | `CommonAttendanceSteps` → `use_common_attendance_steps` চালু Result Rule-এর attendance অংশ; ডিফল্ট টেবিল `DEFAULT_STEPS` (৯০→১০ ... ৪০→৪)। Save-এর পর `rulesNotFitting()` থাকলে warning notification। |
+| Result Settings → Merged Subjects | default `pass_rule`, `component_pass_rule`, `absent_rule`, `rounding` | merge rule null হলে; বদলালে save-এ `SyncClassSubjectMergesAction` |
+| Print Documents → Admit Card | `admit_card_footer_text`, QR toggle | admit card PDF |
+| Marksheet Settings → Marksheet | `marksheet_use_logo`, `marksheet_logo_position` (`top` / `left`), `marksheet_use_watermark`, `marksheet_watermark_text`, `marksheet_footer_text`, QR toggle, `marksheet_title_width` (mm, `Marksheet::titleWidth()` - ৪০-১২০-এ আটকানো, portrait-এ সর্বোচ্চ ৭৫, ডিফল্ট ৬৪), `marksheet_show_rank` (`Marksheet::showsRank()`, ডিফল্ট `1`), `marksheet_hide_failed_rank` (`Marksheet::hidesFailedStudentsRank()`, ডিফল্ট `0`; form-এ শুধু `marksheet_show_rank` চালু থাকলে দেখায়, লুকানো থাকলে save-এ আগের মান থাকে), `marksheet_student_download` (`Marksheet::studentsCanDownload()`, ডিফল্ট `1`) | marksheet PDF; `marksheet_show_rank` ও `marksheet_hide_failed_rank` verify পেজেও; `marksheet_student_download` student panel-এর Download Marksheet |
+| Marksheet Settings → Marksheet Columns & Page | `marksheet_columns` (JSON - প্রতিটা `MarksheetColumn`-এর `label`, `label_bn`, `hidden`, আর `hasOutOf()` কলামে `out_of`, `hasFractions()` কলামে `fractions`), `marksheet_orientation` (`P` / `L`) - `MarksheetLayout::schoolFormState()` / `saveSchoolSettings()` | marksheet PDF; CQ / MCQ / Practical-এর নাম marks entry, Excel ও subject config-এও |
+| Print Documents → Tabulation Sheet, Exam Report | `tabulation_sheet_use_logo`, `tabulation_sheet_logo_position`, `exam_report_use_logo`, `exam_report_logo_position` (`top` / `left` ডিফল্ট) - enum `LogoSheet` (`showsLogo()`, `logoPosition()`, `logoPath()`) | tabulation sheet ও exam result report PDF (`documents.partials.school-header`-এ `logoSheet`) |
+| Print Documents → Fee Payment Slip | QR toggle | slip PDF |
 | ID card | design / template / logo colour / fields / validity / issue date (প্রতি card type) | ID card page-এ set |
 | Question Bank | url, code, secret (encrypted), connected flag | `QuestionBankConnection` |
 
@@ -71,10 +72,10 @@ Document setting বদলালে আগে generate করা PDF বদল�
 
 ## ১৩.৬ টেস্ট
 
-`SchoolSettingsTest`, `SheetLogoTest`, `CommonAttendanceStepsTest`, `GradeScaleSettingsTest`, `GradeScaleTest`, `QuestionBankConnectionTest`, `QuestionBankClassListApiTest`, `QuestionBankResultsApiTest`, `QuestionBankSchoolQuestionsTest`, `CollegeSessionDefaultsTest`।
+`SchoolSettingsTest` (sub-menu URL ও redirect, sidebar-এ parent-এর নিচে ছয়টা child, এক পেজ save করলে অন্য পেজের key অপরিবর্তিত, প্রতিটা পেজ খোলে), `SheetLogoTest`, `CommonAttendanceStepsTest`, `GradeScaleSettingsTest`, `GradeScaleTest`, `QuestionBankConnectionTest`, `QuestionBankClassListApiTest`, `QuestionBankResultsApiTest`, `QuestionBankSchoolQuestionsTest`, `CollegeSessionDefaultsTest`।
 
 ## ১৩.৭ জানা সমস্যা ও সতর্কতা
 
-1. ঠিক করা হয়েছে - তিনটা পেজই `App\Filament\Concerns\HasSchoolSettingsPermission` ব্যবহার করে: `view_school_settings` না থাকলে পেজ 403; `edit_school_settings` না থাকলে ফর্ম read-only, Save বাটন লুকানো, আর `save()` / `saveAndConnect()` সরাসরি ডাকলেও 403। Acting Super Admin seeder-এ edit permission পায় না, তাই শুধু দেখতে পারে।
-2. Branding helper text-এ "transfer certificates" উল্লেখ আছে, কিন্তু TC feature নেই।
+1. ঠিক করা হয়েছে - সব settings পেজ (ছয়টা sub-page `InstituteSettingsPage`-এর মাধ্যমে, আর Grading Scale ও Question Bank) `App\Filament\Concerns\HasSchoolSettingsPermission` ব্যবহার করে: `view_school_settings` না থাকলে পেজ 403; `edit_school_settings` না থাকলে ফর্ম read-only, Save বাটন লুকানো, আর `save()` / `saveAndConnect()` সরাসরি ডাকলেও 403। Acting Super Admin seeder-এ edit permission পায় না, তাই শুধু দেখতে পারে।
+2. Logo, Seal & Signature-এর **Logo & Seal** description-এ "transfer certificates" উল্লেখ আছে, কিন্তু TC feature নেই।
 3. `school_code` বদলালে বিদ্যমান Student ID বদলায় না - একই স্কুলে দুই prefix-এর ID থাকতে পারে।

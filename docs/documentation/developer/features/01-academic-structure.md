@@ -389,7 +389,7 @@ Rank (`calculateTieredRanks`):
 
 - Tier 1: overall pass → `MeritRankOrder::compare()` অনুযায়ী sort: `gpa_first` = GPA desc, তারপর total_marks desc (ডিফল্ট); `total_marks_first` = total_marks desc, তারপর GPA desc
 - Tier 2: overall fail → একই, tier 1-এর পরে offset (দুই order-এই fail student কখনো pass student-এর উপরে যায় না)
-- Order: `MeritRankOrder::forClass($class)` = `classes.merit_rank_order` → school setting `merit_rank_order` (`MeritRankOrder::SETTING`, Institute Settings → Result → **Merit Position Order**) → `GpaFirst`। শুধু পরের Calculate Rankings-এ প্রযোজ্য - সেভ করা `student_merit_rankings` নিজে থেকে বদলায় না।
+- Order: `MeritRankOrder::forClass($class)` = `classes.merit_rank_order` → school setting `merit_rank_order` (`MeritRankOrder::SETTING`, Institute Settings → Institute Settings → Result Settings → **Merit Position Order**, `ResultSettings` page) → `GpaFirst`। শুধু পরের Calculate Rankings-এ প্রযোজ্য - সেভ করা `student_merit_rankings` নিজে থেকে বদলায় না।
 - RANK() style ties (১, ২, ২, ৪) - GPA ও total দুটোই সমান হলে
 - সব subject-এ absent → rank নেই
 - Section rank একই নিয়মে section-এর ভেতরে

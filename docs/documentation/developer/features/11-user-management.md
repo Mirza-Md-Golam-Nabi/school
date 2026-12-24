@@ -58,7 +58,7 @@ Model Policy একটাও নেই। Policy না থাকলে এব�
 |---|---|---|
 | `RoleResource` | যেকোনো admin-panel ইউজার নিজের role (`staff`)-এ সব permission দিতে পারত | প্রতিটা কাজে `*_roles` permission; Super Admin role ও নিজের role শুধু Super Admin বদলাতে পারে |
 | `ActingAdminResource` | নিজেকে Acting Super Admin বানাতে পারত | প্রতিটা কাজে `*_acting_admins`; Acting Super Admin level শুধু Super Admin দেয়; নিজেকে বা নিজের assignment বদলানো যায় না |
-| `SchoolSettings`, `GradeScaleSettings`, `QuestionBankSettings` | `view/edit_school_settings` কোথাও চেক হতো না | `HasSchoolSettingsPermission` - view ছাড়া 403, edit ছাড়া read-only ও save 403 |
+| Institute Settings-এর পেজগুলো (এখন ৬টা `InstituteSettingsPage` sub-page), `GradeScaleSettings`, `QuestionBankSettings` | `view/edit_school_settings` কোথাও চেক হতো না | `HasSchoolSettingsPermission` - view ছাড়া 403, edit ছাড়া read-only ও save 403 |
 
 **ডেটা পরিবর্তন:** ঠিক করা হয়েছে - Academic resource, admin marks entry, HR resource, `StudentFeeDiscountResource`, `AttendanceDeviceResource` ও তিনটা Promotion page এখন permission চায়।
 

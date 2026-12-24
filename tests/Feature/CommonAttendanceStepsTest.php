@@ -9,7 +9,7 @@ use App\Enums\ExamConfigType;
 use App\Enums\ResultComponentSource;
 use App\Enums\SubjectType;
 use App\Enums\UserType;
-use App\Filament\Pages\SchoolSettings;
+use App\Filament\Pages\InstituteSettings\ResultSettings;
 use App\Filament\Resources\ResultRules\Pages\CreateResultRule;
 use App\Filament\Resources\ResultRules\Pages\EditResultRule;
 use App\Models\Attendance;
@@ -285,13 +285,12 @@ describe('school settings', function () {
     });
 
     it('saves the steps highest first with their marks and pass marks', function () {
-        Livewire::test(SchoolSettings::class)
+        Livewire::test(ResultSettings::class)
             ->assertSchemaStateSet([
                 CommonAttendanceSteps::OUT_OF_SETTING => 10,
                 CommonAttendanceSteps::PASS_MARKS_SETTING => 4,
             ])
             ->fillForm([
-                'school_name' => 'Test School',
                 CommonAttendanceSteps::OUT_OF_SETTING => 20,
                 CommonAttendanceSteps::PASS_MARKS_SETTING => 8,
                 CommonAttendanceSteps::STEPS_SETTING => [
@@ -312,9 +311,8 @@ describe('school settings', function () {
     });
 
     it('refuses step marks above the marks the table is written for', function () {
-        Livewire::test(SchoolSettings::class)
+        Livewire::test(ResultSettings::class)
             ->fillForm([
-                'school_name' => 'Test School',
                 CommonAttendanceSteps::OUT_OF_SETTING => 10,
                 CommonAttendanceSteps::STEPS_SETTING => [['min_percent' => 90, 'marks' => 12]],
             ])
@@ -325,9 +323,8 @@ describe('school settings', function () {
     it('names the rules whose attendance no longer fits the table after a save', function () {
         commonStepsRule($this, attendanceShare: 10);
 
-        Livewire::test(SchoolSettings::class)
+        Livewire::test(ResultSettings::class)
             ->fillForm([
-                'school_name' => 'Test School',
                 CommonAttendanceSteps::OUT_OF_SETTING => 20,
                 CommonAttendanceSteps::PASS_MARKS_SETTING => 8,
             ])

@@ -5,7 +5,7 @@ namespace App\Http\Requests;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
-class AdminFeatureSearchRequest extends FormRequest
+class FeatureSearchRequest extends FormRequest
 {
     /**
      * Anyone signed in to the admin panel may search it: the results only

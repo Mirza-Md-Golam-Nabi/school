@@ -6,29 +6,32 @@ use App\Enums\FeatureSearchEntryKind;
 use App\Filament\Resources\StudentProfiles\StudentProfileResource;
 use App\Models\StudentProfile;
 use App\Support\FeatureSearch\FeatureSearchEntry;
+use Filament\Resources\Resource;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * Students the admin feature search finds by Student ID, roll or name
- * (English or বাংলা), for an admin who may see the student list. Each result
- * opens the student's profile.
+ * Students the feature search finds by Student ID, roll or name (English or
+ * বাংলা), through a panel's student resource: only when the user may see its
+ * list, and only the students its query lets them see (a class teacher, their
+ * own classes' students). Each result opens the student's profile.
  */
 class FindStudentsForFeatureSearchAction
 {
     /**
+     * @param  class-string<resource>  $resource  The panel's student profile resource, with a view page.
      * @return list<FeatureSearchEntry>
      */
-    public function handle(string $query, int $limit = 5): array
+    public function handle(string $query, string $resource = StudentProfileResource::class, int $limit = 5): array
     {
         $query = trim($query);
 
-        if (mb_strlen($query) < 2 || ! StudentProfileResource::canAccess()) {
+        if (mb_strlen($query) < 2 || ! $resource::canAccess()) {
             return [];
         }
 
         $like = '%'.str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $query).'%';
 
-        return StudentProfileResource::getEloquentQuery()
+        return $resource::getEloquentQuery()
             ->where(function (Builder $builder) use ($query, $like): void {
                 $builder->where('student_id_no', 'like', addcslashes($query, '\\%_').'%')
                     ->orWhere('name_bn', 'like', $like)
@@ -52,7 +55,7 @@ class FindStudentsForFeatureSearchAction
                     $student->roll_no !== null ? 'Roll '.$student->roll_no : null,
                     $student->student_id_no ? 'ID '.$student->student_id_no : null,
                 ])->filter()->implode(' · '),
-                url: StudentProfileResource::getUrl('view', ['record' => $student]),
+                url: $resource::getUrl('view', ['record' => $student]),
                 description: $student->name_bn ?: null,
             ))
             ->values()

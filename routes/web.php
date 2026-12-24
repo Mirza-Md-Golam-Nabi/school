@@ -59,8 +59,9 @@ Route::get('/{panel}/install', InstallGuideController::class)
     ->name('install-guide');
 
 // The settings page moved to an institute-neutral URL (schools, colleges and
-// madrasas alike); old bookmarks still land on it.
-Route::permanentRedirect('/admin/school-settings', '/admin/institute-settings');
+// madrasas alike), then split into sub-menus; old bookmarks land on the first.
+Route::permanentRedirect('/admin/school-settings', '/admin/institute-settings/profile');
+Route::redirect('/admin/institute-settings', '/admin/institute-settings/profile');
 
 // Opened by the QR code printed on admit cards: public (exam-hall invigilators
 // scan it without logging in) and throttled so tokens can't be brute-forced.

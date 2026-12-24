@@ -39,6 +39,8 @@ class QuestionBankSettings extends Page
 
     protected static string|UnitEnum|null $navigationGroup = 'Institute Settings';
 
+    protected static ?int $navigationSort = 2;
+
     protected static ?string $slug = 'question-bank';
 
     public static function getNavigationLabel(): string

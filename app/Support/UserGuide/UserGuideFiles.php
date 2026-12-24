@@ -5,9 +5,10 @@ namespace App\Support\UserGuide;
 use Illuminate\Support\Str;
 
 /**
- * The admin-facing user-guide markdown files under docs/documentation/user-guide,
- * named by their path without ".md" (e.g. "features/07-document-management"),
- * and the GitHub-style heading anchors the guide's own links use.
+ * The user-guide markdown files under docs/documentation/user-guide each panel
+ * may read, named by their path without ".md" (e.g.
+ * "features/07-document-management"), and the GitHub-style heading anchors
+ * the guide's own links use.
  */
 class UserGuideFiles
 {
@@ -17,12 +18,18 @@ class UserGuideFiles
     }
 
     /**
-     * Every file an admin may read in the panel, in reading order.
+     * Every file a panel's users may read in the panel, in reading order: the
+     * admin panel the admin guide and every feature chapter, the teacher
+     * panel the teacher guide.
      *
      * @return list<string>
      */
-    public static function names(): array
+    public static function names(string $panelId = 'admin'): array
     {
+        if ($panelId === 'teacher') {
+            return ['00-getting-started', 'panels/teacher-panel'];
+        }
+
         $features = array_map(
             fn (string $path): string => 'features/'.basename($path, '.md'),
             glob(self::root().'/features/*.md') ?: [],
@@ -33,9 +40,9 @@ class UserGuideFiles
         return ['00-getting-started', 'panels/admin-panel', ...$features];
     }
 
-    public static function exists(string $name): bool
+    public static function exists(string $name, string $panelId = 'admin'): bool
     {
-        return in_array($name, self::names(), true);
+        return in_array($name, self::names($panelId), true);
     }
 
     public static function path(string $name): string

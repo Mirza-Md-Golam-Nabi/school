@@ -11,7 +11,8 @@ use Livewire\Attributes\Url;
 /**
  * The admin user guide (docs/documentation/user-guide) read inside the panel.
  * Not in the sidebar: the feature search's "পুরো নির্দেশিকা" links open it
- * at the right section. Anyone signed in to the admin panel may read it.
+ * at the right section. Anyone signed in to the admin panel may read it. The
+ * teacher panel's page extends this one with the teacher guide.
  */
 class UserGuide extends Page
 {
@@ -22,11 +23,28 @@ class UserGuide extends Page
     protected static bool $shouldRegisterNavigation = false;
 
     #[Url]
-    public string $file = 'panels/admin-panel';
+    public string $file = '';
 
     public function mount(): void
     {
-        abort_unless(UserGuideFiles::exists($this->file), 404);
+        if ($this->file === '') {
+            $this->file = static::defaultFile();
+        }
+
+        abort_unless(UserGuideFiles::exists($this->file, static::guidePanel()), 404);
+    }
+
+    /**
+     * Whose guide files this page shows (see UserGuideFiles::names()).
+     */
+    public static function guidePanel(): string
+    {
+        return 'admin';
+    }
+
+    public static function defaultFile(): string
+    {
+        return 'panels/admin-panel';
     }
 
     public function getTitle(): string|Htmlable
@@ -45,7 +63,7 @@ class UserGuide extends Page
 
     public function contentHtml(): string
     {
-        return app(UserGuideRenderer::class)->render($this->file, fn (string $name): string => static::urlFor($name));
+        return app(UserGuideRenderer::class)->render($this->file, fn (string $name): string => static::urlFor($name), static::guidePanel());
     }
 
     /**
@@ -57,7 +75,7 @@ class UserGuide extends Page
     {
         $chapters = [];
 
-        foreach (UserGuideFiles::names() as $name) {
+        foreach (UserGuideFiles::names(static::guidePanel()) as $name) {
             $firstLine = strtok((string) @file_get_contents(UserGuideFiles::path($name)), "\n");
             $chapters[$name] = UserGuideFiles::plain(ltrim((string) $firstLine, '# '));
         }

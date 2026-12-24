@@ -13,11 +13,12 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
+use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use UnitEnum;
 
 /**
- * What admins typed in the feature search (Ctrl + K) that found nothing, most
+ * What admins and teachers typed in the feature search (Ctrl + K) that found nothing, most
  * searched first, so the missing words can be added to the search. Delete a
  * row once its words are added. Super admin only.
  */
@@ -53,6 +54,11 @@ class FeatureSearchMisses extends Page implements HasTable
             ->query(FeatureSearchMiss::query()->with('lastUser:id,name'))
             ->defaultSort('times', 'desc')
             ->columns([
+                TextColumn::make('panel')
+                    ->label('প্যানেল')
+                    ->formatStateUsing(fn (string $state): string => $state === 'teacher' ? 'শিক্ষক' : 'অ্যাডমিন')
+                    ->badge()
+                    ->color(fn (string $state): string => $state === 'teacher' ? 'info' : 'gray'),
                 TextColumn::make('query')
                     ->label('যা লেখা হয়েছিল')
                     ->searchable()
@@ -68,6 +74,11 @@ class FeatureSearchMisses extends Page implements HasTable
                     ->label('শেষ কবে')
                     ->dateTime('d M Y, h:i A')
                     ->sortable(),
+            ])
+            ->filters([
+                SelectFilter::make('panel')
+                    ->label('প্যানেল')
+                    ->options(['admin' => 'অ্যাডমিন', 'teacher' => 'শিক্ষক']),
             ])
             ->recordActions([
                 DeleteAction::make(),
