@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\WeekDay;
 use App\Support\Routine\RoutineDays;
+use App\Support\Routine\RoutineRows;
 use Database\Factories\RoutineSetFactory;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
@@ -30,6 +31,7 @@ class RoutineSet extends Model
         'name',
         'session_year',
         'working_days',
+        'class_rooms',
         'max_teacher_periods_per_day',
         'is_active',
         'published_at',
@@ -38,6 +40,7 @@ class RoutineSet extends Model
     protected $casts = [
         'session_year' => 'integer',
         'working_days' => 'array',
+        'class_rooms' => 'array',
         'max_teacher_periods_per_day' => 'integer',
         'is_active' => 'boolean',
         'published_at' => 'datetime',
@@ -85,6 +88,16 @@ class RoutineSet extends Model
     public function workingDays(): array
     {
         return RoutineDays::ordered($this->working_days ?? []);
+    }
+
+    /**
+     * The room a class (or section) sits in for this routine, if one is set.
+     */
+    public function classRoom(int $classId, ?int $sectionId): ?string
+    {
+        $room = $this->class_rooms[RoutineRows::key($classId, $sectionId)] ?? null;
+
+        return filled($room) ? trim((string) $room) : null;
     }
 
     public function getActivitylogOptions(): LogOptions

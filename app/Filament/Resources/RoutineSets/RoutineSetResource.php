@@ -7,6 +7,7 @@ use App\Filament\Resources\RoutineSets\Pages\CreateRoutineSet;
 use App\Filament\Resources\RoutineSets\Pages\EditRoutineSet;
 use App\Filament\Resources\RoutineSets\Pages\ListRoutineSets;
 use App\Filament\Resources\RoutineSets\Pages\ManageRoutine;
+use App\Filament\Resources\RoutineSets\Pages\RoutineSubstitutesPage;
 use App\Filament\Resources\RoutineSets\Schemas\RoutineSetForm;
 use App\Filament\Resources\RoutineSets\Tables\RoutineSetsTable;
 use App\Models\RoutineSet;
@@ -80,6 +81,7 @@ class RoutineSetResource extends Resource
         return [
             'index' => ListRoutineSets::route('/'),
             'create' => CreateRoutineSet::route('/create'),
+            'substitutes' => RoutineSubstitutesPage::route('/substitutes'),
             'edit' => EditRoutineSet::route('/{record}/edit'),
             'routine' => ManageRoutine::route('/{record}/routine'),
         ];

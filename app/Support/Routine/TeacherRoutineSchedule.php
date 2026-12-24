@@ -25,6 +25,11 @@ class TeacherRoutineSchedule
      */
     private ?EloquentCollection $entries = null;
 
+    /**
+     * @var EloquentCollection<int, RoutineEntry>|null
+     */
+    private ?EloquentCollection $roomEntries = null;
+
     public function __construct(public RoutineSet $routineSet) {}
 
     public static function for(RoutineSet $routineSet): self
@@ -71,6 +76,7 @@ class TeacherRoutineSchedule
     public function refresh(): self
     {
         $this->entries = null;
+        $this->roomEntries = null;
 
         return $this;
     }
@@ -83,18 +89,89 @@ class TeacherRoutineSchedule
      */
     public function clashes(): Collection
     {
+        return $this->overlapsWithin($this->entries(), fn (RoutineEntry $entry): string => (string) $entry->teacher_id);
+    }
+
+    /**
+     * Every entry of the related sets that is held in a room - its own room
+     * or its class's room in the routine (see RoutineEntry::effectiveRoom()).
+     *
+     * @return EloquentCollection<int, RoutineEntry>
+     */
+    public function roomEntries(): EloquentCollection
+    {
+        return $this->roomEntries ??= RoutineEntry::query()
+            ->whereIn('routine_set_id', $this->relatedSetIds())
+            ->with(['period', 'class', 'section', 'group', 'routineSet', 'teacher.user'])
+            ->get()
+            ->filter(fn (RoutineEntry $entry): bool => $entry->period !== null && filled($entry->effectiveRoom()));
+    }
+
+    /**
+     * Every room clash that involves an entry of this routine set - two
+     * classes in the same room at the same time - keyed by that entry's id.
+     * Rooms match whatever their case and spaces ("Room 1" = "room 1 ").
+     *
+     * @return Collection<int, Collection<int, RoutineEntry>>
+     */
+    public function roomClashes(): Collection
+    {
+        return $this->overlapsWithin(
+            $this->roomEntries(),
+            fn (RoutineEntry $entry): string => self::roomKey($entry->effectiveRoom()),
+            // The groups of one class sharing their class's room in one period is not a clash.
+            fn (RoutineEntry $entry, RoutineEntry $other): bool => (int) $entry->routine_set_id === (int) $other->routine_set_id
+                && (int) $entry->class_id === (int) $other->class_id
+                && (int) $entry->section_id === (int) $other->section_id,
+        );
+    }
+
+    /**
+     * Teacher and room clashes together, keyed by this routine's entry id:
+     * every other entry that shares the teacher or the room at that time.
+     *
+     * @return Collection<int, Collection<int, RoutineEntry>>
+     */
+    public function allClashes(): Collection
+    {
+        $clashes = $this->clashes();
+
+        foreach ($this->roomClashes() as $entryId => $others) {
+            $clashes->put($entryId, $clashes->get($entryId, collect())->merge($others)->unique('id')->values());
+        }
+
+        return $clashes;
+    }
+
+    public static function roomKey(?string $room): string
+    {
+        return mb_strtolower(preg_replace('/\s+/', ' ', trim((string) $room)));
+    }
+
+    /**
+     * The entries of this routine set that share a key (teacher, room) and
+     * some minute of the clock on the same day with other entries.
+     *
+     * @param  Collection<int, RoutineEntry>  $entries
+     * @param  \Closure(RoutineEntry): string  $key
+     * @param  (\Closure(RoutineEntry, RoutineEntry): bool)|null  $isSameCell  pairs that never clash
+     * @return Collection<int, Collection<int, RoutineEntry>>
+     */
+    private function overlapsWithin(Collection $entries, \Closure $key, ?\Closure $isSameCell = null): Collection
+    {
         $clashes = collect();
 
-        $this->entries()
-            ->groupBy(fn (RoutineEntry $entry): string => $entry->teacher_id.'|'.$entry->day->value)
-            ->each(function (Collection $teacherDayEntries) use ($clashes): void {
-                foreach ($teacherDayEntries as $entry) {
+        $entries
+            ->groupBy(fn (RoutineEntry $entry): string => $key($entry).'|'.$entry->day->value)
+            ->each(function (Collection $sameKeyEntries) use ($clashes, $isSameCell): void {
+                foreach ($sameKeyEntries as $entry) {
                     if ((int) $entry->routine_set_id !== (int) $this->routineSet->id) {
                         continue;
                     }
 
-                    $others = $teacherDayEntries->filter(fn (RoutineEntry $other): bool => $other->id !== $entry->id
-                        && $entry->period->overlaps($other->period));
+                    $others = $sameKeyEntries->filter(fn (RoutineEntry $other): bool => $other->id !== $entry->id
+                        && $entry->period->overlaps($other->period)
+                        && ! ($isSameCell && $isSameCell($entry, $other)));
 
                     if ($others->isNotEmpty()) {
                         $clashes->put($entry->id, $others->values());

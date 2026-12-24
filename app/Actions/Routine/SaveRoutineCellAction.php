@@ -19,7 +19,8 @@ class SaveRoutineCellAction
     /**
      * Replace what one class (or section) studies in one period of one day.
      *
-     * Each row is a subject with its teacher; a row with a group is for that
+     * Each row is a subject with its teacher (and a room when the period is
+     * not in the class's own room, e.g. a lab); a row with a group is for that
      * group only, so Class 9's Science and Business groups can study
      * different subjects in the same period. Either one row is for the whole
      * class, or every row names a different group. Empty rows are dropped;
@@ -29,7 +30,7 @@ class SaveRoutineCellAction
      * turns red and the routine cannot be published until it is fixed - and
      * the clashes of the saved entries are returned so the caller can warn.
      *
-     * @param  list<array{group_id?: int|string|null, subject_id?: int|string|null, teacher_id?: int|string|null}>  $rows
+     * @param  list<array{group_id?: int|string|null, subject_id?: int|string|null, teacher_id?: int|string|null, room?: string|null}>  $rows
      * @return Collection<int, Collection<int, RoutineEntry>> the saved entries' clashes, keyed by entry id
      *
      * @throws ValidationException
@@ -43,6 +44,7 @@ class SaveRoutineCellAction
                 'group_id' => filled($row['group_id'] ?? null) ? (int) $row['group_id'] : null,
                 'subject_id' => filled($row['subject_id'] ?? null) ? (int) $row['subject_id'] : null,
                 'teacher_id' => filled($row['teacher_id'] ?? null) ? (int) $row['teacher_id'] : null,
+                'room' => filled($row['room'] ?? null) ? mb_substr(trim((string) $row['room']), 0, 50) : null,
             ])
             ->filter(fn (array $row): bool => $row['subject_id'] !== null || $row['teacher_id'] !== null)
             ->values();
@@ -66,12 +68,13 @@ class SaveRoutineCellAction
                     'group_id' => $row['group_id'],
                     'subject_id' => $row['subject_id'],
                     'teacher_id' => $row['teacher_id'],
+                    'room' => $row['room'],
                 ])->id)
                 ->all();
         });
 
         return TeacherRoutineSchedule::for($routineSet)
-            ->clashes()
+            ->allClashes()
             ->only($savedEntryIds);
     }
 

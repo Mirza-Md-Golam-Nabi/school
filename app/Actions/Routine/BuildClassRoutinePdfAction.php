@@ -40,6 +40,7 @@ class BuildClassRoutinePdfAction
                 ->with(['class', 'section', 'group', 'subject', 'teacher.user'])
                 ->when($onlyTeacherId, fn ($query) => $query->where('teacher_id', $onlyTeacherId))
                 ->get()
+                ->each(fn (RoutineEntry $entry) => $entry->setRelation('routineSet', $routineSet))
                 ->when($onlyStudent, fn (Collection $entries): Collection => $entries->filter(fn (RoutineEntry $entry): bool => OwnRoutine::isForStudent($entry, $onlyStudent)));
 
             return view('documents.class-routine', [

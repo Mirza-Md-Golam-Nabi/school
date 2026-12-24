@@ -90,8 +90,8 @@ class TeacherFeatureKeywords
                 'description' => 'শিক্ষার্থীর কাছ থেকে ফি নেওয়া (শ্রেণি শিক্ষক)',
             ],
             RoutineSetResource::class => [
-                'keywords' => ['ক্লাস রুটিন', 'রুটিন', 'class routine', 'routine', 'timetable', 'সময়সূচি', 'পিরিয়ড', 'period', 'রুটিন ইনচার্জ'],
-                'description' => 'ক্লাস রুটিন তৈরি ও প্রকাশ (শুধু রুটিন ইনচার্জ শিক্ষক)',
+                'keywords' => ['ক্লাস রুটিন', 'রুটিন', 'class routine', 'routine', 'timetable', 'সময়সূচি', 'পিরিয়ড', 'period', 'রুটিন ইনচার্জ', 'auto fill', 'বদলি শিক্ষক', 'substitute', 'প্রক্সি'],
+                'description' => 'ক্লাস রুটিন তৈরি, প্রকাশ ও বদলি শিক্ষক (শুধু রুটিন ইনচার্জ শিক্ষক)',
             ],
             FeeStructureResource::class => [
                 'keywords' => ['ফি কাঠামো', 'fee structure', 'বেতন কত', 'কোন ক্লাসে কত টাকা', 'generate invoice', 'ইনভয়েস তৈরি', 'নতুন সেশন', 'copy'],

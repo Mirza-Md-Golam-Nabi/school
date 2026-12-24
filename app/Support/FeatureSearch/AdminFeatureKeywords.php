@@ -107,8 +107,8 @@ class AdminFeatureKeywords
                 'description' => 'ক্লাস, সেকশন, ক্লাসের বিষয়, ক্লাস টিচার ও রোলের নিয়ম',
             ],
             RoutineSetResource::class => [
-                'keywords' => ['ক্লাস রুটিন', 'রুটিন', 'class routine', 'routine', 'timetable', 'time table', 'সময়সূচি', 'পিরিয়ড', 'period', 'রুটিন ইনচার্জ', 'routine incharge', 'শিক্ষকের সময়-সংঘর্ষ', 'clash'],
-                'description' => 'প্রাইমারি বা সেকেন্ডারির ক্লাস রুটিন তৈরি - একই শিক্ষক একই সময়ে দুই জায়গায় থাকলে লাল দেখায়',
+                'keywords' => ['ক্লাস রুটিন', 'রুটিন', 'class routine', 'routine', 'timetable', 'time table', 'সময়সূচি', 'পিরিয়ড', 'period', 'রুটিন ইনচার্জ', 'routine incharge', 'শিক্ষকের সময়-সংঘর্ষ', 'clash', 'রুম', 'room', 'auto fill', 'অটো রুটিন', 'বদলি শিক্ষক', 'substitute', 'প্রক্সি', 'proxy class'],
+                'description' => 'প্রাইমারি বা সেকেন্ডারির ক্লাস রুটিন তৈরি, Auto Fill ও বদলি শিক্ষক - একই শিক্ষক বা রুম একই সময়ে দুই জায়গায় থাকলে লাল দেখায়',
             ],
             ExamTypeResource::class => [
                 'keywords' => ['পরীক্ষার ধরন', 'exam type', 'অর্ধবার্ষিক', 'বার্ষিক', 'half yearly', 'annual', 'final', 'tutorial', 'টিউটোরিয়াল', 'সাময়িক', 'default subject config'],

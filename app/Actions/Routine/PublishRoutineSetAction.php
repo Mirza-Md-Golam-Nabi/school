@@ -16,11 +16,19 @@ class PublishRoutineSetAction
      */
     public function handle(RoutineSet $routineSet): RoutineSet
     {
-        $clashCount = TeacherRoutineSchedule::for($routineSet)->clashes()->count();
+        $schedule = TeacherRoutineSchedule::for($routineSet);
+        $clashCount = $schedule->clashes()->count();
+        $roomClashCount = $schedule->roomClashes()->count();
 
         if ($clashCount > 0) {
             throw ValidationException::withMessages([
                 'routine' => "এই রুটিনে {$clashCount}টি ঘরে শিক্ষকের সময়-সংঘর্ষ আছে। আগে সেগুলো ঠিক করুন, তারপর প্রকাশ করুন।",
+            ]);
+        }
+
+        if ($roomClashCount > 0) {
+            throw ValidationException::withMessages([
+                'routine' => "এই রুটিনে {$roomClashCount}টি ঘরে একই রুমে একসাথে দুই ক্লাস পড়েছে। আগে সেগুলো ঠিক করুন, তারপর প্রকাশ করুন।",
             ]);
         }
 

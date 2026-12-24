@@ -1,5 +1,7 @@
 <?php
 
+use App\Actions\Routine\AssignRoutineSubstituteAction;
+use App\Actions\Routine\AutoFillRoutineAction;
 use App\Actions\Routine\CopyRoutineDayAction;
 use App\Actions\Routine\PublishRoutineSetAction;
 use App\Actions\Routine\ReplicateRoutineSetAction;
@@ -15,6 +17,7 @@ use App\Filament\Resources\RoutineSets\Pages\CreateRoutineSet;
 use App\Filament\Resources\RoutineSets\Pages\EditRoutineSet;
 use App\Filament\Resources\RoutineSets\Pages\ListRoutineSets;
 use App\Filament\Resources\RoutineSets\Pages\ManageRoutine;
+use App\Filament\Resources\RoutineSets\Pages\RoutineSubstitutesPage;
 use App\Filament\Resources\RoutineSets\RoutineSetResource;
 use App\Filament\Resources\RoutineSets\Schemas\RoutineSetForm;
 use App\Filament\Student\Pages\ClassRoutine;
@@ -23,11 +26,13 @@ use App\Filament\Teacher\Resources\RoutineSets\RoutineSetResource as TeacherRout
 use App\Models\Classes;
 use App\Models\ClassGroupSubject;
 use App\Models\Group;
+use App\Models\LeaveApplication;
 use App\Models\Permission;
 use App\Models\RoutineEntry;
 use App\Models\RoutinePeriod;
 use App\Models\RoutineSet;
 use App\Models\RoutineSubjectLoad;
+use App\Models\RoutineSubstitution;
 use App\Models\Section;
 use App\Models\Subject;
 use App\Models\TeacherProfile;
@@ -38,7 +43,10 @@ use App\Support\Routine\RoutineCellOptions;
 use App\Support\Routine\RoutineDays;
 use App\Support\Routine\RoutineRows;
 use App\Support\Routine\RoutineSubjectProgress;
+use App\Support\Routine\RoutineSubstitutes;
 use App\Support\Routine\TeacherRoutineSchedule;
+use Carbon\Carbon;
+use Carbon\CarbonInterface;
 use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -395,7 +403,7 @@ it('shows the clashes on the routine grid', function () {
     routineTestEntry($routine, $routine->periods[0], $seven, $karim);
 
     Livewire::test(ManageRoutine::class, ['record' => $routine->id])
-        ->assertSee('2টি ঘরে শিক্ষকের সময়-সংঘর্ষ')
+        ->assertSee('2টি ঘরে শিক্ষক বা রুমের সময়-সংঘর্ষ')
         ->assertSee('Karim: Class 6, 10:00 - 10:40 ও Class 7, 10:00 - 10:40');
 });
 
@@ -677,4 +685,194 @@ it('opens a routine for editing with its classes and periods', function () {
 
     expect($routine->refresh()->name)->toBe('Renamed')
         ->and($routine->periods()->count())->toBe(1);
+});
+
+it('finds two classes in one room at the same time, but not the groups of one class', function () {
+    $six = routineTestClass('Class 6');
+    $seven = routineTestClass('Class 7');
+    $nine = routineTestClass('Class 9');
+    $routine = routineTestSet([$six, $seven, $nine], [['1st', '10:00', '10:40'], ['2nd', '10:40', '11:20']], [
+        'class_rooms' => ["{$six->id}-0" => 'Room 101', "{$nine->id}-0" => 'Room 9'],
+    ]);
+    $sixEntry = routineTestEntry($routine, $routine->periods[0], $six, null);
+    $sevenEntry = routineTestEntry($routine, $routine->periods[0], $seven, null);
+    $sevenEntry->update(['room' => ' room  101 ']);
+    routineTestEntry($routine, $routine->periods[1], $seven, null)->update(['room' => 'Room 101']);
+    routineTestEntry($routine, $routine->periods[0], $nine, null);
+    routineTestEntry($routine, $routine->periods[0], $nine, null);
+
+    $roomClashes = TeacherRoutineSchedule::for($routine)->roomClashes();
+
+    expect($roomClashes->keys()->sort()->values()->all())->toBe([$sixEntry->id, $sevenEntry->id])
+        ->and($sixEntry->refresh()->effectiveRoom())->toBe('Room 101')
+        ->and(fn () => app(PublishRoutineSetAction::class)->handle($routine))->toThrow(ValidationException::class);
+});
+
+it('saves a cell room and the class rooms from the routine grid', function () {
+    $this->actingAs(routineAdmin());
+    $math = Subject::create(['name' => 'Math', 'is_active' => true]);
+    $six = routineTestClass('Class 6');
+    ClassGroupSubject::create(['class_id' => $six->id, 'subject_id' => $math->id, 'group_id' => null, 'subject_type' => SubjectType::Compulsory]);
+    $routine = routineTestSet([$six], [['1st', '10:00', '10:40'], ['2nd', '10:40', '11:20']]);
+    $cell = ['classId' => $six->id, 'sectionId' => null, 'periodId' => $routine->periods[0]->id];
+
+    Livewire::test(ManageRoutine::class, ['record' => $routine->id])
+        ->callAction(TestAction::make('editCell')->arguments($cell), ['rows' => [['subject_id' => $math->id, 'teacher_id' => null, 'room' => 'Science Lab']]])
+        ->assertNotified('Saved')
+        ->callAction('classRooms', ['rooms' => ["{$six->id}-0" => 'Room 6']])
+        ->assertNotified('Rooms saved')
+        ->assertSee('Science Lab');
+
+    expect($routine->refresh()->class_rooms)->toBe(["{$six->id}-0" => 'Room 6'])
+        ->and(RoutineEntry::query()->value('room'))->toBe('Science Lab');
+});
+
+it('auto fills empty cells from weekly periods without a teacher clash and clears only its own cells', function () {
+    $math = Subject::create(['name' => 'Math', 'is_active' => true]);
+    $english = Subject::create(['name' => 'English', 'is_active' => true]);
+    $science = Subject::create(['name' => 'Science', 'is_active' => true]);
+    $karim = routineTestTeacher('Karim');
+    $rahim = routineTestTeacher('Rahim');
+    $six = routineTestClass('Class 6', order: 1);
+    $seven = routineTestClass('Class 7', order: 2);
+    $routine = routineTestSet([$six, $seven], [['1st', '10:00', '10:40'], ['Tiffin', '10:40', '11:00', true], ['2nd', '11:00', '11:40']], [
+        'working_days' => ['saturday', 'sunday'],
+    ]);
+    [$first, , $second] = $routine->periods->all();
+
+    foreach ([[$six, $math, $karim], [$seven, $math, $karim], [$six, $english, $rahim]] as [$class, $subject, $teacher]) {
+        TeacherSubject::create(['teacher_id' => $teacher->id, 'subject_id' => $subject->id, 'class_id' => $class->id, 'section_id' => null, 'session_year' => $this->year]);
+    }
+
+    app(SaveRoutineSubjectLoadsAction::class)->handle($six, [$math->id => 2, $english->id => 1, $science->id => 1]);
+    app(SaveRoutineSubjectLoadsAction::class)->handle($seven, [$math->id => 2]);
+    $manual = routineTestEntry($routine, $first, $six, $rahim, $english);
+
+    $result = app(AutoFillRoutineAction::class)->handle($routine);
+
+    $autoEntries = RoutineEntry::query()->where('is_auto', true)->get();
+
+    expect($result['placed'])->toBe(4)
+        ->and($result['problems'])->toHaveCount(1)
+        ->and($result['problems'][0])->toContain('Science')
+        ->and($autoEntries)->toHaveCount(4)
+        ->and($autoEntries->every(fn (RoutineEntry $entry): bool => $entry->teacher_id === $karim->id && $entry->subject_id === $math->id))->toBeTrue()
+        ->and($autoEntries->pluck('routine_period_id')->unique()->diff([$first->id, $second->id])->all())->toBe([])
+        ->and($autoEntries->where('class_id', $six->id)->pluck('day')->map->value->sort()->values()->all())->toBe(['saturday', 'sunday'])
+        ->and(TeacherRoutineSchedule::for($routine)->clashes())->toBeEmpty()
+        ->and($manual->refresh()->is_auto)->toBeFalse();
+
+    expect(app(AutoFillRoutineAction::class)->clear($routine))->toBe(4)
+        ->and(RoutineEntry::query()->pluck('id')->all())->toBe([$manual->id]);
+});
+
+it('auto fills from the routine grid and says what it could not place', function () {
+    $this->actingAs(routineAdmin());
+    $six = routineTestClass('Class 6');
+    $routine = routineTestSet([$six], [['1st', '10:00', '10:40']]);
+
+    Livewire::test(ManageRoutine::class, ['record' => $routine->id])
+        ->callAction('autoFill')
+        ->assertNotified('0টি পিরিয়ড বসানো হয়েছে');
+});
+
+/**
+ * A published Saturday routine: Karim teaches Class 6 and Rahim Class 7 in
+ * the 1st period, Salam and Babul are free; today is a Saturday.
+ *
+ * @return array{routine: RoutineSet, entry: RoutineEntry, karim: TeacherProfile, rahim: TeacherProfile, salam: TeacherProfile, babul: TeacherProfile, math: Subject, date: CarbonInterface}
+ */
+function routineSubstituteSetup(): array
+{
+    test()->travelTo(now()->next(Carbon::SATURDAY)->setTime(9, 0));
+    $math = Subject::create(['name' => 'Math', 'is_active' => true]);
+    $karim = routineTestTeacher('Karim');
+    $rahim = routineTestTeacher('Rahim');
+    $salam = routineTestTeacher('Salam');
+    $babul = routineTestTeacher('Babul');
+    $six = routineTestClass('Class 6', order: 1);
+    $seven = routineTestClass('Class 7', order: 2);
+    $routine = routineTestSet([$six, $seven], [['1st', '10:00', '10:40']], ['published_at' => now()]);
+    $entry = routineTestEntry($routine, $routine->periods[0], $six, $karim, $math);
+    routineTestEntry($routine, $routine->periods[0], $seven, $rahim, $math);
+    TeacherSubject::create(['teacher_id' => $salam->id, 'subject_id' => $math->id, 'class_id' => $six->id, 'section_id' => null, 'session_year' => (int) now()->year]);
+
+    return ['routine' => $routine, 'entry' => $entry, 'karim' => $karim, 'rahim' => $rahim, 'salam' => $salam, 'babul' => $babul, 'math' => $math, 'date' => now()];
+}
+
+it('offers only free teachers as substitutes, subject teachers first', function () {
+    ['entry' => $entry, 'karim' => $karim, 'salam' => $salam, 'babul' => $babul, 'date' => $date] = routineSubstituteSetup();
+    LeaveApplication::factory()->approved()->create([
+        'applicant_type' => (new TeacherProfile)->getMorphClass(),
+        'applicant_id' => $babul->id,
+        'from_date' => $date->toDateString(),
+        'to_date' => $date->toDateString(),
+    ]);
+
+    expect(RoutineSubstitutes::onLeave($date))->toBe([$babul->id])
+        ->and(RoutineSubstitutes::periodsOf($karim, $date)->pluck('id')->all())->toBe([$entry->id])
+        ->and(RoutineSubstitutes::freeTeachersFor($entry, $date))->toBe([
+            'এই বিষয়ের শিক্ষক' => [$salam->id => 'Salam - এই দিনে 0টি পিরিয়ড'],
+            'অন্যান্য ফাঁকা শিক্ষক' => [],
+        ]);
+});
+
+it('assigns a substitute, tells them, and refuses a busy teacher', function () {
+    ['entry' => $entry, 'karim' => $karim, 'rahim' => $rahim, 'salam' => $salam, 'date' => $date] = routineSubstituteSetup();
+    $admin = routineAdmin();
+
+    app(AssignRoutineSubstituteAction::class)->handle($date, $entry, $salam, 'Karim is sick', $admin);
+
+    assertDatabaseHas(RoutineSubstitution::class, [
+        'routine_entry_id' => $entry->id,
+        'absent_teacher_id' => $karim->id,
+        'substitute_teacher_id' => $salam->id,
+        'assigned_by' => $admin->id,
+    ]);
+
+    expect($salam->user->notifications()->count())->toBe(1)
+        ->and(RoutineSubstitutes::takenBy($salam, $date))->toHaveCount(1)
+        ->and(fn () => app(AssignRoutineSubstituteAction::class)->handle($date, $entry, $rahim))->toThrow(ValidationException::class);
+
+    app(AssignRoutineSubstituteAction::class)->remove($date, $entry);
+
+    expect(RoutineSubstitution::query()->count())->toBe(0);
+});
+
+it('assigns a substitute from the substitute teachers page and shows it in their routine', function () {
+    ['entry' => $entry, 'karim' => $karim, 'salam' => $salam, 'date' => $date] = routineSubstituteSetup();
+    $this->actingAs(routineAdmin());
+
+    Livewire::test(RoutineSubstitutesPage::class)
+        ->fillForm(['date' => $date->toDateString(), 'teacher_id' => $karim->id])
+        ->assertSee('Class 6')
+        ->callAction(TestAction::make('assign')->arguments(['entryId' => $entry->id]), ['substitute_teacher_id' => $salam->id])
+        ->assertNotified('Substitute assigned')
+        ->assertSee('Salam');
+
+    Filament::setCurrentPanel('teacher');
+    $this->actingAs(User::find($salam->user_id));
+
+    Livewire::test(MyRoutine::class)
+        ->assertSee('আজ আপনার বদলি ক্লাস')
+        ->assertSee('Karim-এর বদলে');
+
+    $this->actingAs(User::find($karim->user_id));
+
+    Livewire::test(MyRoutine::class)->assertSee('বদলি: Salam');
+});
+
+it('lets a viewer see substitutes but not assign them', function () {
+    ['entry' => $entry, 'karim' => $karim, 'date' => $date] = routineSubstituteSetup();
+    Permission::firstOrCreate(['name' => RoutinePermission::VIEW_CLASS_ROUTINES->value, 'guard_name' => 'web']);
+    $viewer = User::factory()->create();
+    $viewer->givePermissionTo(RoutinePermission::VIEW_CLASS_ROUTINES->value);
+    $this->actingAs($viewer);
+
+    Livewire::test(RoutineSubstitutesPage::class)
+        ->fillForm(['date' => $date->toDateString(), 'teacher_id' => $karim->id])
+        ->assertActionHidden(TestAction::make('assign')->arguments(['entryId' => $entry->id]));
+
+    $this->actingAs(User::factory()->create());
+    $this->get(RoutineSetResource::getUrl('substitutes'))->assertForbidden();
 });

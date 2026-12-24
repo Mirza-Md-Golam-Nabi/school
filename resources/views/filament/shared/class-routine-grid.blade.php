@@ -26,11 +26,11 @@
 
         @if ($clashLines === [])
             <span class="inline-flex items-center gap-1 text-sm text-success-600 dark:text-success-400">
-                <x-heroicon-o-check-circle class="h-4 w-4" /> কোনো শিক্ষকের সময়-সংঘর্ষ নেই
+                <x-heroicon-o-check-circle class="h-4 w-4" /> কোনো শিক্ষক বা রুমের সময়-সংঘর্ষ নেই
             </span>
         @else
             <span class="inline-flex items-center gap-1 text-sm font-semibold text-danger-600 dark:text-danger-400">
-                <x-heroicon-o-exclamation-triangle class="h-4 w-4" /> {{ count($clashLines) }}টি ঘরে শিক্ষকের সময়-সংঘর্ষ
+                <x-heroicon-o-exclamation-triangle class="h-4 w-4" /> {{ count($clashLines) }}টি ঘরে শিক্ষক বা রুমের সময়-সংঘর্ষ
             </span>
         @endif
     </div>
@@ -38,7 +38,7 @@
     {{-- Clash list --}}
     @if ($clashLines !== [])
         <div class="rounded-xl bg-danger-50 p-3 ring-1 ring-danger-600/20 dark:bg-danger-950 dark:ring-danger-400/20" data-routine-clashes>
-            <p class="mb-1 text-sm font-semibold text-danger-700 dark:text-danger-400">একই শিক্ষক একই সময়ে একাধিক জায়গায়:</p>
+            <p class="mb-1 text-sm font-semibold text-danger-700 dark:text-danger-400">একই শিক্ষক বা একই রুম একই সময়ে একাধিক জায়গায়:</p>
             <ul class="space-y-0.5 text-sm text-danger-700 dark:text-danger-300">
                 @foreach ($clashLines as $line)
                     <li>
@@ -189,7 +189,7 @@
                                         @php $otherPlaces = $clashes->get($entry->id); @endphp
                                         <div
                                             class="leading-tight {{ $loop->last ? '' : 'mb-1 border-b border-dashed border-gray-200 pb-1 dark:border-white/10' }}"
-                                            @if ($otherPlaces) title="এই সময় একই শিক্ষক: {{ $otherPlaces->map(fn ($other) => $this->schedule->whereLabel($other))->implode(', ') }}" @endif
+                                            @if ($otherPlaces) title="এই সময় একই শিক্ষক বা রুম: {{ $otherPlaces->map(fn ($other) => $this->schedule->whereLabel($other))->implode(', ') }}" @endif
                                         >
                                             @if ($entry->group)
                                                 <span class="text-[10px] font-semibold uppercase text-gray-500 dark:text-gray-400">{{ $entry->group->display_name }}</span><br>
@@ -200,6 +200,16 @@
                                                 'font-semibold text-danger-600 dark:text-danger-400' => $otherPlaces,
                                                 'text-gray-600 dark:text-gray-400' => ! $otherPlaces,
                                             ])>{{ $entry->teacher?->user?->name ?? 'No teacher' }}</span>
+                                            @php $entryRoom = $entry->effectiveRoom(); @endphp
+                                            @if (filled($entryRoom) || $entry->is_auto)
+                                                <br>
+                                                @if (filled($entryRoom))
+                                                    <span class="text-[10px] text-gray-500 dark:text-gray-400" data-room>{{ $entryRoom }}</span>
+                                                @endif
+                                                @if ($entry->is_auto)
+                                                    <span class="text-[10px] text-primary-600 dark:text-primary-400" title="Auto Fill">✦</span>
+                                                @endif
+                                            @endif
                                         </div>
                                     @empty
                                         <span class="text-xs text-gray-300 dark:text-gray-600">{{ $canManage ? '+' : '' }}</span>
@@ -214,7 +224,7 @@
 
         @if ($canManage)
             <p class="text-xs text-gray-500 dark:text-gray-400">
-                ঘরে ক্লিক করে বিষয় বেছে নিন - Teacher Subjects থেকে শিক্ষক নিজে থেকে বসবে। যে শিক্ষক ওই সময় অন্য ক্লাসে আছেন তার নামের পাশে "ব্যস্ত" লেখা থাকবে; তবুও বসালে ঘরটি লাল হয়ে যাবে। একই সারির একটি ঘর টেনে আরেকটি ঘরে ছাড়লে দুটোর বিষয় অদলবদল হয়।
+                ঘরে ক্লিক করে বিষয় বেছে নিন - Teacher Subjects থেকে শিক্ষক নিজে থেকে বসবে। যে শিক্ষক ওই সময় অন্য ক্লাসে আছেন তার নামের পাশে "ব্যস্ত" লেখা থাকবে; তবুও বসালে ঘরটি লাল হয়ে যাবে। একই সারির একটি ঘর টেনে আরেকটি ঘরে ছাড়লে দুটোর বিষয় অদলবদল হয়। ✦ চিহ্ন মানে ঘরটি Auto Fill পূরণ করেছে।
             </p>
         @endif
         @endif

@@ -27,10 +27,12 @@ class RoutineEntry extends Model
         'subject_id',
         'teacher_id',
         'room',
+        'is_auto',
     ];
 
     protected $casts = [
         'day' => WeekDay::class,
+        'is_auto' => 'boolean',
     ];
 
     public function routineSet(): BelongsTo
@@ -66,6 +68,19 @@ class RoutineEntry extends Model
     public function teacher(): BelongsTo
     {
         return $this->belongsTo(TeacherProfile::class, 'teacher_id');
+    }
+
+    /**
+     * The room the period is held in: the cell's own room (e.g. a lab), or
+     * else the room of its class / section in the routine. Needs routineSet.
+     */
+    public function effectiveRoom(): ?string
+    {
+        if (filled($this->room)) {
+            return trim($this->room);
+        }
+
+        return $this->routineSet?->classRoom((int) $this->class_id, $this->section_id ? (int) $this->section_id : null);
     }
 
     /**

@@ -3,10 +3,9 @@
 namespace App\Filament\Resources\RoutineSets\Pages;
 
 use App\Actions\Routine\SyncRoutineInchargesAction;
-use App\Enums\EmploymentStatus;
 use App\Enums\Permissions\RoutinePermission;
 use App\Filament\Resources\RoutineSets\RoutineSetResource;
-use App\Models\TeacherProfile;
+use App\Support\Routine\RoutineCellOptions;
 use Filament\Actions\Action;
 use Filament\Actions\CreateAction;
 use Filament\Forms\Components\Select;
@@ -45,13 +44,7 @@ class ListRoutineSets extends ListRecords
                     ->label('Teachers')
                     ->multiple()
                     ->searchable()
-                    ->options(fn (): array => TeacherProfile::query()
-                        ->where('status', EmploymentStatus::Active)
-                        ->with('user')
-                        ->get()
-                        ->sortBy(fn (TeacherProfile $teacher): string => (string) $teacher->user?->name)
-                        ->mapWithKeys(fn (TeacherProfile $teacher): array => [$teacher->id => $teacher->user?->name ?? "Teacher #{$teacher->id}"])
-                        ->all()),
+                    ->options(fn (): array => RoutineCellOptions::activeTeacherLabels()->all()),
             ])
             ->modalSubmitActionLabel('Save')
             ->action(function (array $data): void {

@@ -7,6 +7,7 @@ use App\Filament\Teacher\Resources\RoutineSets\Pages\CreateRoutineSet;
 use App\Filament\Teacher\Resources\RoutineSets\Pages\EditRoutineSet;
 use App\Filament\Teacher\Resources\RoutineSets\Pages\ListRoutineSets;
 use App\Filament\Teacher\Resources\RoutineSets\Pages\ManageRoutine;
+use App\Filament\Teacher\Resources\RoutineSets\Pages\RoutineSubstitutesPage;
 use UnitEnum;
 
 /**
@@ -25,6 +26,7 @@ class RoutineSetResource extends AdminRoutineSetResource
         return [
             'index' => ListRoutineSets::route('/'),
             'create' => CreateRoutineSet::route('/create'),
+            'substitutes' => RoutineSubstitutesPage::route('/substitutes'),
             'edit' => EditRoutineSet::route('/{record}/edit'),
             'routine' => ManageRoutine::route('/{record}/routine'),
         ];

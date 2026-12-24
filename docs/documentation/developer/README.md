@@ -24,7 +24,7 @@ Written in Bengali, with code identifiers in English.
 | ১১ | User Management | [features/11-user-management.md](features/11-user-management.md) |
 | ১২ | Activity Log | [features/12-activity-log.md](features/12-activity-log.md) |
 | ১৩ | Institute Settings | [features/13-school-settings.md](features/13-school-settings.md) |
-| ১৪ | Class Routine (সময়-সংঘর্ষ, রুটিন ইনচার্জ, PDF) | [features/14-class-routine.md](features/14-class-routine.md) |
+| ১৪ | Class Routine (সময়-সংঘর্ষ, রুম, Auto Fill, বদলি শিক্ষক, রুটিন ইনচার্জ, PDF) | [features/14-class-routine.md](features/14-class-routine.md) |
 | ১৫ | তিন প্যানেলের কাঠামো (Dashboard, Widget, Scope) | [panels.md](panels.md) |
 
 ## প্রতিটা ফিচার ফাইলের কাঠামো

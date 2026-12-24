@@ -55,7 +55,7 @@ class CopyRoutineDayAction
                         continue;
                     }
 
-                    $entry->replicate()->fill(['day' => $targetDay])->save();
+                    $entry->replicate()->fill(['day' => $targetDay, 'is_auto' => false])->save();
                     $copied++;
                 }
             }

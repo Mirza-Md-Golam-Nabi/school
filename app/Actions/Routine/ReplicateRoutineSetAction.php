@@ -22,6 +22,7 @@ class ReplicateRoutineSetAction
                 'name' => $name,
                 'session_year' => $sessionYear,
                 'working_days' => $source->working_days,
+                'class_rooms' => $source->class_rooms,
                 'max_teacher_periods_per_day' => $source->max_teacher_periods_per_day,
                 'is_active' => true,
                 'published_at' => null,
@@ -40,6 +41,7 @@ class ReplicateRoutineSetAction
             $source->entries()->get()->each(fn (RoutineEntry $entry) => $entry->replicate()->fill([
                 'routine_set_id' => $copy->id,
                 'routine_period_id' => $periodIds[$entry->routine_period_id],
+                'is_auto' => false,
             ])->save());
 
             if ($deactivateSource) {

@@ -5,7 +5,9 @@ namespace App\Filament\Teacher\Pages;
 use App\Enums\WeekDay;
 use App\Models\RoutineEntry;
 use App\Models\RoutineSet;
+use App\Models\RoutineSubstitution;
 use App\Support\Routine\OwnRoutine;
+use App\Support\Routine\RoutineSubstitutes;
 use BackedEnum;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
@@ -57,6 +59,34 @@ class MyRoutine extends Page
         $teacher = Auth::user()?->teacherProfile;
 
         return $teacher ? OwnRoutine::teacherRoutineSets($teacher) : collect();
+    }
+
+    /**
+     * The other teachers' periods this teacher takes today as a substitute.
+     *
+     * @return Collection<int, RoutineSubstitution>
+     */
+    #[Computed]
+    public function substituteToday(): Collection
+    {
+        $teacher = Auth::user()?->teacherProfile;
+
+        return $teacher ? RoutineSubstitutes::takenBy($teacher, now()) : collect();
+    }
+
+    /**
+     * This teacher's own periods someone else takes today, keyed by routine entry id.
+     *
+     * @return Collection<int, RoutineSubstitution>
+     */
+    #[Computed]
+    public function coveredToday(): Collection
+    {
+        $teacher = Auth::user()?->teacherProfile;
+
+        return $teacher
+            ? RoutineSubstitutes::on(now())->filter(fn (RoutineSubstitution $substitution): bool => (int) $substitution->absent_teacher_id === (int) $teacher->id)
+            : collect();
     }
 
     public function today(): string

@@ -8,6 +8,7 @@ use App\Models\ClassGroupSubject;
 use App\Models\RoutineSet;
 use App\Models\TeacherProfile;
 use App\Models\TeacherSubject;
+use Illuminate\Support\Collection;
 
 /**
  * The choices offered when filling one routine cell: the class's groups and
@@ -103,26 +104,52 @@ class RoutineCellOptions
      */
     public static function teachers(RoutineSet $routineSet, Classes $class, ?int $sectionId, ?int $subjectId, array $busyTeachers): array
     {
-        $assignedIds = self::assignedTeacherIds($routineSet, $class, $sectionId, $subjectId);
+        $labels = self::activeTeacherLabels(
+            fn (TeacherProfile $teacher): string => isset($busyTeachers[$teacher->id]) ? ' - ব্যস্ত: '.$busyTeachers[$teacher->id] : '',
+            alsoIds: array_keys($busyTeachers),
+        );
 
-        $labels = TeacherProfile::query()
-            ->where(fn ($query) => $query->where('status', EmploymentStatus::Active)->orWhereIn('id', array_keys($busyTeachers)))
+        return self::subjectTeachersFirst($labels, self::assignedTeacherIds($routineSet, $class, $sectionId, $subjectId), 'অন্যান্য শিক্ষক');
+    }
+
+    /**
+     * Active teachers' names keyed by teacher id, in name order (or by
+     * $sortKey first), each with an optional suffix ("- ব্যস্ত: ...").
+     *
+     * @param  (\Closure(TeacherProfile): string)|null  $suffix
+     * @param  (\Closure(TeacherProfile): int)|null  $sortKey
+     * @param  list<int>  $alsoIds  teachers to list even if no longer active
+     * @return Collection<int, string>
+     */
+    public static function activeTeacherLabels(?\Closure $suffix = null, ?\Closure $sortKey = null, array $alsoIds = []): Collection
+    {
+        return TeacherProfile::query()
+            ->where(fn ($query) => $query->where('status', EmploymentStatus::Active)->orWhereIn('id', $alsoIds))
             ->with('user')
             ->get()
-            ->sortBy(fn (TeacherProfile $teacher): string => (string) $teacher->user?->name)
+            ->sortBy(fn (TeacherProfile $teacher): array => [$sortKey ? $sortKey($teacher) : 0, (string) $teacher->user?->name])
             ->mapWithKeys(fn (TeacherProfile $teacher): array => [
-                $teacher->id => ($teacher->user?->name ?? "Teacher #{$teacher->id}")
-                    .(isset($busyTeachers[$teacher->id]) ? ' - ব্যস্ত: '.$busyTeachers[$teacher->id] : ''),
+                $teacher->id => ($teacher->user?->name ?? "Teacher #{$teacher->id}").($suffix ? $suffix($teacher) : ''),
             ]);
+    }
 
+    /**
+     * Teacher options grouped for a dropdown: the subject's teachers first.
+     *
+     * @param  Collection<int, string>  $labels
+     * @param  list<int>  $subjectTeacherIds
+     * @return array<string, array<int, string>>
+     */
+    public static function subjectTeachersFirst(Collection $labels, array $subjectTeacherIds, string $othersHeading): array
+    {
         $options = [];
 
-        $subjectTeachers = $labels->only($assignedIds)->all();
+        $subjectTeachers = $labels->only($subjectTeacherIds)->all();
         if ($subjectTeachers !== []) {
             $options['এই বিষয়ের শিক্ষক'] = $subjectTeachers;
         }
 
-        $options['অন্যান্য শিক্ষক'] = $labels->except($assignedIds)->all();
+        $options[$othersHeading] = $labels->except($subjectTeacherIds)->all();
 
         return $options;
     }

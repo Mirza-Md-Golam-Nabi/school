@@ -44,12 +44,12 @@ class SwapRoutineCellsAction
         $secondIds = $this->saveRoutineCell->cellQuery($routineSet, $second, $day, $class, $section)->pluck('id');
 
         DB::transaction(function () use ($firstIds, $secondIds, $first, $second): void {
-            RoutineEntry::query()->whereIn('id', $firstIds)->update(['routine_period_id' => $second->id]);
-            RoutineEntry::query()->whereIn('id', $secondIds)->update(['routine_period_id' => $first->id]);
+            RoutineEntry::query()->whereIn('id', $firstIds)->update(['routine_period_id' => $second->id, 'is_auto' => false]);
+            RoutineEntry::query()->whereIn('id', $secondIds)->update(['routine_period_id' => $first->id, 'is_auto' => false]);
         });
 
         return TeacherRoutineSchedule::for($routineSet)
-            ->clashes()
+            ->allClashes()
             ->only($firstIds->merge($secondIds)->map(fn (mixed $id): int => (int) $id)->all());
     }
 }

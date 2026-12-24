@@ -168,6 +168,9 @@
                                                 <br><span class="teacher">{{ $entry->teacher->user?->name }}</span>
                                             @endif
                                         @endif
+                                        @if (filled($entry->effectiveRoom()))
+                                            <br><span class="group">{{ __('Room') }}: {{ $entry->effectiveRoom() }}</span>
+                                        @endif
                                     @endforeach
                                 </td>
                             @endforeach

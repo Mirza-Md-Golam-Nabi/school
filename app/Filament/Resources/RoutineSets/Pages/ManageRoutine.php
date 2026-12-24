@@ -2,9 +2,11 @@
 
 namespace App\Filament\Resources\RoutineSets\Pages;
 
+use App\Actions\Routine\AutoFillRoutineAction;
 use App\Actions\Routine\CopyRoutineDayAction;
 use App\Actions\Routine\PublishRoutineSetAction;
 use App\Actions\Routine\SaveRoutineCellAction;
+use App\Actions\Routine\SaveRoutineClassRoomsAction;
 use App\Actions\Routine\SaveRoutineSubjectLoadsAction;
 use App\Actions\Routine\SwapRoutineCellsAction;
 use App\Enums\WeekDay;
@@ -20,6 +22,7 @@ use App\Support\Routine\RoutineRows;
 use App\Support\Routine\RoutineSubjectProgress;
 use App\Support\Routine\TeacherRoutineSchedule;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Repeater;
@@ -225,19 +228,21 @@ class ManageRoutine extends Page
             ->where('day', $this->day)
             ->with(['subject', 'teacher.user', 'group'])
             ->get()
+            ->each(fn (RoutineEntry $entry) => $entry->setRelation('routineSet', $this->routineSet))
             ->groupBy(fn (RoutineEntry $entry): string => RoutineRows::key((int) $entry->class_id, $entry->section_id ? (int) $entry->section_id : null))
             ->map(fn (Collection $rowEntries): Collection => $rowEntries->groupBy('routine_period_id'));
     }
 
     /**
-     * Every clash of this routine, keyed by entry id.
+     * Every clash of this routine - a teacher or a room in two places at
+     * once - keyed by entry id.
      *
      * @return Collection<int, Collection<int, RoutineEntry>>
      */
     #[Computed]
     public function clashes(): Collection
     {
-        return $this->schedule->clashes();
+        return $this->schedule->allClashes();
     }
 
     /**
@@ -248,11 +253,34 @@ class ManageRoutine extends Page
     #[Computed]
     public function clashLines(): array
     {
-        $entries = $this->schedule->entries()->keyBy('id');
         $dayOrder = array_map(fn (WeekDay $day): string => $day->value, $this->routineSet->workingDays());
 
-        return $this->clashes
-            ->map(function (Collection $others, int $entryId) use ($entries): ?array {
+        return collect()
+            ->merge($this->clashLinesFor(
+                $this->schedule->clashes(),
+                $this->schedule->entries()->keyBy('id'),
+                fn (RoutineEntry $entry): string => $entry->teacher?->user?->name ?? 'Teacher',
+            ))
+            ->merge($this->clashLinesFor(
+                $this->schedule->roomClashes(),
+                $this->schedule->roomEntries()->keyBy('id'),
+                fn (RoutineEntry $entry): string => 'রুম '.$entry->effectiveRoom(),
+            ))
+            ->sortBy(fn (array $line): array => [array_search($line['day'], $dayOrder, true), $line['sort']])
+            ->values()
+            ->all();
+    }
+
+    /**
+     * @param  Collection<int, Collection<int, RoutineEntry>>  $clashes
+     * @param  Collection<int, RoutineEntry>  $entries
+     * @param  \Closure(RoutineEntry): string  $who  the teacher or the room that is double-booked
+     * @return list<array{day: string, day_label: string, sort: int, text: string}>
+     */
+    private function clashLinesFor(Collection $clashes, Collection $entries, \Closure $who): array
+    {
+        return $clashes
+            ->map(function (Collection $others, int $entryId) use ($entries, $who): ?array {
                 $entry = $entries->get($entryId);
 
                 if (! $entry) {
@@ -263,12 +291,11 @@ class ManageRoutine extends Page
                     'day' => $entry->day->value,
                     'day_label' => __($entry->day->getLabel()),
                     'sort' => $entry->period->startMinute(),
-                    'text' => ($entry->teacher?->user?->name ?? 'Teacher').': '.$this->schedule->whereLabel($entry)
+                    'text' => $who($entry).': '.$this->schedule->whereLabel($entry)
                         .' ও '.$others->map(fn (RoutineEntry $other): string => $this->schedule->whereLabel($other))->implode(', '),
                 ];
             })
             ->filter()
-            ->sortBy(fn (array $line): array => [array_search($line['day'], $dayOrder, true), $line['sort']])
             ->values()
             ->all();
     }
@@ -316,85 +343,153 @@ class ManageRoutine extends Page
                     Notification::make()->title('Routine moved back to draft')->success()->send();
                 }),
 
-            Action::make('copyDay')
-                ->label('Copy Day')
-                ->icon('heroicon-o-document-duplicate')
+            ActionGroup::make([
+                Action::make('copyDay')
+                    ->label('Copy Day')
+                    ->icon('heroicon-o-document-duplicate')
+                    ->color('gray')
+                    ->visible(fn (): bool => $this->canManage())
+                    ->modalDescription('একটি দিনের রুটিন অন্য দিনগুলোতে কপি করুন, তারপর শুধু যা আলাদা তা বদলান।')
+                    ->fillForm(fn (): array => ['source_day' => $this->day, 'target_days' => [], 'replace_existing' => false])
+                    ->schema([
+                        Select::make('source_day')
+                            ->label('Copy from')
+                            ->options(fn (): array => $this->workingDayOptions())
+                            ->required(),
+                        CheckboxList::make('target_days')
+                            ->label('Copy to')
+                            ->options(fn (): array => $this->workingDayOptions())
+                            ->columns(3)
+                            ->bulkToggleable()
+                            ->required(),
+                        Toggle::make('replace_existing')
+                            ->label('Replace cells that are already filled')
+                            ->helperText('বন্ধ থাকলে শুধু খালি ঘরগুলো পূরণ হবে; চালু করলে বেছে নেওয়া দিনগুলোর আগের সব ঘর মুছে নতুন করে কপি হবে।'),
+                    ])
+                    ->modalSubmitActionLabel('Copy')
+                    ->action(function (array $data): void {
+                        try {
+                            $copied = app(CopyRoutineDayAction::class)->handle(
+                                $this->routineSet,
+                                WeekDay::from($data['source_day']),
+                                $data['target_days'] ?? [],
+                                (bool) ($data['replace_existing'] ?? false),
+                            );
+                        } catch (ValidationException $exception) {
+                            Notification::make()->title('কপি করা যায়নি')->body(collect($exception->errors())->flatten()->implode(' '))->danger()->send();
+
+                            return;
+                        }
+
+                        $this->forgetRoutineCaches();
+
+                        Notification::make()->title("{$copied}টি ঘর কপি হয়েছে")->success()->send();
+                    }),
+
+                Action::make('weeklyPeriods')
+                    ->label('Weekly Periods')
+                    ->icon('heroicon-o-calculator')
+                    ->color('gray')
+                    ->visible(fn (): bool => $this->canManage())
+                    ->modalDescription('কোন বিষয়ের সপ্তাহে কয়টি পিরিয়ড লাগবে। ঘর পূরণের সময় "এই সপ্তাহে ৪/৬টি পিরিয়ড" দেখাবে। খালি বা ০ রাখলে কোনো সংখ্যা ধরা হবে না।')
+                    ->schema([
+                        Select::make('class_id')
+                            ->label('Class')
+                            ->options(fn (): array => $this->routineSet->classes()->get()->mapWithKeys(fn (Classes $class): array => [$class->id => $class->display_name])->all())
+                            ->required()
+                            ->live()
+                            ->afterStateUpdated(fn (Set $set, ?string $state) => $set('loads', $state
+                                ? RoutineSubjectLoad::query()->where('class_id', (int) $state)->pluck('periods_per_week', 'subject_id')->all()
+                                : [])),
+                        Grid::make(3)
+                            ->schema(fn (Get $get): array => $get('class_id')
+                                ? collect(RoutineCellOptions::allSubjects(Classes::query()->findOrFail((int) $get('class_id'))))
+                                    ->map(fn (string $subjectName, int $subjectId) => TextInput::make("loads.{$subjectId}")
+                                        ->label($subjectName)
+                                        ->numeric()
+                                        ->minValue(0)
+                                        ->maxValue(60))
+                                    ->values()
+                                    ->all()
+                                : []),
+                    ])
+                    ->modalSubmitActionLabel('Save')
+                    ->action(function (array $data): void {
+                        $class = $this->routineSet->classes()->whereKey((int) $data['class_id'])->firstOrFail();
+
+                        app(SaveRoutineSubjectLoadsAction::class)->handle($class, $data['loads'] ?? []);
+
+                        $this->forgetRoutineCaches();
+
+                        Notification::make()->title('Weekly periods saved')->success()->send();
+                    }),
+
+                Action::make('classRooms')
+                    ->label('Rooms')
+                    ->icon('heroicon-o-building-office')
+                    ->visible(fn (): bool => $this->canManage())
+                    ->modalDescription('প্রতিটি ক্লাস / শাখা সাধারণত কোন রুমে বসে। কোনো পিরিয়ড অন্য রুমে হলে (যেমন ল্যাব) সেই ঘরে আলাদা রুম লিখুন। একই সময়ে একই রুমে দুই ক্লাস পড়লে ঘর লাল হবে।')
+                    ->fillForm(fn (): array => ['rooms' => $this->routineSet->class_rooms ?? []])
+                    ->schema(fn (): array => [
+                        Grid::make(3)->schema(collect($this->rows)
+                            ->map(fn (array $row) => TextInput::make("rooms.{$row['key']}")
+                                ->label($row['label'])
+                                ->maxLength(50))
+                            ->all()),
+                    ])
+                    ->modalSubmitActionLabel('Save')
+                    ->action(function (array $data): void {
+                        app(SaveRoutineClassRoomsAction::class)->handle($this->routineSet, $data['rooms'] ?? []);
+
+                        $this->forgetRoutineCaches();
+
+                        Notification::make()->title('Rooms saved')->success()->send();
+                    }),
+
+                Action::make('autoFill')
+                    ->label('Auto Fill')
+                    ->icon('heroicon-o-sparkles')
+                    ->visible(fn (): bool => $this->canManage())
+                    ->requiresConfirmation()
+                    ->modalDescription('Weekly Periods ও Teacher Subjects দেখে খালি ঘরগুলো নিজে থেকে পূরণ হবে - শিক্ষকের সময়-সংঘর্ষ ছাড়া, দিনের সর্বোচ্চ পিরিয়ড মেনে, একই বিষয় যতটা সম্ভব আলাদা দিনে। আগে পূরণ করা ঘর বদলাবে না। পছন্দ না হলে "Clear Auto Fill" দিয়ে ফিরিয়ে নিতে পারবেন।')
+                    ->modalSubmitActionLabel('Auto Fill')
+                    ->action(function (): void {
+                        $result = app(AutoFillRoutineAction::class)->handle($this->routineSet);
+
+                        $this->forgetRoutineCaches();
+
+                        Notification::make()
+                            ->title("{$result['placed']}টি পিরিয়ড বসানো হয়েছে")
+                            ->body($result['problems'] !== [] ? implode("\n", array_slice($result['problems'], 0, 15)) : null)
+                            ->{$result['problems'] !== [] ? 'warning' : 'success'}()
+                            ->persistent($result['problems'] !== [])
+                            ->send();
+                    }),
+
+                Action::make('clearAutoFill')
+                    ->label('Clear Auto Fill')
+                    ->icon('heroicon-o-arrow-uturn-left')
+                    ->color('danger')
+                    ->visible(fn (): bool => $this->canManage())
+                    ->requiresConfirmation()
+                    ->modalDescription('Auto Fill যে ঘরগুলো পূরণ করেছিল আর পরে হাতে বদলানো হয়নি, সেগুলো খালি হবে। হাতে পূরণ করা ঘর থাকবে।')
+                    ->action(function (): void {
+                        $cleared = app(AutoFillRoutineAction::class)->clear($this->routineSet);
+
+                        $this->forgetRoutineCaches();
+
+                        Notification::make()->title("{$cleared}টি ঘর খালি হয়েছে")->success()->send();
+                    }),
+
+                Action::make('substitutes')
+                    ->label('Substitute Teachers')
+                    ->icon('heroicon-o-arrows-right-left')
+                    ->url(fn (): string => static::getResource()::getUrl('substitutes')),
+            ])
+                ->label('Routine Tools')
+                ->icon('heroicon-o-wrench-screwdriver')
                 ->color('gray')
-                ->visible(fn (): bool => $this->canManage())
-                ->modalDescription('একটি দিনের রুটিন অন্য দিনগুলোতে কপি করুন, তারপর শুধু যা আলাদা তা বদলান।')
-                ->fillForm(fn (): array => ['source_day' => $this->day, 'target_days' => [], 'replace_existing' => false])
-                ->schema([
-                    Select::make('source_day')
-                        ->label('Copy from')
-                        ->options(fn (): array => $this->workingDayOptions())
-                        ->required(),
-                    CheckboxList::make('target_days')
-                        ->label('Copy to')
-                        ->options(fn (): array => $this->workingDayOptions())
-                        ->columns(3)
-                        ->bulkToggleable()
-                        ->required(),
-                    Toggle::make('replace_existing')
-                        ->label('Replace cells that are already filled')
-                        ->helperText('বন্ধ থাকলে শুধু খালি ঘরগুলো পূরণ হবে; চালু করলে বেছে নেওয়া দিনগুলোর আগের সব ঘর মুছে নতুন করে কপি হবে।'),
-                ])
-                ->modalSubmitActionLabel('Copy')
-                ->action(function (array $data): void {
-                    try {
-                        $copied = app(CopyRoutineDayAction::class)->handle(
-                            $this->routineSet,
-                            WeekDay::from($data['source_day']),
-                            $data['target_days'] ?? [],
-                            (bool) ($data['replace_existing'] ?? false),
-                        );
-                    } catch (ValidationException $exception) {
-                        Notification::make()->title('কপি করা যায়নি')->body(collect($exception->errors())->flatten()->implode(' '))->danger()->send();
-
-                        return;
-                    }
-
-                    $this->forgetRoutineCaches();
-
-                    Notification::make()->title("{$copied}টি ঘর কপি হয়েছে")->success()->send();
-                }),
-
-            Action::make('weeklyPeriods')
-                ->label('Weekly Periods')
-                ->icon('heroicon-o-calculator')
-                ->color('gray')
-                ->visible(fn (): bool => $this->canManage())
-                ->modalDescription('কোন বিষয়ের সপ্তাহে কয়টি পিরিয়ড লাগবে। ঘর পূরণের সময় "এই সপ্তাহে ৪/৬টি পিরিয়ড" দেখাবে। খালি বা ০ রাখলে কোনো সংখ্যা ধরা হবে না।')
-                ->schema([
-                    Select::make('class_id')
-                        ->label('Class')
-                        ->options(fn (): array => $this->routineSet->classes()->get()->mapWithKeys(fn (Classes $class): array => [$class->id => $class->display_name])->all())
-                        ->required()
-                        ->live()
-                        ->afterStateUpdated(fn (Set $set, ?string $state) => $set('loads', $state
-                            ? RoutineSubjectLoad::query()->where('class_id', (int) $state)->pluck('periods_per_week', 'subject_id')->all()
-                            : [])),
-                    Grid::make(3)
-                        ->schema(fn (Get $get): array => $get('class_id')
-                            ? collect(RoutineCellOptions::allSubjects(Classes::query()->findOrFail((int) $get('class_id'))))
-                                ->map(fn (string $subjectName, int $subjectId) => TextInput::make("loads.{$subjectId}")
-                                    ->label($subjectName)
-                                    ->numeric()
-                                    ->minValue(0)
-                                    ->maxValue(60))
-                                ->values()
-                                ->all()
-                            : []),
-                ])
-                ->modalSubmitActionLabel('Save')
-                ->action(function (array $data): void {
-                    $class = $this->routineSet->classes()->whereKey((int) $data['class_id'])->firstOrFail();
-
-                    app(SaveRoutineSubjectLoadsAction::class)->handle($class, $data['loads'] ?? []);
-
-                    $this->forgetRoutineCaches();
-
-                    Notification::make()->title('Weekly periods saved')->success()->send();
-                }),
+                ->button(),
 
             Action::make('downloadPdf')
                 ->label('Download PDF')
@@ -457,10 +552,11 @@ class ManageRoutine extends Page
                         'group_id' => $entry->group_id,
                         'subject_id' => $entry->subject_id,
                         'teacher_id' => $entry->teacher_id,
+                        'room' => $entry->room,
                     ])
                     ->all();
 
-                return ['rows' => $rows !== [] ? $rows : [['group_id' => null, 'subject_id' => null, 'teacher_id' => null]]];
+                return ['rows' => $rows !== [] ? $rows : [['group_id' => null, 'subject_id' => null, 'teacher_id' => null, 'room' => null]]];
             })
             ->schema(function (array $arguments): array {
                 [$class, $section, $period] = $this->resolveCell($arguments);
@@ -516,8 +612,14 @@ class ManageRoutine extends Page
                                 ->helperText(fn (Get $get): ?string => filled($get('teacher_id')) && isset($busyTeachers[(int) $get('teacher_id')])
                                     ? '⚠ এই সময় এই শিক্ষকের ক্লাস আছে: '.$busyTeachers[(int) $get('teacher_id')]
                                     : null),
+
+                            TextInput::make('room')
+                                ->label('Room')
+                                ->maxLength(50)
+                                ->placeholder(fn (): ?string => $this->routineSet->classRoom($class->id, $section?->id))
+                                ->helperText('খালি রাখলে ক্লাসের রুম (Rooms) ধরা হবে।'),
                         ])
-                        ->columns($groupOptions !== [] ? 3 : 2)
+                        ->columns($groupOptions !== [] ? 4 : 3)
                         ->addable($groupOptions !== [])
                         ->addActionLabel('Add another group')
                         ->deletable(true)
@@ -566,8 +668,10 @@ class ManageRoutine extends Page
         }
 
         Notification::make()
-            ->title('সংরক্ষণ হয়েছে, কিন্তু শিক্ষকের সময়-সংঘর্ষ আছে')
-            ->body($clashes->flatten()->map(fn (RoutineEntry $other): string => ($other->teacher?->user?->name ?? '').': '.$this->schedule->whereLabel($other))->unique()->implode("\n"))
+            ->title('সংরক্ষণ হয়েছে, কিন্তু সময়-সংঘর্ষ আছে (শিক্ষক বা রুম)')
+            ->body($clashes->flatten()->map(fn (RoutineEntry $other): string => ($other->teacher?->user?->name ?? '')
+                .(filled($other->effectiveRoom()) ? ' [রুম '.$other->effectiveRoom().']' : '')
+                .': '.$this->schedule->whereLabel($other))->unique()->implode("\n"))
             ->warning()
             ->persistent()
             ->send();
