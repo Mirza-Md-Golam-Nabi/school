@@ -10,6 +10,7 @@ use App\Filament\Teacher\Pages\MyAttendance;
 use App\Filament\Teacher\Pages\MyClassStudents;
 use App\Filament\Teacher\Pages\MyIdCard;
 use App\Filament\Teacher\Pages\MyLeave;
+use App\Filament\Teacher\Pages\MyRoutine;
 use App\Filament\Teacher\Pages\MySalary;
 use App\Filament\Teacher\Pages\MySubjects;
 use App\Filament\Teacher\Pages\Notices;
@@ -49,8 +50,12 @@ class TeacherFeatureKeywords
                 'description' => 'নিজের আইডি কার্ড দেখা ও ডাউনলোড',
             ],
             MySubjects::class => [
-                'keywords' => ['আমার বিষয়', 'subject', 'বিষয়', 'কোন ক্লাসে পড়াই', 'routine', 'class'],
+                'keywords' => ['আমার বিষয়', 'subject', 'বিষয়', 'কোন ক্লাসে পড়াই', 'class'],
                 'description' => 'কোন ক্লাসে কোন বিষয় পড়ান',
+            ],
+            MyRoutine::class => [
+                'keywords' => ['আমার রুটিন', 'my routine', 'routine', 'রুটিন', 'আজকের ক্লাস', 'today class', 'timetable', 'কখন ক্লাস', 'পিরিয়ড'],
+                'description' => 'প্রকাশিত রুটিনে আপনার কোন দিন কখন কোন ক্লাস, আজকের ক্লাস ও PDF',
             ],
             MyClassStudents::class => [
                 'keywords' => ['আমার ক্লাসের শিক্ষার্থী', 'student', 'শিক্ষার্থী', 'ছাত্র', 'class teacher', 'শ্রেণি শিক্ষক', 'password', 'পাসওয়ার্ড', 'নতুন শিক্ষার্থী', 'student list', 'excel', 'pdf'],

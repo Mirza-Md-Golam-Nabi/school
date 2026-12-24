@@ -9,6 +9,8 @@
 - [১৪.৩ Permission ও রুটিন ইনচার্জ](#১৪৩-permission-ও-রুটিন-ইনচার্জ)
 - [১৪.৪ সময়-সংঘর্ষের নিয়ম](#১৪৪-সময়-সংঘর্ষের-নিয়ম)
 - [১৪.৫ ঘর সংরক্ষণ ও প্রকাশ](#১৪৫-ঘর-সংরক্ষণ-ও-প্রকাশ)
+- [১৪.৫ক দিন কপি, অদলবদল, নতুন সেশন, সাপ্তাহিক পিরিয়ড](#১৪৫ক-দিন-কপি-অদলবদল-নতুন-সেশন-সাপ্তাহিক-পিরিয়ড)
+- [১৪.৫খ শিক্ষক ও শিক্ষার্থীর নিজের রুটিন](#১৪৫খ-শিক্ষক-ও-শিক্ষার্থীর-নিজের-রুটিন)
 - [১৪.৬ PDF](#১৪৬-pdf)
 - [১৪.৭ টেস্ট](#১৪৭-টেস্ট)
 - [১৪.৮ জানা সমস্যা ও পরিকল্পনা](#১৪৮-জানা-সমস্যা-ও-পরিকল্পনা)
@@ -20,17 +22,19 @@
 | অংশ | ফাইল |
 |---|---|
 | Admin resource | `app/Filament/Resources/RoutineSets/RoutineSetResource` (slug `class-routines`, group Academic Structure) - `Schemas/RoutineSetForm`, `Tables/RoutineSetsTable` |
-| Pages | `Pages/ListRoutineSets` (header action `routineIncharges`), `CreateRoutineSet` (create-এর পরে grid-এ redirect), `EditRoutineSet`, `ManageRoutine` (`/{record}/routine` - grid, action `editCell`, `publish`, `unpublish`, `downloadPdf`) |
+| Pages | `Pages/ListRoutineSets` (header action `routineIncharges`), `CreateRoutineSet` (create-এর পরে grid-এ redirect), `EditRoutineSet`, `ManageRoutine` (`/{record}/routine` - grid, `?day=`, `?view=class|teacher`, action `editCell`, `copyDay`, `weeklyPeriods`, `publish`, `unpublish`, `downloadPdf`, method `swapCells` - drag & drop) |
+| Table row action | `RoutineSetsTable::copyToNewSessionAction()` - **Copy to New Session** (`ReplicateRoutineSetAction`, তারপর নতুন সেটের grid-এ redirect) |
 | Grid view | `resources/views/filament/shared/class-routine-grid.blade.php` (দুই panel-এর একই view) |
 | Teacher panel | `app/Filament/Teacher/Resources/RoutineSets/` - admin resource ও page-গুলো extend করে, শুধু `$resource`, nav group `Academics` বদলায় |
-| Actions | `app/Actions/Routine/SaveRoutineCellAction`, `PublishRoutineSetAction` (`handle` / `unpublish`), `SyncRoutineInchargesAction`, `BuildClassRoutinePdfAction` |
-| Support | `app/Support/Routine/TeacherRoutineSchedule` (clash, busy teacher, load), `RoutineCellOptions` (group / subject / teacher dropdown, auto teacher), `RoutineRows` (grid-এর সারি), `RoutineDays` (শনিবার-প্রথম সপ্তাহ, ডিফল্ট কার্যদিবস) |
-| Controller ও route | `ClassRoutinePdfController` - `GET /class-routines/{routineSet}/pdf/{type}` (`class-routines.pdf`, `type` = `class` / `teacher` / `master`, `?language=bn`, middleware `auth`, `can:view_class_routines`) |
+| Actions | `app/Actions/Routine/SaveRoutineCellAction`, `PublishRoutineSetAction` (`handle` / `unpublish`), `SyncRoutineInchargesAction`, `BuildClassRoutinePdfAction`, `CopyRoutineDayAction`, `SwapRoutineCellsAction`, `ReplicateRoutineSetAction`, `SaveRoutineSubjectLoadsAction` |
+| নিজের রুটিন | Teacher `app/Filament/Teacher/Pages/MyRoutine` (Academics / 2, view `filament.teacher.pages.my-routine`), Student `app/Filament/Student/Pages/ClassRoutine` (view `filament.student.pages.class-routine`), `OwnRoutinePdfController` (`teacher`, `student`) |
+| Support | `app/Support/Routine/TeacherRoutineSchedule` (clash, busy teacher, load), `RoutineCellOptions` (group / subject / teacher dropdown, auto teacher), `RoutineRows` (grid-এর সারি), `RoutineDays` (শনিবার-প্রথম সপ্তাহ, ডিফল্ট কার্যদিবস), `RoutineSubjectProgress` (বিষয়ের সাপ্তাহিক পিরিয়ড), `OwnRoutine` (শিক্ষক / শিক্ষার্থীর প্রকাশিত রুটিন) |
+| Controller ও route | `ClassRoutinePdfController` - `GET /class-routines/{routineSet}/pdf/{type}` (`class-routines.pdf`, `type` = `class` / `teacher` / `master`, `?language=bn`, middleware `auth`, `can:view_class_routines`); `OwnRoutinePdfController` - `GET /my-routine/{routineSet}/pdf` (`class-routines.teacher.pdf`) ও `GET /my-class-routine/pdf` (`class-routines.student.pdf`), middleware `auth`, `throttle:30,1`, যাচাই controller-এ |
 | PDF view | `resources/views/documents/class-routine.blade.php` |
-| Models | `RoutineSet`, `RoutinePeriod`, `RoutineEntry` (factory তিনটারই) |
+| Models | `RoutineSet`, `RoutinePeriod`, `RoutineEntry` (factory তিনটারই), `RoutineSubjectLoad` |
 | Enum | `App\Enums\Permissions\RoutinePermission` (`PermissionRegistry`-তে group "Class Routine") |
-| Migrations | `2026_12_25_010444_create_class_routine_tables`, `2026_12_25_010445_grant_class_routine_permissions_to_admin_role` |
-| Feature search | `AdminFeatureKeywords` ও `TeacherFeatureKeywords`-এ `RoutineSetResource` |
+| Migrations | `2026_12_25_010444_create_class_routine_tables`, `2026_12_25_010445_grant_class_routine_permissions_to_admin_role`, `2026_12_25_014250_create_routine_subject_loads_table` |
+| Feature search | `AdminFeatureKeywords` ও `TeacherFeatureKeywords`-এ `RoutineSetResource`, teacher-এ `MyRoutine` |
 
 ## ১৪.২ Database টেবিল
 
@@ -39,6 +43,7 @@
 | `routine_sets` | `name`, `session_year`, `working_days` (json, `WeekDay` মান), `max_teacher_periods_per_day` (nullable, ডিফল্ট ৬), `is_active`, `published_at` | এক রুটিন = এক সেট (যেমন প্রাইমারি / সেকেন্ডারি) |
 | `routine_set_classes` | `routine_set_id`, `class_id` (unique জোড়া) | `RoutineSet::classes()` - `classes.order` অনুযায়ী |
 | `routine_periods` | `routine_set_id`, `sort_order`, `name`, `start_time`, `end_time`, `is_break` | প্রতিটি সেটের নিজস্ব সময় (শিফট আলাদা হতে পারে) |
+| `routine_subject_loads` | `class_id`, `subject_id` (unique জোড়া), `periods_per_week` | ক্লাসভিত্তিক - সব সেকশন ও সব সেশনের রুটিনে একই |
 | `routine_entries` | `routine_set_id`, `routine_period_id`, `day`, `class_id`, `section_id?`, `group_id?`, `subject_id?`, `teacher_id?` (→ `teacher_profiles`), `room?` | এক ঘর = (period, day, class, section)। `group_id` null = পুরো ক্লাস; গ্রুপভিত্তিক হলে এক ঘরে একাধিক row। `room` এখনো UI-তে নেই |
 
 Period মুছলে তার entry cascade-এ মুছে যায়; class / section মুছলেও। Subject / teacher / group মুছলে কলাম null হয়।
@@ -81,9 +86,26 @@ Grid-এর সারি (`RoutineRows::for`): সেটের প্রতি�
 
 Teacher auto-fill (`RoutineCellOptions::suggestedTeacherId`): `teacher_subjects`-এ class + subject + সেটের `session_year`, আর section মিলে বা section null - section-এর শিক্ষক আগে। Teacher dropdown দুই group-এ: "এই বিষয়ের শিক্ষক" ও "অন্যান্য শিক্ষক" (active শিক্ষক, আর busy কেউ inactive হলে সেও)। Subject option `Classes::subjectsForGroup()` থেকে।
 
-`PublishRoutineSetAction::handle()` - clash থাকলে বা কোনো entry না থাকলে `ValidationException`, না হলে `published_at = now()`। `unpublish()` null করে। প্রকাশের প্রভাব (শিক্ষক / ছাত্রের দেখা) পরের ধাপে।
+`PublishRoutineSetAction::handle()` - clash থাকলে বা কোনো entry না থাকলে `ValidationException`, না হলে `published_at = now()`। `unpublish()` null করে। প্রকাশিত হলে শিক্ষক / শিক্ষার্থী নিজের প্যানেলে দেখে ([১৪.৫খ](#১৪৫খ-শিক্ষক-ও-শিক্ষার্থীর-নিজের-রুটিন))।
 
 Form-এ `RoutineSetForm::overlapMessage()` periods repeater-এর rule - দুটো period-এর সময় মিললে সংরক্ষণ হয় না। `level_shortcut` (dehydrated নয়) বাছলে সেই `ClassLevel`-এর active ক্লাসগুলো `classes` CheckboxList-এ বসে। `working_days` ডিফল্ট `RoutineDays::defaultWorkingDays()` (`weekend_days` setting বাদে)।
+
+## ১৪.৫ক দিন কপি, অদলবদল, নতুন সেশন, সাপ্তাহিক পিরিয়ড
+
+- `CopyRoutineDayAction::handle($set, $sourceDay, $targetDays, $replaceExisting)` - target day কার্যদিবস ও source থেকে আলাদা হতে হবে (না হলে `ValidationException`)। `replaceExisting` হলে target day-এর সব entry মুছে কপি; না হলে শুধু যে ঘর (period + class + section) খালি সেখানে কপি। কয়টি entry কপি হলো ফেরত দেয়।
+- `SwapRoutineCellsAction::handle($set, $day, $class, $section, $first, $second)` - দুই ঘরের entry-গুলোর `routine_period_id` অদলবদল; break period বা অন্য সেটের period হলে error; সরে যাওয়া entry-গুলোর clash ফেরত দেয়। Grid-এ Alpine `dragstart` / `drop` (শুধু একই row key) → `$wire.swapCells(rowKey, from, to)`।
+- `ReplicateRoutineSetAction::handle($source, $name, $sessionYear, $deactivateSource)` - নতুন সেট (draft, active), একই classes / working days / max, period কপি (পুরনো → নতুন id map), সব entry কপি; চাইলে পুরনোটা `is_active = false`।
+- `SaveRoutineSubjectLoadsAction::handle($class, [subject_id => count])` - ০ / খালি হলে row মুছে, নইলে `updateOrCreate` (সর্বোচ্চ ৬০)। Grid-এর **Weekly Periods** modal-এ class বাছলে `RoutineCellOptions::allSubjects()` (সব গ্রুপের বিষয়) অনুযায়ী `loads.{subject_id}` ঘর।
+- `RoutineSubjectProgress::for($set)` → row key => subject id => `{name, placed, required}`; placed = এই সেটে সেই row-এর (যেকোনো group) entry সংখ্যা। Cell modal-এর Subject helper text ("এই সপ্তাহে ৪/৬টি পিরিয়ড") ও grid-এর Weekly Periods অংশ (কম লাল, সমান সবুজ, বেশি হলুদ)।
+- Teacher view (`viewMode = teacher`) - `teacherRows` (এই সেটের শিক্ষক, নাম অনুযায়ী) ও `teacherCells` (নির্বাচিত দিন, teacher → period); খালি ঘরে "Free"; read-only।
+
+## ১৪.৫খ শিক্ষক ও শিক্ষার্থীর নিজের রুটিন
+
+শুধু `is_active` **এবং** `published_at` আছে এমন সেট দেখায় (`OwnRoutine`)। কোনো permission লাগে না।
+
+- `OwnRoutine::teacherWeek($teacher)` - সব প্রকাশিত সেটের entry, দিন (শনিবার-প্রথম) অনুযায়ী, তারপর `period->startMinute()` অনুযায়ী - আলাদা শিফটের রুটিন সময়ের ক্রমে মেশে। `MyRoutine` page-এ "Today" অংশ (`now()->englishDayOfWeek`) ও সপ্তাহের টেবিল; প্রতিটি সেটের PDF বাটন (`teacherRoutineSets()`)।
+- `OwnRoutine::studentRoutineSet($student)` - শিক্ষার্থীর `current_class_id` আছে এমন প্রকাশিত active সেট (বড় `session_year`, তারপর নতুন `published_at` আগে)। `isForStudent()` = একই class, entry-র section null বা শিক্ষার্থীর section, group null বা শিক্ষার্থীর group। `ClassRoutine` page-এ দিন × পিরিয়ড গ্রিড।
+- PDF: `BuildClassRoutinePdfAction::handle(..., onlyTeacherId:)` (teacher type, শুধু সেই শিক্ষকের entry) ও `onlyStudent:` (class type, `OwnRoutine::isStudentRow()` অনুযায়ী শুধু নিজের row, entry `isForStudent` দিয়ে ছাঁকা)। `OwnRoutinePdfController::teacher` - সেটটি শিক্ষকের প্রকাশিত সেটগুলোর মধ্যে না থাকলে 403; `student` - প্রকাশিত রুটিন না থাকলে 404।
 
 ## ১৪.৬ PDF
 
@@ -99,11 +121,10 @@ Teacher-wise PDF শুধু এই সেটের entry দেখায় (�
 
 ## ১৪.৭ টেস্ট
 
-`tests/Feature/ClassRoutineTest.php` - পিরিয়ড নম্বর আলাদা হলেও সময় মিলে clash, back-to-back ও অন্য শিক্ষক clash নয়, inactive / অন্য সেশন বাদ, busy teacher ও load, ঘর সংরক্ষণ / বদল / খালি, clash থাকলেও সংরক্ষণ, গ্রুপের নিয়ম, break / ছুটির দিন / সেটের বাইরের ক্লাস refuse, clash থাকলে publish বন্ধ, section-শিক্ষক আগে auto-fill, row তৈরি, শনিবার-প্রথম দিন, period overlap rule, admin panel থেকে create ও level shortcut, grid-এর `editCell` auto teacher সহ, grid-এ clash তালিকা, শুধু-view user, রুটিন ইনচার্জ দেওয়া / কেড়ে নেওয়া, teacher panel access, তিন ধরনের PDF ও permission ছাড়া 403।
+`tests/Feature/ClassRoutineTest.php` - পিরিয়ড নম্বর আলাদা হলেও সময় মিলে clash, back-to-back ও অন্য শিক্ষক clash নয়, inactive / অন্য সেশন বাদ, busy teacher ও load, ঘর সংরক্ষণ / বদল / খালি, clash থাকলেও সংরক্ষণ, গ্রুপের নিয়ম, break / ছুটির দিন / সেটের বাইরের ক্লাস refuse, clash থাকলে publish বন্ধ, section-শিক্ষক আগে auto-fill, row তৈরি, শনিবার-প্রথম দিন, period overlap rule, admin panel থেকে create ও level shortcut, grid-এর `editCell` auto teacher সহ, grid-এ clash তালিকা, শুধু-view user, রুটিন ইনচার্জ দেওয়া / কেড়ে নেওয়া, teacher panel access, তিন ধরনের PDF ও permission ছাড়া 403; ধাপ ২: দিন কপি (খালি ঘর / replace), অদলবদল (action ও grid-এর drag), নতুন সেশনে কপি (action ও list-এর row action), সাপ্তাহিক পিরিয়ডের হিসাব ও grid থেকে সংরক্ষণ, teacher view, শিক্ষকের My Routine (শুধু প্রকাশিত, সময়ের ক্রমে, PDF 403), শিক্ষার্থীর Class Routine (নিজের section ও group, PDF, অপ্রকাশিত হলে 404), edit page।
 
 ## ১৪.৮ জানা সমস্যা ও পরিকল্পনা
 
-- পরের ধাপ (২): শিক্ষক ভিউ, দিন কপি ও ঘর অদলবদল, বিষয়ভিত্তিক সাপ্তাহিক পিরিয়ড সংখ্যা, teacher panel-এ "আমার রুটিন" ও student panel-এ ক্লাস রুটিন (শুধু প্রকাশিত)।
 - ধাপ ৩: স্বয়ংক্রিয় রুটিন তৈরি, রুম সংঘর্ষ (`room` কলাম আছে), বদলি শিক্ষক।
 - দুই সেকশন একসাথে বসিয়ে একজন শিক্ষকের একটা ক্লাস (combined class) এখন clash হিসেবে দেখায়।
 - কলেজ ক্লাসের সেশন জুলাই থেকে হওয়ায় একই সময়ে চলা স্কুল ও কলেজ রুটিনের `session_year` আলাদা হলে তাদের মধ্যে clash ধরা পড়ে না - দুই রুটিনে একই `session_year` দিন।

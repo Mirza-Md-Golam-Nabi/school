@@ -1,17 +1,24 @@
 <?php
 
+use App\Actions\Routine\CopyRoutineDayAction;
 use App\Actions\Routine\PublishRoutineSetAction;
+use App\Actions\Routine\ReplicateRoutineSetAction;
 use App\Actions\Routine\SaveRoutineCellAction;
+use App\Actions\Routine\SaveRoutineSubjectLoadsAction;
+use App\Actions\Routine\SwapRoutineCellsAction;
 use App\Actions\Routine\SyncRoutineInchargesAction;
 use App\Enums\ClassLevel;
 use App\Enums\Permissions\RoutinePermission;
 use App\Enums\SubjectType;
 use App\Enums\WeekDay;
 use App\Filament\Resources\RoutineSets\Pages\CreateRoutineSet;
+use App\Filament\Resources\RoutineSets\Pages\EditRoutineSet;
 use App\Filament\Resources\RoutineSets\Pages\ListRoutineSets;
 use App\Filament\Resources\RoutineSets\Pages\ManageRoutine;
 use App\Filament\Resources\RoutineSets\RoutineSetResource;
 use App\Filament\Resources\RoutineSets\Schemas\RoutineSetForm;
+use App\Filament\Student\Pages\ClassRoutine;
+use App\Filament\Teacher\Pages\MyRoutine;
 use App\Filament\Teacher\Resources\RoutineSets\RoutineSetResource as TeacherRoutineSetResource;
 use App\Models\Classes;
 use App\Models\ClassGroupSubject;
@@ -20,14 +27,17 @@ use App\Models\Permission;
 use App\Models\RoutineEntry;
 use App\Models\RoutinePeriod;
 use App\Models\RoutineSet;
+use App\Models\RoutineSubjectLoad;
 use App\Models\Section;
 use App\Models\Subject;
 use App\Models\TeacherProfile;
 use App\Models\TeacherSubject;
 use App\Models\User;
+use App\Support\Routine\OwnRoutine;
 use App\Support\Routine\RoutineCellOptions;
 use App\Support\Routine\RoutineDays;
 use App\Support\Routine\RoutineRows;
+use App\Support\Routine\RoutineSubjectProgress;
 use App\Support\Routine\TeacherRoutineSchedule;
 use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
@@ -457,4 +467,214 @@ it('refuses the routine PDF without the view permission', function () {
     $routine = routineTestSet([routineTestClass('Class 6')], [['1st', '10:00', '10:40']]);
 
     $this->get(route('class-routines.pdf', ['routineSet' => $routine->id, 'type' => 'class']))->assertForbidden();
+});
+
+it('copies a day to other days, filling only empty cells unless asked to replace', function () {
+    $math = Subject::create(['name' => 'Math', 'is_active' => true]);
+    $english = Subject::create(['name' => 'English', 'is_active' => true]);
+    $six = routineTestClass('Class 6');
+    $routine = routineTestSet([$six], [['1st', '10:00', '10:40'], ['2nd', '10:40', '11:20']]);
+    routineTestEntry($routine, $routine->periods[0], $six, null, $math);
+    routineTestEntry($routine, $routine->periods[1], $six, null, $math);
+    routineTestEntry($routine, $routine->periods[0], $six, null, $english, WeekDay::Sunday);
+    $action = app(CopyRoutineDayAction::class);
+
+    expect($action->handle($routine, WeekDay::Saturday, ['sunday', 'monday']))->toBe(3)
+        ->and($routine->entries()->where('day', 'sunday')->orderBy('routine_period_id')->pluck('subject_id')->all())->toBe([$english->id, $math->id]);
+
+    expect($action->handle($routine, WeekDay::Saturday, ['sunday'], replaceExisting: true))->toBe(2)
+        ->and($routine->entries()->where('day', 'sunday')->pluck('subject_id')->unique()->all())->toBe([$math->id])
+        ->and(fn () => $action->handle($routine, WeekDay::Saturday, ['saturday', 'friday']))->toThrow(ValidationException::class);
+});
+
+it('swaps two cells of a row and reports a clash it causes', function () {
+    $math = Subject::create(['name' => 'Math', 'is_active' => true]);
+    $karim = routineTestTeacher('Karim');
+    $six = routineTestClass('Class 6');
+    $seven = routineTestClass('Class 7');
+    $routine = routineTestSet([$six, $seven], [['1st', '10:00', '10:40'], ['2nd', '10:40', '11:20'], ['Tiffin', '11:20', '11:40', true]]);
+    $entry = routineTestEntry($routine, $routine->periods[0], $six, $karim, $math);
+    routineTestEntry($routine, $routine->periods[1], $seven, $karim, $math);
+
+    $clashes = app(SwapRoutineCellsAction::class)->handle($routine, WeekDay::Saturday, $six, null, $routine->periods[0], $routine->periods[1]);
+
+    expect($entry->refresh()->routine_period_id)->toBe($routine->periods[1]->id)
+        ->and($clashes->keys()->all())->toBe([$entry->id])
+        ->and(fn () => app(SwapRoutineCellsAction::class)->handle($routine, WeekDay::Saturday, $six, null, $routine->periods[0], $routine->periods[2]))
+        ->toThrow(ValidationException::class);
+});
+
+it('swaps cells by dragging in the grid', function () {
+    $this->actingAs(routineAdmin());
+    $math = Subject::create(['name' => 'Math', 'is_active' => true]);
+    $six = routineTestClass('Class 6');
+    $routine = routineTestSet([$six], [['1st', '10:00', '10:40'], ['2nd', '10:40', '11:20']]);
+    $entry = routineTestEntry($routine, $routine->periods[0], $six, null, $math);
+
+    Livewire::test(ManageRoutine::class, ['record' => $routine->id])
+        ->call('swapCells', "{$six->id}-0", $routine->periods[0]->id, $routine->periods[1]->id)
+        ->assertNotified('Cells swapped');
+
+    expect($entry->refresh()->routine_period_id)->toBe($routine->periods[1]->id);
+});
+
+it('copies a routine to a new session as a draft and switches off the old one', function () {
+    $math = Subject::create(['name' => 'Math', 'is_active' => true]);
+    $six = routineTestClass('Class 6');
+    $routine = routineTestSet([$six], [['1st', '10:00', '10:40'], ['2nd', '10:40', '11:20']]);
+    $routine->update(['published_at' => now()]);
+    routineTestEntry($routine, $routine->periods[1], $six, null, $math);
+
+    $copy = app(ReplicateRoutineSetAction::class)->handle($routine, 'Routine Next', $this->year + 1);
+
+    expect($copy->session_year)->toBe($this->year + 1)
+        ->and($copy->isPublished())->toBeFalse()
+        ->and($copy->classes()->pluck('classes.id')->all())->toBe([$six->id])
+        ->and($copy->periods()->pluck('name')->all())->toBe(['1st', '2nd'])
+        ->and($copy->entries()->sole()->period->name)->toBe('2nd')
+        ->and($copy->entries()->sole()->period->routine_set_id)->toBe($copy->id)
+        ->and($routine->refresh()->is_active)->toBeFalse();
+});
+
+it('copies a routine to a new session from the routine list', function () {
+    $this->actingAs(routineAdmin());
+    $routine = routineTestSet([routineTestClass('Class 6')], [['1st', '10:00', '10:40']]);
+
+    Livewire::test(ListRoutineSets::class)
+        ->callAction(TestAction::make('copyToNewSession')->table($routine), ['name' => 'Copied', 'session_year' => $this->year + 1, 'deactivate_source' => false])
+        ->assertNotified('Routine copied');
+
+    expect(RoutineSet::query()->where('name', 'Copied')->sole()->session_year)->toBe($this->year + 1)
+        ->and($routine->refresh()->is_active)->toBeTrue();
+});
+
+it('counts each subject\'s weekly periods against the class requirement', function () {
+    $math = Subject::create(['name' => 'Math', 'is_active' => true]);
+    $english = Subject::create(['name' => 'English', 'is_active' => true]);
+    $science = Subject::create(['name' => 'Science', 'is_active' => true]);
+    $six = routineTestClass('Class 6');
+    $routine = routineTestSet([$six], [['1st', '10:00', '10:40'], ['2nd', '10:40', '11:20']]);
+    app(SaveRoutineSubjectLoadsAction::class)->handle($six, [$math->id => 6, $science->id => 3, $english->id => '']);
+    routineTestEntry($routine, $routine->periods[0], $six, null, $math);
+    routineTestEntry($routine, $routine->periods[1], $six, null, $math, WeekDay::Sunday);
+    routineTestEntry($routine, $routine->periods[1], $six, null, $english);
+
+    expect(RoutineSubjectProgress::for($routine)["{$six->id}-0"])->toEqualCanonicalizing([
+        $math->id => ['name' => 'Math', 'placed' => 2, 'required' => 6],
+        $science->id => ['name' => 'Science', 'placed' => 0, 'required' => 3],
+        $english->id => ['name' => 'English', 'placed' => 1, 'required' => null],
+    ]);
+
+    app(SaveRoutineSubjectLoadsAction::class)->handle($six, [$math->id => 0]);
+
+    expect(RoutineSubjectLoad::query()->pluck('subject_id')->all())->toBe([$science->id]);
+});
+
+it('saves weekly periods from the routine grid', function () {
+    $this->actingAs(routineAdmin());
+    $math = Subject::create(['name' => 'Math', 'is_active' => true]);
+    $six = routineTestClass('Class 6');
+    ClassGroupSubject::create(['class_id' => $six->id, 'subject_id' => $math->id, 'group_id' => null, 'subject_type' => SubjectType::Compulsory]);
+    $routine = routineTestSet([$six], [['1st', '10:00', '10:40']]);
+
+    Livewire::test(ManageRoutine::class, ['record' => $routine->id])
+        ->callAction('weeklyPeriods', ['class_id' => $six->id, 'loads' => [$math->id => 5]])
+        ->assertNotified('Weekly periods saved')
+        ->assertSee('Math 0/5');
+
+    assertDatabaseHas(RoutineSubjectLoad::class, ['class_id' => $six->id, 'subject_id' => $math->id, 'periods_per_week' => 5]);
+});
+
+it('shows a row per teacher with free periods in the teacher view', function () {
+    $this->actingAs(routineAdmin());
+    $math = Subject::create(['name' => 'Math', 'is_active' => true]);
+    $karim = routineTestTeacher('Karim');
+    $six = routineTestClass('Class 6');
+    $routine = routineTestSet([$six], [['1st', '10:00', '10:40'], ['2nd', '10:40', '11:20']]);
+    routineTestEntry($routine, $routine->periods[0], $six, $karim, $math);
+
+    Livewire::test(ManageRoutine::class, ['record' => $routine->id])
+        ->call('selectViewMode', 'teacher')
+        ->assertSet('viewMode', 'teacher')
+        ->assertSeeInOrder(['Karim', 'Class 6', 'Math', 'Free']);
+});
+
+it('shows a teacher their periods of published routines only, in clock order', function () {
+    Filament::setCurrentPanel('teacher');
+    $math = Subject::create(['name' => 'Math', 'is_active' => true]);
+    $karim = routineTestTeacher('Karim');
+    $two = routineTestClass('Class 2', ClassLevel::Primary);
+    $six = routineTestClass('Class 6');
+    $primary = routineTestSet([$two], [['1st', '08:00', '08:40']], ['published_at' => now()]);
+    $secondary = routineTestSet([$six], [['1st', '10:00', '10:40']], ['published_at' => now()]);
+    $draft = routineTestSet([$six], [['1st', '12:00', '12:40']]);
+    routineTestEntry($secondary, $secondary->periods[0], $six, $karim, $math);
+    routineTestEntry($primary, $primary->periods[0], $two, $karim, $math);
+    routineTestEntry($draft, $draft->periods[0], $six, $karim, $math);
+
+    $week = OwnRoutine::teacherWeek($karim);
+
+    expect($week->keys()->all())->toBe(['saturday'])
+        ->and($week['saturday']->map(fn (RoutineEntry $entry): string => $entry->classSectionLabel())->all())->toBe(['Class 2', 'Class 6']);
+
+    $this->actingAs(User::find($karim->user_id));
+
+    Livewire::test(MyRoutine::class)
+        ->assertOk()
+        ->assertSeeInOrder(['Class 2', 'Class 6']);
+
+    $this->get(route('class-routines.teacher.pdf', ['routineSet' => $secondary->id]))->assertOk();
+    $this->get(route('class-routines.teacher.pdf', ['routineSet' => $draft->id]))->assertForbidden();
+});
+
+it('shows a student their class routine with only their section and group', function () {
+    Filament::setCurrentPanel('student');
+    $science = Group::create(['name' => 'Science', 'is_active' => true]);
+    $business = Group::create(['name' => 'Business', 'is_active' => true]);
+    $physics = Subject::create(['name' => 'Physics', 'is_active' => true]);
+    $accounting = Subject::create(['name' => 'Accounting', 'is_active' => true]);
+    $bangla = Subject::create(['name' => 'Bangla', 'is_active' => true]);
+    $nine = routineTestClass('Class 9');
+    $nine->update(['has_section' => true, 'has_group' => true]);
+    $a = Section::create(['class_id' => $nine->id, 'name' => 'A', 'is_active' => true]);
+    $b = Section::create(['class_id' => $nine->id, 'name' => 'B', 'is_active' => true]);
+    $routine = routineTestSet([$nine], [['1st', '10:00', '10:40'], ['2nd', '10:40', '11:20']], ['published_at' => now()]);
+    RoutineEntry::create(['routine_set_id' => $routine->id, 'routine_period_id' => $routine->periods[0]->id, 'day' => 'saturday', 'class_id' => $nine->id, 'section_id' => $a->id, 'group_id' => $science->id, 'subject_id' => $physics->id]);
+    RoutineEntry::create(['routine_set_id' => $routine->id, 'routine_period_id' => $routine->periods[0]->id, 'day' => 'saturday', 'class_id' => $nine->id, 'section_id' => $a->id, 'group_id' => $business->id, 'subject_id' => $accounting->id]);
+    RoutineEntry::create(['routine_set_id' => $routine->id, 'routine_period_id' => $routine->periods[1]->id, 'day' => 'saturday', 'class_id' => $nine->id, 'section_id' => $b->id, 'subject_id' => $bangla->id]);
+
+    $student = createInvoiceTestStudent($nine, 1);
+    $user = User::find($student->user_id);
+    $student->update(['current_class_id' => $nine->id, 'current_section_id' => $a->id, 'current_group_id' => $science->id]);
+    $this->actingAs($user);
+
+    expect(OwnRoutine::studentRoutineSet($student->refresh())->id)->toBe($routine->id)
+        ->and(OwnRoutine::studentCells($routine, $student)->flatten()->pluck('subject_id')->all())->toBe([$physics->id]);
+
+    Livewire::test(ClassRoutine::class)
+        ->assertOk()
+        ->assertSee('Physics')
+        ->assertDontSee('Accounting')
+        ->assertDontSee('Bangla');
+
+    $this->get(route('class-routines.student.pdf'))->assertOk()->assertHeader('Content-Type', 'application/pdf');
+
+    $routine->update(['published_at' => null]);
+    $this->get(route('class-routines.student.pdf'))->assertNotFound();
+});
+
+it('opens a routine for editing with its classes and periods', function () {
+    $this->actingAs(routineAdmin());
+    $six = routineTestClass('Class 6');
+    $routine = routineTestSet([$six], [['1st', '10:00', '10:40']]);
+
+    Livewire::test(EditRoutineSet::class, ['record' => $routine->id])
+        ->assertOk()
+        ->assertSchemaStateSet(['name' => $routine->name, 'classes' => [$six->id]])
+        ->fillForm(['name' => 'Renamed'])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    expect($routine->refresh()->name)->toBe('Renamed')
+        ->and($routine->periods()->count())->toBe(1);
 });

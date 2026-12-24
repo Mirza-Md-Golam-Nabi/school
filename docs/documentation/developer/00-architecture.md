@@ -395,6 +395,7 @@ Notification (database + webpush): `ExamMarksNotification`, `ExamResultPublished
 | `/classes/{class}/admit-cards/{exam}/download` | ক্লাসের সব অ্যাডমিট কার্ড |
 | `/classes/{class}/seat-plan/download` | সিট প্ল্যান |
 | `/class-routines/{routineSet}/pdf/{class,teacher,master}` | ক্লাস রুটিনের PDF (`can:view_class_routines`) |
+| `/my-routine/{routineSet}/pdf`, `/my-class-routine/pdf` | শিক্ষকের নিজের / শিক্ষার্থীর ক্লাসের প্রকাশিত রুটিন (যাচাই controller-এ) |
 | `/classes/{class}/student-id-cards/{view,download}` | শিক্ষার্থী আইডি কার্ড |
 | `/classes/{class}/student-list/download` | শিক্ষার্থী তালিকা (gate `download-class-students`) |
 | `/students/{student}/profile/download` | একজন শিক্ষার্থীর প্রোফাইল (gate `download-student-profile`) |

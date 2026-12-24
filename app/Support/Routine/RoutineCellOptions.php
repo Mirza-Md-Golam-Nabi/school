@@ -44,6 +44,23 @@ class RoutineCellOptions
     }
 
     /**
+     * Every subject of the class, of every group.
+     *
+     * @return array<int, string>
+     */
+    public static function allSubjects(Classes $class): array
+    {
+        return $class->classGroupSubjects()
+            ->with('subject')
+            ->get()
+            ->filter(fn (ClassGroupSubject $row): bool => $row->subject !== null)
+            ->unique('subject_id')
+            ->sortBy(fn (ClassGroupSubject $row): array => [$row->subject->sort_order ?? 0, $row->subject->name])
+            ->mapWithKeys(fn (ClassGroupSubject $row): array => [$row->subject->id => $row->subject->display_name])
+            ->all();
+    }
+
+    /**
      * The teachers assigned to a subject in this class (and section) for the
      * routine's session, in Teacher Subjects.
      *

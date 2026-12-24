@@ -5,8 +5,10 @@ namespace App\Actions\Routine;
 use App\Enums\WeekDay;
 use App\Models\RoutineEntry;
 use App\Models\RoutineSet;
+use App\Models\StudentProfile;
 use App\Support\Concerns\BuildsMpdfDocuments;
 use App\Support\DocumentLocale;
+use App\Support\Routine\OwnRoutine;
 use App\Support\Routine\RoutineRows;
 use Illuminate\Support\Collection;
 
@@ -22,24 +24,30 @@ class BuildClassRoutinePdfAction
      *  - teacher: a page per teacher of the routine, a row per day;
      *  - master: a page per day, a row per class (or section).
      * The labels, names and digits follow the chosen language ('en' or 'bn').
+     *
+     * One teacher's own routine ($onlyTeacherId, type teacher) or one
+     * student's ($onlyStudent, type class: their class or section page, only
+     * their group's subjects) can be printed alone.
      */
-    public function handle(RoutineSet $routineSet, string $type, ?string $language = 'en'): string
+    public function handle(RoutineSet $routineSet, string $type, ?string $language = 'en', ?int $onlyTeacherId = null, ?StudentProfile $onlyStudent = null): string
     {
         abort_unless(in_array($type, self::TYPES, true), 404);
 
         $mpdf = $this->makeMpdf('A4', 'L');
 
-        $html = DocumentLocale::using($language, function () use ($routineSet, $type): string {
+        $html = DocumentLocale::using($language, function () use ($routineSet, $type, $onlyTeacherId, $onlyStudent): string {
             $entries = $routineSet->entries()
                 ->with(['class', 'section', 'group', 'subject', 'teacher.user'])
-                ->get();
+                ->when($onlyTeacherId, fn ($query) => $query->where('teacher_id', $onlyTeacherId))
+                ->get()
+                ->when($onlyStudent, fn (Collection $entries): Collection => $entries->filter(fn (RoutineEntry $entry): bool => OwnRoutine::isForStudent($entry, $onlyStudent)));
 
             return view('documents.class-routine', [
                 'routineSet' => $routineSet,
                 'type' => $type,
                 'periods' => $routineSet->periods()->get(),
                 'days' => $routineSet->workingDays(),
-                'pages' => $this->pages($routineSet, $type, $entries),
+                'pages' => $this->pages($routineSet, $type, $entries, $onlyStudent),
             ])->render();
         });
 
@@ -55,7 +63,7 @@ class BuildClassRoutinePdfAction
      * @param  Collection<int, RoutineEntry>  $entries
      * @return list<array{heading: string, rows: array<string, string>, cells: Collection<string, Collection<int, RoutineEntry>>}>
      */
-    private function pages(RoutineSet $routineSet, string $type, Collection $entries): array
+    private function pages(RoutineSet $routineSet, string $type, Collection $entries, ?StudentProfile $onlyStudent = null): array
     {
         $dayRows = collect($routineSet->workingDays())
             ->mapWithKeys(fn (WeekDay $day): array => [$day->value => __($day->getLabel())])
@@ -66,6 +74,7 @@ class BuildClassRoutinePdfAction
 
         return match ($type) {
             'class' => collect(RoutineRows::for($routineSet))
+                ->filter(fn (array $row): bool => ! $onlyStudent || OwnRoutine::isStudentRow($row, $onlyStudent))
                 ->map(fn (array $row): array => [
                     'heading' => $row['label'],
                     'rows' => $dayRows,

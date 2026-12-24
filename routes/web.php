@@ -20,6 +20,7 @@ use App\Http\Controllers\FundTransactionAttachmentController;
 use App\Http\Controllers\InstallGuideController;
 use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\MarksheetPdfController;
+use App\Http\Controllers\OwnRoutinePdfController;
 use App\Http\Controllers\PushNotificationDeliveryController;
 use App\Http\Controllers\PushSubscriptionController;
 use App\Http\Controllers\StaffIdCardsPdfController;
@@ -146,6 +147,15 @@ Route::get('/class-routines/{routineSet}/pdf/{type}', ClassRoutinePdfController:
     ->middleware(['auth', 'can:view_class_routines'])
     ->whereIn('type', ['class', 'teacher', 'master'])
     ->name('class-routines.pdf');
+
+// A teacher's / student's own published routine - checked in the controller, not by a permission.
+Route::get('/my-routine/{routineSet}/pdf', [OwnRoutinePdfController::class, 'teacher'])
+    ->middleware(['auth', 'throttle:30,1'])
+    ->name('class-routines.teacher.pdf');
+
+Route::get('/my-class-routine/pdf', [OwnRoutinePdfController::class, 'student'])
+    ->middleware(['auth', 'throttle:30,1'])
+    ->name('class-routines.student.pdf');
 
 Route::get('/classes/{class}/seat-plan/download', ClassSeatPlanPdfController::class)
     ->middleware(['auth', 'can:view_admit_cards'])

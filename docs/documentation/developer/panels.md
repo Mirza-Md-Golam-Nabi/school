@@ -82,6 +82,7 @@ admin ও teacher প্যানেলে (একই plugin, controller, action
 | `Notices` | - / 0 | - |
 | `MyIdCard` | - / 1 | teacher profile থাকলে (`canAccess`) |
 | `MySubjects` | Academics / 1 | - |
+| `MyRoutine` ("My Routine") | Academics / 2 | teacher profile থাকলে; প্রকাশিত সব রুটিনে নিজের পিরিয়ড (Today + সপ্তাহ), প্রতি রুটিনের PDF `class-routines.teacher.pdf` - দেখুন [14](features/14-class-routine.md#১৪৫খ-শিক্ষক-ও-শিক্ষার্থীর-নিজের-রুটিন) |
 | `MyClassStudents` ("My Class Students", `__()`, bn: "আমার ক্লাসের Students") | Academics / 2 | কোনো class-এর class teacher হলে (`canAccess`); নিজের class-এর student-দের তালিকা (Status filter, default Active) + **Reset Password** row action (`ResetStudentPasswordAction`, action-এর ভেতরে class আবার যাচাই, নইলে 403) + **New Student** header (`__()`, bn: "নতুন Student") ও **Edit** row action (Teacher `StudentProfileResource`, per-class `classes.class_teacher_can_create_students` / `class_teacher_can_edit_students`, দেখুন [03](features/03-user-profile.md#৩৪-student-তৈরি-ও-user-account)) + **View** (Teacher `ViewStudentProfile`) ও **Profile (PDF)** row action - দুটোই `ActionGroup` (⋮)-এর ভেতরে, header-এ **Update (Excel)** (download; upload শুধু edit-চালু class) ও **Student List (PDF)** - admin-এর একই action/route, দেখুন [03](features/03-user-profile.md#৩১০-pdf) |
 | `SubjectExemptions` ("Subject Exemptions", `__()`, bn: "বিষয় অব্যাহতি") | Academics / 3 | কোনো class-এর class teacher হলে (`ClassTeacherAccess::classIds()`); শুধু নিজের class-এর exemption দেখা (student-প্রতি একটা row), দেওয়া, বিষয় যোগ-বিয়োগ, মোছা ও PDF ডাউনলোড - দেখুন [01](features/01-academic-structure.md#১৮গ-বিষয়-থেকে-অব্যাহতি-subject-exemptions) |
 | `PromoteIntoMyClass` ("Promote") | Academics / 4 | `ClassTeacherPromotion::targetsFor()` খালি না হলে (`class_teacher_promote_students` + নিজের class / section-এর আগের class আছে); sub-page `TeacherPromoteStudentsForClass`, `TeacherBulkPromoteStudentsForClass` - দেখুন [03 ৩.৯খ](features/03-user-profile.md#৩৯খ-class-teacher-promotion) |
@@ -135,6 +136,7 @@ Exam view-এ admin-এর `SubjectConfigsRelationManager` ব্যবহার
 | `Resources/FeeInvoices` | Fees → Fee Invoices | নিজের invoice; view modal (amount breakdown, payments); `AcademicHistoryFees` page |
 | `AcademicHistory` | History | `student_class_history` card; `AcademicHistoryClass` (লুকানো) - সেই বছরের attendance, fee paid, Main exam result |
 | `MyAttendanceRanking` | লুকানো | class-এর attendance ranking |
+| `ClassRoutine` ("Class Routine") | - / 2 | নিজের class-এর প্রকাশিত রুটিন (নিজের section ও group), PDF `class-routines.student.pdf` - দেখুন [14](features/14-class-routine.md#১৪৫খ-শিক্ষক-ও-শিক্ষার্থীর-নিজের-রুটিন) |
 | `SchoolQuestions` | - / 89 | Question Bank সংযুক্ত হলে; signed iframe |
 | `MyProfile` | লুকানো (dashboard profile card থেকে) | Basic / Guardian / Fee Info tabs |
 | `Auth/EditProfile` | user menu | avatar, password, PIN (দুটোই ঐচ্ছিক); নাম ও Student ID read-only |
