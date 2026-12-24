@@ -118,7 +118,7 @@ composer run dev            # serve + queue:listen + vite একসাথে
 | `app/Notifications/` | Database + WebPush (+ SMS channel) notification |
 | `app/Observers/` | `AttendanceObserver`, `ActingAdminObserver`, `DeviceEnrollmentObserver` |
 | `app/Listeners/` | Login / Logout / Failed login activity log (auto-discovered) |
-| `app/Support/` | Helper: `FeatureSearch/` (admin মেনু খোঁজার catalog ও keyword), সেটিং store, PDF image, QR, ID card layout, Bengali number, HMAC signature, Question Bank সংযোগ |
+| `app/Support/` | Helper: `FeatureSearch/` (admin মেনু খোঁজার catalog, keyword, synonym), `UserGuide/` (user guide পড়া ও HTML), সেটিং store, PDF image, QR, ID card layout, Bengali number, HMAC signature, Question Bank সংযোগ |
 | `app/Services/` | `WorkingDaysCalculator` |
 | `app/Traits/` | `HasUserType`, `HasAcademicSession`, `HasIdCardToken`, `MergesTwoSubjects`, `LogsRelationLabels`, অর্ডারিং trait |
 
@@ -323,9 +323,11 @@ Resource-গুলোতে `canCreate()`/`canEdit()` নয়, `get*Authorizat
 | | 3 | `AccountTransactionResource` | Account Ledger |
 | User Management | 1 | `RoleResource` | Roles & Permissions |
 | Activity Log | - | `ActivityLogResource` | Activity Log |
+| | 20 | `FeatureSearchMisses` | Search Misses (শুধু super admin - [panels ১৪.১ক](panels.md#১৪১ক-admin-feature-search-ctrl--k)) |
 | Institute Settings | - | `SchoolSettings`, `GradeScaleSettings`, `QuestionBankSettings` | Institute Settings, Grading Scale, Question Bank |
 | (গ্রুপ ছাড়া) | 1 | `MyIdCard` (`app/Filament/Pages/MyIdCard.php`) | My ID Card (শুধু যার `staffProfile` আছে - `canAccess`) |
 | (গ্রুপ ছাড়া) | 90 | Question Bank লিংক | Question Bank (সংযুক্ত থাকলে) |
+| | লুকানো | `UserGuide` | - (feature search-এর "পুরো নির্দেশিকা" লিংক থেকে খোলে) |
 
 ## ০.৯ Scheduler (Cron)
 

@@ -57,3 +57,5 @@
 ## ১২.৭ টেস্ট
 
 `ActivityLogResourceTest`, `ActivityLogModelLoggingTest`, `AuthenticationActivityLogTest` এবং প্রতিটা module-এর `ActivityLog*Test` (প্রায় ৩০টা)।
+
+**Search Misses:** Activity Log গ্রুপে `FeatureSearchMisses` পেজটা activity log নয় - feature search-এর `feature_search_misses` টেবিল দেখায়। বিস্তারিত [panels ১৪.১ক](../panels.md#১৪১ক-admin-feature-search-ctrl--k)।

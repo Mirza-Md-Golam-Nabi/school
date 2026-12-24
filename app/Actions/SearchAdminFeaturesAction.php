@@ -4,16 +4,22 @@ namespace App\Actions;
 
 use App\Enums\FeatureSearchEntryKind;
 use App\Support\FeatureSearch\FeatureSearchEntry;
+use App\Support\FeatureSearch\FeatureSearchSynonyms;
 
 /**
  * Finds the admin-panel places that match what the admin typed in the
  * feature search, best first. Bangla, English and Banglish words all work;
  * a word may be the start of a longer one ("মার্কশিট" finds "মার্কশিটের"),
- * and an English word may be off by a letter or two ("atendance").
+ * an English word may be off by a letter or two ("atendance"), a word also
+ * finds its synonyms in the other language, and question words like
+ * "কিভাবে" are left out ({@see FeatureSearchSynonyms}).
  *
  * An entry with more of the typed words matched comes first, so "exam mark"
  * puts marks entry above the plain Exams menu. An entry matching fewer than
  * half of the words is left out.
+ *
+ * The entries' words are read once by {@see index()}; a caller that searches
+ * the same entries again (every keystroke) can keep that index.
  */
 class SearchAdminFeaturesAction
 {
@@ -40,41 +46,91 @@ class SearchAdminFeaturesAction
     /** A menu beats a section inside it when both match as well, so one plain word opens the menu. */
     private const int MENU_BONUS = 6;
 
+    /** A word found through a synonym ("exam" for "পরীক্ষা") counts a little less than the word typed. */
+    private const int SYNONYM_PENALTY = 1;
+
     /**
      * @param  list<FeatureSearchEntry>  $entries
      * @return list<FeatureSearchEntry>
      */
     public function handle(string $query, array $entries, int $limit = 15): array
     {
+        return $this->search($query, $this->index($entries), $limit);
+    }
+
+    /**
+     * Each entry with its words, ready to search.
+     *
+     * @param  list<FeatureSearchEntry>  $entries
+     * @return list<array{entry: FeatureSearchEntry, title: string, titleWords: array<string, int>, keywordPhrases: list<string>, keywordWords: array<string, int>, breadcrumbWords: array<string, int>, descriptionWords: array<string, int>}>
+     */
+    public function index(array $entries): array
+    {
+        return array_map(function (FeatureSearchEntry $entry): array {
+            $title = $this->normalize($entry->title);
+            $keywordPhrases = array_values(array_filter(array_map($this->normalize(...), $entry->keywords)));
+
+            return [
+                'entry' => $entry,
+                'title' => $title,
+                'titleWords' => $this->words($this->tokens($title)),
+                'keywordPhrases' => $keywordPhrases,
+                'keywordWords' => $this->words(array_merge([], ...array_map($this->tokens(...), $keywordPhrases))),
+                'breadcrumbWords' => $this->words($this->tokens($this->normalize($entry->breadcrumb))),
+                'descriptionWords' => $this->words($this->tokens($this->normalize((string) $entry->description))),
+            ];
+        }, array_values($entries));
+    }
+
+    /**
+     * @param  list<array{entry: FeatureSearchEntry, title: string, titleWords: array<string, int>, keywordPhrases: list<string>, keywordWords: array<string, int>, breadcrumbWords: array<string, int>, descriptionWords: array<string, int>}>  $index
+     * @return list<FeatureSearchEntry>
+     */
+    public function search(string $query, array $index, int $limit = 15): array
+    {
         $normalizedQuery = $this->normalize($query);
         $queryTokens = $this->tokens($normalizedQuery);
+        $meaningful = array_values(array_diff($queryTokens, FeatureSearchSynonyms::stopWords()));
+
+        if ($meaningful !== [] && $meaningful !== $queryTokens) {
+            $queryTokens = $meaningful;
+            $normalizedQuery = implode(' ', $meaningful);
+        }
 
         if ($queryTokens === []) {
             return [];
         }
 
+        $alternatives = array_map(
+            fn (string $token): array => array_map(
+                fn (string $word): array => [$word, mb_strlen($word), (bool) preg_match('/^[a-z]+$/', $word)],
+                FeatureSearchSynonyms::expand($token),
+            ),
+            $queryTokens,
+        );
+
         $needed = (int) ceil(count($queryTokens) / 2);
         $scored = [];
 
-        foreach ($entries as $index => $entry) {
-            [$matched, $score] = $this->score($entry, $normalizedQuery, $queryTokens);
+        foreach ($index as $position => $row) {
+            [$matched, $score] = $this->score($row, $normalizedQuery, $alternatives);
 
             if ($matched >= $needed) {
-                $scored[] = ['entry' => $entry, 'matched' => $matched, 'score' => $score, 'index' => $index];
+                $scored[] = ['entry' => $row['entry'], 'matched' => $matched, 'score' => $score, 'position' => $position];
             }
         }
 
-        usort($scored, fn (array $a, array $b): int => [$b['matched'], $b['score'], $a['index']] <=> [$a['matched'], $a['score'], $b['index']]);
+        usort($scored, fn (array $a, array $b): int => [$b['matched'], $b['score'], $a['position']] <=> [$a['matched'], $a['score'], $b['position']]);
 
         $results = [];
         $seen = [];
 
         foreach ($scored as $row) {
-            if (isset($seen[$row['entry']->url])) {
+            if (isset($seen[$row['entry']->id])) {
                 continue;
             }
 
-            $seen[$row['entry']->url] = true;
+            $seen[$row['entry']->id] = true;
             $results[] = $row['entry'];
 
             if (count($results) === $limit) {
@@ -88,30 +144,36 @@ class SearchAdminFeaturesAction
     /**
      * How many of the typed words the entry matches, and how well.
      *
-     * @param  list<string>  $queryTokens
+     * @param  array{entry: FeatureSearchEntry, title: string, titleWords: array<string, int>, keywordPhrases: list<string>, keywordWords: array<string, int>, breadcrumbWords: array<string, int>, descriptionWords: array<string, int>}  $row
+     * @param  list<list<array{0: string, 1: int, 2: bool}>>  $alternatives  Each typed word with its synonyms (word, length, is plain English).
      * @return array{0: int, 1: int}
      */
-    private function score(FeatureSearchEntry $entry, string $normalizedQuery, array $queryTokens): array
+    private function score(array $row, string $normalizedQuery, array $alternatives): array
     {
-        $title = $this->normalize($entry->title);
-        $titleTokens = $this->tokens($title);
-        $keywordPhrases = array_map($this->normalize(...), $entry->keywords);
-        $keywordTokens = array_values(array_unique(array_merge(...array_map($this->tokens(...), $keywordPhrases ?: ['']))));
-        $breadcrumbTokens = $this->tokens($this->normalize($entry->breadcrumb));
-        $descriptionTokens = $this->tokens($this->normalize((string) $entry->description));
-
         $matched = 0;
         $score = 0;
 
-        foreach ($queryTokens as $token) {
-            $best = max(
-                $this->tokenScore($token, $titleTokens, self::TITLE_EXACT, self::TITLE_PREFIX, self::TITLE_CONTAINS),
-                $this->tokenScore($token, $keywordTokens, self::KEYWORD_EXACT, self::KEYWORD_PREFIX, self::KEYWORD_CONTAINS),
-                $this->tokenScore($token, $breadcrumbTokens, self::BREADCRUMB, self::BREADCRUMB, 0),
-                $this->tokenScore($token, $descriptionTokens, self::DESCRIPTION, self::DESCRIPTION, 0),
-                $this->fuzzyScore($token, $titleTokens, self::TITLE_FUZZY),
-                $this->fuzzyScore($token, $keywordTokens, self::KEYWORD_FUZZY),
-            );
+        foreach ($alternatives as $words) {
+            $best = 0;
+
+            foreach ($words as $position => [$word, $length, $isEnglish]) {
+                $wordScore = max(
+                    $this->wordScore($word, $length, $row['titleWords'], self::TITLE_EXACT, self::TITLE_PREFIX, self::TITLE_CONTAINS),
+                    $this->wordScore($word, $length, $row['keywordWords'], self::KEYWORD_EXACT, self::KEYWORD_PREFIX, self::KEYWORD_CONTAINS),
+                    $this->wordScore($word, $length, $row['breadcrumbWords'], self::BREADCRUMB, self::BREADCRUMB, 0),
+                    $this->wordScore($word, $length, $row['descriptionWords'], self::DESCRIPTION, self::DESCRIPTION, 0),
+                );
+
+                if ($position === 0 && $isEnglish && $wordScore < self::TITLE_FUZZY) {
+                    $wordScore = max(
+                        $wordScore,
+                        $this->fuzzyScore($word, $row['titleWords'], self::TITLE_FUZZY),
+                        $this->fuzzyScore($word, $row['keywordWords'], self::KEYWORD_FUZZY),
+                    );
+                }
+
+                $best = max($best, $position === 0 ? $wordScore : $wordScore - self::SYNONYM_PENALTY);
+            }
 
             if ($best > 0) {
                 $matched++;
@@ -123,20 +185,22 @@ class SearchAdminFeaturesAction
             return [0, 0];
         }
 
+        $title = $row['title'];
+
         if ($title === $normalizedQuery) {
             $score += 15;
         } elseif (str_starts_with($title, $normalizedQuery) && mb_strlen($normalizedQuery) * 2 >= mb_strlen($title)) {
             $score += 8;
         }
 
-        if ($entry->kind === FeatureSearchEntryKind::Menu) {
+        if ($row['entry']->kind === FeatureSearchEntryKind::Menu && count($alternatives) === 1) {
             $score += self::MENU_BONUS;
         }
 
-        if (in_array($normalizedQuery, $keywordPhrases, true)) {
+        if (in_array($normalizedQuery, $row['keywordPhrases'], true)) {
             $score += 12;
-        } elseif (count($queryTokens) > 1) {
-            foreach ($keywordPhrases as $phrase) {
+        } elseif (count($alternatives) > 1) {
+            foreach ($row['keywordPhrases'] as $phrase) {
                 if (str_contains($phrase, $normalizedQuery)) {
                     $score += 6;
                     break;
@@ -148,27 +212,30 @@ class SearchAdminFeaturesAction
     }
 
     /**
-     * The best match of one typed word against a list of words: the same
-     * word, the start of one (or one is the start of the typed word, for a
-     * Bangla word with an ending like "-ের"), or found inside one.
+     * The best match of one typed word against a set of words: the same word,
+     * the start of one (or one is the start of the typed word, for a Bangla
+     * word with an ending like "-ের"), or found inside one.
      *
-     * @param  list<string>  $haystack
+     * @param  array<string, int>  $haystack  Word => its length.
      */
-    private function tokenScore(string $token, array $haystack, int $exact, int $prefix, int $contains): int
+    private function wordScore(string $word, int $length, array $haystack, int $exact, int $prefix, int $contains): int
     {
-        $best = 0;
-        $tokenLength = mb_strlen($token);
+        if (isset($haystack[$word])) {
+            return $exact;
+        }
 
-        foreach ($haystack as $word) {
-            if ($word === $token) {
-                return $exact;
+        $best = 0;
+
+        foreach ($haystack as $candidate => $candidateLength) {
+            $candidate = (string) $candidate;
+
+            if ($length >= 2 && str_starts_with($candidate, $word)) {
+                return $prefix;
             }
 
-            if ($tokenLength >= 2 && str_starts_with($word, $token)) {
-                $best = max($best, $prefix);
-            } elseif (mb_strlen($word) >= 3 && str_starts_with($token, $word)) {
+            if ($candidateLength >= 3 && str_starts_with($word, $candidate)) {
                 $best = max($best, $prefix - 1);
-            } elseif ($contains > 0 && $tokenLength >= 3 && str_contains($word, $token)) {
+            } elseif ($contains > 0 && $length >= 3 && str_contains($candidate, $word)) {
                 $best = max($best, $contains);
             }
         }
@@ -179,25 +246,42 @@ class SearchAdminFeaturesAction
     /**
      * A typed English word off by a letter (two for a long word) still counts.
      *
-     * @param  list<string>  $haystack
+     * @param  array<string, int>  $haystack  Word => its length.
      */
-    private function fuzzyScore(string $token, array $haystack, int $points): int
+    private function fuzzyScore(string $word, array $haystack, int $points): int
     {
-        $length = strlen($token);
+        $length = strlen($word);
 
-        if ($length < 4 || preg_match('/[^a-z]/', $token)) {
+        if ($length < 4) {
             return 0;
         }
 
         $allowed = $length >= 7 ? 2 : 1;
 
-        foreach ($haystack as $word) {
-            if (abs(strlen($word) - $length) <= $allowed && ! preg_match('/[^a-z]/', $word) && levenshtein($token, $word) <= $allowed) {
+        foreach ($haystack as $candidate => $candidateLength) {
+            $candidate = (string) $candidate;
+
+            if (abs($candidateLength - $length) <= $allowed && strlen($candidate) === $candidateLength && levenshtein($word, $candidate) <= $allowed) {
                 return $points;
             }
         }
 
         return 0;
+    }
+
+    /**
+     * @param  list<string>  $tokens
+     * @return array<string, int> Word => its length in letters.
+     */
+    private function words(array $tokens): array
+    {
+        $words = [];
+
+        foreach ($tokens as $token) {
+            $words[$token] = mb_strlen($token);
+        }
+
+        return $words;
     }
 
     private function normalize(string $text): string

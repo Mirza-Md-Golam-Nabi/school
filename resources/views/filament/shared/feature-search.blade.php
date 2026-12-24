@@ -42,7 +42,18 @@
     .fs-item__crumb { font-size: .72rem; color: rgb(100 116 139); margin-top: .05rem; }
     .dark .fs-item__crumb { color: rgb(161 161 170); }
     .fs-item__desc { font-size: .78rem; margin-top: .15rem; opacity: .8; }
-    .fs-item__enter { align-self: center; font-size: .7rem; color: rgb(148 163 184); visibility: hidden; }
+    .fs-item__enter { align-self: center; font-size: .7rem; color: rgb(148 163 184); visibility: hidden; white-space: nowrap; }
+    .fs-steps { margin: .1rem .5rem .5rem 3.2rem; padding: .7rem .85rem; border-radius: .6rem; font-size: .8rem; line-height: 1.65; background: rgb(248 250 252); border: 1px solid rgb(226 232 240); }
+    .dark .fs-steps { background: rgb(255 255 255 / .03); border-color: rgb(255 255 255 / .08); }
+    .fs-steps__menu { margin-bottom: .45rem; font-weight: 600; }
+    .fs-steps ol { margin: 0; padding-inline-start: 1.1rem; list-style: decimal; }
+    .fs-steps li { margin: .2rem 0; }
+    .fs-steps__actions { display: flex; flex-wrap: wrap; gap: .45rem; margin-top: .65rem; }
+    .fs-btn { display: inline-flex; align-items: center; gap: .3rem; padding: .3rem .75rem; border-radius: .5rem; font-size: .75rem; font-weight: 600; cursor: pointer; text-decoration: none; }
+    .fs-btn--primary { color: #fff; background: var(--primary-600); }
+    .fs-btn--primary:hover { background: var(--primary-500); }
+    .fs-btn--ghost { color: inherit; border: 1px solid rgb(203 213 225); }
+    .dark .fs-btn--ghost { border-color: rgb(255 255 255 / .15); }
     .fs-item.is-active .fs-item__enter { visibility: visible; }
     .fs-empty { padding: 1.4rem 1.2rem; font-size: .85rem; color: rgb(100 116 139); line-height: 1.7; }
     .dark .fs-empty { color: rgb(161 161 170); }
@@ -140,8 +151,10 @@
             loading: false,
             searched: false,
             recent: [],
-            examples: ['আইডি কার্ড', 'exam mark', 'মার্কশিট', 'ফি আদায়', 'বেতন', 'নোটিশ'],
+            examples: ['আইডি কার্ড', 'exam mark', 'মার্কশিট', 'ফি কিভাবে নিব', 'রেজাল্ট প্রকাশ', 'ভর্তি'],
             timer: null,
+            missTimer: null,
+            expanded: null,
             controller: null,
 
             init() {
@@ -167,6 +180,7 @@
 
             close() {
                 this.open = false;
+                this.expanded = null;
             },
 
             get list() {
@@ -192,7 +206,9 @@
 
             onInput() {
                 clearTimeout(this.timer);
+                clearTimeout(this.missTimer);
                 this.active = 0;
+                this.expanded = null;
 
                 if (this.query.trim() === '') {
                     this.results = [];
@@ -219,7 +235,10 @@
                     this.results = data.results ?? [];
                     this.active = 0;
                     this.searched = true;
-                } catch (e) {
+
+                    if (this.results.length === 0) {
+                        this.missTimer = setTimeout(() => this.logMiss(), 1500);
+                    }                } catch (e) {
                     if (e.name !== 'AbortError') {
                         this.results = [];
                         this.searched = true;
@@ -227,6 +246,24 @@
                 } finally {
                     this.loading = false;
                 }
+            },
+
+            /**
+             * Tells the server a search found nothing, once the admin has
+             * stopped typing, so the missing words can be added.
+             */
+            logMiss() {
+                const text = this.query.trim();
+
+                if (text.length < 2 || this.results.length > 0) {
+                    return;
+                }
+
+                fetch(config.missUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': config.csrf },
+                    body: JSON.stringify({ q: text }),
+                }).catch(() => {});
             },
 
             move(step) {
@@ -245,10 +282,17 @@
                     return;
                 }
 
+                if (item.kind === 'how-to' && ! newTab && this.expanded !== item.id) {
+                    this.expanded = item.id;
+                    this.$nextTick(() => this.$refs.body.querySelector('.fs-steps')?.scrollIntoView({ block: 'nearest' }));
+
+                    return;
+                }
+
                 this.remember(item);
 
                 if (newTab) {
-                    window.open(item.url, '_blank');
+                    window.open(item.kind === 'how-to' ? item.guideUrl : item.url, '_blank');
 
                     return;
                 }
@@ -264,6 +308,17 @@
                 }
 
                 window.location.href = item.url;
+            },
+
+            go(url, newTab = false) {
+                if (newTab) {
+                    window.open(url, '_blank');
+
+                    return;
+                }
+
+                this.close();
+                window.location.href = url;
             },
 
             remember(item) {
@@ -284,7 +339,7 @@
 
 <div
     class="fs-root"
-    x-data="featureSearch({ url: @js($searchUrl) })"
+    x-data="featureSearch({ url: @js($searchUrl), missUrl: @js($missUrl), csrf: @js(csrf_token()) })"
     x-on:keydown.window="onGlobalKey($event)"
     x-on:feature-search-open.window="show()"
 >
@@ -308,7 +363,7 @@
                     x-on:keydown.enter.prevent="choose(list[active], $event.ctrlKey || $event.metaKey)"
                     type="text"
                     class="fs-input"
-                    placeholder="কী খুঁজছেন? যেমন: আইডি কার্ড, exam mark, মার্কশিট"
+                    placeholder="কী খুঁজছেন? যেমন: আইডি কার্ড, exam mark, শিক্ষার্থীর নাম বা ID"
                     autocomplete="off"
                     spellcheck="false"
                     maxlength="100"
@@ -321,6 +376,7 @@
                     <div>
                         <div class="fs-group" x-text="query.trim() === '' ? 'সাম্প্রতিক' : group.label"></div>
                         <template x-for="item in group.items" :key="item.id">
+                            <div>
                             <a
                                 class="fs-item"
                                 :class="{ 'is-active': item.index === active }"
@@ -331,14 +387,31 @@
                                 <span class="fs-item__icon" aria-hidden="true">
                                     <svg x-show="item.kind === 'menu'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
                                     <svg x-show="item.kind === 'place'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg>
+                                    <svg x-show="item.kind === 'how-to'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/></svg>
+                                    <svg x-show="item.kind === 'student'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
                                 </span>
                                 <span class="fs-item__body">
                                     <span class="fs-item__title" x-text="item.title"></span>
                                     <span class="fs-item__crumb" x-text="item.breadcrumb" style="display: block"></span>
                                     <span class="fs-item__desc" x-show="item.description" x-text="item.description" style="display: block"></span>
                                 </span>
-                                <span class="fs-item__enter">Enter ↵</span>
+                                <span class="fs-item__enter" x-text="item.kind === 'how-to' && expanded !== item.id ? 'ধাপ দেখুন ↵' : 'Enter ↵'"></span>
                             </a>
+                            <div class="fs-steps" x-show="expanded === item.id" x-cloak>
+                                <div class="fs-steps__menu" x-show="item.menuPath">
+                                    মেনু: <span x-text="item.menuPath"></span>
+                                </div>
+                                <ol x-show="item.steps && item.steps.length">
+                                    <template x-for="(step, stepIndex) in (item.steps || [])" :key="stepIndex">
+                                        <li x-text="step"></li>
+                                    </template>
+                                </ol>
+                                <div class="fs-steps__actions">
+                                    <a class="fs-btn fs-btn--primary" :href="item.url" x-show="item.url !== item.guideUrl" x-on:click.prevent="remember(item); go(item.url, $event.ctrlKey || $event.metaKey)">ওখানে যান →</a>
+                                    <a class="fs-btn fs-btn--ghost" :href="item.guideUrl" target="_blank" x-on:click="remember(item)">পুরো নির্দেশিকা পড়ুন ↗</a>
+                                </div>
+                            </div>
+                            </div>
                         </template>
                     </div>
                 </template>
@@ -359,7 +432,7 @@
 
             <div class="fs-footer">
                 <span>↑ ↓ বাছাই</span>
-                <span>Enter খুলুন</span>
+                <span>Enter খুলুন / ধাপ দেখুন</span>
                 <span>Ctrl + Enter নতুন ট্যাবে</span>
                 <span>Esc বন্ধ</span>
             </div>

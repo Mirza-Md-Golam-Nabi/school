@@ -6,6 +6,7 @@ use App\Filament\Admin\Pages\Dashboard;
 use App\Filament\Pages\AccountStatement;
 use App\Filament\Pages\ExamAttendanceTotals;
 use App\Filament\Pages\Faqs;
+use App\Filament\Pages\FeatureSearchMisses;
 use App\Filament\Pages\FeeWaiverReport;
 use App\Filament\Pages\GradeScaleSettings;
 use App\Filament\Pages\LateArrivalsReport;
@@ -336,6 +337,10 @@ class AdminFeatureKeywords
             RoleResource::class => [
                 'keywords' => ['রোল', 'অনুমতি', 'permission', 'role', 'access', 'পারমিশন', 'ক্ষমতা'],
                 'description' => 'কোন রোল কী কী করতে পারবে',
+            ],
+            FeatureSearchMisses::class => [
+                'keywords' => ['search miss', 'খোঁজা', 'পাওয়া যায়নি', 'not found', 'search log'],
+                'description' => 'মেনু খোঁজায় যে লেখায় কিছু পাওয়া যায়নি',
             ],
             ActivityLogResource::class => [
                 'keywords' => ['কার্যক্রম', 'লগ', 'log', 'activity', 'কে কী করেছে', 'history', 'audit'],

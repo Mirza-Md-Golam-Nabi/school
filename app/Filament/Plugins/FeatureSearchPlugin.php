@@ -10,7 +10,8 @@ use Illuminate\Support\Facades\Route;
 
 /**
  * The admin panel's feature search: a "খুঁজুন" button in the topbar and
- * Ctrl+K open a popup that says where in the panel a menu or feature is.
+ * Ctrl+K open a popup that says where in the panel a menu or feature is,
+ * how to do it (from the user guide) and finds students by name or ID.
  */
 class FeatureSearchPlugin implements Plugin
 {
@@ -28,7 +29,8 @@ class FeatureSearchPlugin implements Plugin
     {
         $panel
             ->authenticatedRoutes(function (): void {
-                Route::get('/feature-search', AdminFeatureSearchController::class)->name('feature-search');
+                Route::get('/feature-search', [AdminFeatureSearchController::class, 'search'])->name('feature-search');
+                Route::post('/feature-search/misses', [AdminFeatureSearchController::class, 'logMiss'])->name('feature-search.misses');
             })
             ->renderHook(
                 PanelsRenderHook::GLOBAL_SEARCH_BEFORE,
@@ -37,7 +39,10 @@ class FeatureSearchPlugin implements Plugin
             ->renderHook(
                 PanelsRenderHook::BODY_END,
                 fn (): string => auth()->check()
-                    ? view('filament.shared.feature-search', ['searchUrl' => route('filament.admin.feature-search')])->render()
+                    ? view('filament.shared.feature-search', [
+                        'searchUrl' => route('filament.admin.feature-search'),
+                        'missUrl' => route('filament.admin.feature-search.misses'),
+                    ])->render()
                     : '',
             );
     }
