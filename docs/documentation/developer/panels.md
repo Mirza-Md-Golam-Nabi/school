@@ -84,6 +84,7 @@ admin ও teacher প্যানেলে (একই plugin, controller, action
 | `MySubjects` | Academics / 1 | - |
 | `MyClassStudents` ("My Class Students", `__()`, bn: "আমার ক্লাসের Students") | Academics / 2 | কোনো class-এর class teacher হলে (`canAccess`); নিজের class-এর student-দের তালিকা (Status filter, default Active) + **Reset Password** row action (`ResetStudentPasswordAction`, action-এর ভেতরে class আবার যাচাই, নইলে 403) + **New Student** header (`__()`, bn: "নতুন Student") ও **Edit** row action (Teacher `StudentProfileResource`, per-class `classes.class_teacher_can_create_students` / `class_teacher_can_edit_students`, দেখুন [03](features/03-user-profile.md#৩৪-student-তৈরি-ও-user-account)) + **View** (Teacher `ViewStudentProfile`) ও **Profile (PDF)** row action - দুটোই `ActionGroup` (⋮)-এর ভেতরে, header-এ **Update (Excel)** (download; upload শুধু edit-চালু class) ও **Student List (PDF)** - admin-এর একই action/route, দেখুন [03](features/03-user-profile.md#৩১০-pdf) |
 | `SubjectExemptions` ("Subject Exemptions", `__()`, bn: "বিষয় অব্যাহতি") | Academics / 3 | কোনো class-এর class teacher হলে (`ClassTeacherAccess::classIds()`); শুধু নিজের class-এর exemption দেখা (student-প্রতি একটা row), দেওয়া, বিষয় যোগ-বিয়োগ, মোছা ও PDF ডাউনলোড - দেখুন [01](features/01-academic-structure.md#১৮গ-বিষয়-থেকে-অব্যাহতি-subject-exemptions) |
+| `PromoteIntoMyClass` ("Promote") | Academics / 4 | `ClassTeacherPromotion::targetsFor()` খালি না হলে (`class_teacher_promote_students` + নিজের class / section-এর আগের class আছে); sub-page `TeacherPromoteStudentsForClass`, `TeacherBulkPromoteStudentsForClass` - দেখুন [03 ৩.৯খ](features/03-user-profile.md#৩৯খ-class-teacher-promotion) |
 | `StudentAttendance` | Attendance / 1 | `view_attendance` |
 | `MarkStudentAttendance` | লুকানো | `mark_attendance` (`ManagesClassAttendance` শেয়ার) |
 | `StudentAttendanceDetail`, `StudentAttendanceHistory` | লুকানো | `view_attendance` |
@@ -104,6 +105,10 @@ admin ও teacher প্যানেলে (একই plugin, controller, action
 | `Exams` (`ListExams`, `ManageClassExams`, `ViewExam`) | Academics | `ScopesToTaughtClasses::currentTeacherExamClassIds()` - যে class-এ কখনো কোনো subject পড়িয়েছে **অথবা** যে class-এর class teacher (`ClassTeacherAccess::classIds()`); `TeacherUpcomingExamsWidget`-ও একই | - |
 | `StudentFeeInvoices` | Fee → Fee Invoices | `ScopesToClassTeacherStudents` - class teacher যে class-এর, সেই class-এর student | `HasEntityPermissions` (`*_student_fee_invoices`) |
 | `FeePayments` | Fee → Collect Fee | একই | `HasEntityPermissions` (`*_fee_payments`) |
+| `FeeStructures` | Fee / 3 | নিজের class (`FeeStructureResource::ownClassIds()`) | `*_fee_structures`; Generate Invoices `generate_fee_invoices` |
+| `StudentFeeDiscounts` | Fee / 4 | নিজের class-এর student | `*_student_fee_discounts` |
+
+Fee Invoices-এর class page-এ student row-এ **Waiver** (`waive_fee_invoices`) ও header-এ **Generate Invoices** (`generate_fee_invoices`) - দেখুন [04 ৪.১৩](features/04-fee-and-finance.md#৪১৩-teacher-panel-fee)।
 
 Exam view-এ admin-এর `SubjectConfigsRelationManager` ব্যবহার হয়, কিন্তু `isAdminPanel()` false হওয়ায় create / delete / restore লুকানো, আর `Enter Marks` শুধু assigned subject-এ (`class_teacher_edit_all_marks` থাকলে class teacher-এর সব subject-এ); `Send Marks` ও Merit Rankings-এর এক student-এর `Send Result` দেখায় না (`canSend()` admin panel চায়)।
 
@@ -115,7 +120,7 @@ Exam view-এ admin-এর `SubjectConfigsRelationManager` ব্যবহার
 
 ### Teacher role-এর permission
 
-`teacher` role ডিফল্টে শুধু `send_exam_notifications` (migration `2026_12_12_092211_grant_send_exam_notifications_to_teacher_role`) ও `class_teacher_edit_all_marks` (migration `2026_12_20_023216_grant_class_teacher_edit_all_marks_to_teacher_role`) পায় (একবারই দেয়, seeder নয়, তাই admin সরালে ফেরে না)। Teacher panel-এ Student Attendance / Mark / Attendance Totals / Fee দেখাতে Super Admin-কে `teacher` role-এ অন্তত `view_attendance`, `mark_attendance`, `view/create_student_fee_invoices`, `view/create_fee_payments` দিতে হবে।
+`teacher` role ডিফল্টে শুধু `send_exam_notifications` (migration `2026_12_12_092211_grant_send_exam_notifications_to_teacher_role`) ও `class_teacher_edit_all_marks` (migration `2026_12_20_023216_grant_class_teacher_edit_all_marks_to_teacher_role`) পায় (একবারই দেয়, seeder নয়, তাই admin সরালে ফেরে না)। Teacher panel-এ Student Attendance / Mark / Attendance Totals / Fee দেখাতে Super Admin-কে `teacher` role-এ অন্তত `view_attendance`, `mark_attendance`, `view/create_student_fee_invoices`, `view/create_fee_payments` দিতে হবে। নতুন class teacher কাজ (`generate_fee_invoices`, `waive_fee_invoices`, `class_teacher_promote_students`, `*_fee_structures`, `*_student_fee_discounts`) ডিফল্ট বন্ধ - teacher role-এ আলাদা দিতে হয়।
 
 ## ১৪.৩ Student panel
 
@@ -154,7 +159,7 @@ Exam view-এ admin-এর `SubjectConfigsRelationManager` ব্যবহার
 
 ## ১৪.৫ টেস্ট
 
-`AdminDashboardWidgetsTest`, `StudentAttendanceOverviewWidgetTest`, `TeacherAttendanceOverviewWidgetTest`, `StaffAttendanceOverviewWidgetTest`, `IncomeExpenseOverviewWidgetTest`, `TeacherDashboardWidgetsTest`, `TeacherSubjectsOverviewTest`, `TeacherSalaryOverviewTest`, `TeacherAttendanceOverviewTest`, `TeacherExamClassListTest`, `TeacherExamClassTeacherTabsTest`, `TeacherEnterMarksRestrictionTest`, `TeacherFeeCollectionTest`, `TeacherFeeInvoiceCrudTest`, `TeacherMyProfileTest`, `ClassTeacherResetStudentPasswordTest`, `ClassTeacherManageStudentsTest`, `TeacherNoticesTest`, `MySalaryPageTest`, `StudentDashboardWidgetsTest`, `StudentAttendanceDashboardTest`, `StudentMyAttendanceRankingTest`, `StudentMyProfileTest`, `StudentNoticesTest`, `AcademicHistoryTest`, `ViewExamResultMarksDetailTest`, `StudentMarksheetDownloadTest`, `PanelLogoutRedirectTest`, `PwaInstallTest`, `FaqPagesTest`, `AdminFeatureSearchTest` (মেনু, place, how-to, synonym, guide পেজ, শিক্ষার্থী, miss log, permission), `TeacherFeatureSearchTest` (teacher মেনুর keyword, teacher URL, teacher guide-এর how-to ও পেজ, class teacher-এর শিক্ষার্থী, প্যানেল-ভিত্তিক miss log, spinner)।
+`AdminDashboardWidgetsTest`, `StudentAttendanceOverviewWidgetTest`, `TeacherAttendanceOverviewWidgetTest`, `StaffAttendanceOverviewWidgetTest`, `IncomeExpenseOverviewWidgetTest`, `TeacherDashboardWidgetsTest`, `TeacherSubjectsOverviewTest`, `TeacherSalaryOverviewTest`, `TeacherAttendanceOverviewTest`, `TeacherExamClassListTest`, `TeacherExamClassTeacherTabsTest`, `TeacherEnterMarksRestrictionTest`, `TeacherFeeCollectionTest`, `TeacherFeeInvoiceCrudTest`, `ClassTeacherFeeManagementTest`, `ClassTeacherPromotionTest`, `TeacherMyProfileTest`, `ClassTeacherResetStudentPasswordTest`, `ClassTeacherManageStudentsTest`, `TeacherNoticesTest`, `MySalaryPageTest`, `StudentDashboardWidgetsTest`, `StudentAttendanceDashboardTest`, `StudentMyAttendanceRankingTest`, `StudentMyProfileTest`, `StudentNoticesTest`, `AcademicHistoryTest`, `ViewExamResultMarksDetailTest`, `StudentMarksheetDownloadTest`, `PanelLogoutRedirectTest`, `PwaInstallTest`, `FaqPagesTest`, `AdminFeatureSearchTest` (মেনু, place, how-to, synonym, guide পেজ, শিক্ষার্থী, miss log, permission), `TeacherFeatureSearchTest` (teacher মেনুর keyword, teacher URL, teacher guide-এর how-to ও পেজ, class teacher-এর শিক্ষার্থী, প্যানেল-ভিত্তিক miss log, spinner)।
 
 ## ১৪.৬ জানা সমস্যা ও সতর্কতা
 

@@ -3,17 +3,29 @@
 namespace App\Filament\Resources\StudentProfiles\Pages;
 
 use App\Actions\CreateStudentProfileAction;
+use App\Filament\Resources\StudentProfiles\Concerns\HasAdmissionFeeStep;
 use App\Filament\Resources\StudentProfiles\Concerns\HasStudentCredentialsModal;
 use App\Filament\Resources\StudentProfiles\StudentProfileResource;
 use App\Models\Classes;
 use App\Models\ClassGroup;
 use App\Models\StudentProfile;
 use Filament\Resources\Pages\CreateRecord;
+use Filament\Resources\Pages\CreateRecord\Concerns\HasWizard;
+use Filament\Schemas\Components\Wizard\Step;
+use Filament\Schemas\Schema;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
 
+/**
+ * New student admission in two steps: the student's details, then
+ * (optionally, for whoever may collect fees) the admission fee - one Create
+ * makes the student, their invoices and the payment together.
+ */
 class CreateStudentProfile extends CreateRecord
 {
+    use HasAdmissionFeeStep;
     use HasStudentCredentialsModal;
+    use HasWizard;
 
     protected static string $resource = StudentProfileResource::class;
 
@@ -30,9 +42,33 @@ class CreateStudentProfile extends CreateRecord
         parent::mount();
     }
 
+    /**
+     * @return array<int, Step>
+     */
+    public function getSteps(): array
+    {
+        $studentInfo = Step::make('Student Info')
+            ->icon('heroicon-o-user')
+            ->schema(static::getResource()::form(Schema::make($this))->getComponents(withHidden: true));
+
+        if (! static::canCollectAdmissionFee()) {
+            return [$studentInfo];
+        }
+
+        return [
+            $studentInfo->afterValidation(fn () => $this->prefillAdmissionFee()),
+            Step::make('Admission Fee')
+                ->icon('heroicon-o-banknotes')
+                ->description('ঐচ্ছিক')
+                ->schema($this->admissionFeeStepComponents()),
+        ];
+    }
+
     protected function fillForm(): void
     {
         parent::fillForm();
+
+        $this->data = [...static::admissionFeeDefaults(), ...$this->data];
 
         if ($this->filterClassId) {
             $this->data['current_class_id'] = $this->filterClassId;
@@ -41,6 +77,8 @@ class CreateStudentProfile extends CreateRecord
 
     protected function handleRecordCreation(array $data): Model
     {
+        [$data, $feeData] = $this->splitAdmissionFeeData($data);
+
         // The session field holds the batch session for Class 9-12.
         $class = Classes::find($data['current_class_id'] ?? null);
 
@@ -48,7 +86,13 @@ class CreateStudentProfile extends CreateRecord
             $data = [...$data, ...$class->sessionColumnsFromEntered(filled($data['session_year'] ?? null) ? (int) $data['session_year'] : null)];
         }
 
-        return app(CreateStudentProfileAction::class)->handle($data);
+        return DB::transaction(function () use ($data, $feeData): StudentProfile {
+            $student = app(CreateStudentProfileAction::class)->handle($data);
+
+            $this->collectAdmissionFee($student, $feeData);
+
+            return $student;
+        });
     }
 
     protected function afterCreate(): void
@@ -56,6 +100,8 @@ class CreateStudentProfile extends CreateRecord
         if ($this->record instanceof StudentProfile) {
             ClassGroup::notifyMainOptionalCountMismatch($this->record, (array) ($this->data['main_optional_subject_ids'] ?? []));
         }
+
+        $this->notifyAdmissionPayment();
 
         $studentId = $this->record?->generated_student_id ?? null;
         $password = $this->record?->generated_password ?? null;

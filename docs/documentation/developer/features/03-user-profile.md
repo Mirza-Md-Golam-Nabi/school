@@ -32,7 +32,7 @@
 | নিজের প্রোফাইল (Admin প্যানেল) | `app/Filament/Admin/Pages/Auth/EditProfile` - admin: avatar, নাম, ইমেইল, signature, password; staff: পুরো self-service form (৩.৫) |
 | Shared | `app/Filament/Resources/Concerns/ResponsiveText` (address field প্রতিটা form-এ inline; `same_address` toggle) |
 | Promotion pages | `app/Filament/Pages/PromoteStudents` (landing, `?year=`), `PromoteStudentsForClass` (`?classId=&year=`, row action + fee collection), `BulkPromoteStudentsForClass` |
-| Actions | `CreateStudentProfileAction`, `UpdateStudentProfileAction`, `CreateTeacherProfileAction`, `CreateStaffProfileAction`, `UpdateOwnStaffProfileAction`, `ResetStudentPasswordAction`, `ResetStaffPasswordAction`, `ImportStudentsFromSpreadsheetAction`, `ExportStudentsForUpdateAction`, `UpdateStudentsFromSpreadsheetAction`, `SaveStudentOptionalSubjectsAction`, `ImportTeachersFromSpreadsheetAction`, `BuildStudentImportTemplateAction`, `BuildTeacherImportTemplateAction`, `PromoteStudentsAction`, `CollectPromotionFeesAction`, `ResolveDefaultPromotionOptionalSubjects`, `FindDuplicateRollsAction`, `BuildStudentSubjectListAction`, `BuildStudentFeeSummaryAction`, `BuildClassStudentListPdfAction`, `BuildStudentProfilePdfAction`, `BuildTeacherListPdfAction` |
+| Actions | `CreateStudentProfileAction`, `UpdateStudentProfileAction`, `CreateTeacherProfileAction`, `CreateStaffProfileAction`, `UpdateOwnStaffProfileAction`, `ResetStudentPasswordAction`, `ResetStaffPasswordAction`, `ImportStudentsFromSpreadsheetAction`, `ExportStudentsForUpdateAction`, `UpdateStudentsFromSpreadsheetAction`, `SaveStudentOptionalSubjectsAction`, `ImportTeachersFromSpreadsheetAction`, `BuildStudentImportTemplateAction`, `BuildTeacherImportTemplateAction`, `PromoteStudentsAction`, `UndoStudentPromotionAction`, `CollectPromotionFeesAction`, `ResolveDefaultPromotionOptionalSubjects`, `FindDuplicateRollsAction`, `BuildStudentSubjectListAction`, `BuildStudentFeeSummaryAction`, `BuildClassStudentListPdfAction`, `BuildStudentProfilePdfAction`, `BuildTeacherListPdfAction` |
 | Controllers | `ClassStudentListPdfController`, `StudentProfilePdfController`, `TeacherListPdfController` |
 | Models | `StudentProfile`, `TeacherProfile`, `StaffProfile`, `Address`, `StudentOptionalSubject`, `StudentClassHistory` |
 | Enums | `StudentStatus`, `EmploymentStatus`, `PromotionStatus`, `Gender`, `BloodGroup`, `Religion`, `AddressType`, `StudentListColumn`, `StudentListNameLanguage`, `TeacherListColumn` |
@@ -48,13 +48,15 @@
 | `staff_profiles` | `user_id`, `designation`, `joining_date`, `status`, `default_school_account_id`, `id_card_photo_position`, `id_card_token`, ব্যক্তিগত তথ্য, soft delete |
 | `addresses` | polymorphic `addressable` (`AddressType` present / permanent) |
 | `student_optional_subjects` | `student_id`, `class_id`, `subject_id`, `role` - class অনুযায়ী, promotion-এ পুরনো row মোছে না। Unique `(student_id, class_id, subject_id)` - একাধিক `main_optional` row চলে; `extra_optional` একটাই, সেটা `SaveStudentOptionalSubjectsAction` রক্ষা করে |
-| `student_class_history` | promotion-এর আগের অবস্থা: `class_id`, `section`, `group`, `roll_no`, `session_year`, `status` (`PromotionStatus`), remarks |
+| `student_class_history` | promotion-এর আগের অবস্থা: `class_id`, `section`, `group`, `roll_no`, `session_year`, `batch_session_year` (nullable - Undo-তে ফেরত বসানোর জন্য; পুরনো row-এ null হলে `batchSessionForAcademicYear` দিয়ে হিসাব), `status` (`PromotionStatus`), remarks |
 
 ## ৩.৩ Permission
 
 `ProfilePermission` - student / teacher / staff প্রতিটার `view`, `create`, `edit`, `delete`, `restore`, `force_delete`। তিনটা resource `HasEntityPermissions` ব্যবহার করে (permission নাম = `{action}_{table}`, যেমন `edit_student_profiles`)। `RolePermissionEnforcementTest` restore / force delete যাচাই করে।
 
 **ঠিক করা হয়েছে:** `PromoteStudents`, `PromoteStudentsForClass`, `BulkPromoteStudentsForClass` এখন `RequiresPermission` trait দিয়ে নতুন `promote_students` permission চায় (`ProfilePermission::PROMOTE_STUDENTS`)। Production-এ `php artisan db:seed --class=PermissionSeeder` ও `permission:cache-reset` চালিয়ে role-এ permission দিতে হবে।
+
+`class_teacher_promote_students` (`ProfilePermission::CLASS_TEACHER_PROMOTE_STUDENTS`) - teacher প্যানেলের Promote ([৩.৯খ](#৩৯খ-class-teacher-promotion))। Migration `2026_12_24_213001_create_class_teacher_fee_and_promotion_permissions` permission তৈরি করে, কোনো role-কে দেয় না (ডিফল্ট বন্ধ)।
 
 ## ৩.৪ Student তৈরি ও user account
 
@@ -82,6 +84,8 @@ Class teacher student তৈরি / এডিট - `App\Filament\Teacher\Resour
 - Authorization: `get{Create,Edit}AuthorizationResponse()` ওই তালিকা দিয়ে; delete সবসময় deny; `getEloquentQuery()` শুধু class teacher-এর class (অন্য class-এর record 404)।
 - Form: admin-এর `StudentProfileForm::configure($schema, $allowedClassIdsUsing)` - Class select শুধু অনুমোদিত class (create-এ create-allowed, edit-এ edit-allowed)। Student ID `disabled` + `dehydrated(false)`।
 - Pages admin page extend করে: `CreateStudentProfile` - class ও birth certificate যাচাই (অন্য class-এর student-এর birth certificate হলে `Halt`, নইলে `CreateStudentProfileAction` সেই student-কে টেনে এনে password রিসেট করত), credentials flash করে `MyClassStudents`-এ modal (`HasStudentCredentialsModal`); `EditStudentProfile` - header action নেই, নতুন class অনুমোদিত না হলে `Halt`।
+
+**Admission fee wizard:** admin `CreateStudentProfile` এখন `CreateRecord\Concerns\HasWizard` + concern `App\Filament\Resources\StudentProfiles\Concerns\HasAdmissionFeeStep` (`CollectsFeePackages`, `CollectsFeePaymentWaivers` ব্যবহার করে)। `getSteps()`: "Student Info" (resource form-এর সব component, `afterValidation` → `prefillAdmissionFee()`) ও "Admission Fee" (শুধু `canCollectAdmissionFee()` = `create_fee_payments`)। Prefill: `fee_months` = পরের session-এ ভর্তি হলে `AcademicSession::startMonthFor()`, নইলে চলতি মাস; class-এর `default_fee_package_id` থাকলে package ও `FeePackage::structuresFor()`-এর structure; `amount_paid` = payable। Context = unsaved `StudentProfile` (`Classes::sessionColumnsFromEntered()`-এর session)। `handleRecordCreation()` - `splitAdmissionFeeData()` তারপর `DB::transaction` (student তৈরি + `collectAdmissionFee()` → `CollectPromotionFeesAction::handle()`, `with_previous_dues`/`waive_previous_dues` false)। কোনো structure না বাছলে শুধু student; amount ০ → শুধু invoice। `afterCreate()` → "Admission fee recorded" notification + slip link। Teacher `CreateStudentProfile` এটাকেই extend করে, তাই wizard পায়। Excel import-এ fee নেই। `CollectPromotionFeesAction::resolveLines()` এখন `feeDiscounts.discount` eager load করে (unsaved student-এ খালি relation)।
 
 প্রথম লগইনে পাসওয়ার্ড বা PIN বদল আর বাধ্যতামূলক নয় ([architecture ০.৬](../00-architecture.md#০৬-অথেন্টিকেশন))।
 
@@ -172,6 +176,32 @@ Row action-এ ঐচ্ছিক fee collection (`CollectPromotionFeesAction`, 
 
 Landing page year options: চলতি ও আগের বছর; ডিফল্ট আগের বছর। `getNavigationItemActiveRoutePattern()` sub-page-এও "Promote" মেনু highlight রাখে।
 
+**History-তে batch session:** `PromoteStudentsAction` history row-এ `batch_session_year` রাখে।
+
+**Fee structure warning:** `PromoteStudentsForClass::missingFeeStructureWarning()` - পরের class + `year + 1`-এ active structure না থাকলে blade-এ সতর্কবার্তা ও `feeStructuresUrl()` (admin-এ `view_fee_structures` থাকলে, teacher-এ teacher resource)। Bulk page-এও একই সতর্কবার্তা।
+
+**Bulk Promote invoice (শুধু invoice, টাকা নয়):** `BulkPromoteStudentsForClass` - public `$invoicePackageId`, `$invoiceStructureIds`, `$invoiceMonths` (default `[1]`); `getInvoiceStructures()` (পরের class, `year + 1`), `updatedInvoicePackageId()`, mount-এ পরের class-এর default package আগে থেকে। `promote()` - `DB::transaction` (PromoteStudentsAction + `createInvoicesFor()`: শুধু পরের class-এ Promoted row, `CollectPromotionFeesAction::handle()` `amount_paid` ০); monthly বাছলে মাস বাধ্যতামূলক; notification-এ invoice-এর সংখ্যা। Hook: `canCreateInvoices()`, `statusOptions()`, `rowsToPromote()` (`SKIP_STATUS = 'skip'` বাদ), `promotionRowsProblem()`, `afterRowsFilled()`।
+
+### ৩.৯ক Promotion undo
+
+`UndoStudentPromotionAction`:
+
+- `undoablePromotion($student)` - সবশেষ `StudentClassHistory` row, শুধু student এখনো promotion-পরের অবস্থায় থাকলে (Promoted/Repeated: active ও `session_year` = history + 1; Graduated/Transferred/Dropped: সেই status ও একই session)।
+- `blockingReason($student)` - history-র `created_at`-এর পর তৈরি কোনো invoice-এ payment থাকলে বার্তা (block)।
+- `handle($student, $undoneBy)` (transaction) - ঐ unpaid invoice মোছে, target class-এর `StudentOptionalSubject` মোছে, class/section/group/roll/session ও `batch_session_year` ফেরত, status Active, history row মোছে, activity log `student_promotion` / `promotion_undone`। Block হলে `ValidationException`।
+
+`PromoteStudentsForClass`-এ `#[Url(as: 'list')] $listing` (`pending` / `promoted`), header action `toggleListing`; `promotedStudentsQuery()` - যাদের সবশেষ history (MAX id) এই class + year; promoted mode-এ "এখন যে ক্লাসে" কলাম; row action `undoPromotion` (`canUndoPromotionOf()`; admin-এ সবসময়)।
+
+### ৩.৯খ Class teacher promotion
+
+`App\Support\ClassTeacherPromotion`:
+
+- `targetsFor($user)` - permission + teacher profile লাগে; class teacher হলে `section_ids` null, section teacher (`sections.class_teacher_id`) হলে নিজের section id। প্রতিটা `{target, source, section_ids}`।
+- `sourceClassFor($target)` - order অনুযায়ী আগের active class; সবচেয়ে নিচের class বা college target + school source হলে null।
+- `targetForSource($user, $sourceClassId)`, `canUndo($user, $student, $history)` - শুধু Promoted, student target class-এ, section অনুমোদিত।
+
+Teacher pages (`app/Filament/Teacher/Pages/`): `PromoteIntoMyClass` (landing, Academics / 4, card-এ pending count), `TeacherPromoteStudentsForClass` (slug `promote-into-my-class/students`) ও `TeacherBulkPromoteStudentsForClass` (`promote-into-my-class/bulk`) - admin page extend করে hook override: status শুধু Promoted (bulk-এ + `skip` "এখন নয়"), target শুধু নিজের class, section teacher-এর section filter ও বাধ্যতামূলক, `guardPromotion()` / `promotionRowsProblem()` server-side যাচাই, `canCollectFees()` / `canCreateInvoices()` = `create_fee_payments`, `renumberRollsByGroup` বাদ; target নেই এমন source-এ 403। Section teacher-এর bulk-এ সবাই শুরুতে `skip`।
+
 ## ৩.১০ PDF
 
 | PDF | Route | Option |
@@ -186,7 +216,7 @@ Student list ও profile PDF-এর school header shared partial: `documents/par
 
 ## ৩.১১ টেস্ট
 
-`StudentIdLoginTest`, `StudentPasswordRecoveryTest`, `StudentEditProfileTest`, `StudentMyProfileTest`, `StudentBanglaNameTest`, `StudentOfficialPhotoTest`, `StudentOptionalSubjectSelectionTest`, `StudentProfileCreateClassPrefillTest`, `StudentProfilePromoteRowActionTest`, `StudentProfilesTableClassGroupFilterTest`, `StudentSpreadsheetImportTest`, `StudentSpreadsheetUpdateTest`, `MultipleMainOptionalSubjectsTest`, `ClassTeacherResetStudentPasswordTest`, `ClassTeacherManageStudentsTest`, `StaffAccountSelfServiceTest`, `StudentStatusInactiveTest`, `StudentsByClassCurrentSessionOnlyTest`, `ListStudentProfilesCurrentSessionCountTest`, `ViewStudentProfileTest`, `StudentProfileRecordTitleTest`, `ViewStudentProfileSubjectsTabTest`, `GroupStudentCountsWidgetTest`, `TeacherSpreadsheetImportTest`, `TeacherProfilePhoneAndSelfEditTest`, `TeacherProfilesTableSortTest`, `TeacherSignatureUploadTest`, `TeacherMyProfileTest`, `PromoteStudentsActionTest`, `PromoteStudentsForClassTest`, `BulkPromoteStudentsForClassTest`, `PromoteStudentsLandingPageTest`, `PromoteStudentsFeeCollectionTest`, `PromotionRollPolicyTest`, `PromotionRollBookingTest`, `ActivityLogProfilesTest`, `BuildClassStudentListPdfActionTest`, `BuildTeacherListPdfActionTest`, `ClassTeacherStudentDataDownloadTest`।
+`StudentIdLoginTest`, `StudentPasswordRecoveryTest`, `StudentEditProfileTest`, `StudentMyProfileTest`, `StudentBanglaNameTest`, `StudentOfficialPhotoTest`, `StudentOptionalSubjectSelectionTest`, `StudentProfileCreateClassPrefillTest`, `StudentProfilePromoteRowActionTest`, `StudentProfilesTableClassGroupFilterTest`, `StudentSpreadsheetImportTest`, `StudentSpreadsheetUpdateTest`, `MultipleMainOptionalSubjectsTest`, `ClassTeacherResetStudentPasswordTest`, `ClassTeacherManageStudentsTest`, `StaffAccountSelfServiceTest`, `StudentStatusInactiveTest`, `StudentsByClassCurrentSessionOnlyTest`, `ListStudentProfilesCurrentSessionCountTest`, `ViewStudentProfileTest`, `StudentProfileRecordTitleTest`, `ViewStudentProfileSubjectsTabTest`, `GroupStudentCountsWidgetTest`, `TeacherSpreadsheetImportTest`, `TeacherProfilePhoneAndSelfEditTest`, `TeacherProfilesTableSortTest`, `TeacherSignatureUploadTest`, `TeacherMyProfileTest`, `PromoteStudentsActionTest`, `PromoteStudentsForClassTest`, `BulkPromoteStudentsForClassTest`, `PromoteStudentsLandingPageTest`, `PromoteStudentsFeeCollectionTest`, `PromotionRollPolicyTest`, `PromotionRollBookingTest`, `PromotionUndoTest`, `ClassTeacherPromotionTest`, `StudentAdmissionFeeTest`, `ActivityLogProfilesTest`, `BuildClassStudentListPdfActionTest`, `BuildTeacherListPdfActionTest`, `ClassTeacherStudentDataDownloadTest`।
 
 ## ৩.১২ জানা সমস্যা ও সতর্কতা
 

@@ -5,6 +5,8 @@
         $statusCounts = collect($promotions)->countBy('status');
         $showSectionColumn = $this->nextClassHasSections();
         $showGroupColumn = $this->nextClassHasGroups();
+        $statusOptions = $this->statusOptions();
+        $invoiceStructures = $this->canCreateInvoices() ? $this->getInvoiceStructures() : collect();
     @endphp
 
     <div class="space-y-3">
@@ -27,6 +29,15 @@
                 </div>
             </div>
         </div>
+
+        @if ($this->canCreateInvoices() && $this->getNextClass() && $invoiceStructures->isEmpty())
+            <div class="flex items-center gap-x-2 rounded-xl bg-warning-50 px-4 py-2.5 ring-1 ring-warning-600/20 dark:bg-warning-950 dark:ring-warning-400/20">
+                <x-heroicon-o-exclamation-triangle class="h-4 w-4 shrink-0 text-warning-600 dark:text-warning-400" />
+                <p class="text-xs text-warning-700 dark:text-warning-400">
+                    {{ $this->getNextClass()->name }} - {{ $this->getNextClass()->sessionLabel($year + 1) }} সেশনের কোনো active Fee Structure নেই, তাই promote-এর সাথে ইনভয়েস তৈরি করা যাবে না।
+                </p>
+            </div>
+        @endif
 
         @if ($students->isEmpty())
             <x-filament::empty-state icon="heroicon-o-users">
@@ -93,13 +104,14 @@
                                 @php
                                     $row = $promotions[$student->id] ?? [];
                                     $isLeaving = in_array($row['status'] ?? null, ['graduated', 'transferred', 'dropped'], true);
+                                    $isSkipped = ($row['status'] ?? null) === \App\Filament\Pages\BulkPromoteStudentsForClass::SKIP_STATUS;
                                     $sectionOptions = $this->getSectionOptions($row['class_id'] ?? null);
                                     $groupOptions = $this->getGroupOptions($row['class_id'] ?? null);
                                     $mainOptionalSubjectOptions = $this->getMainOptionalSubjectOptions($row['class_id'] ?? null, $row['group_id'] ?? null);
                                     $mainOptionalCount = $this->getMainOptionalCount($row['class_id'] ?? null, $row['group_id'] ?? null);
                                     $extraOptionalSubjectOptions = $this->getExtraOptionalSubjectOptions($row['class_id'] ?? null, $row['group_id'] ?? null);
                                 @endphp
-                                <tr class="border-b border-gray-100 transition-colors hover:bg-gray-50 last:border-0 dark:border-gray-800 dark:hover:bg-gray-800/30 {{ $isLeaving ? 'bg-danger-50/30 dark:bg-danger-900/10' : '' }}"
+                                <tr class="border-b border-gray-100 transition-colors hover:bg-gray-50 last:border-0 dark:border-gray-800 dark:hover:bg-gray-800/30 {{ $isLeaving ? 'bg-danger-50/30 dark:bg-danger-900/10' : '' }} {{ $isSkipped ? 'opacity-50' : '' }}"
                                     wire:key="student-{{ $student->id }}">
                                     <td class="px-4 py-2.5 text-xs text-gray-500 dark:text-gray-400">
                                         {{ $student->roll_no }}
@@ -112,8 +124,8 @@
                                         <select
                                             wire:model.live="promotions.{{ $student->id }}.status"
                                             class="w-32 rounded-lg border-gray-300 py-1.5 px-2 text-sm shadow-sm focus:border-primary-500 focus:ring-primary-500 dark:border-gray-600 dark:bg-gray-800 dark:text-white">
-                                            @foreach (\App\Enums\PromotionStatus::cases() as $status)
-                                                <option value="{{ $status->value }}">{{ $status->getLabel() }}</option>
+                                            @foreach ($statusOptions as $statusValue => $statusLabel)
+                                                <option value="{{ $statusValue }}">{{ $statusLabel }}</option>
                                             @endforeach
                                         </select>
                                     </td>
@@ -223,6 +235,62 @@
                     </table>
                 </div>
             </div>
+
+            {{-- New class invoices (optional) --}}
+            @if ($invoiceStructures->isNotEmpty())
+                <div class="space-y-3 rounded-xl bg-white p-4 shadow-sm ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10">
+                    <div>
+                        <p class="text-sm font-semibold text-gray-900 dark:text-white">নতুন ক্লাসের ইনভয়েস তৈরি করুন (ঐচ্ছিক)</p>
+                        <p class="text-xs text-gray-500 dark:text-gray-400">
+                            যে ফি বাছাই করবেন, Promoted প্রতিটা student-এর জন্য তার ইনভয়েস তৈরি হবে (নির্ধারিত ছাড়সহ)। এখানে টাকা নেওয়া হয় না - পরে Collect Fee থেকে নিন। কিছু বাছাই না করলে শুধু promote হবে।
+                        </p>
+                    </div>
+
+                    @if ($this->getInvoicePackageOptions() !== [])
+                        <div>
+                            <label class="text-xs font-medium text-gray-700 dark:text-gray-300">Fee Package</label>
+                            <select wire:model.live="invoicePackageId"
+                                class="mt-1 block w-64 rounded-lg border-gray-300 py-1.5 px-2 text-sm shadow-sm focus:border-primary-500 focus:ring-primary-500 dark:border-gray-600 dark:bg-gray-800 dark:text-white">
+                                <option value="">- প্যাকেজ ছাড়া -</option>
+                                @foreach ($this->getInvoicePackageOptions() as $packageId => $packageName)
+                                    <option value="{{ $packageId }}">{{ $packageName }}</option>
+                                @endforeach
+                            </select>
+                            @if ($missingText = $this->getInvoicePackageMissingText())
+                                <p class="mt-1 text-xs text-warning-600 dark:text-warning-400">{{ $missingText }}</p>
+                            @endif
+                        </div>
+                    @endif
+
+                    <div>
+                        <p class="text-xs font-medium text-gray-700 dark:text-gray-300">Fees</p>
+                        <div class="mt-1 flex flex-wrap gap-x-5 gap-y-1.5">
+                            @foreach ($invoiceStructures as $structure)
+                                <label class="flex items-center gap-1.5 text-sm text-gray-700 dark:text-gray-300" wire:key="invoice-structure-{{ $structure->id }}">
+                                    <input type="checkbox" value="{{ $structure->id }}" wire:model.live="invoiceStructureIds"
+                                        class="rounded border-gray-300 text-primary-600 focus:ring-primary-500 dark:border-gray-600 dark:bg-gray-800">
+                                    {{ $structure->feeType?->name }} ({{ $structure->feeType?->is_monthly ? 'Monthly' : 'One-time' }}) - ৳{{ number_format((float) $structure->amount, 2) }}
+                                </label>
+                            @endforeach
+                        </div>
+                    </div>
+
+                    @if ($this->hasMonthlyInvoiceStructureSelected())
+                        <div>
+                            <p class="text-xs font-medium text-gray-700 dark:text-gray-300">Months (Monthly Fees)</p>
+                            <div class="mt-1 flex flex-wrap gap-x-4 gap-y-1.5">
+                                @foreach (range(1, 12) as $month)
+                                    <label class="flex items-center gap-1.5 text-sm text-gray-700 dark:text-gray-300" wire:key="invoice-month-{{ $month }}">
+                                        <input type="checkbox" value="{{ $month }}" wire:model.live="invoiceMonths"
+                                            class="rounded border-gray-300 text-primary-600 focus:ring-primary-500 dark:border-gray-600 dark:bg-gray-800">
+                                        {{ \Carbon\Carbon::createFromFormat('!m', (string) $month)->format('F') }}
+                                    </label>
+                                @endforeach
+                            </div>
+                        </div>
+                    @endif
+                </div>
+            @endif
 
             {{-- Submit Footer --}}
             <div class="flex items-center justify-between rounded-xl bg-white p-3 shadow-sm ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10">

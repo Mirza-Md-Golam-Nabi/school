@@ -65,6 +65,9 @@ class GenerateMonthlyFeeInvoicesAction
             ])
                 ->active()
                 ->where('current_class_id', $class->id)
+                // Only the students of the session this month falls in: an admission for next
+                // session made early, or a student not yet promoted, is not billed here.
+                ->where('session_year', $sessionYear)
                 ->get(['id', 'user_id', 'name_bn', 'student_id_no', 'guardian_phone', 'current_class_id']);
 
             if ($students->isEmpty()) {

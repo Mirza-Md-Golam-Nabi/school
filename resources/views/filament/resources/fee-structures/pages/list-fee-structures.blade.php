@@ -11,7 +11,7 @@
             @foreach ($classes as $class)
                 @php
                     $accent          = \App\Support\ClassAccentColor::for($class->id);
-                    $url             = App\Filament\Resources\FeeStructures\FeeStructureResource::getUrl(
+                    $url             = $this::getResource()::getUrl(
                                            'class-fee-structures', ['class' => $class->id]
                                        );
                     $structureCount  = $class->feeStructures->count();

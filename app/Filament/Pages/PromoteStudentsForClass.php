@@ -7,6 +7,7 @@ use App\Actions\FindDuplicateRollsAction;
 use App\Actions\PromoteStudentsAction;
 use App\Actions\ResolveDefaultPromotionOptionalSubjects;
 use App\Actions\ResolvePromotionRollAction;
+use App\Actions\UndoStudentPromotionAction;
 use App\Enums\ExamConfigType;
 use App\Enums\PaymentMethod;
 use App\Enums\Permissions\ProfilePermission;
@@ -16,6 +17,7 @@ use App\Filament\Concerns\CollectsFeePackages;
 use App\Filament\Concerns\CollectsFeePaymentWaivers;
 use App\Filament\Concerns\DescribesPromotionSession;
 use App\Filament\Concerns\RequiresPermission;
+use App\Filament\Resources\FeeStructures\FeeStructureResource;
 use App\Filament\Resources\StudentFeeInvoices\Actions\FeeDefaultActions;
 use App\Models\Classes;
 use App\Models\ClassGroup;
@@ -23,7 +25,9 @@ use App\Models\ClassGroupSubject;
 use App\Models\Exam;
 use App\Models\FeePackage;
 use App\Models\FeePayment;
+use App\Models\FeeStructure;
 use App\Models\Section;
+use App\Models\StudentClassHistory;
 use App\Models\StudentMeritRanking;
 use App\Models\StudentProfile;
 use BackedEnum;
@@ -44,6 +48,7 @@ use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
 use Illuminate\Contracts\Support\Htmlable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\HtmlString;
@@ -63,9 +68,9 @@ class PromoteStudentsForClass extends Page implements HasTable
         return ProfilePermission::PROMOTE_STUDENTS;
     }
 
-    private const LEAVING_STATUSES = [PromotionStatus::Graduated->value, PromotionStatus::Transferred->value, PromotionStatus::Dropped->value];
+    protected const LEAVING_STATUSES = [PromotionStatus::Graduated->value, PromotionStatus::Transferred->value, PromotionStatus::Dropped->value];
 
-    private const ADVANCING_STATUSES = [PromotionStatus::Promoted->value, PromotionStatus::Repeated->value];
+    protected const ADVANCING_STATUSES = [PromotionStatus::Promoted->value, PromotionStatus::Repeated->value];
 
     protected static bool $shouldRegisterNavigation = false;
 
@@ -76,6 +81,13 @@ class PromoteStudentsForClass extends Page implements HasTable
 
     #[Url(as: 'year')]
     public int $year = 0;
+
+    /**
+     * "pending" lists the students still to promote; "promoted" the ones
+     * promoted from this class and session, to take a wrong one back.
+     */
+    #[Url(as: 'list')]
+    public string $listing = 'pending';
 
     private ?CollectPromotionFeesAction $collectPromotionFees = null;
 
@@ -117,7 +129,17 @@ class PromoteStudentsForClass extends Page implements HasTable
                 ->label('Bulk Promote')
                 ->icon('heroicon-o-queue-list')
                 ->color('success')
-                ->url(BulkPromoteStudentsForClass::getUrl(['classId' => $this->classId, 'year' => $this->year])),
+                ->url(fn (): string => $this->bulkPageUrl())
+                ->visible(fn (): bool => $this->listing === 'pending'),
+
+            Action::make('toggleListing')
+                ->label(fn (): string => $this->listing === 'promoted' ? 'Promote বাকি যাদের' : 'Promote হয়ে গেছে যারা')
+                ->icon(fn (): string => $this->listing === 'promoted' ? 'heroicon-o-user-group' : 'heroicon-o-arrow-uturn-left')
+                ->color('gray')
+                ->action(function (): void {
+                    $this->listing = $this->listing === 'promoted' ? 'pending' : 'promoted';
+                    $this->resetTable();
+                }),
 
             Action::make('renumberRollsByGroup')
                 ->label('Group অনুযায়ী রোল সাজান')
@@ -144,13 +166,12 @@ class PromoteStudentsForClass extends Page implements HasTable
     public function table(Table $table): Table
     {
         return $table
-            ->query(
-                StudentProfile::query()
-                    ->with(['user', 'class', 'section'])
-                    ->where('current_class_id', $this->classId)
-                    ->where('session_year', $this->year)
-                    ->active()
-            )
+            ->query(fn (): Builder => $this->listing === 'promoted' ? $this->promotedStudentsQuery() : $this->pendingStudentsQuery())
+            ->heading(fn (): ?string => $this->listing === 'promoted' ? 'এই ক্লাস থেকে promote হয়ে গেছে যারা' : null)
+            ->description(fn (): ?string => $this->listing === 'promoted'
+                ? 'ভুল হলে Undo চাপুন - student আগের ক্লাস, রোল ও সেশনে ফিরে যাবে। Promote-এর পর তৈরি হওয়া যেসব ইনভয়েসে টাকা নেওয়া হয়নি সেগুলো মুছে যাবে।'
+                : null)
+            ->emptyStateHeading(fn (): string => $this->listing === 'promoted' ? 'এই ক্লাস থেকে এখনো কেউ promote হয়নি' : 'Promote করার মতো কোনো student নেই')
             ->defaultSort('roll_no')
             ->columns([
                 TextColumn::make('user.name')
@@ -163,6 +184,10 @@ class PromoteStudentsForClass extends Page implements HasTable
                     ->numeric()
                     ->searchable()
                     ->sortable(),
+
+                TextColumn::make('class.name')
+                    ->label('এখন যে ক্লাসে')
+                    ->visible(fn (): bool => $this->listing === 'promoted'),
 
                 TextColumn::make('section.name')
                     ->label('Section')
@@ -178,12 +203,14 @@ class PromoteStudentsForClass extends Page implements HasTable
                     })
                     ->color(fn (?string $state): string => $state === 'Pass' ? 'success' : 'danger')
                     ->placeholder('-')
+                    ->visible(fn (): bool => $this->listing === 'pending')
                     ->toggleable(),
 
                 TextColumn::make('main_exam_merit_rank')
                     ->label('Merit Rank')
                     ->state(fn (StudentProfile $record): ?int => $this->promotionRolls()->resultFor($record)['class_rank'] ?? null)
                     ->placeholder('-')
+                    ->visible(fn (): bool => $this->listing === 'pending')
                     ->toggleable(),
 
                 TextColumn::make('status')
@@ -191,11 +218,179 @@ class PromoteStudentsForClass extends Page implements HasTable
                     ->badge(),
             ])
             ->recordActions([
-                $this->promoteAction(),
+                $this->promoteAction()
+                    ->visible(fn (): bool => $this->listing === 'pending'),
+                $this->undoPromotionAction(),
             ]);
     }
 
-    private function promoteAction(): Action
+    /**
+     * The students of this class and session still to promote.
+     */
+    protected function pendingStudentsQuery(): Builder
+    {
+        return StudentProfile::query()
+            ->with(['user', 'class', 'section'])
+            ->where('current_class_id', $this->classId)
+            ->where('session_year', $this->year)
+            ->active();
+    }
+
+    /**
+     * The students whose latest promotion was out of this class and session.
+     */
+    protected function promotedStudentsQuery(): Builder
+    {
+        $latestHistoryIds = StudentClassHistory::query()
+            ->selectRaw('MAX(id)')
+            ->groupBy('student_id');
+
+        return StudentProfile::query()
+            ->with(['user', 'class', 'section'])
+            ->whereHas('classHistories', fn (Builder $query) => $query
+                ->whereIn('id', $latestHistoryIds)
+                ->where('class_id', $this->classId)
+                ->where('session_year', $this->year));
+    }
+
+    /**
+     * Whether this user may take back the student's latest promotion here.
+     */
+    protected function canUndoPromotionOf(StudentProfile $record): bool
+    {
+        return $this->undoPromotion()->undoablePromotion($record) !== null;
+    }
+
+    protected function undoPromotionAction(): Action
+    {
+        return Action::make('undoPromotion')
+            ->label('Undo')
+            ->icon('heroicon-o-arrow-uturn-left')
+            ->color('danger')
+            ->iconButton()
+            ->tooltip('Promotion ফেরান')
+            ->visible(fn (StudentProfile $record): bool => $this->listing === 'promoted' && $this->canUndoPromotionOf($record))
+            ->requiresConfirmation()
+            ->modalHeading(fn (StudentProfile $record): string => 'Promotion ফেরাবেন? - '.($record->user?->name ?? $record->roll_no))
+            ->modalDescription(fn (StudentProfile $record): string => $this->undoPromotion()->blockingReason($record)
+                ?? 'Student আগের ক্লাস, সেকশন, রোল ও সেশনে ফিরে যাবে। Promote-এর পর তৈরি হওয়া যেসব ইনভয়েসে টাকা নেওয়া হয়নি সেগুলো মুছে যাবে।')
+            ->modalSubmitActionLabel('হ্যাঁ, ফেরাও')
+            ->action(function (StudentProfile $record, Action $action): void {
+                $reason = $this->undoPromotion()->blockingReason($record);
+
+                if ($reason !== null || ! $this->canUndoPromotionOf($record)) {
+                    Notification::make()
+                        ->danger()
+                        ->title($reason ?? 'এই promotion ফেরানোর অনুমতি আপনার নেই।')
+                        ->send();
+
+                    $action->halt();
+                }
+
+                $this->undoPromotion()->handle($record, Auth::id());
+
+                Notification::make()
+                    ->success()
+                    ->title('Promotion ফেরানো হয়েছে')
+                    ->send();
+            });
+    }
+
+    protected function undoPromotion(): UndoStudentPromotionAction
+    {
+        return app(UndoStudentPromotionAction::class);
+    }
+
+    public function bulkPageUrl(): string
+    {
+        return BulkPromoteStudentsForClass::getUrl(['classId' => $this->classId, 'year' => $this->year]);
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    protected function statusOptions(): array
+    {
+        return collect(PromotionStatus::cases())
+            ->mapWithKeys(fn (PromotionStatus $status): array => [$status->value => $status->getLabel()])
+            ->all();
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    protected function targetClassOptions(): array
+    {
+        return Classes::active()->orderBy('order')->pluck('name', 'id')->all();
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    protected function sectionOptionsFor(int $classId): array
+    {
+        return Section::dropdownOptionsByClass($classId)->all();
+    }
+
+    protected function sectionRequiredFor(int $classId): bool
+    {
+        return false;
+    }
+
+    /**
+     * Whether the fee part of the promotion is offered to this user.
+     */
+    protected function canCollectFees(): bool
+    {
+        return true;
+    }
+
+    /**
+     * Last check before promoting - a page for a narrower user halts here
+     * when a tampered request asks for something the form would not offer.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    protected function guardPromotion(StudentProfile $record, array $data, PromotionStatus $status, Action $action): void {}
+
+    /**
+     * Warning shown above the list when the class the students move into has
+     * no active fee structure for the new session yet.
+     */
+    public function missingFeeStructureWarning(): ?string
+    {
+        $class = $this->resolveClass();
+        $nextClass = $class
+            ? Classes::active()->where('order', '>', $class->order)->orderBy('order')->first()
+            : null;
+
+        if (! $nextClass || ! $this->canCollectFees() || $this->listing !== 'pending') {
+            return null;
+        }
+
+        $hasStructures = FeeStructure::query()
+            ->where('class_id', $nextClass->id)
+            ->where('session_year', $this->year + 1)
+            ->where('is_active', true)
+            ->exists();
+
+        return $hasStructures
+            ? null
+            : "{$nextClass->name} - ".$nextClass->sessionLabel($this->year + 1).' সেশনের কোনো active Fee Structure নেই। তাই promote করার সময় ফি নেওয়া বা ইনভয়েস তৈরি করা যাবে না।';
+    }
+
+    /**
+     * Where the "Fee Structures" link of the missing-structure warning goes -
+     * null hides the link.
+     */
+    public function feeStructuresUrl(): ?string
+    {
+        return auth()->user()?->can('view_fee_structures')
+            ? FeeStructureResource::getUrl('index')
+            : null;
+    }
+
+    protected function promoteAction(): Action
     {
         return Action::make('promote')
             ->label('Promote')
@@ -246,7 +441,8 @@ class PromoteStudentsForClass extends Page implements HasTable
             ->schema([
                 Select::make('status')
                     ->label('Status')
-                    ->options(PromotionStatus::class)
+                    ->options(fn (): array => $this->statusOptions())
+                    ->enum(PromotionStatus::class)
                     ->required()
                     ->live()
                     ->afterStateUpdated(function (Set $set, Get $get, StudentProfile $record): void {
@@ -274,7 +470,7 @@ class PromoteStudentsForClass extends Page implements HasTable
                 Select::make('class_id')
                     ->label('Target Class')
                     ->placeholder('-')
-                    ->options(fn () => Classes::active()->orderBy('order')->pluck('name', 'id'))
+                    ->options(fn (): array => $this->targetClassOptions())
                     ->searchable()
                     ->live()
                     ->required(fn (Get $get): bool => in_array($this->statusValue($get), self::ADVANCING_STATUSES, true))
@@ -286,15 +482,14 @@ class PromoteStudentsForClass extends Page implements HasTable
 
                 Select::make('section_id')
                     ->label('Section')
-                    ->options(fn (Get $get): array => $get('class_id')
-                        ? Section::dropdownOptionsByClass((int) $get('class_id'))->toArray()
-                        : [])
+                    ->options(fn (Get $get): array => $get('class_id') ? $this->sectionOptionsFor((int) $get('class_id')) : [])
+                    ->required(fn (Get $get): bool => filled($get('class_id')) && $this->sectionRequiredFor((int) $get('class_id')))
                     ->searchable()
                     ->live()
                     ->afterStateUpdated(fn (Set $set, Get $get, StudentProfile $record) => $this->refillBookedRoll($set, $get, $record))
                     ->visible(fn (Get $get): bool => ! in_array($this->statusValue($get), self::LEAVING_STATUSES, true)
                         && $get('class_id')
-                        && Section::dropdownOptionsByClass((int) $get('class_id'))->isNotEmpty()),
+                        && $this->sectionOptionsFor((int) $get('class_id')) !== []),
 
                 Select::make('group_id')
                     ->label('Group')
@@ -427,6 +622,8 @@ class PromoteStudentsForClass extends Page implements HasTable
                     $action->halt();
                 }
 
+                $this->guardPromotion($record, $data, $status, $action);
+
                 $targetClass = filled($data['class_id'] ?? null) ? Classes::find($data['class_id']) : null;
 
                 if ($this->promotionRolls()->isLocked($record, $status->value, $targetClass)) {
@@ -437,7 +634,7 @@ class PromoteStudentsForClass extends Page implements HasTable
                     ? $this->promotionRolls()->conflict($record, $status->value, $targetClass, filled($data['section_id'] ?? null) ? (int) $data['section_id'] : null, (int) $data['roll_no'])
                     : null;
 
-                $collectsFees = in_array($status, [PromotionStatus::Promoted, PromotionStatus::Repeated], true);
+                $collectsFees = $this->canCollectFees() && in_array($status, [PromotionStatus::Promoted, PromotionStatus::Repeated], true);
                 $feeStructureIds = $collectsFees ? array_filter((array) ($data['fee_structure_ids'] ?? [])) : [];
                 $feeSessionYear = $this->feeSessionYear($record);
 
@@ -512,7 +709,7 @@ class PromoteStudentsForClass extends Page implements HasTable
      * টাকা কম দিলে (বা না দিলে) বাকিটা due থাকে। প্যাকেজ নিলে ছাত্রের পুরনো
      * বকেয়াও একই রিসিটে আসে - আগে পরিশোধ, অথবা মওকুফ।
      */
-    private function feeCollectionSection(): SchemaSection
+    protected function feeCollectionSection(): SchemaSection
     {
         $context = fn (Get $get, StudentProfile $record): ?array => $this->feeContext($get, $record);
         $afterChange = fn (Set $set, Get $get, StudentProfile $record) => $this->syncFeeAmount($set, $get, $record);
@@ -520,7 +717,7 @@ class PromoteStudentsForClass extends Page implements HasTable
         return SchemaSection::make('Fee Collection')
             ->description('ঐচ্ছিক - কোনো ফি সিলেক্ট না করলে শুধু promote হবে।')
             ->compact()
-            ->visible(fn (Get $get): bool => in_array($this->statusValue($get), self::ADVANCING_STATUSES, true) && filled($get('class_id')))
+            ->visible(fn (Get $get): bool => $this->canCollectFees() && in_array($this->statusValue($get), self::ADVANCING_STATUSES, true) && filled($get('class_id')))
             ->schema([
                 TextEntry::make('fee_structure_warning')
                     ->hiddenLabel()
@@ -592,7 +789,7 @@ class PromoteStudentsForClass extends Page implements HasTable
      * Target Class বদলালে (সরাসরি বা status বদলের কারণে) তার ওপর নির্ভরশীল সব field
      * নতুন ক্লাস অনুযায়ী রিসেট হয় - ফি সিলেকশনও, কারণ fee structure ক্লাসভিত্তিক।
      */
-    private function resetTargetClassDependents(Set $set, StudentProfile $record, ?int $classId): void
+    protected function resetTargetClassDependents(Set $set, StudentProfile $record, ?int $classId): void
     {
         $groupId = $this->resolveDefaultGroupId($record, $classId);
         $optionalDefaults = $this->resolveDefaultOptionalSubjects($record, $classId, $groupId);
@@ -613,7 +810,7 @@ class PromoteStudentsForClass extends Page implements HasTable
      * Promoted বা Repeated - দুই ক্ষেত্রেই student নতুন সেশনে যায়, তাই ফি সবসময়
      * পরের সেশন বছরের fee structure থেকে আসে।
      */
-    private function feeSessionYear(StudentProfile $record): int
+    protected function feeSessionYear(StudentProfile $record): int
     {
         return $record->session_year + 1;
     }
@@ -621,14 +818,14 @@ class PromoteStudentsForClass extends Page implements HasTable
     /**
      * @return array{student: StudentProfile, class_id: int, session_year: int}|null
      */
-    private function feeContext(Get $get, StudentProfile $record): ?array
+    protected function feeContext(Get $get, StudentProfile $record): ?array
     {
         return $get('class_id')
             ? ['student' => $record, 'class_id' => (int) $get('class_id'), 'session_year' => $this->feeSessionYear($record)]
             : null;
     }
 
-    private function hasFeeStructures(Get $get, StudentProfile $record): bool
+    protected function hasFeeStructures(Get $get, StudentProfile $record): bool
     {
         return $this->collectPromotionFees()
             ->availableStructures($get('class_id') ? (int) $get('class_id') : null, $this->feeSessionYear($record))
@@ -639,7 +836,7 @@ class PromoteStudentsForClass extends Page implements HasTable
      * One action instance per request, so its per-class fee structure lookup
      * is reused by every form closure instead of being re-queried each time.
      */
-    private function collectPromotionFees(): CollectPromotionFeesAction
+    protected function collectPromotionFees(): CollectPromotionFeesAction
     {
         return $this->collectPromotionFees ??= app(CollectPromotionFeesAction::class);
     }
@@ -647,7 +844,7 @@ class PromoteStudentsForClass extends Page implements HasTable
     /**
      * Cash, a discount or waived old dues make a receipt, so they need the payment details.
      */
-    private function isReceivingPayment(Get $get): bool
+    protected function isReceivingPayment(Get $get): bool
     {
         return self::hasFeeStructureSelected($get)
             && ((float) $get('amount_paid') > 0 || (float) $get('total_waiver') > 0 || ($get('waive_previous_dues') && self::canWaivePreviousFeeDues()));
@@ -656,7 +853,7 @@ class PromoteStudentsForClass extends Page implements HasTable
     /**
      * @return array{new_fees_due: float, previous_due: float, previous_taken: float, discount: float, payable: float}
      */
-    private function feeBill(Get $get, StudentProfile $record): array
+    protected function feeBill(Get $get, StudentProfile $record): array
     {
         return self::feePackageBill($this->feeContext($get, $record), $get);
     }
@@ -665,7 +862,7 @@ class PromoteStudentsForClass extends Page implements HasTable
      * Fill the amount with what is left to pay - old dues being taken, the
      * selected fees and months, less any discount (empty when no fee is chosen).
      */
-    private function syncFeeAmount(Set $set, Get $get, StudentProfile $record): void
+    protected function syncFeeAmount(Set $set, Get $get, StudentProfile $record): void
     {
         if (! self::hasFeeStructureSelected($get)) {
             $set('total_waiver', null);
@@ -681,7 +878,7 @@ class PromoteStudentsForClass extends Page implements HasTable
      * The status Select casts its state to a PromotionStatus instance once touched, but holds
      * the plain string value straight after fillForm() - normalize before comparing either way.
      */
-    private function statusValue(Get $get): ?string
+    protected function statusValue(Get $get): ?string
     {
         $status = $get('status');
 
@@ -693,7 +890,7 @@ class PromoteStudentsForClass extends Page implements HasTable
      * is the school's terminal class (e.g. Class 10) and the student is graduating, not
      * moving to another class. Callers must not fall back to the student's own class here.
      */
-    private function resolveNextClassId(StudentProfile $record): ?int
+    protected function resolveNextClassId(StudentProfile $record): ?int
     {
         $current = $record->class;
 
@@ -712,7 +909,7 @@ class PromoteStudentsForClass extends Page implements HasTable
      * group_id is the same row the target class would use - reuse it only if the target
      * class actually offers that group; otherwise the admin picks fresh.
      */
-    private function resolveDefaultGroupId(StudentProfile $record, ?int $targetClassId): ?int
+    protected function resolveDefaultGroupId(StudentProfile $record, ?int $targetClassId): ?int
     {
         if (! $targetClassId || ! $record->current_group_id) {
             return null;
@@ -735,7 +932,7 @@ class PromoteStudentsForClass extends Page implements HasTable
     /**
      * @return array{main_optional_subject_ids: list<int>, extra_optional_subject_id: ?int}
      */
-    private function resolveDefaultOptionalSubjects(StudentProfile $record, ?int $classId, ?int $groupId): array
+    protected function resolveDefaultOptionalSubjects(StudentProfile $record, ?int $classId, ?int $groupId): array
     {
         return app(ResolveDefaultPromotionOptionalSubjects::class)->execute($record, $classId, $groupId);
     }
@@ -743,7 +940,7 @@ class PromoteStudentsForClass extends Page implements HasTable
     /**
      * নির্বাচিত target class + group-এ কয়টা main optional subject বাছাই করতে হবে।
      */
-    private function mainOptionalCount(Get $get): int
+    protected function mainOptionalCount(Get $get): int
     {
         return ClassGroup::mainOptionalCount(
             $get('class_id') ? (int) $get('class_id') : null,
@@ -751,7 +948,7 @@ class PromoteStudentsForClass extends Page implements HasTable
         );
     }
 
-    private function promotionRolls(): ResolvePromotionRollAction
+    protected function promotionRolls(): ResolvePromotionRollAction
     {
         return $this->promotionRolls ??= app(ResolvePromotionRollAction::class);
     }
@@ -760,7 +957,7 @@ class PromoteStudentsForClass extends Page implements HasTable
      * When rolls are booked and the new class numbers them per section, the
      * student goes to the same-named section of the new class by default.
      */
-    private function resolveDefaultSectionId(StudentProfile $record, ?int $targetClassId): ?int
+    protected function resolveDefaultSectionId(StudentProfile $record, ?int $targetClassId): ?int
     {
         $targetClass = $targetClassId ? Classes::find($targetClassId) : null;
 
@@ -782,7 +979,7 @@ class PromoteStudentsForClass extends Page implements HasTable
      * Re-fill the roll after the status, class or section changed - only
      * when this class books rolls (otherwise a typed roll is left alone).
      */
-    private function refillBookedRoll(Set $set, Get $get, StudentProfile $record): void
+    protected function refillBookedRoll(Set $set, Get $get, StudentProfile $record): void
     {
         if (! $this->promotionRolls()->appliesTo($record)) {
             return;
@@ -808,7 +1005,7 @@ class PromoteStudentsForClass extends Page implements HasTable
         ));
     }
 
-    private function isRollLocked(Get $get, StudentProfile $record): bool
+    protected function isRollLocked(Get $get, StudentProfile $record): bool
     {
         return $this->promotionRolls()->isLocked(
             $record,
@@ -817,7 +1014,7 @@ class PromoteStudentsForClass extends Page implements HasTable
         );
     }
 
-    private function bookedRollConflict(Get $get, StudentProfile $record, mixed $roll): ?string
+    protected function bookedRollConflict(Get $get, StudentProfile $record, mixed $roll): ?string
     {
         $targetClass = $get('class_id') ? Classes::find($get('class_id')) : null;
 
@@ -837,7 +1034,7 @@ class PromoteStudentsForClass extends Page implements HasTable
     /**
      * e.g. "Fail (3 বিষয়ে) · GPA 0.00 · Class rank 24 · Section rank 11".
      */
-    private function previousResultText(StudentProfile $record): ?string
+    protected function previousResultText(StudentProfile $record): ?string
     {
         $result = $this->promotionRolls()->resultFor($record);
 
@@ -855,7 +1052,7 @@ class PromoteStudentsForClass extends Page implements HasTable
         ])->filter()->implode(' · ');
     }
 
-    private function resolveMeritRoll(StudentProfile $record): ?int
+    protected function resolveMeritRoll(StudentProfile $record): ?int
     {
         $mainExamId = Exam::where('class_id', $record->current_class_id)
             ->where('session_year', $record->session_year)
@@ -871,7 +1068,7 @@ class PromoteStudentsForClass extends Page implements HasTable
             ->value('class_rank');
     }
 
-    private function resolveClass(): ?Classes
+    protected function resolveClass(): ?Classes
     {
         return $this->classId ? Classes::find($this->classId) : null;
     }
@@ -882,7 +1079,7 @@ class PromoteStudentsForClass extends Page implements HasTable
      *
      * @param  array<int, int>  $studentIds
      */
-    private function warnAboutDuplicateRolls(array $studentIds): void
+    protected function warnAboutDuplicateRolls(array $studentIds): void
     {
         $duplicates = app(FindDuplicateRollsAction::class)->handle($studentIds);
 

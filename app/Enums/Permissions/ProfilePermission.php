@@ -26,4 +26,7 @@ enum ProfilePermission: string
     case FORCE_DELETE_STAFF_PROFILES = 'force_delete_staff_profiles';
 
     case PROMOTE_STUDENTS = 'promote_students';
+
+    /** Teacher প্যানেল: শ্রেণি শিক্ষক ঠিক নিচের ক্লাসের ছাত্রদের নিজের ক্লাসে promote করতে (ও ভুল হলে ফেরাতে) পারেন - ডিফল্টভাবে কারো নেই */
+    case CLASS_TEACHER_PROMOTE_STUDENTS = 'class_teacher_promote_students';
 }

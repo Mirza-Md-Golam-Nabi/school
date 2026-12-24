@@ -290,6 +290,11 @@ class CollectPromotionFeesAction
             return collect();
         }
 
+        // A student not saved yet (the new-admission form) has no discount.
+        $student->exists
+            ? $student->loadMissing('feeDiscounts.discount')
+            : $student->setRelation('feeDiscounts', new EloquentCollection);
+
         $months = collect($months)
             ->map(fn (int|string $month): int => (int) $month)
             ->filter(fn (int $month): bool => $month >= 1 && $month <= 12)

@@ -2,7 +2,9 @@
 
 namespace App\Filament\Teacher\Resources\StudentFeeInvoices;
 
+use App\Actions\WaiveFeeInvoiceAction;
 use App\Enums\InvoiceStatus;
+use App\Enums\Permissions\FeePermission;
 use App\Filament\Teacher\Concerns\ScopesToClassTeacherStudents;
 use App\Filament\Teacher\Resources\StudentFeeInvoices\Pages\CreateStudentFeeInvoice;
 use App\Filament\Teacher\Resources\StudentFeeInvoices\Pages\EditStudentFeeInvoice;
@@ -10,20 +12,30 @@ use App\Filament\Teacher\Resources\StudentFeeInvoices\Pages\ListStudentFeeInvoic
 use App\Filament\Teacher\Resources\StudentFeeInvoices\Pages\ManageClassStudentFeeInvoices;
 use App\Filament\Teacher\Resources\StudentFeeInvoices\Schemas\StudentFeeInvoiceForm;
 use App\Models\StudentFeeInvoice;
+use App\Models\StudentProfile;
 use App\Traits\Permissions\HasEntityPermissions;
 use BackedEnum;
 use Carbon\Carbon;
+use Filament\Actions\Action;
 use Filament\Actions\ViewAction;
+use Filament\Facades\Filament;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
 use Filament\Infolists\Components\RepeatableEntry;
 use Filament\Infolists\Components\TextEntry;
+use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use UnitEnum;
 
 class StudentFeeInvoiceResource extends Resource
@@ -130,7 +142,97 @@ class StudentFeeInvoiceResource extends Resource
                     ])
                     ->modalSubmitAction(false)
                     ->modalCancelActionLabel('Close'),
+
             ]);
+    }
+
+    public static function canWaive(): bool
+    {
+        return (bool) auth()->user()?->can(FeePermission::WAIVE_FEE_INVOICES->value);
+    }
+
+    /**
+     * মওকুফ (Waiver) on one student's row of the class invoice list: pick one
+     * of their unpaid / partly paid invoices and waive part or all of what
+     * is still due on it, with the reason. Only for the teacher's own class.
+     */
+    public static function studentWaiverAction(): Action
+    {
+        return Action::make('waiveInvoice')
+            ->label('Waiver')
+            ->icon('heroicon-o-receipt-percent')
+            ->color('warning')
+            ->iconButton()
+            ->tooltip('মওকুফ (Waiver)')
+            ->visible(fn (StudentProfile $record): bool => Filament::getCurrentPanel()?->getId() === 'teacher'
+                && static::canWaive()
+                && in_array((int) $record->current_class_id, static::currentTeacherClassIds(), true))
+            ->modalHeading(fn (StudentProfile $record): string => 'Waiver - '.($record->user?->name ?? 'Student'))
+            ->modalWidth('lg')
+            ->schema([
+                Select::make('invoice_id')
+                    ->label('Invoice')
+                    ->options(fn (StudentProfile $record): array => static::waivableInvoices($record)
+                        ->mapWithKeys(fn (StudentFeeInvoice $invoice): array => [
+                            $invoice->id => ($invoice->feeType?->name ?? 'Invoice')
+                                .' | '.($invoice->month ? Carbon::create()->month($invoice->month)->format('M').' ' : '').$invoice->year
+                                .' | বাকি ৳'.number_format($invoice->outstanding_amount, 2),
+                        ])
+                        ->all())
+                    ->required()
+                    ->live()
+                    ->afterStateUpdated(fn (Set $set, ?string $state) => $set('amount', $state ? StudentFeeInvoice::find($state)?->outstanding_amount : null)),
+                TextInput::make('amount')
+                    ->label('Waiver Amount')
+                    ->helperText('যত টাকা মাফ করবেন, ইনভয়েসের Net Payable তত কমবে।')
+                    ->numeric()
+                    ->prefix('৳')
+                    ->required()
+                    ->minValue(0.01)
+                    ->maxValue(fn (Get $get): ?float => $get('invoice_id') ? StudentFeeInvoice::find($get('invoice_id'))?->outstanding_amount : null),
+                Textarea::make('reason')
+                    ->label('কারণ')
+                    ->rows(2),
+            ])
+            ->modalSubmitActionLabel('মওকুফ করুন')
+            ->action(function (StudentProfile $record, array $data, Action $action): void {
+                $invoice = static::waivableInvoices($record)->firstWhere('id', (int) $data['invoice_id']);
+
+                if (! $invoice) {
+                    Notification::make()
+                        ->danger()
+                        ->title('এই ইনভয়েস মওকুফ করা যাবে না।')
+                        ->send();
+
+                    $action->halt();
+                }
+
+                app(WaiveFeeInvoiceAction::class)->handle($invoice, (float) $data['amount'], auth()->id(), $data['reason'] ?? null);
+
+                Notification::make()
+                    ->success()
+                    ->title('মওকুফ করা হয়েছে')
+                    ->send();
+            });
+    }
+
+    /**
+     * The student's invoices that still have something due.
+     *
+     * @return Collection<int, StudentFeeInvoice>
+     */
+    private static function waivableInvoices(StudentProfile $student): Collection
+    {
+        return StudentFeeInvoice::query()
+            ->with('feeType')
+            ->withSum('payments', 'amount_paid')
+            ->where('student_id', $student->id)
+            ->payable()
+            ->orderBy('year')
+            ->orderBy('month')
+            ->get()
+            ->filter(fn (StudentFeeInvoice $invoice): bool => $invoice->outstanding_amount > 0)
+            ->values();
     }
 
     public static function getPages(): array

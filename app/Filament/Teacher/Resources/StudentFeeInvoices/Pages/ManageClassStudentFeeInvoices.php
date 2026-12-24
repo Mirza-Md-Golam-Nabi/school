@@ -5,6 +5,7 @@ namespace App\Filament\Teacher\Resources\StudentFeeInvoices\Pages;
 use App\Filament\Resources\StudentFeeInvoices\Tables\ClassInvoicesByStudentTable;
 use App\Filament\Resources\StudentFeeInvoices\Widgets\ClassInvoiceDuesSummaryWidget;
 use App\Filament\Teacher\Concerns\ScopesToClassTeacherStudents;
+use App\Filament\Teacher\Resources\FeeStructures\Pages\ListFeeStructures;
 use App\Filament\Teacher\Resources\StudentFeeInvoices\StudentFeeInvoiceResource;
 use App\Models\Classes;
 use Filament\Actions\Action;
@@ -66,6 +67,8 @@ class ManageClassStudentFeeInvoices extends ListRecords
                 ->url(StudentFeeInvoiceResource::getUrl('index'))
                 ->icon('heroicon-o-arrow-left')
                 ->color('gray'),
+
+            ListFeeStructures::generateInvoicesAction(),
 
             CreateAction::make()
                 ->url(fn (): string => StudentFeeInvoiceResource::getUrl('create'))

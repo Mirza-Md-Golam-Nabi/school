@@ -22,7 +22,10 @@ use Filament\Tables\Table;
 
 class FeeStructuresTable
 {
-    public static function configure(Table $table): Table
+    /**
+     * $canGenerateInvoices hides the one-time "Generate Invoices" row action (teacher panel without the permission).
+     */
+    public static function configure(Table $table, bool $canGenerateInvoices = true): Table
     {
         return $table
             ->defaultSort('session_year', 'desc')
@@ -84,7 +87,7 @@ class FeeStructuresTable
                     ->color('success')
                     ->iconButton()
                     ->tooltip('Generate one-time invoices for every student in this class')
-                    ->visible(fn (FeeStructure $record): bool => $record->is_active && ! $record->feeType?->is_monthly)
+                    ->visible(fn (FeeStructure $record): bool => $canGenerateInvoices && $record->is_active && ! $record->feeType?->is_monthly)
                     ->requiresConfirmation()
                     ->modalHeading('Generate One-Time Invoices')
                     ->modalDescription(fn (FeeStructure $record): string => "This will create a \"{$record->feeType->name}\" invoice for every active student in {$record->class->name} ({$record->class->sessionLabel($record->session_year)}). Students who already have this invoice will be skipped.")

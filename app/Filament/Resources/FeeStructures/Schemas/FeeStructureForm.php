@@ -5,6 +5,7 @@ namespace App\Filament\Resources\FeeStructures\Schemas;
 use App\Models\Classes;
 use App\Models\FeeType;
 use App\Support\AcademicSession;
+use Closure;
 use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
@@ -13,14 +14,17 @@ use Filament\Schemas\Schema;
 
 class FeeStructureForm
 {
-    public static function configure(Schema $schema): Schema
+    /**
+     * @param  Closure(): array<int, string>|null  $classOptionsUsing  the classes offered (all active classes when null)
+     */
+    public static function configure(Schema $schema, ?Closure $classOptionsUsing = null): Schema
     {
         return $schema
             ->columns(2)
             ->components([
                 Select::make('class_id')
                     ->label('Class')
-                    ->options(fn () => Classes::active()->pluck('name', 'id'))
+                    ->options($classOptionsUsing ?? fn () => Classes::active()->pluck('name', 'id'))
                     ->searchable()
                     ->required()
                     ->native(false)

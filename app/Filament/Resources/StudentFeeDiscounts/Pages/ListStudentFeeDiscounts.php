@@ -43,7 +43,7 @@ class ListStudentFeeDiscounts extends Page
         return [
             Action::make('create')
                 ->label('Add Discount')
-                ->url(StudentFeeDiscountResource::getUrl('create'))
+                ->url(static::getResource()::getUrl('create'))
                 ->icon('heroicon-o-plus'),
         ];
     }

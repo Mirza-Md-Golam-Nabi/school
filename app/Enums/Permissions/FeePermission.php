@@ -41,6 +41,11 @@ enum FeePermission: string
     /** ফি নেওয়ার সময় ছাত্রের পুরনো বকেয়া মওকুফ করা - ডিফল্টভাবে শুধু admin role-এ */
     case WAIVE_PREVIOUS_FEE_DUES = 'waive_previous_fee_dues';
 
+    /** Teacher প্যানেল: শ্রেণি শিক্ষক নিজের ক্লাসের মাসিক / এককালীন ইনভয়েস একসাথে তৈরি করতে পারেন - ডিফল্টভাবে কারো নেই */
+    case GENERATE_FEE_INVOICES = 'generate_fee_invoices';
+    /** Teacher প্যানেল: শ্রেণি শিক্ষক নিজের ক্লাসের ইনভয়েস মওকুফ (Waiver) করতে পারেন - ডিফল্টভাবে কারো নেই */
+    case WAIVE_FEE_INVOICES = 'waive_fee_invoices';
+
     case VIEW_FEE_PAYMENTS = 'view_fee_payments';
     case CREATE_FEE_PAYMENTS = 'create_fee_payments';
     case EDIT_FEE_PAYMENTS = 'edit_fee_payments';

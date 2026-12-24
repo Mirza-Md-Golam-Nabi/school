@@ -9,6 +9,7 @@ use App\Enums\ClassTeacherSignatureMode;
 use App\Enums\MeritRankOrder;
 use App\Enums\PromotionRollPolicy;
 use App\Enums\PromotionRollScope;
+use App\Models\FeePackage;
 use App\Models\TeacherProfile;
 use App\Support\MarksheetLayout;
 use Filament\Forms\Components\Checkbox;
@@ -53,6 +54,12 @@ class ClassesForm
                     ->label('ক্লাস টিচার Student-এর তথ্য এডিট করতে পারবেন')
                     ->default(true)
                     ->helperText('চালু থাকলে ক্লাস টিচার এই ক্লাসের student-এর তথ্য ও Status বদলাতে পারবেন। Student ID বদলানো বা student মুছে ফেলা যাবে না।'),
+                Select::make('default_fee_package_id')
+                    ->label('Default Admission Package')
+                    ->relationship('defaultFeePackage', 'name', fn ($query) => $query->active()->orderBy('name'))
+                    ->placeholder('নেই')
+                    ->helperText('এই ক্লাসে নতুন student ভর্তির সময় "Admission Fee" ধাপে এই প্যাকেজ নিজে থেকে বাছাই হয়ে থাকবে। খালি রাখলে কোনো প্যাকেজ বসবে না।')
+                    ->visible(fn (): bool => FeePackage::active()->exists()),
                 Radio::make('has_section')
                     ->label('Has Section?')
                     ->required()

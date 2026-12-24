@@ -20,6 +20,7 @@ class StudentClassHistory extends Model
         'group_id',
         'roll_no',
         'session_year',
+        'batch_session_year',
         'status',
         'promoted_by',
         'remarks',
@@ -28,6 +29,7 @@ class StudentClassHistory extends Model
     protected $casts = [
         'status' => PromotionStatus::class,
         'session_year' => 'integer',
+        'batch_session_year' => 'integer',
         'roll_no' => 'integer',
     ];
 

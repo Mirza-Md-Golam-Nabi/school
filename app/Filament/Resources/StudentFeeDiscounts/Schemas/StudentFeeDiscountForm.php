@@ -9,6 +9,7 @@ use App\Models\FeeDiscount;
 use App\Models\FeeType;
 use App\Models\StudentProfile;
 use App\Support\AcademicSession;
+use Closure;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -20,7 +21,10 @@ use Illuminate\Database\Eloquent\Builder;
 
 class StudentFeeDiscountForm
 {
-    public static function configure(Schema $schema): Schema
+    /**
+     * @param  Closure(): list<int>|null  $allowedClassIdsUsing  limits the classes and students offered (all when null)
+     */
+    public static function configure(Schema $schema, ?Closure $allowedClassIdsUsing = null): Schema
     {
         return $schema
             ->columns(2)
@@ -30,7 +34,10 @@ class StudentFeeDiscountForm
                     ->schema([
                         Select::make('class_id_filter')
                             ->label('Class')
-                            ->options(fn () => Classes::active()->orderBy('order')->pluck('name', 'id'))
+                            ->options(fn () => Classes::active()
+                                ->when($allowedClassIdsUsing, fn ($query) => $query->whereIn('id', $allowedClassIdsUsing()))
+                                ->orderBy('order')
+                                ->pluck('name', 'id'))
                             ->default(fn () => request()->integer('class_id') ?: null)
                             ->live()
                             ->dehydrated(false)
@@ -46,6 +53,7 @@ class StudentFeeDiscountForm
                             ->label('Student')
                             ->options(fn (Get $get) => StudentProfile::with('user')
                                 ->where('status', StudentStatus::Active)
+                                ->when($allowedClassIdsUsing, fn ($q) => $q->whereIn('current_class_id', $allowedClassIdsUsing()))
                                 ->when(
                                     $get('class_id_filter'),
                                     fn ($q, $classId) => $q->where('current_class_id', $classId)

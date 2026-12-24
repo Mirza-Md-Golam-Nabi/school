@@ -185,8 +185,11 @@ it('bills a college class from the fee structure and discount of the session the
         FeeStructure::create(['class_id' => $class->id, 'fee_type_id' => $tuition->id, 'amount' => $amount, 'session_year' => $sessionYear, 'is_active' => true]);
     }
 
+    // March 2027 falls in the college session 2026 (2026-27) but the school session 2027.
     $collegeStudent = createMonthlyInvoiceTestStudent($college->id);
+    $collegeStudent->update(['session_year' => 2026]);
     $schoolStudent = createMonthlyInvoiceTestStudent($school->id);
+    $schoolStudent->update(['session_year' => 2027]);
 
     $discount = FeeDiscount::create(['name' => '10% Scholarship', 'discount_type' => FeeDiscountType::Percent, 'discount_value' => 10]);
     StudentFeeDiscount::create(['student_id' => $collegeStudent->id, 'fee_type_id' => $tuition->id, 'discount_id' => $discount->id, 'session_year' => 2026]);
@@ -202,8 +205,35 @@ it('bills a college class from the fee structure and discount of the session the
         ->and((float) $collegeInvoice->discount_amount)->toBe(100.0)
         ->and((float) $schoolInvoice->original_amount)->toBe(600.0);
 
+    // July 2027 starts the college session 2027 - the student moves up first.
+    $collegeStudent->update(['session_year' => 2027]);
+
     app(GenerateMonthlyFeeInvoicesAction::class)->handle(7, 2027);
 
     expect((float) StudentFeeInvoice::where('student_id', $collegeStudent->id)->where('month', 7)->sole()->original_amount)->toBe(1200.0)
         ->and((float) StudentFeeInvoice::where('student_id', $collegeStudent->id)->where('month', 7)->sole()->discount_amount)->toBe(0.0);
+});
+
+it('does not bill a student admitted early for the next session, nor one not yet promoted into it', function () {
+    Notification::fake();
+
+    $class = Classes::create(['name' => 'Class Six', 'order' => 6, 'is_active' => true]);
+    $tuition = FeeType::create(['name' => 'Tuition Fee', 'is_monthly' => true, 'is_active' => true]);
+    FeeStructure::create(['class_id' => $class->id, 'fee_type_id' => $tuition->id, 'amount' => 500, 'session_year' => 2026, 'is_active' => true]);
+    FeeStructure::create(['class_id' => $class->id, 'fee_type_id' => $tuition->id, 'amount' => 700, 'session_year' => 2027, 'is_active' => true]);
+
+    $currentStudent = createMonthlyInvoiceTestStudent($class->id);
+    $currentStudent->update(['session_year' => 2026]);
+    $earlyAdmission = createMonthlyInvoiceTestStudent($class->id);
+    $earlyAdmission->update(['session_year' => 2027]);
+
+    app(GenerateMonthlyFeeInvoicesAction::class)->handle(12, 2026);
+
+    expect((float) StudentFeeInvoice::where('student_id', $currentStudent->id)->sole()->original_amount)->toBe(500.0)
+        ->and(StudentFeeInvoice::where('student_id', $earlyAdmission->id)->exists())->toBeFalse();
+
+    app(GenerateMonthlyFeeInvoicesAction::class)->handle(1, 2027);
+
+    expect((float) StudentFeeInvoice::where('student_id', $earlyAdmission->id)->sole()->original_amount)->toBe(700.0)
+        ->and(StudentFeeInvoice::where('student_id', $currentStudent->id)->where('year', 2027)->exists())->toBeFalse();
 });

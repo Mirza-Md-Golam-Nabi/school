@@ -13,10 +13,13 @@ use App\Filament\Teacher\Pages\MyLeave;
 use App\Filament\Teacher\Pages\MySalary;
 use App\Filament\Teacher\Pages\MySubjects;
 use App\Filament\Teacher\Pages\Notices;
+use App\Filament\Teacher\Pages\PromoteIntoMyClass;
 use App\Filament\Teacher\Pages\StudentAttendance;
 use App\Filament\Teacher\Pages\SubjectExemptions;
 use App\Filament\Teacher\Resources\Exams\ExamResource;
 use App\Filament\Teacher\Resources\FeePayments\FeePaymentResource;
+use App\Filament\Teacher\Resources\FeeStructures\FeeStructureResource;
+use App\Filament\Teacher\Resources\StudentFeeDiscounts\StudentFeeDiscountResource;
 use App\Filament\Teacher\Resources\StudentFeeInvoices\StudentFeeInvoiceResource;
 
 /**
@@ -79,6 +82,18 @@ class TeacherFeatureKeywords
             FeePaymentResource::class => [
                 'keywords' => ['ফি আদায়', 'ফি জমা', 'payment', 'টাকা নেওয়া', 'collect', 'রশিদ', 'receipt', 'বেতন নেওয়া'],
                 'description' => 'শিক্ষার্থীর কাছ থেকে ফি নেওয়া (শ্রেণি শিক্ষক)',
+            ],
+            FeeStructureResource::class => [
+                'keywords' => ['ফি কাঠামো', 'fee structure', 'বেতন কত', 'কোন ক্লাসে কত টাকা', 'generate invoice', 'ইনভয়েস তৈরি', 'নতুন সেশন', 'copy'],
+                'description' => 'নিজের ক্লাসের ফি কাঠামো, নতুন সেশনে কপি ও ইনভয়েস তৈরি (শ্রেণি শিক্ষক)',
+            ],
+            StudentFeeDiscountResource::class => [
+                'keywords' => ['ছাড়', 'discount', 'বৃত্তি', 'scholarship', 'ভাই-বোন ছাড়', 'chhar'],
+                'description' => 'নিজের ক্লাসের শিক্ষার্থীকে নির্ধারিত ছাড় দেওয়া (শ্রেণি শিক্ষক)',
+            ],
+            PromoteIntoMyClass::class => [
+                'keywords' => ['প্রমোশন', 'promote', 'পরের ক্লাসে', 'ভর্তি', 'নিচের ক্লাস', 'উত্তীর্ণ', 'undo', 'promotion ফেরানো'],
+                'description' => 'নিচের ক্লাসের শিক্ষার্থীদের নিজের ক্লাসে promote করে ভর্তি (শ্রেণি শিক্ষক)',
             ],
             MyLeave::class => [
                 'keywords' => ['আমার ছুটি', 'বাকি ছুটি', 'my leave', 'leave balance', 'ছুটি'],

@@ -63,6 +63,8 @@
 
 সব fee resource `HasEntityPermissions` (`{action}_{table}`) - `view/create/edit/delete` × `fee_types`, `fee_structures`, `fee_packages`, `fee_discounts`, `student_fee_invoices`, `fee_payments`, `late_fee_rules`, `school_accounts`। অতিরিক্ত: `mark_fee_default`, `recover_fee_default` (`FeeDefaultActions`), `waive_previous_fee_dues` (প্যাকেজ দিয়ে টাকা নেওয়ার সময় পুরনো বকেয়া মওকুফ - চেকবক্স দেখায় ও server-এ `CollectFeeCounterPackageAction::paymentOptions()` মানে)। Migration `grant_fee_package_permissions_to_admin_role` `admin` role-কে `view/create/edit/delete_fee_packages` ও `waive_previous_fee_dues` একবার দেয় (acting_admin sync সহ)।
 
+নতুন (`FeePermission`): `generate_fee_invoices` ও `waive_fee_invoices` - teacher প্যানেলের ইনভয়েস তৈরি ও মওকুফ; migration `2026_12_24_213001_create_class_teacher_fee_and_promotion_permissions` তৈরি করে, কোনো role-কে দেয় না।
+
 **ঠিক করা হয়েছে:** `StudentFeeDiscountResource` এখন `HasEntityPermissions` ব্যবহার করে, নতুন permission `view/create/edit/delete_student_fee_discounts` (`FeePermission`)। Production-এ `PermissionSeeder` ও `permission:cache-reset` চালাতে হবে।
 
 ## ৪.৪ Fee type ↔ school account
@@ -77,13 +79,13 @@
 
 `GenerateMonthlyFeeInvoicesAction::handle($month, $year, ?$classId)`:
 
-- active student, class-এর active monthly fee structure
+- active student, class-এর active monthly fee structure; শুধু যাদের `session_year` = structure-এর session (আগাম ভর্তি বা এখনো promote না হওয়া student বাদ)
 - calendar month → প্রতিটা class-এর session (`AcademicSession::yearForDate`) - যেমন মার্চ ২০২৭ college-এর session ২০২৬
 - একই student + fee type + month + year থাকলে skip
 - `original_amount = structure.amount`, `discount_amount = resolveDiscount()`, `fine = 0`, `waiver = 0`, `net = max(0, original − discount)`, status `Unpaid`
 - guardian SMS batch + student notification
 
-`GenerateOneTimeFeeInvoicesAction` - structure-এর class-এর সব active student, `month = null`; duplicate key student + fee type + year। `...ForAllClassesAction` সব class-এর SMS একটা batch-এ পাঠাতে inner method SMS ছাড়া চালায়।
+`GenerateOneTimeFeeInvoicesAction` - structure-এর class-এর সব active student যাদের `session_year` = structure-এর `session_year`, `month = null`; duplicate key student + fee type + year। `...ForAllClassesAction` সব class-এর SMS একটা batch-এ পাঠাতে inner method SMS ছাড়া চালায়।
 
 Scheduler: `GenerateMonthlyFeeInvoices` - `monthlyOn(1, '07:00')`।
 
@@ -204,9 +206,13 @@ SMS অভিভাবকের নম্বরে, `SmsSetting`-এ event চ�
 
 `app/Filament/Teacher/Resources/StudentFeeInvoices/` ও `FeePayments/` - admin form-এর কপি, `HasEntityPermissions` দিয়ে গেট করা এবং শিক্ষকের নিজের class-এর শিক্ষার্থীতে সীমিত। Fee Package বাছাই করা যায় (প্যাকেজ তৈরি/বদল নয়); পুরনো বকেয়া মওকুফ শুধু `waive_previous_fee_dues` থাকলে। বিস্তারিত: [panels.md](../panels.md)।
 
+- **Fee Structures** - `App\Filament\Teacher\Resources\FeeStructures\FeeStructureResource` (`HasEntityPermissions` `*_fee_structures` + নিজের class; `ownClassIds()`, `getEloquentQuery()` whereIn)। Page-গুলো admin page extend করে: `ListFeeStructures` (own class card, header `generateInvoicesAction()` - public static, Fee Invoices page-এও; monthly → `GenerateMonthlyFeeInvoicesAction` প্রতিটা own class, one-time → own class-এর structure প্রতি `GenerateOneTimeFeeInvoicesAction`; Copy to New Session শুধু own class), `ManageClassFeeStructures` (অন্য class 403), `CreateFeeStructure` / `EditFeeStructure` (class guard → `Halt`)। Admin `FeeStructureForm::configure($schema, ?$classOptionsUsing)`, `FeeStructuresTable::configure($table, $canGenerateInvoices)`, admin `ManageClassFeeStructures::canGenerateInvoices()` hook।
+- **Student Discounts** - `App\Filament\Teacher\Resources\StudentFeeDiscounts\` (`*_student_fee_discounts` + `isOwnStudent()`); admin `StudentFeeDiscountForm::configure($schema, ?$allowedClassIdsUsing)`; Create/Edit-এ অন্য class-এর student হলে `Halt`, ManageClass 403।
+- **Waiver** - `WaiveFeeInvoiceAction::handle($invoice, $amount, $waivedBy, $reason)`: 0 < amount ≤ বকেয়া (নইলে `ValidationException`), `waiver_amount` বাড়ে, `net_amount` কমে, কারণ যোগ, status `StudentFeeInvoice::statusForPaidAmount`; invoice-এর updated hook `FeeWaiver` row লেখে। UI: Teacher `StudentFeeInvoiceResource::studentWaiverAction()` (`waiveInvoice`, `ClassInvoicesByStudentTable`-এর student row action, শুধু teacher panel + `waive_fee_invoices` + নিজের student)।
+
 ## ৪.১৪ টেস্ট
 
-`GenerateMonthlyFeeInvoicesActionTest`, `GenerateOneTimeFeeInvoicesActionTest`, `GenerateOneTimeFeeInvoicesForAllClassesActionTest`, `FeeStructuresSessionYearCopyTest`, `FeeStructureDueDayNullableTest`, `FeeStructureStatusLabelTest`, `FeeInvoiceDefaultTest`, `FeePaymentDeletionRollbackTest`, `FeePaymentNotificationTest`, `FeePaymentReceivedByFieldTest`, `FeePaymentSlipPdfTest`, `FeePaymentWaiverTest`, `FeeDiscountToWaiverTest`, `FeePaymentClassFilterTest`, `FeeCounterIdCardScanTest`, `SchoolAccountFeeSyncTest`, `SchoolAccountFormBilingualHelperTextTest`, `FeeTypeFundLinkActivityLogTest`, `StudentFeeDiscountApproverFilterTest`, `StudentFeeInvoiceMonthSelectTest`, `StudentFeeInvoiceNotificationTest`, `StudentFeeInvoiceWaiverByFilterTest`, `EditStudentFeeInvoiceClassPrefillTest`, `ClassInvoicesByStudentTable*Test`, `TeacherFeeCollectionTest`, `TeacherFeeInvoiceCrudTest`, `FeePackageCollectionTest`, `VerifyFeeReceiptTest`, `ActivityLogFee*Test`, `FeeWaiverReportTest`।
+`GenerateMonthlyFeeInvoicesActionTest`, `GenerateOneTimeFeeInvoicesActionTest`, `GenerateOneTimeFeeInvoicesForAllClassesActionTest`, `FeeStructuresSessionYearCopyTest`, `FeeStructureDueDayNullableTest`, `FeeStructureStatusLabelTest`, `FeeInvoiceDefaultTest`, `FeePaymentDeletionRollbackTest`, `FeePaymentNotificationTest`, `FeePaymentReceivedByFieldTest`, `FeePaymentSlipPdfTest`, `FeePaymentWaiverTest`, `FeeDiscountToWaiverTest`, `FeePaymentClassFilterTest`, `FeeCounterIdCardScanTest`, `SchoolAccountFeeSyncTest`, `SchoolAccountFormBilingualHelperTextTest`, `FeeTypeFundLinkActivityLogTest`, `StudentFeeDiscountApproverFilterTest`, `StudentFeeInvoiceMonthSelectTest`, `StudentFeeInvoiceNotificationTest`, `StudentFeeInvoiceWaiverByFilterTest`, `EditStudentFeeInvoiceClassPrefillTest`, `ClassInvoicesByStudentTable*Test`, `TeacherFeeCollectionTest`, `TeacherFeeInvoiceCrudTest`, `ClassTeacherFeeManagementTest`, `FeePackageCollectionTest`, `VerifyFeeReceiptTest`, `ActivityLogFee*Test`, `FeeWaiverReportTest`।
 
 ## ৪.১৫ জানা সমস্যা ও সতর্কতা
 

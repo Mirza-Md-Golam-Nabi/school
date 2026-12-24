@@ -2,6 +2,7 @@
 
 namespace App\Filament\Pages;
 
+use App\Actions\CollectPromotionFeesAction;
 use App\Actions\FindDuplicateRollsAction;
 use App\Actions\PromoteStudentsAction;
 use App\Actions\ResolveDefaultPromotionOptionalSubjects;
@@ -16,6 +17,8 @@ use App\Models\Classes;
 use App\Models\ClassGroup;
 use App\Models\ClassGroupSubject;
 use App\Models\Exam;
+use App\Models\FeePackage;
+use App\Models\FeeStructure;
 use App\Models\Section;
 use App\Models\StudentFeeInvoice;
 use App\Models\StudentMeritRanking;
@@ -30,6 +33,7 @@ use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\HtmlString;
 use Illuminate\Support\Str;
 use Livewire\Attributes\Url;
@@ -83,6 +87,25 @@ class BulkPromoteStudentsForClass extends Page
     public array $lockedRolls = [];
 
     /**
+     * A row with this status is left out of this promotion (offered to class
+     * teachers, who may only promote, so they can pass over a student).
+     */
+    public const SKIP_STATUS = 'skip';
+
+    /**
+     * Optional: the new class's invoices made for every promoted student -
+     * a package (its fees are ticked) and / or fees, and the months of the
+     * monthly ones. No money is taken here.
+     */
+    public ?int $invoicePackageId = null;
+
+    /** @var list<int|string> */
+    public array $invoiceStructureIds = [];
+
+    /** @var list<int|string> */
+    public array $invoiceMonths = [1];
+
+    /**
      * Per-request memo. The blade asks for the same class / section / group /
      * optional-subject options once per student row, so without this every
      * render ran several queries per student.
@@ -91,7 +114,7 @@ class BulkPromoteStudentsForClass extends Page
      */
     private array $memo = [];
 
-    private function memoize(string $key, Closure $resolver): mixed
+    protected function memoize(string $key, Closure $resolver): mixed
     {
         if (! array_key_exists($key, $this->memo)) {
             $this->memo[$key] = $resolver();
@@ -100,7 +123,7 @@ class BulkPromoteStudentsForClass extends Page
         return $this->memo[$key];
     }
 
-    private function classById(?int $classId): ?Classes
+    protected function classById(?int $classId): ?Classes
     {
         return $classId ? $this->memoize("class.{$classId}", fn (): ?Classes => Classes::find($classId)) : null;
     }
@@ -150,6 +173,129 @@ class BulkPromoteStudentsForClass extends Page
         if ($this->booksRolls && $defaultStatus === PromotionStatus::Promoted) {
             $this->fillBookedRolls($students, $nextClass);
         }
+
+        $this->afterRowsFilled($students);
+
+        if ($nextClass?->default_fee_package_id && $this->canCreateInvoices() && $this->getInvoiceStructures()->isNotEmpty()) {
+            $this->invoicePackageId = $nextClass->default_fee_package_id;
+            $this->updatedInvoicePackageId();
+        }
+    }
+
+    /**
+     * Called once every row has its defaults - a narrower page adjusts them here.
+     *
+     * @param  EloquentCollection<int, StudentProfile>  $students
+     */
+    protected function afterRowsFilled(EloquentCollection $students): void {}
+
+    /**
+     * @return array<string, string>
+     */
+    public function statusOptions(): array
+    {
+        return collect(PromotionStatus::cases())
+            ->mapWithKeys(fn (PromotionStatus $status): array => [$status->value => $status->getLabel()])
+            ->all();
+    }
+
+    /**
+     * Whether the "create invoices" part is offered to this user.
+     */
+    public function canCreateInvoices(): bool
+    {
+        return true;
+    }
+
+    /**
+     * The next class's active fee structures of the new session - what the
+     * invoices can be made for.
+     *
+     * @return Collection<int, FeeStructure>
+     */
+    public function getInvoiceStructures(): Collection
+    {
+        $nextClass = $this->getNextClass();
+
+        return $this->memoize('invoiceStructures', fn (): Collection => $nextClass
+            ? app(CollectPromotionFeesAction::class)->availableStructures($nextClass->id, $this->year + 1)
+            : collect());
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    public function getInvoicePackageOptions(): array
+    {
+        return $this->memoize('invoicePackages', fn (): array => FeePackage::active()->orderBy('name')->pluck('name', 'id')->all());
+    }
+
+    public function hasMonthlyInvoiceStructureSelected(): bool
+    {
+        $selected = array_map('intval', array_filter($this->invoiceStructureIds));
+
+        return $this->getInvoiceStructures()
+            ->contains(fn (FeeStructure $structure): bool => in_array($structure->id, $selected, true) && $structure->feeType?->is_monthly);
+    }
+
+    /**
+     * Ticking a package ticks its fees that the new class has a structure for.
+     */
+    public function updatedInvoicePackageId(): void
+    {
+        $package = $this->invoicePackageId ? FeePackage::find($this->invoicePackageId) : null;
+
+        $this->invoiceStructureIds = $package
+            ? array_map('strval', $package->structuresFor($this->getInvoiceStructures())['structure_ids'])
+            : [];
+    }
+
+    /**
+     * Fees of the chosen package the new class has no structure for.
+     */
+    public function getInvoicePackageMissingText(): ?string
+    {
+        $package = $this->invoicePackageId ? FeePackage::find($this->invoicePackageId) : null;
+
+        if (! $package) {
+            return null;
+        }
+
+        $missing = $package->structuresFor($this->getInvoiceStructures())['missing_fee_types'];
+
+        return $missing === [] ? null : 'নতুন সেশনের Fee Structure-এ নেই, তাই বাদ পড়বে: '.implode(', ', $missing);
+    }
+
+    /**
+     * Makes the chosen fees' invoices (no payment) for every student
+     * promoted into the next class. Students repeating, leaving or sent to
+     * another class are left out. Returns how many students got invoices.
+     *
+     * @param  array<int, array<string, mixed>>  $rows
+     */
+    protected function createInvoicesFor(array $rows): int
+    {
+        $nextClass = $this->getNextClass();
+        $structureIds = array_values(array_filter($this->invoiceStructureIds));
+
+        if (! $nextClass || $structureIds === [] || ! $this->canCreateInvoices()) {
+            return 0;
+        }
+
+        $months = $this->hasMonthlyInvoiceStructureSelected() ? array_values(array_filter($this->invoiceMonths)) : [];
+        $studentIds = collect($rows)
+            ->filter(fn (array $row): bool => $row['status'] === PromotionStatus::Promoted->value && (int) ($row['class_id'] ?? 0) === $nextClass->id)
+            ->keys();
+
+        $collectFees = app(CollectPromotionFeesAction::class);
+        $count = 0;
+
+        StudentProfile::with('user')->whereIn('id', $studentIds)->get()->each(function (StudentProfile $student) use ($collectFees, $nextClass, $structureIds, $months, &$count): void {
+            $collectFees->handle($student, $nextClass->id, $this->year + 1, $structureIds, $months, ['amount_paid' => 0, 'received_by' => Auth::id()]);
+            $count++;
+        });
+
+        return $count;
     }
 
     /**
@@ -159,7 +305,7 @@ class BulkPromoteStudentsForClass extends Page
      *
      * @param  EloquentCollection<int, StudentProfile>  $students
      */
-    private function fillBookedRolls(EloquentCollection $students, ?Classes $nextClass): void
+    protected function fillBookedRolls(EloquentCollection $students, ?Classes $nextClass): void
     {
         $rolls = $this->promotionRolls();
         $nextFree = [];
@@ -199,7 +345,7 @@ class BulkPromoteStudentsForClass extends Page
      * When rolls are booked per section, the student goes to the same-named
      * section of the new class by default.
      */
-    private function resolveDefaultSectionId(StudentProfile $student, ?Classes $targetClass): ?int
+    protected function resolveDefaultSectionId(StudentProfile $student, ?Classes $targetClass): ?int
     {
         if (! $targetClass
             || ! $this->resolveClass()?->booksRollsOnPromotion()
@@ -217,12 +363,12 @@ class BulkPromoteStudentsForClass extends Page
      * Students sharing a roll list: same new class, and same section when
      * rolls go per section.
      */
-    private function rollBucketKey(StudentProfile $student, Classes $targetClass, ?int $sectionId): string
+    protected function rollBucketKey(StudentProfile $student, Classes $targetClass, ?int $sectionId): string
     {
         return $targetClass->id.'|'.($this->promotionRolls()->scopeFor($student, $targetClass) === PromotionRollScope::Section ? (int) $sectionId : 'all');
     }
 
-    private function promotionRolls(): ResolvePromotionRollAction
+    protected function promotionRolls(): ResolvePromotionRollAction
     {
         return $this->memoize('promotionRolls', fn (): ResolvePromotionRollAction => app(ResolvePromotionRollAction::class));
     }
@@ -232,7 +378,7 @@ class BulkPromoteStudentsForClass extends Page
      * group_id is the same row the target class would use - reuse it only if the target
      * class actually offers that group; otherwise the admin picks fresh.
      */
-    private function resolveDefaultGroupId(StudentProfile $student, ?int $targetClassId): ?int
+    protected function resolveDefaultGroupId(StudentProfile $student, ?int $targetClassId): ?int
     {
         if (! $targetClassId || ! $student->current_group_id) {
             return null;
@@ -247,7 +393,7 @@ class BulkPromoteStudentsForClass extends Page
      * @param  EloquentCollection<int, StudentOptionalSubject>|null  $currentSelections  preloaded current-class selections of this student
      * @return array{main_optional_subject_ids: list<int>, extra_optional_subject_id: ?int}
      */
-    private function resolveDefaultOptionalSubjects(StudentProfile $student, ?int $classId, ?int $groupId, ?EloquentCollection $currentSelections = null): array
+    protected function resolveDefaultOptionalSubjects(StudentProfile $student, ?int $classId, ?int $groupId, ?EloquentCollection $currentSelections = null): array
     {
         return $this->memoize('optionalSubjectsResolver', fn () => app(ResolveDefaultPromotionOptionalSubjects::class))
             ->execute($student, $classId, $groupId, $currentSelections);
@@ -258,7 +404,7 @@ class BulkPromoteStudentsForClass extends Page
      * given session year. Empty when no Main exam (or no ranking) exists -
      * the old roll number is never used as a fallback.
      */
-    private function getMainExamMeritRanks(int $sessionYear): Collection
+    protected function getMainExamMeritRanks(int $sessionYear): Collection
     {
         $mainExamId = Exam::where('class_id', $this->classId)
             ->where('session_year', $sessionYear)
@@ -410,7 +556,7 @@ class BulkPromoteStudentsForClass extends Page
      * Promoted/Repeated কতজন student-এর main optional subject সংখ্যা target
      * class + group-এর নির্ধারিত সংখ্যার সাথে মেলে না - শুধু সতর্ক করার জন্য।
      */
-    private function countMainOptionalMismatches(): int
+    protected function countMainOptionalMismatches(): int
     {
         return collect($this->promotions)
             ->filter(fn (array $row): bool => in_array($row['status'], [PromotionStatus::Promoted->value, PromotionStatus::Repeated->value], true))
@@ -440,9 +586,59 @@ class BulkPromoteStudentsForClass extends Page
         return (bool) $this->getNextClass()?->has_group;
     }
 
+    /**
+     * The rows taking part in this promotion - skipped rows left out.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    protected function rowsToPromote(): array
+    {
+        return array_filter($this->promotions, fn (array $row): bool => ($row['status'] ?? null) !== self::SKIP_STATUS);
+    }
+
+    /**
+     * Last check before promoting - a page for a narrower user returns a
+     * message here when a row asks for something the form would not offer.
+     *
+     * @param  array<int, array<string, mixed>>  $rows
+     */
+    protected function promotionRowsProblem(array $rows): ?string
+    {
+        return null;
+    }
+
     public function promote(): void
     {
-        foreach ($this->promotions as $row) {
+        $rows = $this->rowsToPromote();
+
+        if ($rows === []) {
+            Notification::make()
+                ->warning()
+                ->title('কোনো student বাছাই করা হয়নি')
+                ->send();
+
+            return;
+        }
+
+        if (($problem = $this->promotionRowsProblem($rows)) !== null) {
+            Notification::make()
+                ->danger()
+                ->title($problem)
+                ->send();
+
+            return;
+        }
+
+        if ($this->hasMonthlyInvoiceStructureSelected() && array_filter($this->invoiceMonths) === []) {
+            Notification::make()
+                ->danger()
+                ->title('মাসিক ফি-র ইনভয়েসের জন্য অন্তত একটা মাস বাছাই করুন')
+                ->send();
+
+            return;
+        }
+
+        foreach ($rows as $row) {
             $status = PromotionStatus::from($row['status']);
 
             if (! in_array($status, [PromotionStatus::Promoted, PromotionStatus::Repeated], true)) {
@@ -486,13 +682,21 @@ class BulkPromoteStudentsForClass extends Page
             return;
         }
 
+        // Locked merit rolls were put back on the rows.
+        $rows = $this->rowsToPromote();
+
         $mainOptionalCountMismatches = $this->countMainOptionalMismatches();
 
-        app(PromoteStudentsAction::class)->handle($this->promotions, Auth::id());
+        $invoicedCount = DB::transaction(function () use ($rows): int {
+            app(PromoteStudentsAction::class)->handle($rows, Auth::id());
+
+            return $this->createInvoicesFor($rows);
+        });
 
         Notification::make()
             ->success()
             ->title('Students promoted successfully')
+            ->body($invoicedCount > 0 ? "{$invoicedCount} জন student-এর নতুন ক্লাসের ইনভয়েস তৈরি হয়েছে - টাকা Collect Fee থেকে নিন।" : null)
             ->send();
 
         if ($mainOptionalCountMismatches > 0) {
@@ -514,11 +718,11 @@ class BulkPromoteStudentsForClass extends Page
         }
 
         $this->warnAboutDuplicateRolls(array_keys(array_filter(
-            $this->promotions,
+            $rows,
             fn (array $row): bool => in_array($row['status'], [PromotionStatus::Promoted->value, PromotionStatus::Repeated->value], true),
         )));
 
-        $this->redirect(PromoteStudentsForClass::getUrl(['classId' => $this->classId, 'year' => $this->year]));
+        $this->redirect($this->getBackUrl());
     }
 
     /**
@@ -530,7 +734,7 @@ class BulkPromoteStudentsForClass extends Page
      *
      * @return list<string>|null
      */
-    private function checkBookedRolls(): ?array
+    protected function checkBookedRolls(): ?array
     {
         if (! $this->booksRolls) {
             return [];
@@ -585,7 +789,7 @@ class BulkPromoteStudentsForClass extends Page
     /**
      * Default বকেয়া থাকা student-দের promote আটকায় না - শুধু confirmation-এ জানায়।
      */
-    private function defaultedDuesNotice(): string
+    protected function defaultedDuesNotice(): string
     {
         $studentIds = $this->getStudents()->modelKeys();
 
@@ -610,7 +814,7 @@ class BulkPromoteStudentsForClass extends Page
             ->color('success')
             ->requiresConfirmation()
             ->modalHeading('Students Promote করবেন?')
-            ->modalDescription(fn (): string => 'আপনি কি নিশ্চিত এই '.$this->getStudents()->count().' জন student-কে promote করতে চান?'
+            ->modalDescription(fn (): string => 'আপনি কি নিশ্চিত এই '.count($this->rowsToPromote()).' জন student-কে promote করতে চান?'
                 .$this->defaultedDuesNotice())
             ->modalSubmitActionLabel('হ্যাঁ, Promote করো')
             ->action(fn () => $this->promote());
@@ -622,7 +826,7 @@ class BulkPromoteStudentsForClass extends Page
      *
      * @param  array<int, int>  $studentIds
      */
-    private function warnAboutDuplicateRolls(array $studentIds): void
+    protected function warnAboutDuplicateRolls(array $studentIds): void
     {
         $duplicates = app(FindDuplicateRollsAction::class)->handle($studentIds);
 

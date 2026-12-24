@@ -47,14 +47,14 @@ class ManageClassFeeStructures extends ListRecords
         return [
             Action::make('back')
                 ->label('All Classes')
-                ->url(FeeStructureResource::getUrl('index'))
+                ->url(static::getResource()::getUrl('index'))
                 ->icon('heroicon-o-arrow-left')
                 ->color('gray'),
             Action::make('generateMonthlyInvoices')
                 ->label('Generate Monthly Invoices')
                 ->icon('heroicon-o-document-plus')
                 ->color('success')
-                ->visible(fn (): bool => (bool) $this->classId)
+                ->visible(fn (): bool => (bool) $this->classId && $this->canGenerateInvoices())
                 ->schema([
                     Select::make('month')
                         ->label('Month')
@@ -124,11 +124,16 @@ class ManageClassFeeStructures extends ListRecords
                         ->send();
                 }),
             CreateAction::make()
-                ->url(fn (): string => FeeStructureResource::getUrl(
+                ->url(fn (): string => static::getResource()::getUrl(
                     'create',
                     $this->classId ? ['class_id' => $this->classId] : []
                 )),
         ];
+    }
+
+    protected function canGenerateInvoices(): bool
+    {
+        return true;
     }
 
     /**

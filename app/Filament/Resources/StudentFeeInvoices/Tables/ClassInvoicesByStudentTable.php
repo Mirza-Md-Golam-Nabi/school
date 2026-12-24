@@ -117,6 +117,8 @@ class ClassInvoicesByStudentTable
                     ->modalSubmitAction(false)
                     ->modalCancelActionLabel('Close'),
 
+                TeacherStudentFeeInvoiceResource::studentWaiverAction(),
+
                 FeeDefaultActions::markStudentDues()
                     ->iconButton()
                     ->visible(fn (): bool => Filament::getCurrentPanel()?->getId() === 'admin' && FeeDefaultActions::canMarkDefault()),

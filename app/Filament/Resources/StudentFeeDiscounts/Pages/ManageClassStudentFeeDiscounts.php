@@ -41,11 +41,11 @@ class ManageClassStudentFeeDiscounts extends ListRecords
         return [
             Action::make('back')
                 ->label('All Classes')
-                ->url(StudentFeeDiscountResource::getUrl('index'))
+                ->url(static::getResource()::getUrl('index'))
                 ->icon('heroicon-o-arrow-left')
                 ->color('gray'),
             CreateAction::make()
-                ->url(fn (): string => StudentFeeDiscountResource::getUrl(
+                ->url(fn (): string => static::getResource()::getUrl(
                     'create',
                     $this->classId ? ['class_id' => $this->classId] : []
                 )),

@@ -103,3 +103,22 @@ it('refuses to generate one-time invoices for a monthly fee type', function () {
 
     app(GenerateOneTimeFeeInvoicesAction::class)->handle($structure);
 })->throws(InvalidArgumentException::class);
+
+it('bills a one-time fee only to the students of the fee structure session', function () {
+    Notification::fake();
+
+    $class = Classes::create(['name' => 'Class Nine', 'order' => 9, 'is_active' => true]);
+    $sessionFee = FeeType::create(['name' => 'Session Fee', 'is_monthly' => false, 'is_active' => true]);
+    $structure = FeeStructure::create(['class_id' => $class->id, 'fee_type_id' => $sessionFee->id, 'amount' => 1500, 'session_year' => 2027, 'is_active' => true]);
+
+    $notYetPromoted = createOneTimeInvoiceTestStudent($class->id);
+    $notYetPromoted->update(['session_year' => 2026]);
+    $promotedIn = createOneTimeInvoiceTestStudent($class->id);
+    $promotedIn->update(['session_year' => 2027]);
+
+    $result = app(GenerateOneTimeFeeInvoicesAction::class)->handle($structure);
+
+    expect($result['generated'])->toBe(1)
+        ->and(StudentFeeInvoice::where('student_id', $promotedIn->id)->where('year', 2027)->exists())->toBeTrue()
+        ->and(StudentFeeInvoice::where('student_id', $notYetPromoted->id)->exists())->toBeFalse();
+});

@@ -34,7 +34,7 @@ class Classes extends Model
 
     protected $table = 'classes';
 
-    protected $fillable = ['name', 'name_bn', 'level', 'order', 'class_teacher_id', 'marksheet_teacher_signature', 'exam_sheet_teacher_signature', 'class_teacher_can_create_students', 'class_teacher_can_edit_students', 'has_section', 'has_group', 'promotion_roll_policy', 'promotion_roll_scope', 'promotion_passed_roll_editable', 'promotion_booked_roll_action', 'promotion_repeat_next_roll', 'batch_year', 'marksheet_settings', 'merit_rank_order', 'is_active'];
+    protected $fillable = ['name', 'name_bn', 'level', 'order', 'class_teacher_id', 'marksheet_teacher_signature', 'exam_sheet_teacher_signature', 'class_teacher_can_create_students', 'class_teacher_can_edit_students', 'default_fee_package_id', 'has_section', 'has_group', 'promotion_roll_policy', 'promotion_roll_scope', 'promotion_passed_roll_editable', 'promotion_booked_roll_action', 'promotion_repeat_next_roll', 'batch_year', 'marksheet_settings', 'merit_rank_order', 'is_active'];
 
     protected $casts = [
         'level' => ClassLevel::class,
@@ -275,6 +275,14 @@ class Classes extends Model
     public function feeStructures(): HasMany
     {
         return $this->hasMany(FeeStructure::class, 'class_id');
+    }
+
+    /**
+     * The package pre-selected in the fee step of a new admission to this class.
+     */
+    public function defaultFeePackage(): BelongsTo
+    {
+        return $this->belongsTo(FeePackage::class, 'default_fee_package_id');
     }
 
     public function noticeTargets(): MorphMany

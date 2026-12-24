@@ -59,6 +59,9 @@ class GenerateOneTimeFeeInvoicesAction
         ])
             ->active()
             ->where('current_class_id', $structure->class_id)
+            // Only the students of the structure's session: last year's students not yet
+            // promoted, or next year's early admissions, do not get this fee.
+            ->where('session_year', $year)
             ->get(['id', 'user_id', 'name_bn', 'student_id_no', 'guardian_phone', 'current_class_id']);
 
         if ($students->isEmpty()) {

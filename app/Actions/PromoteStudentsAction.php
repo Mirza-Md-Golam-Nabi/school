@@ -46,6 +46,7 @@ class PromoteStudentsAction
                     'group_id' => $student->current_group_id,
                     'roll_no' => $student->roll_no,
                     'session_year' => $student->session_year,
+                    'batch_session_year' => $student->batch_session_year,
                     'status' => $status,
                     'promoted_by' => $promotedBy,
                     'remarks' => $data['remarks'] ?: null,

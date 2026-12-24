@@ -12,7 +12,7 @@
                 @php
                     $accent         = \App\Support\ClassAccentColor::for($class->id);
                     $count          = $class->discounted_students_count;
-                    $url            = App\Filament\Resources\StudentFeeDiscounts\StudentFeeDiscountResource::getUrl(
+                    $url            = $this::getResource()::getUrl(
                                           'class-discounts', ['class' => $class->id]
                                       );
                     $visibleStats   = $class->discountStats->take(3);
