@@ -103,6 +103,7 @@ admin ও teacher প্যানেলে (একই plugin, controller, action
 | Resource | Nav | Scope | Permission |
 |---|---|---|---|
 | `Exams` (`ListExams`, `ManageClassExams`, `ViewExam`) | Academics | `ScopesToTaughtClasses::currentTeacherExamClassIds()` - যে class-এ কখনো কোনো subject পড়িয়েছে **অথবা** যে class-এর class teacher (`ClassTeacherAccess::classIds()`); `TeacherUpcomingExamsWidget`-ও একই | - |
+| `RoutineSets` (`ListRoutineSets`, `CreateRoutineSet`, `EditRoutineSet`, `ManageRoutine`) | Academics / 5 | admin `RoutineSetResource` extend করে - `view_class_routines` / `manage_class_routines` direct permission থাকলে (রুটিন ইনচার্জ), দেখুন [14](features/14-class-routine.md) | - |
 | `StudentFeeInvoices` | Fee → Fee Invoices | `ScopesToClassTeacherStudents` - class teacher যে class-এর, সেই class-এর student | `HasEntityPermissions` (`*_student_fee_invoices`) |
 | `FeePayments` | Fee → Collect Fee | একই | `HasEntityPermissions` (`*_fee_payments`) |
 | `FeeStructures` | Fee / 3 | নিজের class (`FeeStructureResource::ownClassIds()`) | `*_fee_structures`; Generate Invoices `generate_fee_invoices` |

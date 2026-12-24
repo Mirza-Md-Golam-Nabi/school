@@ -257,6 +257,7 @@ Acting admin-রা ইচ্ছাকৃতভাবে bypass পায় ন
 | HR & Staff Management | `HrPermission` | leave types (CRUD), leave applications (`view`, `create`, `approve`, `reject`), public holidays (CRUD), acting admins (CRUD), `view_school_settings`, `edit_school_settings` |
 | Activity Log | `ActivityLogPermission` | `view_activity_log` |
 | FAQ | `FaqPermission` | `view_faqs` - teacher / staff-এর FAQ পাতা; admin ও super-admin user_type এটা ছাড়াই দেখে ([05](features/05-communication.md#৫৯ক-faq-central-sync)) |
+| Class Routine | `RoutinePermission` | `view_class_routines`, `manage_class_routines` (রুটিন ইনচার্জ - শিক্ষককে direct permission), `assign_routine_incharges` - admin role migration-এ পায় ([14](features/14-class-routine.md#১৪৩-permission-ও-রুটিন-ইনচার্জ)) |
 
 **গুরুত্বপূর্ণ:** `RoleSeeder` role-গুলোকে কোনো permission দেয় না। `admin`, `staff` ইত্যাদির permission Super Admin নিজে **User Management → Roles & Permissions** থেকে ঠিক করেন। নতুন ইনস্টলেশনে admin কিছুই দেখবে না যতক্ষণ না permission দেওয়া হয়।
 
@@ -393,6 +394,7 @@ Notification (database + webpush): `ExamMarksNotification`, `ExamResultPublished
 | `/classes/{class}/marksheets/{exam}/download` | ক্লাসের সব মার্কশিট |
 | `/classes/{class}/admit-cards/{exam}/download` | ক্লাসের সব অ্যাডমিট কার্ড |
 | `/classes/{class}/seat-plan/download` | সিট প্ল্যান |
+| `/class-routines/{routineSet}/pdf/{class,teacher,master}` | ক্লাস রুটিনের PDF (`can:view_class_routines`) |
 | `/classes/{class}/student-id-cards/{view,download}` | শিক্ষার্থী আইডি কার্ড |
 | `/classes/{class}/student-list/download` | শিক্ষার্থী তালিকা (gate `download-class-students`) |
 | `/students/{student}/profile/download` | একজন শিক্ষার্থীর প্রোফাইল (gate `download-student-profile`) |

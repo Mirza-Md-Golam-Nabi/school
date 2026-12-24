@@ -352,5 +352,16 @@
     "Press the three-dot menu at the top.": "উপরের তিন বিন্দুর (⋮ বা •••) মেনুতে চাপুন।",
     "Choose Open in Chrome or Open in browser.": "Open in Chrome বা Open in browser বেছে নিন।",
     "I will do it later": "পরে করব",
-    "Notifications are on": "নোটিফিকেশন চালু হয়েছে"
+    "Notifications are on": "নোটিফিকেশন চালু হয়েছে",
+    "Class Routine": "ক্লাস রুটিন",
+    "Teacher-wise Routine": "শিক্ষকভিত্তিক রুটিন",
+    "Master Routine": "মাস্টার রুটিন",
+    "No periods have been filled in yet.": "এখনো কোনো পিরিয়ড পূরণ করা হয়নি।",
+    "Saturday": "শনিবার",
+    "Sunday": "রবিবার",
+    "Monday": "সোমবার",
+    "Tuesday": "মঙ্গলবার",
+    "Wednesday": "বুধবার",
+    "Thursday": "বৃহস্পতিবার",
+    "Friday": "শুক্রবার"
 }

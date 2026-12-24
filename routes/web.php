@@ -6,6 +6,7 @@ use App\Http\Controllers\AllStudentIdCardsPdfController;
 use App\Http\Controllers\ClassAdmitCardsPdfController;
 use App\Http\Controllers\ClassAttendanceReportPdfController;
 use App\Http\Controllers\ClassMarksheetsPdfController;
+use App\Http\Controllers\ClassRoutinePdfController;
 use App\Http\Controllers\ClassSeatPlanPdfController;
 use App\Http\Controllers\ClassStudentIdCardsPdfController;
 use App\Http\Controllers\ClassStudentListPdfController;
@@ -140,6 +141,11 @@ Route::get('/classes/{class}/marksheets/{exam}/download', ClassMarksheetsPdfCont
 Route::get('/classes/{class}/admit-cards/{exam}/download', ClassAdmitCardsPdfController::class)
     ->middleware(['auth', 'can:view_admit_cards'])
     ->name('admit-cards.class.download');
+
+Route::get('/class-routines/{routineSet}/pdf/{type}', ClassRoutinePdfController::class)
+    ->middleware(['auth', 'can:view_class_routines'])
+    ->whereIn('type', ['class', 'teacher', 'master'])
+    ->name('class-routines.pdf');
 
 Route::get('/classes/{class}/seat-plan/download', ClassSeatPlanPdfController::class)
     ->middleware(['auth', 'can:view_admit_cards'])

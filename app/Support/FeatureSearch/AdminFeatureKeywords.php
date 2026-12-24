@@ -56,6 +56,7 @@ use App\Filament\Resources\PublicHolidays\PublicHolidayResource;
 use App\Filament\Resources\ResultPublishSchedules\ResultPublishScheduleResource;
 use App\Filament\Resources\ResultRules\ResultRuleResource;
 use App\Filament\Resources\Roles\RoleResource;
+use App\Filament\Resources\RoutineSets\RoutineSetResource;
 use App\Filament\Resources\SalaryBulkPayments\SalaryBulkPaymentResource;
 use App\Filament\Resources\SalaryComponents\SalaryComponentResource;
 use App\Filament\Resources\SalaryInvoices\SalaryInvoiceResource;
@@ -104,6 +105,10 @@ class AdminFeatureKeywords
             ClassesResource::class => [
                 'keywords' => ['ক্লাস', 'শ্রেণি', 'শ্রেণী', 'class', 'section', 'সেকশন', 'শাখা', 'class teacher', 'ক্লাস টিচার', 'শ্রেণি শিক্ষক', 'সিলেবাস', 'syllabus', 'roll', 'রোল'],
                 'description' => 'ক্লাস, সেকশন, ক্লাসের বিষয়, ক্লাস টিচার ও রোলের নিয়ম',
+            ],
+            RoutineSetResource::class => [
+                'keywords' => ['ক্লাস রুটিন', 'রুটিন', 'class routine', 'routine', 'timetable', 'time table', 'সময়সূচি', 'পিরিয়ড', 'period', 'রুটিন ইনচার্জ', 'routine incharge', 'শিক্ষকের সময়-সংঘর্ষ', 'clash'],
+                'description' => 'প্রাইমারি বা সেকেন্ডারির ক্লাস রুটিন তৈরি - একই শিক্ষক একই সময়ে দুই জায়গায় থাকলে লাল দেখায়',
             ],
             ExamTypeResource::class => [
                 'keywords' => ['পরীক্ষার ধরন', 'exam type', 'অর্ধবার্ষিক', 'বার্ষিক', 'half yearly', 'annual', 'final', 'tutorial', 'টিউটোরিয়াল', 'সাময়িক', 'default subject config'],

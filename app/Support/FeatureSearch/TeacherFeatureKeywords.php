@@ -19,6 +19,7 @@ use App\Filament\Teacher\Pages\SubjectExemptions;
 use App\Filament\Teacher\Resources\Exams\ExamResource;
 use App\Filament\Teacher\Resources\FeePayments\FeePaymentResource;
 use App\Filament\Teacher\Resources\FeeStructures\FeeStructureResource;
+use App\Filament\Teacher\Resources\RoutineSets\RoutineSetResource;
 use App\Filament\Teacher\Resources\StudentFeeDiscounts\StudentFeeDiscountResource;
 use App\Filament\Teacher\Resources\StudentFeeInvoices\StudentFeeInvoiceResource;
 
@@ -82,6 +83,10 @@ class TeacherFeatureKeywords
             FeePaymentResource::class => [
                 'keywords' => ['ফি আদায়', 'ফি জমা', 'payment', 'টাকা নেওয়া', 'collect', 'রশিদ', 'receipt', 'বেতন নেওয়া'],
                 'description' => 'শিক্ষার্থীর কাছ থেকে ফি নেওয়া (শ্রেণি শিক্ষক)',
+            ],
+            RoutineSetResource::class => [
+                'keywords' => ['ক্লাস রুটিন', 'রুটিন', 'class routine', 'routine', 'timetable', 'সময়সূচি', 'পিরিয়ড', 'period', 'রুটিন ইনচার্জ'],
+                'description' => 'ক্লাস রুটিন তৈরি ও প্রকাশ (শুধু রুটিন ইনচার্জ শিক্ষক)',
             ],
             FeeStructureResource::class => [
                 'keywords' => ['ফি কাঠামো', 'fee structure', 'বেতন কত', 'কোন ক্লাসে কত টাকা', 'generate invoice', 'ইনভয়েস তৈরি', 'নতুন সেশন', 'copy'],

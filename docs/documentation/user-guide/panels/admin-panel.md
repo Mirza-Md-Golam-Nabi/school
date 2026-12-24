@@ -62,7 +62,7 @@
 
 | গ্রুপ | মেনু | বিস্তারিত |
 |---|---|---|
-| Academic Structure | Subjects, Groups, Classes, Exam Types, Exams, Result Publish Schedule, Result Rules, Subject Exemptions | [১. Academic Structure](../features/01-academic-structure.md) |
+| Academic Structure | Subjects, Groups, Classes, Exam Types, Exams, Result Publish Schedule, Result Rules, Subject Exemptions, Class Routines | [১. Academic Structure](../features/01-academic-structure.md), Class Routines - [১৪. Class Routine](../features/14-class-routine.md) |
 | Attendance | Student Attendance, Teacher Attendance, Staff Attendance, Attendance Ranking, Attendance Totals, Late Arrivals, Attendance Devices, Settings | [২. Attendance](../features/02-attendance.md) |
 | User Profile | Students, Teachers, Staff, Promote | [৩. User Profile](../features/03-user-profile.md) |
 | Fee & Finance | Fee Types, Fee Discounts, Student Discounts, School Accounts, Fee Structures, Fee Packages, Fee Invoices, Fee Payments, Waiver Report | [৪. Fee & Finance](../features/04-fee-and-finance.md) |
