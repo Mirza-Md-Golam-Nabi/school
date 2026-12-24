@@ -59,6 +59,12 @@ abstract class InstituteSettingsPage extends Page
     abstract protected function saveSettings(array $data): void;
 
     /**
+     * The sidebar class that draws a down arrow beside an item with sub-menus
+     * (pointing up while they are open) - see resources/css/filament/theme.css.
+     */
+    public const string HAS_SUB_MENU_CLASS = 'app-sidebar-item-has-sub-menu';
+
+    /**
      * The "Institute Settings" sidebar item: opens the first sub-menu, and
      * Filament lists the sub-menus under it while one of them is open.
      */
@@ -69,6 +75,7 @@ abstract class InstituteSettingsPage extends Page
             ->icon(Heroicon::OutlinedCog6Tooth)
             ->url(fn (): string => InstituteProfileSettings::getUrl())
             ->visible(fn (): bool => static::canAccess())
+            ->extraAttributes(['class' => self::HAS_SUB_MENU_CLASS])
             ->sort(0);
     }
 

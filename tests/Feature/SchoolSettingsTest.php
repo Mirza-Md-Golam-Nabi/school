@@ -1,8 +1,10 @@
 <?php
 
 use App\Enums\UserType;
+use App\Filament\Pages\GradeScaleSettings;
 use App\Filament\Pages\InstituteSettings\BrandingSettings;
 use App\Filament\Pages\InstituteSettings\InstituteProfileSettings;
+use App\Filament\Pages\InstituteSettings\InstituteSettingsPage;
 use App\Filament\Pages\InstituteSettings\MarksheetSettings;
 use App\Filament\Pages\InstituteSettings\PrintDocumentSettings;
 use App\Filament\Pages\InstituteSettings\ResultSettings;
@@ -53,6 +55,30 @@ it('lists the six settings sub-menus under Institute Settings inside the Institu
             'Print Documents',
         ])
         ->and($items->get('Institute Settings')->getUrl())->toBe(InstituteProfileSettings::getUrl());
+});
+
+/**
+ * The classes of the "Institute Settings" sidebar item on the page at `$url`.
+ */
+function instituteSettingsSidebarItemClasses(string $url): string
+{
+    test()->actingAs(grantSuperAdmin(User::factory()->create(['user_type' => UserType::Admin, 'is_active' => true])));
+
+    preg_match('/<li\s+class="([^"]*'.InstituteSettingsPage::HAS_SUB_MENU_CLASS.'[^"]*)"/', test()->get($url)->assertOk()->getContent(), $match);
+
+    return $match[1] ?? '';
+}
+
+it('marks Institute Settings in the sidebar as having closed sub-menus on other pages', function () {
+    expect(instituteSettingsSidebarItemClasses(GradeScaleSettings::getUrl()))
+        ->toContain(InstituteSettingsPage::HAS_SUB_MENU_CLASS)
+        ->not->toContain('fi-sidebar-item-has-active-child-items');
+});
+
+it('marks Institute Settings in the sidebar as having open sub-menus on a sub-menu page', function () {
+    expect(instituteSettingsSidebarItemClasses(ResultSettings::getUrl()))
+        ->toContain(InstituteSettingsPage::HAS_SUB_MENU_CLASS)
+        ->toContain('fi-sidebar-item-has-active-child-items');
 });
 
 it('saves only its own page, leaving the settings of the other sub-menus as they were', function () {
