@@ -19,7 +19,7 @@ class ManageClassFeeStructures extends AdminManageClassFeeStructures
     {
         parent::mount();
 
-        abort_unless(in_array($this->classId, FeeStructureResource::ownClassIds(), true), 403);
+        abort_unless(FeeStructureResource::isOwnClass($this->classId), 403);
     }
 
     protected function canGenerateInvoices(): bool

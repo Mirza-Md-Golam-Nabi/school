@@ -9,7 +9,6 @@ use App\Actions\ResolveDefaultPromotionOptionalSubjects;
 use App\Actions\ResolvePromotionRollAction;
 use App\Actions\UndoStudentPromotionAction;
 use App\Enums\ExamConfigType;
-use App\Enums\PaymentMethod;
 use App\Enums\Permissions\ProfilePermission;
 use App\Enums\PromotionRollScope;
 use App\Enums\PromotionStatus;
@@ -33,7 +32,6 @@ use App\Models\StudentProfile;
 use BackedEnum;
 use Closure;
 use Filament\Actions\Action;
-use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -423,19 +421,7 @@ class PromoteStudentsForClass extends Page implements HasTable
                         default => $this->resolveMeritRoll($record) ?? $record->roll_no,
                     },
                     'remarks' => null,
-                    'fee_package_id' => null,
-                    'fee_structure_ids' => [],
-                    'fee_months' => [1],
-                    'waive_previous_dues' => false,
-                    'previous_dues_paid' => null,
-                    'previous_dues_waiver_reason' => null,
-                    'total_waiver' => null,
-                    'waiver_reason' => null,
-                    'amount_paid' => null,
-                    'payment_method' => PaymentMethod::Cash->value,
-                    'receipt_no' => 'RCP-'.strtoupper(uniqid()),
-                    'payment_date' => now()->toDateString(),
-                    'transaction_id' => null,
+                    ...self::feeCollectionDefaults([1]),
                 ];
             })
             ->schema([
@@ -748,40 +734,11 @@ class PromoteStudentsForClass extends Page implements HasTable
                     ->afterStateUpdated($afterChange)
                     ->visible(fn (Get $get): bool => self::hasFeeStructureSelected($get)),
 
-                TextInput::make('amount_paid')
-                    ->label('Amount Received')
-                    ->helperText('Discount বাদ দিয়ে নিজে থেকে বসে। কম দিলে বাকিটা due থাকবে; ০ বা খালি রাখলে (আর কোনো Discount না দিলে) শুধু ইনভয়েস তৈরি হবে।')
-                    ->numeric()
-                    ->prefix('৳')
-                    ->minValue(0)
-                    ->maxValue(fn (Get $get, StudentProfile $record): float => $this->feeBill($get, $record)['payable'])
-                    ->live(onBlur: true)
-                    ->visible(fn (Get $get): bool => self::hasFeeStructureSelected($get)),
+                self::amountReceivedInput(fn (Get $get, StudentProfile $record): float => $this->feeBill($get, $record)['payable']),
 
                 self::waiverReasonInput(),
 
-                Select::make('payment_method')
-                    ->label('Payment Method')
-                    ->options(PaymentMethod::class)
-                    ->required(fn (Get $get): bool => $this->isReceivingPayment($get))
-                    ->visible(fn (Get $get): bool => $this->isReceivingPayment($get)),
-
-                TextInput::make('receipt_no')
-                    ->label('Receipt No.')
-                    ->required(fn (Get $get): bool => $this->isReceivingPayment($get))
-                    ->rules([Rule::unique(FeePayment::class, 'receipt_no')])
-                    ->visible(fn (Get $get): bool => $this->isReceivingPayment($get)),
-
-                DatePicker::make('payment_date')
-                    ->label('Payment Date')
-                    ->native(false)
-                    ->required(fn (Get $get): bool => $this->isReceivingPayment($get))
-                    ->visible(fn (Get $get): bool => $this->isReceivingPayment($get)),
-
-                TextInput::make('transaction_id')
-                    ->label('Transaction / Cheque No.')
-                    ->placeholder('For bKash/Nagad/Cheque')
-                    ->visible(fn (Get $get): bool => $this->isReceivingPayment($get)),
+                ...self::paymentDetailInputs(fn (Get $get): bool => $this->isReceivingPayment($get)),
             ]);
     }
 

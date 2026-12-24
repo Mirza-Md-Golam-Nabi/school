@@ -101,17 +101,28 @@ class ClassTeacherPromotion
      */
     public static function canUndo(?User $user, StudentProfile $student, StudentClassHistory $history): bool
     {
-        if ($history->status !== PromotionStatus::Promoted) {
-            return false;
-        }
+        return static::allows(
+            static::targetForSource($user, (int) $history->class_id),
+            $history->status,
+            (int) $student->current_class_id,
+            $student->current_section_id ? (int) $student->current_section_id : null,
+        );
+    }
 
-        $target = static::targetForSource($user, (int) $history->class_id);
+    /**
+     * Whether a promotion with this status into this class and section is
+     * one the class teacher of the target may make: Promoted only, into
+     * their class, and into their own section for a section's teacher.
+     *
+     * @param  array{target: Classes, source: Classes, section_ids: list<int>|null}|null  $target
+     */
+    public static function allows(?array $target, PromotionStatus|string|null $status, int $classId, ?int $sectionId): bool
+    {
+        $status = is_string($status) ? PromotionStatus::tryFrom($status) : $status;
 
-        if (! $target || (int) $student->current_class_id !== $target['target']->id) {
-            return false;
-        }
-
-        return $target['section_ids'] === null
-            || in_array((int) $student->current_section_id, $target['section_ids'], true);
+        return $target !== null
+            && $status === PromotionStatus::Promoted
+            && $classId === $target['target']->id
+            && ($target['section_ids'] === null || in_array($sectionId, $target['section_ids'], true));
     }
 }

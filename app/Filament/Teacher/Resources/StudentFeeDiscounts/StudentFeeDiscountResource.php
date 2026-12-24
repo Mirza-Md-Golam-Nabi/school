@@ -4,13 +4,12 @@ namespace App\Filament\Teacher\Resources\StudentFeeDiscounts;
 
 use App\Filament\Resources\StudentFeeDiscounts\Schemas\StudentFeeDiscountForm;
 use App\Filament\Resources\StudentFeeDiscounts\Tables\StudentFeeDiscountsTable;
-use App\Filament\Teacher\Concerns\ScopesToClassTeacherStudents;
+use App\Filament\Teacher\Concerns\LimitsToOwnClasses;
 use App\Filament\Teacher\Resources\StudentFeeDiscounts\Pages\CreateStudentFeeDiscount;
 use App\Filament\Teacher\Resources\StudentFeeDiscounts\Pages\EditStudentFeeDiscount;
 use App\Filament\Teacher\Resources\StudentFeeDiscounts\Pages\ListStudentFeeDiscounts;
 use App\Filament\Teacher\Resources\StudentFeeDiscounts\Pages\ManageClassStudentFeeDiscounts;
 use App\Models\StudentFeeDiscount;
-use App\Models\StudentProfile;
 use App\Traits\Permissions\HasEntityPermissions;
 use BackedEnum;
 use Filament\Resources\Resource;
@@ -26,8 +25,9 @@ use UnitEnum;
  */
 class StudentFeeDiscountResource extends Resource
 {
-    use HasEntityPermissions;
-    use ScopesToClassTeacherStudents;
+    use HasEntityPermissions, LimitsToOwnClasses {
+        LimitsToOwnClasses::canViewAny insteadof HasEntityPermissions;
+    }
 
     protected static ?string $model = StudentFeeDiscount::class;
 
@@ -39,31 +39,10 @@ class StudentFeeDiscountResource extends Resource
 
     protected static ?int $navigationSort = 4;
 
-    public static function canViewAny(): bool
-    {
-        return static::getViewAnyAuthorizationResponse()->allowed() && static::currentTeacherClassIds() !== [];
-    }
-
     public static function getEloquentQuery(): Builder
     {
         return parent::getEloquentQuery()
             ->whereHas('student', fn (Builder $query) => $query->whereIn('current_class_id', static::currentTeacherClassIds()));
-    }
-
-    /**
-     * @return array<int, int>
-     */
-    public static function ownClassIds(): array
-    {
-        return static::currentTeacherClassIds();
-    }
-
-    public static function isOwnStudent(mixed $studentId): bool
-    {
-        return filled($studentId) && StudentProfile::query()
-            ->whereKey($studentId)
-            ->whereIn('current_class_id', static::currentTeacherClassIds())
-            ->exists();
     }
 
     public static function form(Schema $schema): Schema

@@ -13,6 +13,6 @@ class ManageClassStudentFeeDiscounts extends AdminManageClassStudentFeeDiscounts
     {
         parent::mount();
 
-        abort_unless(in_array($this->classId, StudentFeeDiscountResource::ownClassIds(), true), 403);
+        abort_unless(StudentFeeDiscountResource::isOwnClass($this->classId), 403);
     }
 }

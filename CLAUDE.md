@@ -514,6 +514,19 @@ php artisan permission:cache-reset
 - **make command ব্যবহার করো** - `php artisan make:model`, `make:migration` ইত্যাদি
 - **Filament Resource** - admin panel-এর জন্য সবসময় Filament Resource তৈরি করো
 - **Documentation সবসময় আপডেট রাখো** - নিচের নিয়ম দেখো (user প্রতিবার মনে করিয়ে দেবে না)
+- **DRY - কোড ডুপ্লিকেট নয়** - নিচের নিয়ম দেখো (user প্রতিবার মনে করিয়ে দেবে না)
+
+---
+
+## DRY - কোড ডুপ্লিকেট নয় (বাধ্যতামূলক)
+
+সব কোড DRY ধাঁচে লেখো। একই লজিক, ফর্ম, action বা query দুই জায়গায় কপি-পেস্ট করবে না - user না বললেও।
+
+- **লেখার আগে খোঁজো:** নতুন কিছু লেখার আগে `grep` করে দেখো একই কাজের কোড (Action, trait / Concern, Schema, Table, action builder, Support class) আগে থেকে আছে কি না। থাকলে সেটাই ব্যবহার করো বা প্যারামিটার যোগ করে বাড়াও, নতুন কপি নয়।
+- **Admin ও Teacher / Student প্যানেল:** একই ফিচার অন্য প্যানেলে লাগলে admin-এর Page / Resource page extend করো, Schema / Table-এ প্যারামিটার দাও (যেমন `?Closure $classOptionsUsing`), আর শুধু যেটুকু আলাদা সেটুকু hook method override করো। ফর্ম বা action কপি করবে না।
+- **কোথায় রাখবে:** business logic → `app/Actions/`; একাধিক Filament page / form-এর অংশ → `app/Filament/Concerns/` (বা প্যানেলের `Concerns/`) trait; একাধিক page-এর header / row action → resource-এর `Actions/` folder-এ static builder (যেমন `FeeStructureActions`, `FeeDefaultActions`); নিয়ম বা হিসাব → `app/Support/`।
+- **দুই জায়গায় একই ৫+ লাইন** (ফর্মের ঘর, validation, guard, notification, query) দেখলে shared method-এ নাও। একই ধরনের গার্ড বা যাচাই একটা method-এ রাখো যেটা সবাই ডাকে।
+- **নিজের কোড যাচাই:** কাজ শেষ বলার আগে নতুন / বদলানো ফাইলগুলো মিলিয়ে দেখো কোথাও কপি হয়েছে কি না। আগে থেকে থাকা ডুপ্লিকেশন সংশ্লিষ্ট কোডে হাত দিলে সাথে ঠিক করো, নইলে user-কে জানাও।
 
 ---
 

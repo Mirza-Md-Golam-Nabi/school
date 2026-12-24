@@ -17,7 +17,7 @@ class ListStudentFeeDiscounts extends AdminListStudentFeeDiscounts
     protected function getViewData(): array
     {
         $classes = parent::getViewData()['classes']
-            ->filter(fn (Classes $class): bool => in_array($class->id, StudentFeeDiscountResource::ownClassIds(), true))
+            ->filter(fn (Classes $class): bool => StudentFeeDiscountResource::isOwnClass($class->id))
             ->values();
 
         return ['classes' => $classes];

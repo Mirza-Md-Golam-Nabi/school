@@ -2,12 +2,10 @@
 
 namespace App\Filament\Teacher\Pages;
 
-use App\Enums\Permissions\FeePermission;
 use App\Enums\PromotionStatus;
 use App\Filament\Pages\BulkPromoteStudentsForClass;
-use App\Models\Classes;
+use App\Filament\Teacher\Concerns\PromotesIntoOwnClass;
 use App\Models\StudentProfile;
-use App\Support\ClassTeacherPromotion;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Collection;
@@ -20,30 +18,20 @@ use Illuminate\Support\Collection;
  */
 class TeacherBulkPromoteStudentsForClass extends BulkPromoteStudentsForClass
 {
+    use PromotesIntoOwnClass;
+
     protected static ?string $slug = 'promote-into-my-class/bulk';
-
-    /**
-     * @var array{target: Classes, source: Classes, section_ids: list<int>|null}|null
-     */
-    private ?array $target = null;
-
-    public static function canAccess(): bool
-    {
-        return ClassTeacherPromotion::targetsFor(auth()->user())->isNotEmpty();
-    }
 
     public function mount(): void
     {
-        abort_unless($this->target() !== null, 403);
+        $this->abortUnlessOwnTarget();
 
         parent::mount();
     }
 
     public function getTitle(): string|Htmlable
     {
-        $target = $this->target();
-
-        return 'Bulk Promote - '.($target ? $target['source']->name.' → '.$target['target']->name : 'Class');
+        return $this->ownTargetTitle('Bulk Promote');
     }
 
     public function getBreadcrumbs(): array
@@ -70,24 +58,17 @@ class TeacherBulkPromoteStudentsForClass extends BulkPromoteStudentsForClass
 
     public function getTargetClassOptions(): Collection
     {
-        $target = $this->target();
-
-        return collect($target ? [$target['target']->id => $target['target']->name] : []);
+        return collect($this->ownTargetClassOptions());
     }
 
     public function getSectionOptions(?int $classId): Collection
     {
-        $options = parent::getSectionOptions($classId);
-        $allowed = $this->target()['section_ids'] ?? null;
-
-        return $allowed === null
-            ? $options
-            : $options->filter(fn (string $name, int|string $sectionId): bool => in_array((int) $sectionId, $allowed, true));
+        return collect($this->onlyAllowedSections(parent::getSectionOptions($classId)->all()));
     }
 
     public function canCreateInvoices(): bool
     {
-        return (bool) auth()->user()?->can(FeePermission::CREATE_FEE_PAYMENTS->value);
+        return self::canTakeFees();
     }
 
     /**
@@ -98,48 +79,27 @@ class TeacherBulkPromoteStudentsForClass extends BulkPromoteStudentsForClass
      */
     protected function afterRowsFilled(EloquentCollection $students): void
     {
-        $allowed = $this->target()['section_ids'] ?? null;
-
-        if ($allowed === null) {
+        if ($this->allowedSectionIds() === null) {
             return;
         }
 
         foreach ($this->promotions as $studentId => $row) {
             $this->promotions[$studentId]['status'] = self::SKIP_STATUS;
-
-            if (! in_array((int) ($row['section_id'] ?? 0), $allowed, true)) {
-                $this->promotions[$studentId]['section_id'] = count($allowed) === 1 ? $allowed[0] : null;
-            }
+            $this->promotions[$studentId]['section_id'] = $this->allowedSectionOr(filled($row['section_id'] ?? null) ? (int) $row['section_id'] : null);
         }
     }
 
     protected function promotionRowsProblem(array $rows): ?string
     {
-        $target = $this->target();
         $sourceIds = $this->getStudents()->modelKeys();
 
         foreach ($rows as $studentId => $row) {
-            $sectionId = filled($row['section_id'] ?? null) ? (int) $row['section_id'] : null;
-
-            $allowed = $target
-                && in_array((int) $studentId, $sourceIds, true)
-                && ($row['status'] ?? null) === PromotionStatus::Promoted->value
-                && (int) ($row['class_id'] ?? 0) === $target['target']->id
-                && ($target['section_ids'] === null || in_array($sectionId, $target['section_ids'], true));
-
-            if (! $allowed) {
-                return 'শুধু নিজের ক্লাস'.(($target['section_ids'] ?? null) !== null ? ' ও সেকশনে (Section অবশ্যই দিন)' : '').' promote করতে পারবেন।';
+            if (! in_array((int) $studentId, $sourceIds, true)
+                || ! $this->allowsOwnPromotion($row['status'] ?? null, $row['class_id'] ?? null, $row['section_id'] ?? null)) {
+                return $this->notOwnPromotionMessage();
             }
         }
 
         return null;
-    }
-
-    /**
-     * @return array{target: Classes, source: Classes, section_ids: list<int>|null}|null
-     */
-    protected function target(): ?array
-    {
-        return $this->target ??= ClassTeacherPromotion::targetForSource(auth()->user(), $this->classId);
     }
 }

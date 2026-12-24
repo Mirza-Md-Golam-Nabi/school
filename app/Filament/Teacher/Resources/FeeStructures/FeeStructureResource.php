@@ -5,7 +5,7 @@ namespace App\Filament\Teacher\Resources\FeeStructures;
 use App\Enums\Permissions\FeePermission;
 use App\Filament\Resources\FeeStructures\Schemas\FeeStructureForm;
 use App\Filament\Resources\FeeStructures\Tables\FeeStructuresTable;
-use App\Filament\Teacher\Concerns\ScopesToClassTeacherStudents;
+use App\Filament\Teacher\Concerns\LimitsToOwnClasses;
 use App\Filament\Teacher\Resources\FeeStructures\Pages\CreateFeeStructure;
 use App\Filament\Teacher\Resources\FeeStructures\Pages\EditFeeStructure;
 use App\Filament\Teacher\Resources\FeeStructures\Pages\ListFeeStructures;
@@ -27,8 +27,9 @@ use UnitEnum;
  */
 class FeeStructureResource extends Resource
 {
-    use HasEntityPermissions;
-    use ScopesToClassTeacherStudents;
+    use HasEntityPermissions, LimitsToOwnClasses {
+        LimitsToOwnClasses::canViewAny insteadof HasEntityPermissions;
+    }
 
     protected static ?string $model = FeeStructure::class;
 
@@ -40,22 +41,9 @@ class FeeStructureResource extends Resource
 
     protected static ?int $navigationSort = 3;
 
-    public static function canViewAny(): bool
-    {
-        return static::getViewAnyAuthorizationResponse()->allowed() && static::currentTeacherClassIds() !== [];
-    }
-
     public static function getEloquentQuery(): Builder
     {
         return parent::getEloquentQuery()->whereIn('class_id', static::currentTeacherClassIds());
-    }
-
-    /**
-     * @return array<int, int>
-     */
-    public static function ownClassIds(): array
-    {
-        return static::currentTeacherClassIds();
     }
 
     public static function canGenerateInvoices(): bool

@@ -2,11 +2,10 @@
 
 namespace App\Filament\Teacher\Pages;
 
-use App\Enums\Permissions\FeePermission;
 use App\Enums\PromotionStatus;
 use App\Filament\Pages\PromoteStudentsForClass;
+use App\Filament\Teacher\Concerns\PromotesIntoOwnClass;
 use App\Filament\Teacher\Resources\FeeStructures\FeeStructureResource;
-use App\Models\Classes;
 use App\Models\StudentProfile;
 use App\Support\ClassTeacherPromotion;
 use Filament\Actions\Action;
@@ -19,30 +18,20 @@ use Filament\Notifications\Notification;
  */
 class TeacherPromoteStudentsForClass extends PromoteStudentsForClass
 {
+    use PromotesIntoOwnClass;
+
     protected static ?string $slug = 'promote-into-my-class/students';
-
-    /**
-     * @var array{target: Classes, source: Classes, section_ids: list<int>|null}|null
-     */
-    private ?array $target = null;
-
-    public static function canAccess(): bool
-    {
-        return ClassTeacherPromotion::targetsFor(auth()->user())->isNotEmpty();
-    }
 
     public function mount(): void
     {
         parent::mount();
 
-        abort_unless($this->target() !== null, 403);
+        $this->abortUnlessOwnTarget();
     }
 
     public function getTitle(): string
     {
-        $target = $this->target();
-
-        return 'Promote - '.($target ? $target['source']->name.' → '.$target['target']->name : 'Class');
+        return $this->ownTargetTitle('Promote');
     }
 
     public function getBreadcrumbs(): array
@@ -78,65 +67,39 @@ class TeacherPromoteStudentsForClass extends PromoteStudentsForClass
 
     protected function targetClassOptions(): array
     {
-        $target = $this->target();
-
-        return $target ? [$target['target']->id => $target['target']->name] : [];
+        return $this->ownTargetClassOptions();
     }
 
     protected function sectionOptionsFor(int $classId): array
     {
-        $options = parent::sectionOptionsFor($classId);
-        $allowed = $this->target()['section_ids'] ?? null;
-
-        return $allowed === null
-            ? $options
-            : array_filter($options, fn (int|string $sectionId): bool => in_array((int) $sectionId, $allowed, true), ARRAY_FILTER_USE_KEY);
+        return $this->onlyAllowedSections(parent::sectionOptionsFor($classId));
     }
 
     protected function sectionRequiredFor(int $classId): bool
     {
-        return ($this->target()['section_ids'] ?? null) !== null;
+        return $this->allowedSectionIds() !== null;
     }
 
-    /**
-     * A section teacher's students go to their own section: the same-named
-     * one when the admin's rule picks it, otherwise their only section.
-     */
     protected function resolveDefaultSectionId(StudentProfile $record, ?int $targetClassId): ?int
     {
-        $sectionId = parent::resolveDefaultSectionId($record, $targetClassId);
-        $allowed = $this->target()['section_ids'] ?? null;
-
-        if ($allowed === null || in_array((int) $sectionId, $allowed, true)) {
-            return $sectionId;
-        }
-
-        return count($allowed) === 1 ? $allowed[0] : null;
+        return $this->allowedSectionOr(parent::resolveDefaultSectionId($record, $targetClassId));
     }
 
     protected function canCollectFees(): bool
     {
-        return (bool) auth()->user()?->can(FeePermission::CREATE_FEE_PAYMENTS->value);
+        return self::canTakeFees();
     }
 
     protected function guardPromotion(StudentProfile $record, array $data, PromotionStatus $status, Action $action): void
     {
-        $target = $this->target();
-        $sectionId = filled($data['section_id'] ?? null) ? (int) $data['section_id'] : null;
-
-        $allowed = $target
-            && $status === PromotionStatus::Promoted
-            && (int) $record->current_class_id === $target['source']->id
-            && (int) ($data['class_id'] ?? 0) === $target['target']->id
-            && ($target['section_ids'] === null || in_array($sectionId, $target['section_ids'], true));
-
-        if ($allowed) {
+        if ((int) $record->current_class_id === ($this->target()['source']->id ?? null)
+            && $this->allowsOwnPromotion($status, $data['class_id'] ?? null, $data['section_id'] ?? null)) {
             return;
         }
 
         Notification::make()
             ->danger()
-            ->title('শুধু নিজের ক্লাস'.(($target['section_ids'] ?? null) !== null ? ' ও সেকশনে' : '').' promote করতে পারবেন।')
+            ->title($this->notOwnPromotionMessage())
             ->send();
 
         $action->halt();
@@ -152,13 +115,5 @@ class TeacherPromoteStudentsForClass extends PromoteStudentsForClass
     public function feeStructuresUrl(): ?string
     {
         return FeeStructureResource::canViewAny() ? FeeStructureResource::getUrl('index') : null;
-    }
-
-    /**
-     * @return array{target: Classes, source: Classes, section_ids: list<int>|null}|null
-     */
-    protected function target(): ?array
-    {
-        return $this->target ??= ClassTeacherPromotion::targetForSource(auth()->user(), $this->classId);
     }
 }

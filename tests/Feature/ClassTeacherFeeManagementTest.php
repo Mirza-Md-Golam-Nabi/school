@@ -114,7 +114,7 @@ it('generates monthly invoices only for the teacher own class and only with the 
     Livewire::withQueryParams(['class' => $ownClass->id])
         ->test(ManageClassStudentFeeInvoices::class)
         ->callAction('generateInvoices', ['invoice_type' => 'monthly', 'month' => 3, 'year' => $this->year])
-        ->assertNotified('Invoices generated');
+        ->assertNotified('Monthly invoices generated');
 
     expect(StudentFeeInvoice::where('student_id', $ownStudent->id)->where('month', 3)->exists())->toBeTrue()
         ->and(StudentFeeInvoice::where('student_id', $otherStudent->id)->exists())->toBeFalse();
@@ -189,4 +189,24 @@ it('lets a class teacher with the waiver permission waive a fee from the class i
         ->assertHasNoActionErrors();
 
     expect((float) $invoice->fresh()->waiver_amount)->toBe(150.0);
+});
+
+it('generates a one-time fee only for the teacher own class', function () {
+    $teacher = createInvoiceTestTeacher('Own Teacher', ['generate_fee_invoices']);
+    $ownClass = createInvoiceTestClass($teacher);
+    $otherClass = createInvoiceTestClass();
+    $ownStudent = createInvoiceTestStudent($ownClass, 1);
+    $otherStudent = createInvoiceTestStudent($otherClass, 1);
+    $sessionFee = FeeType::create(['name' => 'Session Fee', 'is_monthly' => false, 'is_active' => true]);
+    FeeStructure::create(['class_id' => $ownClass->id, 'fee_type_id' => $sessionFee->id, 'amount' => 900, 'session_year' => $this->year, 'is_active' => true]);
+    FeeStructure::create(['class_id' => $otherClass->id, 'fee_type_id' => $sessionFee->id, 'amount' => 900, 'session_year' => $this->year, 'is_active' => true]);
+    $this->actingAs($teacher->user);
+
+    Livewire::withQueryParams(['class' => $ownClass->id])
+        ->test(ManageClassStudentFeeInvoices::class)
+        ->callAction('generateInvoices', ['invoice_type' => 'one_time', 'fee_type_id' => $sessionFee->id, 'year' => $this->year])
+        ->assertNotified('One-time invoices generated');
+
+    expect(StudentFeeInvoice::where('student_id', $ownStudent->id)->where('fee_type_id', $sessionFee->id)->exists())->toBeTrue()
+        ->and(StudentFeeInvoice::where('student_id', $otherStudent->id)->exists())->toBeFalse();
 });

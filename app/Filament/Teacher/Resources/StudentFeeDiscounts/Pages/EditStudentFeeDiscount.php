@@ -4,9 +4,7 @@ namespace App\Filament\Teacher\Resources\StudentFeeDiscounts\Pages;
 
 use App\Filament\Teacher\Resources\StudentFeeDiscounts\StudentFeeDiscountResource;
 use Filament\Actions\DeleteAction;
-use Filament\Notifications\Notification;
 use Filament\Resources\Pages\EditRecord;
-use Filament\Support\Exceptions\Halt;
 
 class EditStudentFeeDiscount extends EditRecord
 {
@@ -27,14 +25,7 @@ class EditStudentFeeDiscount extends EditRecord
      */
     protected function mutateFormDataBeforeSave(array $data): array
     {
-        if (! StudentFeeDiscountResource::isOwnStudent($data['student_id'] ?? null)) {
-            Notification::make()
-                ->danger()
-                ->title('শুধু নিজের ক্লাসের student-কে ছাড় দিতে পারবেন।')
-                ->send();
-
-            throw new Halt;
-        }
+        StudentFeeDiscountResource::haltUnlessOwn(StudentFeeDiscountResource::isOwnStudent($data['student_id'] ?? null), 'শুধু নিজের ক্লাসের student-কে ছাড় দিতে পারবেন।');
 
         return $data;
     }

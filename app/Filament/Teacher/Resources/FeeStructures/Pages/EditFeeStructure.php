@@ -4,9 +4,7 @@ namespace App\Filament\Teacher\Resources\FeeStructures\Pages;
 
 use App\Filament\Teacher\Resources\FeeStructures\FeeStructureResource;
 use Filament\Actions\DeleteAction;
-use Filament\Notifications\Notification;
 use Filament\Resources\Pages\EditRecord;
-use Filament\Support\Exceptions\Halt;
 
 class EditFeeStructure extends EditRecord
 {
@@ -27,14 +25,7 @@ class EditFeeStructure extends EditRecord
      */
     protected function mutateFormDataBeforeSave(array $data): array
     {
-        if (! in_array((int) ($data['class_id'] ?? 0), FeeStructureResource::ownClassIds(), true)) {
-            Notification::make()
-                ->danger()
-                ->title('শুধু নিজের ক্লাসের Fee Structure রাখতে পারবেন।')
-                ->send();
-
-            throw new Halt;
-        }
+        FeeStructureResource::haltUnlessOwn(FeeStructureResource::isOwnClass($data['class_id'] ?? null), 'শুধু নিজের ক্লাসের Fee Structure রাখতে পারবেন।');
 
         return $data;
     }

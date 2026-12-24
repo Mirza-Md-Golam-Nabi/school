@@ -4,8 +4,6 @@ namespace App\Filament\Teacher\Resources\StudentFeeDiscounts\Pages;
 
 use App\Filament\Resources\StudentFeeDiscounts\Pages\CreateStudentFeeDiscount as AdminCreateStudentFeeDiscount;
 use App\Filament\Teacher\Resources\StudentFeeDiscounts\StudentFeeDiscountResource;
-use Filament\Notifications\Notification;
-use Filament\Support\Exceptions\Halt;
 use Illuminate\Database\Eloquent\Model;
 
 class CreateStudentFeeDiscount extends AdminCreateStudentFeeDiscount
@@ -17,14 +15,7 @@ class CreateStudentFeeDiscount extends AdminCreateStudentFeeDiscount
      */
     protected function handleRecordCreation(array $data): Model
     {
-        if (! StudentFeeDiscountResource::isOwnStudent($data['student_id'] ?? null)) {
-            Notification::make()
-                ->danger()
-                ->title('শুধু নিজের ক্লাসের student-কে ছাড় দিতে পারবেন।')
-                ->send();
-
-            throw new Halt;
-        }
+        StudentFeeDiscountResource::haltUnlessOwn(StudentFeeDiscountResource::isOwnStudent($data['student_id'] ?? null), 'শুধু নিজের ক্লাসের student-কে ছাড় দিতে পারবেন।');
 
         return parent::handleRecordCreation($data);
     }

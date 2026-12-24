@@ -20,9 +20,10 @@ class GenerateOneTimeFeeInvoicesForAllClassesAction
      * creation (including discount resolution, duplicate skipping, and notifications)
      * to GenerateOneTimeFeeInvoicesAction so that logic exists in exactly one place.
      *
+     * @param  array<int, int>|null  $classIds  only these classes (a class teacher's own); null = every class
      * @return array{generated: int, skipped: int}
      */
-    public function handle(int $feeTypeId, int $year): array
+    public function handle(int $feeTypeId, int $year, ?array $classIds = null): array
     {
         $feeType = FeeType::findOrFail($feeTypeId);
 
@@ -33,6 +34,7 @@ class GenerateOneTimeFeeInvoicesForAllClassesAction
         $structures = FeeStructure::where('fee_type_id', $feeTypeId)
             ->where('session_year', $year)
             ->where('is_active', true)
+            ->when($classIds !== null, fn ($q) => $q->whereIn('class_id', $classIds))
             ->whereHas('class', fn ($q) => $q->active())
             ->with('class')
             ->get()

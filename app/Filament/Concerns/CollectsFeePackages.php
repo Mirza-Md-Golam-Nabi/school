@@ -4,14 +4,17 @@ namespace App\Filament\Concerns;
 
 use App\Actions\CollectFeeCounterPackageAction;
 use App\Actions\CollectPromotionFeesAction;
+use App\Enums\PaymentMethod;
 use App\Enums\Permissions\FeePermission;
 use App\Models\FeePackage;
+use App\Models\FeePayment;
 use App\Models\FeeStructure;
 use App\Models\StudentFeeInvoice;
 use App\Models\StudentProfile;
 use Carbon\Carbon;
 use Closure;
 use Filament\Forms\Components\Checkbox;
+use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -23,6 +26,7 @@ use Filament\Schemas\Components\Utilities\Set;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Collection;
 use Illuminate\Support\HtmlString;
+use Illuminate\Validation\Rule;
 
 /**
  * The "Fee Package" part of a fee collection form, shared by the Promote
@@ -38,6 +42,85 @@ use Illuminate\Support\HtmlString;
  */
 trait CollectsFeePackages
 {
+    /**
+     * Starting values of a fee collection form's fields (package, fees,
+     * old dues, discount and payment) - the Promote modal and the
+     * new-admission fee step.
+     *
+     * @param  array<int, int|string>  $months
+     * @return array<string, mixed>
+     */
+    protected static function feeCollectionDefaults(array $months = []): array
+    {
+        return [
+            'fee_package_id' => null,
+            'fee_structure_ids' => [],
+            'fee_months' => $months,
+            'waive_previous_dues' => false,
+            'previous_dues_paid' => null,
+            'previous_dues_waiver_reason' => null,
+            'total_waiver' => null,
+            'waiver_reason' => null,
+            'amount_paid' => null,
+            'payment_method' => PaymentMethod::Cash->value,
+            'receipt_no' => 'RCP-'.strtoupper(uniqid()),
+            'payment_date' => now()->toDateString(),
+            'transaction_id' => null,
+        ];
+    }
+
+    /**
+     * "Amount Received" for new fees: filled in after the discount, up to
+     * $maxValue (a Filament closure giving the payable bill).
+     */
+    protected static function amountReceivedInput(Closure $maxValue): TextInput
+    {
+        return TextInput::make('amount_paid')
+            ->label('Amount Received')
+            ->helperText('Discount বাদ দিয়ে নিজে থেকে বসে। কম দিলে বাকিটা due থাকবে; ০ বা খালি রাখলে (আর কোনো Discount না দিলে) শুধু ইনভয়েস তৈরি হবে।')
+            ->numeric()
+            ->prefix('৳')
+            ->minValue(0)
+            ->maxValue($maxValue)
+            ->live(onBlur: true)
+            ->visible(fn (Get $get): bool => self::hasFeeStructureSelected($get));
+    }
+
+    /**
+     * Payment Method, Receipt No., Payment Date and Transaction - shown and
+     * required while $receiving (a Filament closure) says money or a
+     * discount is being taken.
+     *
+     * @return array<int, Component>
+     */
+    protected static function paymentDetailInputs(Closure $receiving): array
+    {
+        return [
+            Select::make('payment_method')
+                ->label('Payment Method')
+                ->options(PaymentMethod::class)
+                ->required($receiving)
+                ->visible($receiving),
+
+            TextInput::make('receipt_no')
+                ->label('Receipt No.')
+                ->required($receiving)
+                ->rules([Rule::unique(FeePayment::class, 'receipt_no')])
+                ->visible($receiving),
+
+            DatePicker::make('payment_date')
+                ->label('Payment Date')
+                ->native(false)
+                ->required($receiving)
+                ->visible($receiving),
+
+            TextInput::make('transaction_id')
+                ->label('Transaction / Cheque No.')
+                ->placeholder('For bKash/Nagad/Cheque')
+                ->visible($receiving),
+        ];
+    }
+
     protected static function feePackageSelect(Closure $context, Closure $afterChange): Select
     {
         return Select::make('fee_package_id')

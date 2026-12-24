@@ -3,7 +3,6 @@
 namespace App\Filament\Resources\StudentProfiles\Concerns;
 
 use App\Actions\CollectPromotionFeesAction;
-use App\Enums\PaymentMethod;
 use App\Enums\Permissions\FeePermission;
 use App\Filament\Concerns\CollectsFeePackages;
 use App\Filament\Concerns\CollectsFeePaymentWaivers;
@@ -13,15 +12,11 @@ use App\Models\FeePayment;
 use App\Models\StudentProfile;
 use App\Support\AcademicSession;
 use Filament\Actions\Action;
-use Filament\Forms\Components\DatePicker;
-use Filament\Forms\Components\Select;
-use Filament\Forms\Components\TextInput;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Notifications\Notification;
 use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
-use Illuminate\Validation\Rule;
 
 /**
  * The "Admission Fee" step of the new-student form: the fees of the new
@@ -55,21 +50,7 @@ trait HasAdmissionFeeStep
      */
     protected static function admissionFeeDefaults(): array
     {
-        return [
-            'fee_package_id' => null,
-            'fee_structure_ids' => [],
-            'fee_months' => [],
-            'waive_previous_dues' => false,
-            'previous_dues_paid' => null,
-            'previous_dues_waiver_reason' => null,
-            'total_waiver' => null,
-            'waiver_reason' => null,
-            'amount_paid' => null,
-            'payment_method' => PaymentMethod::Cash->value,
-            'receipt_no' => 'RCP-'.strtoupper(uniqid()),
-            'payment_date' => now()->toDateString(),
-            'transaction_id' => null,
-        ];
+        return self::feeCollectionDefaults();
     }
 
     /**
@@ -167,40 +148,11 @@ trait HasAdmissionFeeStep
                 ->afterStateUpdated($afterChange)
                 ->visible(fn (Get $get): bool => self::hasFeeStructureSelected($get)),
 
-            TextInput::make('amount_paid')
-                ->label('Amount Received')
-                ->helperText('Discount বাদ দিয়ে নিজে থেকে বসে। কম দিলে বাকিটা due থাকবে; ০ বা খালি রাখলে (আর কোনো Discount না দিলে) শুধু ইনভয়েস তৈরি হবে।')
-                ->numeric()
-                ->prefix('৳')
-                ->minValue(0)
-                ->maxValue(fn (Get $get): float => $bill($get)['payable'])
-                ->live(onBlur: true)
-                ->visible(fn (Get $get): bool => self::hasFeeStructureSelected($get)),
+            self::amountReceivedInput(fn (Get $get): float => $bill($get)['payable']),
 
             self::waiverReasonInput(),
 
-            Select::make('payment_method')
-                ->label('Payment Method')
-                ->options(PaymentMethod::class)
-                ->required($receiving)
-                ->visible($receiving),
-
-            TextInput::make('receipt_no')
-                ->label('Receipt No.')
-                ->required($receiving)
-                ->rules([Rule::unique(FeePayment::class, 'receipt_no')])
-                ->visible($receiving),
-
-            DatePicker::make('payment_date')
-                ->label('Payment Date')
-                ->native(false)
-                ->required($receiving)
-                ->visible($receiving),
-
-            TextInput::make('transaction_id')
-                ->label('Transaction / Cheque No.')
-                ->placeholder('For bKash/Nagad/Cheque')
-                ->visible($receiving),
+            ...self::paymentDetailInputs($receiving),
         ];
     }
 
