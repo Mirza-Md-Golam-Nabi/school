@@ -63,7 +63,7 @@ it('pre-fills the class and student selects on the fee-payments create page from
 
     $class = Classes::create(['name' => 'Class Seven', 'order' => 7]);
     $student = StudentProfile::create([
-        'user_id' => User::factory()->create(['user_type' => UserType::Student, 'is_active' => true])->id,
+        'user_id' => User::factory()->create(['name' => 'Rahim Uddin', 'user_type' => UserType::Student, 'is_active' => true])->id,
         'roll_no' => 3,
         'current_class_id' => $class->id,
         'session_year' => now()->year,
@@ -78,5 +78,5 @@ it('pre-fills the class and student selects on the fee-payments create page from
 
     $response = $this->actingAs($admin)->get($url);
 
-    $response->assertOk()->assertSee($student->user->name);
+    $response->assertOk()->assertSee('Rahim Uddin');
 });
