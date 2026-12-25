@@ -3,8 +3,10 @@
 namespace App\Support;
 
 use App\Enums\Permissions\AcademicPermission;
+use App\Enums\Permissions\DocumentPermission;
 use App\Models\Classes;
 use App\Models\Exam;
+use App\Models\StudentProfile;
 use App\Models\TeacherSubject;
 use App\Models\User;
 
@@ -49,6 +51,32 @@ class ClassTeacherAccess
     public static function canSeeStudentsOf(User $user, ?int $classId): bool
     {
         return $user->can('view_student_profiles') || static::isClassTeacherOf($user, $classId);
+    }
+
+    /**
+     * Whether the user may issue certificates to the student: with the admin
+     * permission to anyone, or as their class teacher while the admin gives
+     * the role that permission.
+     */
+    public static function canIssueCertificatesTo(User $user, StudentProfile $student): bool
+    {
+        return $user->can(DocumentPermission::ISSUE_STUDENT_CERTIFICATES->value)
+            || static::canHandleOwnClassCertificatesOf($user, $student);
+    }
+
+    /**
+     * Whether the user may see and print the student's certificates.
+     */
+    public static function canSeeCertificatesOf(User $user, StudentProfile $student): bool
+    {
+        return $user->can(DocumentPermission::VIEW_STUDENT_CERTIFICATES->value)
+            || static::canHandleOwnClassCertificatesOf($user, $student);
+    }
+
+    private static function canHandleOwnClassCertificatesOf(User $user, StudentProfile $student): bool
+    {
+        return $user->can(DocumentPermission::CLASS_TEACHER_ISSUE_CERTIFICATES->value)
+            && static::isClassTeacherOf($user, $student->current_class_id);
     }
 
     /**

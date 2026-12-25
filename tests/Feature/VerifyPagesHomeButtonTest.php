@@ -18,6 +18,7 @@ it('ends every QR verification page with a button back to the home page', functi
     'admit card' => ['admit-cards.verify', ['token' => 'UNKNOWN1']],
     'id card' => ['id-cards.verify', ['token' => 'UNKNOWN1']],
     'transfer certificate' => ['transfer-certificates.verify', ['code' => 'UNKNOWN1']],
+    'student certificate' => ['student-certificates.verify', ['code' => 'UNKNOWN1']],
 ]);
 
 it('puts a student panel login button to the right of the home button on student documents', function (string $routeName, array $parameters): void {

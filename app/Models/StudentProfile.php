@@ -198,6 +198,11 @@ class StudentProfile extends Model
         return $this->hasMany(TransferCertificate::class, 'student_id');
     }
 
+    public function certificates(): HasMany
+    {
+        return $this->hasMany(StudentCertificate::class, 'student_id');
+    }
+
     public function feeInvoices(): HasMany
     {
         return $this->hasMany(StudentFeeInvoice::class, 'student_id');

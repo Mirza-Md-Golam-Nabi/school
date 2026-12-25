@@ -9,6 +9,7 @@ use App\Models\Classes;
 use App\Models\Exam;
 use App\Models\Marksheet;
 use App\Models\StaffProfile;
+use App\Models\StudentCertificate;
 use App\Models\StudentProfile;
 use App\Models\TeacherProfile;
 use App\Models\User;
@@ -65,6 +66,10 @@ class AppServiceProvider extends ServiceProvider
         // One student's marksheet PDF: the admin-panel permission, or whoever
         // may see the marksheet exam's results (exam's Marksheets tab).
         Gate::define('view-marksheet-pdf', fn (User $user, Marksheet $marksheet): bool => $user->can('view_marksheets') || ($marksheet->exam !== null && ClassTeacherAccess::canSeeResultsOf($user, $marksheet->exam)));
+
+        // One student certificate's PDF: the admin-panel permission, or the
+        // student's class teacher who may issue certificates.
+        Gate::define('view-student-certificate-pdf', fn (User $user, StudentCertificate $certificate): bool => $certificate->student !== null && ClassTeacherAccess::canSeeCertificatesOf($user, $certificate->student));
 
         // A lazy-loaded relation inside a loop is an N+1 query. Outside
         // production it throws, so it is caught in development and tests.

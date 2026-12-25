@@ -17,4 +17,14 @@ enum DocumentPermission: string
     case VIEW_TRANSFER_CERTIFICATES = 'view_transfer_certificates';
     case ISSUE_TRANSFER_CERTIFICATES = 'issue_transfer_certificates';
     case CANCEL_TRANSFER_CERTIFICATES = 'cancel_transfer_certificates';
+
+    case VIEW_STUDENT_CERTIFICATES = 'view_student_certificates';
+    case ISSUE_STUDENT_CERTIFICATES = 'issue_student_certificates';
+    case CANCEL_STUDENT_CERTIFICATES = 'cancel_student_certificates';
+
+    /**
+     * Lets a class teacher issue and print certificates for the students of
+     * their own class, from the teacher panel. No role has it by default.
+     */
+    case CLASS_TEACHER_ISSUE_CERTIFICATES = 'class_teacher_issue_certificates';
 }

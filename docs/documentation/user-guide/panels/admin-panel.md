@@ -68,7 +68,7 @@
 | Fee & Finance | Fee Types, Fee Discounts, Student Discounts, School Accounts, Fee Structures, Fee Packages, Fee Invoices, Fee Payments, Waiver Report | [৪. Fee & Finance](../features/04-fee-and-finance.md) |
 | Communication | Notices, Notification Status, FAQ | [৫. Communication](../features/05-communication.md), FAQ: [৫.৯ক](../features/05-communication.md#৫৯ক-faq---সাধারণ-প্রশ্ন-উত্তর) |
 | SMS | SMS Settings, SMS Vendors, Recharge Requests, Balance History, SMS Logs | [৬. SMS](../features/06-sms.md) |
-| Document Management | Admit Cards, Marksheets, Seat Plan, Student ID Card, Teacher ID Card, Staff ID Card, Attendance Report | [৭. Document Management](../features/07-document-management.md) |
+| Document Management | Admit Cards, Marksheets, Seat Plan, Student ID Card, Teacher ID Card, Staff ID Card, Attendance Report, Transfer Certificates, Certificates | [৭. Document Management](../features/07-document-management.md) |
 | HR & Staff Management | Leave Types, Leave Applications, Acting Admins, Public Holidays | [৮. HR & Staff](../features/08-hr-and-staff.md) |
 | Salary Management | Salary Components, Salary Structures, Salary Invoices, Salary Payments, Bulk Payments | [৯. Salary](../features/09-salary-management.md) |
 | Fund Management | Transaction Categories, Fund Transactions, Account Transfers, Account Ledger, Account Statement | [১০. Fund Management](../features/10-fund-management.md) |

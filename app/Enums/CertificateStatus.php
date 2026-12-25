@@ -5,7 +5,7 @@ namespace App\Enums;
 use Filament\Support\Contracts\HasColor;
 use Filament\Support\Contracts\HasLabel;
 
-enum TransferCertificateStatus: string implements HasColor, HasLabel
+enum CertificateStatus: string implements HasColor, HasLabel
 {
     case Issued = 'issued';
     case Cancelled = 'cancelled';

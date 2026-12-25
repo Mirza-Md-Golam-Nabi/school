@@ -2,11 +2,11 @@
 
 namespace App\Filament\Resources\StudentProfiles\Concerns;
 
-use App\Actions\BuildStudentFeeSummaryAction;
 use App\Actions\TransferCertificates\IssueTransferCertificateAction;
 use App\Enums\StudentConduct;
 use App\Enums\StudentStatus;
 use App\Enums\TransferCertificateReason;
+use App\Filament\Resources\StudentCertificates\Actions\CertificateActions;
 use App\Filament\Resources\TransferCertificates\Tables\TransferCertificatesTable;
 use App\Filament\Resources\TransferCertificates\TransferCertificateResource;
 use App\Models\StudentProfile;
@@ -16,8 +16,6 @@ use Filament\Actions\ActionGroup;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
-use Filament\Infolists\Components\TextEntry;
-use Filament\Notifications\Notification;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Support\Icons\Heroicon;
 
@@ -47,18 +45,7 @@ trait HasTransferCertificateActions
             ->modalHeading('Issue Transfer Certificate')
             ->modalWidth('lg')
             ->schema([
-                TextEntry::make('dues_warning')
-                    ->hiddenLabel()
-                    ->state(function (): ?string {
-                        $due = app(BuildStudentFeeSummaryAction::class)->handle($this->getRecord())['totalDue'];
-
-                        return $due > 0
-                            ? 'বকেয়া ফি '.number_format($due, 2).' টাকা - TC দেওয়া যাবে, তবে "সকল পাওনা পরিশোধিত" লাইন ছাপা হবে না।'
-                            : null;
-                    })
-                    ->color('danger')
-                    ->icon('heroicon-o-exclamation-triangle')
-                    ->visible(fn (TextEntry $component): bool => filled($component->getState())),
+                CertificateActions::duesWarning('TC দেওয়া যাবে, তবে "সকল পাওনা পরিশোধিত" লাইন ছাপা হবে না।'),
                 Select::make('reason')
                     ->label('প্রতিষ্ঠান ত্যাগের কারণ')
                     ->options(TransferCertificateReason::class)
@@ -68,7 +55,7 @@ trait HasTransferCertificateActions
                     ->label('বিস্তারিত')
                     ->rows(2)
                     ->maxLength(255)
-                    ->required(fn (Get $get): bool => self::enumValue($get('reason')) === TransferCertificateReason::Other->value),
+                    ->required(fn (Get $get): bool => CertificateActions::enumValue($get('reason')) === TransferCertificateReason::Other->value),
                 Select::make('conduct')
                     ->label('আচরণ ও চরিত্র')
                     ->options(StudentConduct::class)
@@ -85,29 +72,18 @@ trait HasTransferCertificateActions
             ])
             ->action(function (array $data): void {
                 $certificate = app(IssueTransferCertificateAction::class)->handle($this->getRecord(), [
-                    'reason' => TransferCertificateReason::from(self::enumValue($data['reason'])),
+                    'reason' => TransferCertificateReason::from(CertificateActions::enumValue($data['reason'])),
                     'reason_note' => $data['reason_note'] ?? null,
-                    'conduct' => StudentConduct::from(self::enumValue($data['conduct'])),
+                    'conduct' => StudentConduct::from(CertificateActions::enumValue($data['conduct'])),
                     'leaving_date' => $data['leaving_date'],
                     'issue_date' => $data['issue_date'],
                 ], auth()->user());
 
                 $this->getRecord()->refresh();
 
-                Notification::make()
+                CertificateActions::issuedNotification($certificate)
                     ->title("TC দেওয়া হয়েছে ({$certificate->tc_no})")
                     ->body('শিক্ষার্থী এখন Transferred, আর লগইন করতে পারবে না।')
-                    ->success()
-                    ->actions([
-                        Action::make('view')
-                            ->label('View (বাংলা)')
-                            ->url(route('transfer-certificates.download', $certificate))
-                            ->openUrlInNewTab(),
-                        Action::make('viewEn')
-                            ->label('View (English)')
-                            ->url(route('transfer-certificates.download', ['transferCertificate' => $certificate, 'lang' => 'en']))
-                            ->openUrlInNewTab(),
-                    ])
                     ->send();
             });
     }
@@ -122,13 +98,5 @@ trait HasTransferCertificateActions
     {
         return TransferCertificatesTable::cancelAction(fn (): ?TransferCertificate => $this->issuedTransferCertificate())
             ->after(fn () => $this->getRecord()->refresh());
-    }
-
-    /**
-     * An enum-bound Select can hand back the enum itself or its string value.
-     */
-    private static function enumValue(mixed $state): ?string
-    {
-        return $state instanceof \BackedEnum ? (string) $state->value : $state;
     }
 }

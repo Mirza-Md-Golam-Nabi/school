@@ -4,6 +4,7 @@ namespace App\Filament\Resources\StudentProfiles\Pages;
 
 use App\Filament\Resources\StudentProfiles\Actions\DownloadStudentProfileAction;
 use App\Filament\Resources\StudentProfiles\Concerns\HasResetPasswordAction;
+use App\Filament\Resources\StudentProfiles\Concerns\HasStudentCertificateActions;
 use App\Filament\Resources\StudentProfiles\Concerns\HasTransferCertificateActions;
 use App\Filament\Resources\StudentProfiles\StudentProfileResource;
 use Filament\Actions\Action;
@@ -14,6 +15,7 @@ use Filament\Support\Icons\Heroicon;
 class ViewStudentProfile extends ViewRecord
 {
     use HasResetPasswordAction;
+    use HasStudentCertificateActions;
     use HasTransferCertificateActions;
 
     protected static string $resource = StudentProfileResource::class;
@@ -32,6 +34,10 @@ class ViewStudentProfile extends ViewRecord
             DownloadStudentProfileAction::make(),
 
             $this->resetPasswordAction('danger'),
+
+            $this->issueCertificateAction(),
+
+            $this->issuedCertificatesAction(),
 
             $this->issueTransferCertificateAction(),
 

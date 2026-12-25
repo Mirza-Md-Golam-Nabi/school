@@ -24,6 +24,7 @@ use App\Http\Controllers\OwnRoutinePdfController;
 use App\Http\Controllers\PushNotificationDeliveryController;
 use App\Http\Controllers\PushSubscriptionController;
 use App\Http\Controllers\StaffIdCardsPdfController;
+use App\Http\Controllers\StudentCertificatePdfController;
 use App\Http\Controllers\StudentMarksheetDownloadController;
 use App\Http\Controllers\StudentProfilePdfController;
 use App\Http\Controllers\SubjectListPdfController;
@@ -36,6 +37,7 @@ use App\Http\Controllers\VerifyDocumentController;
 use App\Http\Controllers\VerifyFeeReceiptController;
 use App\Http\Controllers\VerifyIdCardController;
 use App\Http\Controllers\VerifyMarksheetController;
+use App\Http\Controllers\VerifyStudentCertificateController;
 use App\Http\Controllers\VerifyTransferCertificateController;
 use App\Models\SchoolSetting;
 use Illuminate\Http\RedirectResponse;
@@ -96,6 +98,12 @@ Route::get('/verify/tc/{code}', VerifyTransferCertificateController::class)
     ->where('code', '[A-Za-z0-9-]{1,20}')
     ->middleware('throttle:30,1')
     ->name('transfer-certificates.verify');
+
+// The same for a studentship certificate or testimonial.
+Route::get('/verify/certificate/{code}', VerifyStudentCertificateController::class)
+    ->where('code', '[A-Za-z0-9-]{1,20}')
+    ->middleware('throttle:30,1')
+    ->name('student-certificates.verify');
 
 // Opened by the QR code printed on fee payment slips - public (a parent or the
 // office checks a receipt without logging in) and throttled the same way.
@@ -243,6 +251,10 @@ Route::get('/exams/{exam}/result-report/download', ExamResultReportPdfController
 Route::get('/transfer-certificates/{transferCertificate}/download', TransferCertificatePdfController::class)
     ->middleware(['auth', 'can:view_transfer_certificates'])
     ->name('transfer-certificates.download');
+
+Route::get('/student-certificates/{studentCertificate}/download', StudentCertificatePdfController::class)
+    ->middleware(['auth', 'can:view-student-certificate-pdf,studentCertificate'])
+    ->name('student-certificates.download');
 
 Route::get('/fee-payments/{batchId}/slip', FeePaymentSlipPdfController::class)
     ->middleware(['auth', 'can:view_fee_payments'])

@@ -1,7 +1,5 @@
 @php
-    use App\Models\SchoolSetting;
     use App\Support\BengaliNumber;
-    use App\Support\PdfImage;
 
     /**
      * Printed in the current app locale: 'en' gives the English TC, anything
@@ -16,13 +14,6 @@
     $num = fn (?string $value): string => $isEnglish ? (string) $value : BengaliNumber::convert((string) $value);
     $date = fn ($value): string => $value ? ($isEnglish ? $value->format('d F Y') : $num($value->format('d/m/Y'))) : '-';
 
-    $schoolName = SchoolSetting::schoolName();
-    $schoolEiinLine = SchoolSetting::eiinLine();
-    $schoolAddress = SchoolSetting::schoolAddress();
-    $logoSrc = PdfImage::path(SchoolSetting::get('school_logo'));
-    $sealSrc = PdfImage::path(SchoolSetting::get('school_seal'));
-    $signatureSrc = PdfImage::path(SchoolSetting::get('principal_signature'));
-    $shortVerifyLink = preg_replace('#^https?://#', '', route('verify'));
 
     $studentName = $isEnglish
         ? ($student?->user?->name ?: $student?->name_bn)
@@ -66,16 +57,13 @@
             margin-right: 15mm;
             margin-bottom: 48mm;
             margin-footer: 11mm;
-            footer: html_tcFooter;
+            footer: html_certificateFooter;
         }
         body { font-family: 'SolaimanLipi', sans-serif; font-size: 13px; color: #1a1a1a; }
         /* Absolute blocks are placed against the whole A4 page (210 x 297mm),
            so the border always frames the full page. */
         .page-border { position: absolute; top: 7mm; left: 7mm; width: 196mm; height: 283mm; border: 3px double #1a1a1a; }
-        .header { text-align: center; border-bottom: 1px solid #1a1a1a; padding-bottom: 8px; }
-        .logo { height: 64px; }
-        .school-name { font-size: 22px; font-weight: bold; }
-        .school-meta { font-size: 11px; color: #444; }
+        @include('documents.partials.certificate-styles')
         .title { text-align: center; margin: 14px 0 4px; font-size: 18px; font-weight: bold; text-decoration: underline; }
         .meta { width: 100%; margin: 6px 0 12px; font-size: 12px; }
         .meta td { padding: 0; }
@@ -83,59 +71,16 @@
         .details td { border: 1px solid #999; padding: 6px 8px; vertical-align: top; }
         .details td.label { width: 34%; background: #f3f3f3; font-weight: bold; }
         .statement { margin: 14px 0; line-height: 1.7; text-align: justify; }
-        .cancelled { color: #b91c1c; font-size: 20px; font-weight: bold; text-align: center; border: 2px solid #b91c1c; padding: 6px; margin-bottom: 10px; }
-        .footer { width: 100%; table-layout: fixed; border-collapse: collapse; }
-        .footer td { width: 33%; vertical-align: bottom; font-size: 11px; }
-        .qr-caption, .qr-link, .qr-code { font-size: 9px; color: #444; }
-        .footer img { width: 40px; }
     </style>
 </head>
 
 <body>
     <div class="page-border"></div>
 
-    <htmlpagefooter name="tcFooter">
-        <table class="footer">
-            <tr>
-                <td>
-                    <barcode code="{{ $certificate->verificationUrl() }}" type="QR" error="M" size="0.6" disableborder="1" /><br>
-                    <span class="qr-caption">{{ $t('স্ক্যান করে যাচাই করুন', 'Scan to verify') }}</span><br>
-                    <span class="qr-link">{{ $shortVerifyLink }}</span><br>
-                    <span class="qr-code">{{ $t('কোড', 'Code') }}: {{ $certificate->formattedVerificationCode() }}</span>
-                </td>
-                <td style="text-align: center;">
-                    @if ($sealSrc)
-                        <img src="{{ $sealSrc }}" alt="Seal" width="50px"><br><br>
-                    @else
-                        <br><br>
-                    @endif
-                    {{ $t('প্রতিষ্ঠানের সীল', 'Institute Seal') }}
-                </td>
-                <td style="text-align: center;">
-                    @if ($signatureSrc)
-                        <img src="{{ $signatureSrc }}" alt="Signature" width="80px"><br><br>
-                    @else
-                        <br><br>
-                    @endif
-                    {{ $t(SchoolSetting::headSignatoryTitle().'-এর স্বাক্ষর', 'Signature of the '.SchoolSetting::headSignatoryTitle()) }}
-                </td>
-            </tr>
-        </table>
-    </htmlpagefooter>
+    @include('documents.partials.certificate-footer')
 
     <div class="sheet">
-        <div class="header">
-            @if ($logoSrc)
-                <img class="logo" src="{{ $logoSrc }}"><br>
-            @endif
-            <div class="school-name">{{ $schoolName }}</div>
-            @if ($schoolEiinLine)
-                <div class="school-meta">{{ $schoolEiinLine }}</div>
-            @endif
-            @if ($schoolAddress)
-                <div class="school-meta">{{ $schoolAddress }}</div>
-            @endif
-        </div>
+        @include('documents.partials.certificate-header')
 
         <div class="title">{{ $t('ছাড়পত্র (Transfer Certificate)', 'TRANSFER CERTIFICATE') }}</div>
 

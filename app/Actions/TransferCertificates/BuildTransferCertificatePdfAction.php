@@ -3,14 +3,11 @@
 namespace App\Actions\TransferCertificates;
 
 use App\Models\TransferCertificate;
-use App\Support\Concerns\BuildsMpdfDocuments;
-use Illuminate\Support\Facades\App;
+use App\Support\Concerns\BuildsCertificatePdfs;
 
 class BuildTransferCertificatePdfAction
 {
-    use BuildsMpdfDocuments;
-
-    public const LANGUAGES = ['bn' => 'বাংলা', 'en' => 'English'];
+    use BuildsCertificatePdfs;
 
     /**
      * Render one transfer certificate on an A4 page, in বাংলা ('bn') or
@@ -21,21 +18,6 @@ class BuildTransferCertificatePdfAction
     {
         $certificate->loadMissing(['student.user', 'class', 'section', 'group']);
 
-        $currentLocale = App::getLocale();
-        App::setLocale(self::normalizeLanguage($language));
-
-        try {
-            $mpdf = $this->makeMpdf('A4');
-            $mpdf->WriteHTML(view('documents.transfer-certificate', ['certificate' => $certificate])->render());
-
-            return $this->outputMpdfString($mpdf);
-        } finally {
-            App::setLocale($currentLocale);
-        }
-    }
-
-    public static function normalizeLanguage(?string $language): string
-    {
-        return array_key_exists((string) $language, self::LANGUAGES) ? (string) $language : 'bn';
+        return $this->renderCertificatePdf('documents.transfer-certificate', ['certificate' => $certificate], $language);
     }
 }

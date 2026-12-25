@@ -68,6 +68,7 @@ use App\Filament\Resources\SmsLogs\SmsLogResource;
 use App\Filament\Resources\SmsRechargeRequests\SmsRechargeRequestResource;
 use App\Filament\Resources\SmsVendors\SmsVendorResource;
 use App\Filament\Resources\StaffProfiles\StaffProfileResource;
+use App\Filament\Resources\StudentCertificates\StudentCertificateResource;
 use App\Filament\Resources\StudentFeeDiscounts\StudentFeeDiscountResource;
 use App\Filament\Resources\StudentFeeInvoices\StudentFeeInvoiceResource;
 use App\Filament\Resources\StudentProfiles\StudentProfileResource;
@@ -283,6 +284,10 @@ class AdminFeatureKeywords
             TransferCertificateResource::class => [
                 'keywords' => ['ছাড়পত্র', 'টিসি', 'tc', 'transfer certificate', 'স্কুল ছাড়া', 'সার্টিফিকেট', 'certificate'],
                 'description' => 'শিক্ষার্থীর ছাড়পত্র (TC) তৈরি',
+            ],
+            StudentCertificateResource::class => [
+                'keywords' => ['প্রত্যয়নপত্র', 'সনদ', 'সার্টিফিকেট', 'certificate', 'studentship certificate', 'পড়ে তার প্রমাণ'],
+                'description' => 'শিক্ষার্থীকে দেওয়া প্রত্যয়নপত্রের তালিকা, আবার প্রিন্ট ও বাতিল',
             ],
 
             LeaveTypeResource::class => [

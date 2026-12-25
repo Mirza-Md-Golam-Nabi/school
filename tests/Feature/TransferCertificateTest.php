@@ -3,13 +3,13 @@
 use App\Actions\TransferCertificates\BuildTransferCertificatePdfAction;
 use App\Actions\TransferCertificates\CancelTransferCertificateAction;
 use App\Actions\TransferCertificates\IssueTransferCertificateAction;
+use App\Enums\CertificateStatus;
 use App\Enums\Gender;
 use App\Enums\Permissions\DocumentPermission;
 use App\Enums\Permissions\ProfilePermission;
 use App\Enums\StudentConduct;
 use App\Enums\StudentStatus;
 use App\Enums\TransferCertificateReason;
-use App\Enums\TransferCertificateStatus;
 use App\Enums\UserType;
 use App\Filament\Resources\StudentProfiles\Pages\ViewStudentProfile;
 use App\Filament\Resources\TransferCertificates\Pages\ListTransferCertificates;
@@ -125,7 +125,7 @@ it('cancels a TC and gives the student back their status and login', function ()
 
     app(CancelTransferCertificateAction::class)->handle($certificate, 'Wrong student', $this->admin);
 
-    expect($certificate->fresh()->status)->toBe(TransferCertificateStatus::Cancelled)
+    expect($certificate->fresh()->status)->toBe(CertificateStatus::Cancelled)
         ->and($certificate->fresh()->cancel_reason)->toBe('Wrong student')
         ->and($this->student->fresh()->status)->toBe(StudentStatus::Active)
         ->and((bool) $this->studentUser->fresh()->is_active)->toBeTrue();
@@ -268,7 +268,7 @@ it('issues and cancels a TC from the student profile page', function () {
         ->callAction('cancelTc', ['cancel_reason' => 'Parents changed their mind'])
         ->assertHasNoActionErrors();
 
-    expect($certificate->fresh()->status)->toBe(TransferCertificateStatus::Cancelled);
+    expect($certificate->fresh()->status)->toBe(CertificateStatus::Cancelled);
 });
 
 it('hides issuing and cancelling from users without those permissions', function () {

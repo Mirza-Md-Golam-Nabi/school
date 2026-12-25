@@ -2,18 +2,14 @@
 
 namespace App\Models;
 
+use App\Enums\CertificateStatus;
 use App\Enums\StudentConduct;
 use App\Enums\StudentStatus;
 use App\Enums\TransferCertificateReason;
-use App\Enums\TransferCertificateStatus;
-use App\Support\AcademicSession;
+use App\Traits\IsVerifiableCertificate;
 use Database\Factories\TransferCertificateFactory;
-use Illuminate\Database\Eloquent\Attributes\Scope;
-use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Spatie\Activitylog\LogOptions;
 use Spatie\Activitylog\Traits\LogsActivity;
 
@@ -22,11 +18,12 @@ class TransferCertificate extends Model
     /** @use HasFactory<TransferCertificateFactory> */
     use HasFactory;
 
+    use IsVerifiableCertificate;
     use LogsActivity;
 
     /**
-     * Two characters longer than a marksheet's or receipt's code, so the
-     * three can never collide on the shared /verify page.
+     * Two characters longer than a marksheet's or receipt's code, so they
+     * can never collide on the shared /verify page.
      */
     public const VERIFICATION_CODE_LENGTH = 10;
 
@@ -61,7 +58,7 @@ class TransferCertificate extends Model
         'leaving_date' => 'date',
         'reason' => TransferCertificateReason::class,
         'conduct' => StudentConduct::class,
-        'status' => TransferCertificateStatus::class,
+        'status' => CertificateStatus::class,
         'previous_student_status' => StudentStatus::class,
         'last_gpa' => 'decimal:2',
         'dues_amount' => 'decimal:2',
@@ -71,57 +68,14 @@ class TransferCertificate extends Model
         'batch_session_year' => 'integer',
     ];
 
-    protected static function booted(): void
+    public static function numberColumn(): string
     {
-        static::creating(function (TransferCertificate $certificate): void {
-            $certificate->verification_code ??= static::newVerificationCode();
-            $certificate->tc_no ??= static::nextTcNo((int) ($certificate->issue_date?->year ?? now()->year));
-        });
+        return 'tc_no';
     }
 
-    public static function newVerificationCode(): string
+    public function numberPrefix(): string
     {
-        $alphabet = Marksheet::VERIFICATION_CODE_ALPHABET;
-
-        do {
-            $code = collect(range(1, self::VERIFICATION_CODE_LENGTH))
-                ->map(fn (): string => $alphabet[random_int(0, strlen($alphabet) - 1)])
-                ->implode('');
-        } while (static::query()->where('verification_code', $code)->exists());
-
-        return $code;
-    }
-
-    /**
-     * Next serial for the year: TC-2026-0001, TC-2026-0002, ...
-     */
-    public static function nextTcNo(int $year): string
-    {
-        $prefix = "TC-{$year}-";
-
-        $last = static::query()->where('tc_no', 'like', $prefix.'%')->orderByDesc('tc_no')->value('tc_no');
-        $next = $last ? ((int) substr($last, strlen($prefix))) + 1 : 1;
-
-        return $prefix.str_pad((string) $next, 4, '0', STR_PAD_LEFT);
-    }
-
-    public static function findByVerificationCode(string $code): ?self
-    {
-        $code = Marksheet::normalizeVerificationCode($code);
-
-        if (strlen($code) !== self::VERIFICATION_CODE_LENGTH) {
-            return null;
-        }
-
-        return static::query()->where('verification_code', $code)->first();
-    }
-
-    /**
-     * "K7M4P-9QXAB" - easier to read aloud and type.
-     */
-    public function formattedVerificationCode(): string
-    {
-        return implode('-', str_split($this->verification_code, (int) ceil(strlen($this->verification_code) / 2)));
+        return 'TC';
     }
 
     public function verificationUrl(): string
@@ -129,58 +83,25 @@ class TransferCertificate extends Model
         return route('transfer-certificates.verify', ['code' => $this->verification_code]);
     }
 
-    public function isIssued(): bool
-    {
-        return $this->status === TransferCertificateStatus::Issued;
-    }
-
-    #[Scope]
-    protected function issued(Builder $query): void
-    {
-        $query->where('status', TransferCertificateStatus::Issued);
-    }
-
-    public function student(): BelongsTo
-    {
-        return $this->belongsTo(StudentProfile::class, 'student_id')->withTrashed();
-    }
-
     /**
-     * The student's session as printed on the certificate - the fixed batch
-     * session ("2025-26") for Class 9-12, else the class's academic year.
+     * What the public verification page shows - only details printed on the
+     * certificate itself: no contact details, no fees.
+     *
+     * @return list<array{0: string, 1: mixed}>
      */
-    protected function sessionLabel(): Attribute
+    public function verificationDetails(): array
     {
-        return Attribute::get(fn (): ?string => match (true) {
-            $this->batch_session_year !== null => AcademicSession::batchLabel((int) $this->batch_session_year),
-            $this->session_year === null => null,
-            default => AcademicSession::label((int) $this->session_year, $this->class),
-        });
-    }
-
-    public function class(): BelongsTo
-    {
-        return $this->belongsTo(Classes::class, 'class_id');
-    }
-
-    public function section(): BelongsTo
-    {
-        return $this->belongsTo(Section::class);
-    }
-
-    public function group(): BelongsTo
-    {
-        return $this->belongsTo(Group::class);
-    }
-
-    public function issuedBy(): BelongsTo
-    {
-        return $this->belongsTo(User::class, 'issued_by');
-    }
-
-    public function cancelledBy(): BelongsTo
-    {
-        return $this->belongsTo(User::class, 'cancelled_by');
+        return [
+            ['TC নং', $this->tc_no],
+            ['শিক্ষার্থীর নাম', $this->student?->user?->name],
+            ['পিতার নাম', $this->student?->father_name],
+            ['স্টুডেন্ট আইডি', $this->student?->idCardNumber()],
+            ['সর্বশেষ শ্রেণি', $this->class?->name],
+            ['রোল নং', $this->roll_no],
+            ['সেশন', $this->session_label],
+            ['দেওয়ার তারিখ', $this->issue_date?->format('d/m/Y')],
+            ['প্রতিষ্ঠান ত্যাগের তারিখ', $this->leaving_date?->format('d/m/Y')],
+        ];
     }
 
     public function getActivitylogOptions(): LogOptions

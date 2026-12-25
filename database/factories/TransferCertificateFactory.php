@@ -2,10 +2,10 @@
 
 namespace Database\Factories;
 
+use App\Enums\CertificateStatus;
 use App\Enums\StudentConduct;
 use App\Enums\StudentStatus;
 use App\Enums\TransferCertificateReason;
-use App\Enums\TransferCertificateStatus;
 use App\Models\TransferCertificate;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
@@ -27,7 +27,7 @@ class TransferCertificateFactory extends Factory
             'reason' => TransferCertificateReason::AdmissionElsewhere,
             'conduct' => StudentConduct::Good,
             'dues_amount' => 0,
-            'status' => TransferCertificateStatus::Issued,
+            'status' => CertificateStatus::Issued,
             'previous_student_status' => StudentStatus::Active,
         ];
     }

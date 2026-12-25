@@ -3,10 +3,10 @@
 namespace App\Actions\TransferCertificates;
 
 use App\Actions\BuildStudentFeeSummaryAction;
+use App\Enums\CertificateStatus;
 use App\Enums\StudentConduct;
 use App\Enums\StudentStatus;
 use App\Enums\TransferCertificateReason;
-use App\Enums\TransferCertificateStatus;
 use App\Models\StudentMeritRanking;
 use App\Models\StudentProfile;
 use App\Models\TransferCertificate;
@@ -60,7 +60,7 @@ class IssueTransferCertificateAction
                 'last_exam' => $lastResult['exam'] ?? null,
                 'last_gpa' => $lastResult['gpa'] ?? null,
                 'dues_amount' => $this->feeSummary->handle($student)['totalDue'],
-                'status' => TransferCertificateStatus::Issued,
+                'status' => CertificateStatus::Issued,
                 'previous_student_status' => $student->status ?? StudentStatus::Active,
                 'issued_by' => $issuedBy->id,
             ]);
