@@ -5,6 +5,7 @@ use App\Enums\PermissionRegistry;
 use App\Enums\UserType;
 use App\Filament\Pages\GradeScaleSettings;
 use App\Filament\Pages\InstituteSettings\BrandingSettings;
+use App\Filament\Pages\InstituteSettings\CertificateSettingsPage;
 use App\Filament\Pages\InstituteSettings\InstituteProfileSettings;
 use App\Filament\Pages\InstituteSettings\MarksheetSettings;
 use App\Filament\Pages\InstituteSettings\PrintDocumentSettings;
@@ -66,6 +67,7 @@ it('blocks a user without permissions from roles, acting admins and settings pag
     'ResultSettings' => fn () => ResultSettings::getUrl(),
     'MarksheetSettings' => fn () => MarksheetSettings::getUrl(),
     'PrintDocumentSettings' => fn () => PrintDocumentSettings::getUrl(),
+    'CertificateSettingsPage' => fn () => CertificateSettingsPage::getUrl(),
     'grade scale settings' => fn () => GradeScaleSettings::getUrl(),
     'question bank settings' => fn () => QuestionBankSettings::getUrl(),
 ]);
@@ -144,6 +146,7 @@ it('shows school settings read-only without the edit permission', function (stri
     'ResultSettings' => [ResultSettings::class, 'save'],
     'MarksheetSettings' => [MarksheetSettings::class, 'save'],
     'PrintDocumentSettings' => [PrintDocumentSettings::class, 'save'],
+    'CertificateSettingsPage' => [CertificateSettingsPage::class, 'save'],
     'grade scale' => [GradeScaleSettings::class, 'save'],
     'question bank' => [QuestionBankSettings::class, 'saveAndConnect'],
 ]);

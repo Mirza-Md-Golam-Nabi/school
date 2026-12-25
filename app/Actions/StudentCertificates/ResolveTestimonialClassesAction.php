@@ -3,12 +3,14 @@
 namespace App\Actions\StudentCertificates;
 
 use App\Enums\PromotionStatus;
+use App\Enums\StudentCertificateType;
 use App\Models\Classes;
 use App\Models\Exam;
+use App\Models\StudentCertificate;
 use App\Models\StudentClassHistory;
 use App\Models\StudentMeritRanking;
 use App\Models\StudentProfile;
-use App\Support\TestimonialClasses;
+use App\Support\CertificateSettings;
 use Illuminate\Support\Collection;
 
 /**
@@ -29,7 +31,7 @@ class ResolveTestimonialClassesAction
      */
     public function forStudent(StudentProfile $student): Collection
     {
-        $classIds = TestimonialClasses::ids();
+        $classIds = CertificateSettings::testimonialClassIds();
 
         $enrolments = $student->classHistories()
             ->with('class')
@@ -55,6 +57,64 @@ class ResolveTestimonialClassesAction
                 ->with('exam.examType')
                 ->first()))
             ->keyBy(fn (array $enrolment): string => $this->key($enrolment));
+    }
+
+    /**
+     * Everyone who was in the class in that session, in roll order - still
+     * there or already promoted - with the valid testimonial they have for it.
+     *
+     * @return Collection<int, TestimonialClass> keyed by student ID, each with `student` and `certificate` added
+     */
+    public function forClass(Classes $class, int $sessionYear): Collection
+    {
+        $histories = StudentClassHistory::query()
+            ->with(['class', 'student.user'])
+            ->where('class_id', $class->id)
+            ->where('session_year', $sessionYear)
+            ->whereIn('status', [PromotionStatus::Promoted, PromotionStatus::Graduated])
+            ->whereHas('student')
+            ->latest('id')
+            ->get()
+            ->unique('student_id')
+            ->keyBy('student_id');
+
+        $current = StudentProfile::query()
+            ->with(['class', 'user'])
+            ->where('current_class_id', $class->id)
+            ->where('session_year', $sessionYear)
+            ->whereNotIn('id', $histories->keys())
+            ->get()
+            ->keyBy('id');
+
+        $studentIds = [...$histories->keys(), ...$current->keys()];
+
+        $rankings = $this->publishedMainExam($class->id, $sessionYear)
+            ?->meritRankings()
+            ->whereIn('student_id', $studentIds)
+            ->with('exam.examType')
+            ->get()
+            ->keyBy('student_id') ?? collect();
+
+        $certificates = StudentCertificate::query()
+            ->issued()
+            ->where('type', StudentCertificateType::Testimonial)
+            ->where('class_id', $class->id)
+            ->whereIn('student_id', $studentIds)
+            ->get()
+            ->keyBy('student_id');
+
+        return collect($studentIds)
+            ->mapWithKeys(fn (int $studentId): array => [$studentId => [
+                ...$this->withResult(
+                    ($history = $histories->get($studentId)) !== null
+                        ? $this->enrolment($history, $history->class_id, $history->section_id, $history->group_id)
+                        : $this->enrolment($current[$studentId], $class->id, $current[$studentId]->current_section_id, $current[$studentId]->current_group_id),
+                    $rankings->get($studentId),
+                ),
+                'student' => $history?->student ?? $current[$studentId],
+                'certificate' => $certificates->get($studentId),
+            ]])
+            ->sortBy('roll_no');
     }
 
     private function publishedMainExam(int $classId, int $sessionYear): ?Exam

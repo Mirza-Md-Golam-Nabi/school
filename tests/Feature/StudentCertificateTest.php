@@ -104,7 +104,7 @@ it('escapes what is typed and keeps an unknown word as it is', function () {
     $html = CertificateText::fill('{name} <b> {wrong}[ - {group}[ ({roll})]]', ['name' => '<script>x</script>', 'group' => 'Science']);
 
     expect($html)->toBe('<strong>&lt;script&gt;x&lt;/script&gt;</strong> &lt;b&gt; {wrong} - <strong>Science</strong>')
-        ->and(CertificateText::unknownWordsIn('{name} {নাম} {wrong}'))->toBe(['wrong']);
+        ->and(CertificateText::wordsNotIn('{name} {নাম} {roll} {wrong}', ['name']))->toBe(['roll', 'wrong']);
 });
 
 it('reprints what was issued after the profile changes', function () {
@@ -112,7 +112,7 @@ it('reprints what was issued after the profile changes', function () {
     $this->student->update(['name_bn' => 'অন্য নাম', 'roll_no' => 99]);
     app()->setLocale('bn');
 
-    expect(view('documents.student-certificate', ['certificate' => $certificate->fresh()])->render())
+    expect(view('documents.student-certificate', ['certificate' => $certificate->fresh(), 'isLandscape' => false])->render())
         ->toContain('রাফি আহমেদ')
         ->toContain('SC-2026-0001')
         ->toContain('২০/১২/২০২৬')

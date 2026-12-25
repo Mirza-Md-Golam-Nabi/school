@@ -2,6 +2,7 @@
 
 namespace App\Enums;
 
+use App\Support\CertificateSettings;
 use Filament\Support\Contracts\HasColor;
 use Filament\Support\Contracts\HasLabel;
 
@@ -46,20 +47,22 @@ enum StudentCertificateType: string implements HasColor, HasLabel
      */
     public function title(string $language): string
     {
+        return CertificateSettings::title($this, $language);
+    }
+
+    public function defaultTitle(string $language): string
+    {
         return match ($this) {
             self::Studentship => $language === 'en' ? 'STUDENTSHIP CERTIFICATE' : 'প্রত্যয়নপত্র',
             self::Testimonial => $language === 'en' ? 'TESTIMONIAL' : 'প্রশংসাপত্র',
         };
     }
 
-    /**
-     * 'P' for portrait, 'L' for landscape.
-     */
-    public function orientation(): string
+    public function defaultOrientation(): MarksheetOrientation
     {
         return match ($this) {
-            self::Studentship => 'P',
-            self::Testimonial => 'L',
+            self::Studentship => MarksheetOrientation::Portrait,
+            self::Testimonial => MarksheetOrientation::Landscape,
         };
     }
 }

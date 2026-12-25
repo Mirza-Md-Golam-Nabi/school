@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\StudentCertificates;
 
 use App\Enums\Permissions\DocumentPermission;
+use App\Filament\Resources\StudentCertificates\Pages\ClassTestimonials;
 use App\Filament\Resources\StudentCertificates\Pages\ListStudentCertificates;
 use App\Filament\Resources\StudentCertificates\Tables\StudentCertificatesTable;
 use App\Models\StudentCertificate;
@@ -15,8 +16,8 @@ use UnitEnum;
 
 /**
  * Every certificate issued, for reprinting and cancelling. One is issued from
- * the student's profile page and never deleted - a mistake is cancelled so
- * the verification page can say so.
+ * the student's profile page, or a whole class's testimonials at once, and
+ * never deleted - a mistake is cancelled so the verification page can say so.
  */
 class StudentCertificateResource extends Resource
 {
@@ -54,6 +55,7 @@ class StudentCertificateResource extends Resource
     {
         return [
             'index' => ListStudentCertificates::route('/'),
+            'class-testimonials' => ClassTestimonials::route('/class-testimonials'),
         ];
     }
 }

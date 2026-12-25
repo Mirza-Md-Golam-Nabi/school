@@ -4,6 +4,7 @@ namespace App\Support\FeatureSearch;
 
 use App\Enums\LogoSheet;
 use App\Filament\Pages\InstituteSettings\BrandingSettings;
+use App\Filament\Pages\InstituteSettings\CertificateSettingsPage;
 use App\Filament\Pages\InstituteSettings\InstituteProfileSettings;
 use App\Filament\Pages\InstituteSettings\MarksheetSettings;
 use App\Filament\Pages\InstituteSettings\PrintDocumentSettings;
@@ -18,6 +19,7 @@ use App\Filament\Resources\Marksheets\MarksheetResource;
 use App\Filament\Resources\SalaryInvoices\SalaryInvoiceResource;
 use App\Filament\Resources\SalaryPayments\SalaryPaymentResource;
 use App\Filament\Resources\SmsRechargeRequests\SmsRechargeRequestResource;
+use App\Filament\Resources\StudentCertificates\StudentCertificateResource;
 use App\Filament\Resources\StudentFeeDiscounts\StudentFeeDiscountResource;
 use App\Filament\Resources\Subjects\SubjectResource;
 use App\Filament\Resources\TeacherProfiles\TeacherProfileResource;
@@ -132,6 +134,20 @@ class AdminFeaturePlaces
                 'title' => 'মার্কশিটের কলামের নাম ও পৃষ্ঠার দিক',
                 'keywords' => ['মার্কশিটের কলাম', 'column', 'কলাম', 'cq', 'mcq', 'সৃজনশীল', 'portrait', 'landscape', 'পৃষ্ঠার দিক', 'orientation', 'out of'],
                 'description' => 'কলামের নাম বদলানো বা লুকানো, পোর্ট্রেট / ল্যান্ডস্কেপ',
+            ],
+            [
+                'page' => CertificateSettingsPage::class,
+                'target' => 'Certificate Text',
+                'title' => 'প্রত্যয়নপত্র ও প্রশংসাপত্রের লেখা',
+                'keywords' => ['সনদের লেখা', 'certificate text', 'testimonial text', 'প্রশংসাপত্রের লেখা', 'প্রত্যয়নপত্রের লেখা'],
+                'description' => 'প্রত্যয়নপত্র ও প্রশংসাপত্রে কী লেখা ছাপা হবে, বাংলা ও ইংরেজিতে',
+            ],
+            [
+                'page' => StudentCertificateResource::class,
+                'target' => 'Class Testimonials',
+                'title' => 'পুরো ক্লাসের প্রশংসাপত্র একসাথে',
+                'keywords' => ['ক্লাসের প্রশংসাপত্র', 'class testimonial', 'bulk testimonial', 'সবার প্রশংসাপত্র', 'পাসের সনদ'],
+                'description' => 'একটা শ্রেণির পাস করা সবাইকে একসাথে প্রশংসাপত্র দেওয়া ও এক PDF-এ নামানো',
             ],
             [
                 'page' => PrintDocumentSettings::class,

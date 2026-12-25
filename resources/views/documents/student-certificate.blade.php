@@ -2,15 +2,15 @@
     use App\Support\BengaliNumber;
 
     /**
-     * A studentship certificate (portrait) or testimonial (landscape) in the current app locale: 'en' or বাংলা.
+     * A studentship certificate or testimonial in the current app locale: 'en' or বাংলা.
      * The heading and text were filled in and escaped when it was issued.
      *
      * @var \App\Models\StudentCertificate $certificate
+     * @var bool $isLandscape
      */
     $lang = app()->getLocale() === 'en' ? 'en' : 'bn';
     $t = fn (string $bengali, string $english): string => $lang === 'en' ? $english : $bengali;
     $content = $certificate->content[$lang];
-    $isLandscape = $certificate->type->orientation() === 'L';
     $issueDate = $lang === 'en'
         ? $certificate->issue_date->format('d F Y')
         : BengaliNumber::convert($certificate->issue_date->format('d/m/Y'));
@@ -47,6 +47,8 @@
     @endif
 
     @include('documents.partials.certificate-footer')
+    {{-- In a PDF of many certificates each page needs its own QR code. --}}
+    <sethtmlpagefooter name="certificateFooter" value="on" show-this-page="1" />
 
     @include('documents.partials.certificate-header')
 

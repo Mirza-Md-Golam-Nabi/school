@@ -3,13 +3,15 @@
 namespace App\Enums;
 
 use App\Models\StudentCertificate;
+use App\Support\CertificateSettings;
+use Filament\Support\Contracts\HasLabel;
 
 /**
  * The text printed on a student certificate, one for each situation. The
  * {…} words are filled in by App\Support\CertificateText; a [ … ] part is
  * left out when a word inside it has no value.
  */
-enum CertificateWording: string
+enum CertificateWording: string implements HasLabel
 {
     case StudentshipCurrent = 'studentship_current';
     case StudentshipFormer = 'studentship_former';
@@ -24,9 +26,43 @@ enum CertificateWording: string
         };
     }
 
+    public function getLabel(): string
+    {
+        return match ($this) {
+            self::StudentshipCurrent => 'প্রত্যয়নপত্র - এখন পড়ে',
+            self::StudentshipFormer => 'প্রত্যয়নপত্র - আগে পড়ত',
+            self::Testimonial => 'প্রশংসাপত্র - স্কুলের পরীক্ষা',
+            self::TestimonialBoard => 'প্রশংসাপত্র - বোর্ড পরীক্ষা',
+        };
+    }
+
+    /**
+     * The school's own text, else the default.
+     */
     public function text(string $language): string
     {
+        return CertificateSettings::wording($this, $language);
+    }
+
+    public function defaultText(string $language): string
+    {
         return $language === 'en' ? $this->defaultEnglish() : $this->defaultBengali();
+    }
+
+    /**
+     * The words that have a value on this paper.
+     *
+     * @return list<string>
+     */
+    public function words(): array
+    {
+        $student = ['name', 'relation', 'father', 'mother', 'birth_date', 'student_id', 'class', 'section', 'group', 'roll', 'session'];
+
+        return match ($this) {
+            self::StudentshipCurrent, self::StudentshipFormer => [...$student, 'purpose'],
+            self::Testimonial => [...$student, 'year', 'exam', 'gpa', 'conduct'],
+            self::TestimonialBoard => [...$student, 'year', 'exam', 'gpa', 'conduct', 'board', 'board_roll', 'registration_no'],
+        };
     }
 
     private function defaultBengali(): string

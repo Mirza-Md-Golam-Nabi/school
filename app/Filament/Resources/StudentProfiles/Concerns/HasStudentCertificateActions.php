@@ -9,6 +9,7 @@ use App\Enums\StudentCertificateType;
 use App\Filament\Resources\StudentCertificates\Actions\CertificateActions;
 use App\Filament\Resources\StudentCertificates\Schemas\TestimonialForm;
 use App\Models\StudentCertificate;
+use App\Support\CertificateSettings;
 use App\Support\ClassTeacherAccess;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DatePicker;
@@ -39,7 +40,7 @@ trait HasStudentCertificateActions
             ->modalDescription('শিক্ষার্থীর status বা লগইন বদলাবে না।')
             ->modalWidth('lg')
             ->schema([
-                CertificateActions::duesWarning('সনদ দেওয়া যাবে।'),
+                CertificateActions::duesWarning(CertificateSettings::blocksOnDues() ? 'পরিশোধ না হলে দেওয়া যাবে না।' : 'তবুও দেওয়া যাবে।'),
                 Select::make('type')
                     ->label('কোন কাগজ')
                     ->options(StudentCertificateType::class)

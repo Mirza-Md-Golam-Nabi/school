@@ -10,6 +10,7 @@ use App\Models\StudentCertificate;
 use App\Models\StudentProfile;
 use App\Models\User;
 use App\Support\AcademicSession;
+use App\Support\CertificateSettings;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
 use Illuminate\Validation\ValidationException;
@@ -48,6 +49,7 @@ class IssueTestimonialAction
     public function issueFor(StudentProfile $student, array $passedClass, array $data, User $issuedBy): StudentCertificate
     {
         $board = $data['board'] ?? null;
+        $showsGpa = CertificateSettings::showsGpa();
 
         if ($passedClass['passed'] === false && $board === null) {
             throw ValidationException::withMessages(['class_key' => 'এই শ্রেণির পরীক্ষায় শিক্ষার্থী পাস করেনি।']);
@@ -67,8 +69,8 @@ class IssueTestimonialAction
             ...Arr::only($passedClass, ['class_id', 'section_id', 'group_id', 'roll_no', 'session_year', 'batch_session_year']),
             'conduct' => $data['conduct'],
             ...($board === null ? [
-                'exam_name' => $passedClass['exam_name'],
-                'gpa' => $passedClass['gpa'],
+                'exam_name' => $showsGpa ? $passedClass['exam_name'] : null,
+                'gpa' => $showsGpa ? $passedClass['gpa'] : null,
                 'passing_year' => AcademicSession::periodFor($passedClass['session_year'], $passedClass['class'])['end']->year,
             ] : [
                 'board_exam' => $board['exam'],

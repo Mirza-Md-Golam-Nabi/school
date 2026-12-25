@@ -18,6 +18,6 @@ class BuildTransferCertificatePdfAction
     {
         $certificate->loadMissing(['student.user', 'class', 'section', 'group']);
 
-        return $this->renderCertificatePdf('documents.transfer-certificate', ['certificate' => $certificate], $language);
+        return $this->renderCertificatePdf('documents.transfer-certificate', [['certificate' => $certificate]], $language);
     }
 }

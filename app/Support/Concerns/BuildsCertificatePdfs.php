@@ -20,13 +20,24 @@ trait BuildsCertificatePdfs
     }
 
     /**
-     * @param  array<string, mixed>  $data
+     * One page for each item of $pages, the data of the view.
+     *
+     * @param  iterable<array<string, mixed>>  $pages
      */
-    protected function renderCertificatePdf(string $view, array $data, string $language, string $orientation = 'P'): string
+    protected function renderCertificatePdf(string $view, iterable $pages, string $language, string $orientation = 'P'): string
     {
-        return DocumentLocale::using(self::normalizeLanguage($language), function () use ($view, $data, $orientation): string {
+        return DocumentLocale::using(self::normalizeLanguage($language), function () use ($view, $pages, $orientation): string {
             $mpdf = $this->makeMpdf('A4', $orientation);
-            $mpdf->WriteHTML(view($view, $data)->render());
+            $isFirstPage = true;
+
+            foreach ($pages as $data) {
+                if (! $isFirstPage) {
+                    $mpdf->AddPage();
+                }
+
+                $mpdf->WriteHTML(view($view, $data)->render());
+                $isFirstPage = false;
+            }
 
             return $this->outputMpdfString($mpdf);
         });

@@ -10,6 +10,7 @@ use App\Filament\Pages\FeatureSearchMisses;
 use App\Filament\Pages\FeeWaiverReport;
 use App\Filament\Pages\GradeScaleSettings;
 use App\Filament\Pages\InstituteSettings\BrandingSettings;
+use App\Filament\Pages\InstituteSettings\CertificateSettingsPage;
 use App\Filament\Pages\InstituteSettings\InstituteProfileSettings;
 use App\Filament\Pages\InstituteSettings\MarksheetSettings;
 use App\Filament\Pages\InstituteSettings\PrintDocumentSettings;
@@ -393,6 +394,10 @@ class AdminFeatureKeywords
             PrintDocumentSettings::class => [
                 'keywords' => ['প্রবেশপত্র', 'admit card', 'টেবুলেশন', 'tabulation', 'exam report', 'রশিদ', 'receipt', 'slip', 'qr', 'প্রিন্ট', 'print'],
                 'description' => 'প্রবেশপত্র, টেবুলেশন শিট, পরীক্ষার রিপোর্ট ও ফি রশিদের লোগো, ফুটার ও QR কোড',
+            ],
+            CertificateSettingsPage::class => [
+                'keywords' => ['প্রশংসাপত্র', 'প্রত্যয়নপত্র', 'সনদ', 'certificate', 'testimonial', 'certificate setting', 'সনদের লেখা'],
+                'description' => 'প্রত্যয়নপত্র ও প্রশংসাপত্রের নাম, লেখা, শ্রেণি, জিপিএ ও বকেয়ার নিয়ম',
             ],
             MyIdCard::class => [
                 'keywords' => ['আমার আইডি কার্ড', 'my id card', 'নিজের কার্ড'],

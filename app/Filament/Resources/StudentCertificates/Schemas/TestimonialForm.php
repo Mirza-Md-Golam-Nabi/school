@@ -8,7 +8,7 @@ use App\Enums\EducationBoard;
 use App\Enums\StudentConduct;
 use App\Filament\Resources\StudentCertificates\Actions\CertificateActions;
 use App\Models\StudentProfile;
-use App\Support\TestimonialClasses;
+use App\Support\CertificateSettings;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
@@ -28,7 +28,7 @@ class TestimonialForm
     public static function components(StudentProfile $student): array
     {
         $classes = app(ResolveTestimonialClassesAction::class)->forStudent($student);
-        $needsBoardResult = fn (?string $classKey): bool => TestimonialClasses::hasBoardExam($classes->get((string) $classKey)['class'] ?? null);
+        $needsBoardResult = fn (?string $classKey): bool => CertificateSettings::hasBoardExam($classes->get((string) $classKey)['class'] ?? null);
         $firstKey = $classes->keys()->first();
 
         return [

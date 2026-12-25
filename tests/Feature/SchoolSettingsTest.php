@@ -3,6 +3,7 @@
 use App\Enums\UserType;
 use App\Filament\Pages\GradeScaleSettings;
 use App\Filament\Pages\InstituteSettings\BrandingSettings;
+use App\Filament\Pages\InstituteSettings\CertificateSettingsPage;
 use App\Filament\Pages\InstituteSettings\InstituteProfileSettings;
 use App\Filament\Pages\InstituteSettings\InstituteSettingsPage;
 use App\Filament\Pages\InstituteSettings\MarksheetSettings;
@@ -34,7 +35,7 @@ it('serves the settings sub-menus at institute-neutral URLs and sends old links 
         ->assertRedirect('/admin/institute-settings/profile');
 });
 
-it('lists the six settings sub-menus under Institute Settings inside the Institute Settings group', function () {
+it('lists the seven settings sub-menus under Institute Settings inside the Institute Settings group', function () {
     $admin = grantSuperAdmin(User::factory()->create(['user_type' => UserType::Admin, 'is_active' => true]));
     test()->actingAs($admin);
 
@@ -53,6 +54,7 @@ it('lists the six settings sub-menus under Institute Settings inside the Institu
             'Result Settings',
             'Marksheet Settings',
             'Print Documents',
+            'Certificate Settings',
         ])
         ->and($items->get('Institute Settings')->getUrl())->toBe(InstituteProfileSettings::getUrl());
 });
@@ -155,6 +157,7 @@ it('opens every settings sub-menu for an admin', function (string $page) {
     ResultSettings::class,
     MarksheetSettings::class,
     PrintDocumentSettings::class,
+    CertificateSettingsPage::class,
 ]);
 
 it('saves the school EIIN number and prints it as an EIIN line', function () {

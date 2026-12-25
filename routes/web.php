@@ -10,6 +10,7 @@ use App\Http\Controllers\ClassRoutinePdfController;
 use App\Http\Controllers\ClassSeatPlanPdfController;
 use App\Http\Controllers\ClassStudentIdCardsPdfController;
 use App\Http\Controllers\ClassStudentListPdfController;
+use App\Http\Controllers\ClassTestimonialsPdfController;
 use App\Http\Controllers\EmailVerificationController;
 use App\Http\Controllers\EmployeeAttendanceReportPdfController;
 use App\Http\Controllers\ExamResultReportPdfController;
@@ -255,6 +256,11 @@ Route::get('/transfer-certificates/{transferCertificate}/download', TransferCert
 Route::get('/student-certificates/{studentCertificate}/download', StudentCertificatePdfController::class)
     ->middleware(['auth', 'can:view-student-certificate-pdf,studentCertificate'])
     ->name('student-certificates.download');
+
+Route::get('/classes/{class}/testimonials/{sessionYear}/download', ClassTestimonialsPdfController::class)
+    ->middleware(['auth', 'can:view_student_certificates'])
+    ->whereNumber('sessionYear')
+    ->name('class-testimonials.download');
 
 Route::get('/fee-payments/{batchId}/slip', FeePaymentSlipPdfController::class)
     ->middleware(['auth', 'can:view_fee_payments'])

@@ -146,11 +146,13 @@ TC থেকে আলাদা, কারণ student-এর status / login ব�
 ধাপ:
 
 - `IssueStudentCertificateAction::handle($student, $data, $issuedBy)` - প্রত্যয়নপত্র
-- `IssueTestimonialAction::handle($student, $data, $issuedBy)` - প্রশংসাপত্র; `ResolveTestimonialClassesAction::forStudent()` দেয় `TestimonialClasses::ids()`-এর কোন class-গুলো (history-তে Promoted / Graduated = পাস; বর্তমান class = প্রকাশিত Main exam-এ `StudentMeritRanking::isPassed()`, ফল না থাকলে `passed = null`), সাথে তখনকার section / roll / session / GPA; এক class-এ একটাই বৈধ; `board` দিলে বোর্ডের ফল ছাপে ও fail আটকায় না
-- দুটোই শেষে `CreateStudentCertificateAction` ডাকে - snapshot নেয় ও `CertificateText::contentFor()` দিয়ে দুই ভাষার লেখা `content`-এ রাখে, তাই reprint বদলায় না
+- `IssueTestimonialAction::handle($student, $data, $issuedBy)` - প্রশংসাপত্র; `ResolveTestimonialClassesAction::forStudent()` দেয় `CertificateSettings::testimonialClassIds()`-এর কোন class-গুলো (history-তে Promoted / Graduated = পাস; বর্তমান class = প্রকাশিত Main exam-এ `StudentMeritRanking::isPassed()`, ফল না থাকলে `passed = null`), সাথে তখনকার section / roll / session / GPA; এক class-এ একটাই বৈধ; `board` দিলে বোর্ডের ফল ছাপে ও fail আটকায় না
+- পুরো ক্লাস: `ResolveTestimonialClassesAction::forClass($class, $sessionYear)` (history + এখনো class-এ থাকা student, রোলের ক্রমে, `student` ও `certificate` সহ) → `IssueClassTestimonialsAction` (প্রতিজনের জন্য `IssueTestimonialAction::issueFor()`; `ValidationException` হলে বাদ ও কারণ) → page `ClassTestimonials` (`/admin/certificates/class-testimonials`; view ও issue দুই permission লাগে; board class-এ bulk বন্ধ); সব এক PDF-এ: route `class-testimonials.download` (`can:view_student_certificates`), `BuildStudentCertificatePdfAction::handleMany()`
+- স্কুলের পছন্দ: `App\Support\CertificateSettings` (paper name, orientation, wording, testimonial class, GPA, বকেয়ায় আটকানো), পেজ `CertificateSettingsPage`; default থাকে enum-এর `defaultTitle()` / `defaultOrientation()` / `defaultText()`-এ (key: ১৩.৩)
+- দুটোই শেষে `CreateStudentCertificateAction` ডাকে (`blocksOnDues()` হলে এখানেই বকেয়া আটকায়) - snapshot নেয় ও `CertificateText::contentFor()` দিয়ে দুই ভাষার লেখা `content`-এ রাখে, তাই reprint বদলায় না
 - লেখা: `CertificateWording` enum (`StudentshipCurrent`, `StudentshipFormer`, `Testimonial`, `TestimonialBoard`)। `CertificateText::fill()` `{শব্দ}` (বাংলা বা ইংরেজি, `CertificateText::WORDS`) বসায় ও escape করে; `[ … ]` অংশের কোনো শব্দ খালি হলে অংশটা বাদ (nested চলে); অজানা শব্দ যেমন লেখা তেমনই থাকে
 - UI: `HasStudentCertificateActions` (**Issue Certificate**, **Certificates**) - admin ও teacher-এর `ViewStudentProfile`; testimonial-এর ঘর `Schemas/TestimonialForm`; action-এর `ValidationException` notification হিসেবে দেখায়; তালিকা `StudentCertificateResource` (`/admin/certificates`, create / delete নেই)
-- PDF: `BuildStudentCertificatePdfAction` (প্রত্যয়নপত্র portrait, প্রশংসাপত্র landscape), route `student-certificates.download` (`?lang=en`, `?download=1`); activity log `student_certificate` (`StudentCertificateTest`, `TestimonialTest`)
+- PDF: `BuildStudentCertificatePdfAction` (ডিফল্ট: প্রত্যয়নপত্র portrait, প্রশংসাপত্র landscape), route `student-certificates.download` (`?lang=en`, `?download=1`); activity log `student_certificate` (`StudentCertificateTest`, `TestimonialTest`, `ClassTestimonialsTest`)
 
 ## ৭.৯ QR ও public verification
 

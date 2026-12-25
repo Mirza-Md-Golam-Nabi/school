@@ -88,15 +88,16 @@ class CertificateText
     }
 
     /**
-     * The words in the text that are not on the list.
+     * The {…} words in the text that are not among the allowed ones.
      *
-     * @return list<string>
+     * @param  list<string>  $allowed  English words
+     * @return list<string> as typed
      */
-    public static function unknownWordsIn(string $text): array
+    public static function wordsNotIn(string $text, array $allowed): array
     {
         preg_match_all('/\{([^{}]*)\}/u', $text, $matches);
 
-        return array_values(array_unique(array_filter($matches[1], fn (string $word): bool => self::wordKey($word) === null)));
+        return array_values(array_unique(array_filter($matches[1], fn (string $word): bool => ! in_array(self::wordKey($word), $allowed, true))));
     }
 
     /**
