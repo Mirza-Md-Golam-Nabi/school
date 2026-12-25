@@ -13,7 +13,7 @@
 - [৭.৭ ID card](#৭৭-id-card)
 - [৭.৮ Seat plan ও attendance report](#৭৮-seat-plan-ও-attendance-report)
 - [৭.৮ক Transfer Certificate (TC)](#৭৮ক-transfer-certificate-tc)
-- [৭.৮খ Student certificate (প্রত্যয়নপত্র)](#৭৮খ-student-certificate-প্রত্যয়নপত্র)
+- [৭.৮খ Student certificate (প্রত্যয়নপত্র ও প্রশংসাপত্র)](#৭৮খ-student-certificate-প্রত্যয়নপত্র-ও-প্রশংসাপত্র)
 - [৭.৯ QR ও public verification](#৭৯-qr-ও-public-verification)
 - [৭.১০ PDF rendering (mPDF)](#৭১০-pdf-rendering-mpdf)
 - [৭.১১ School settings key](#৭১১-school-settings-key)
@@ -51,7 +51,7 @@
 | `marksheet_bundles` | class + exam + `MarksheetBundleType` (all / passed / failed) + language + `orientation` (char 1, default `P`), `queued_at`, `failed_at`, `notify_user_id` |
 | profile tables | `id_card_token` (Student / Teacher / Staff) - reissue-এ নতুন |
 | `transfer_certificates` | `student_id`, `tc_no` (`TC-{year}-0001`), `verification_code` (১০ অক্ষর - marksheet / receipt-এর ৮ অক্ষরের সাথে মেলে না), `issue_date`, `leaving_date`, `reason` + `reason_note`, `conduct`, দেওয়ার সময়ের snapshot (`class_id`, `section_id`, `group_id`, `roll_no`, `session_year`, `batch_session_year` - TC-তে `session_label` ছাপা হয়, `last_exam`, `last_gpa`, `dues_amount`), `status` (issued / cancelled), `previous_student_status`, `issued_by`, `cancelled_*` |
-| `student_certificates` | `student_id`, `type` (`StudentCertificateType`), `certificate_no` (`SC-{year}-0001`), `verification_code` (১২ অক্ষর), `issue_date`, `purpose` (`CertificatePurpose`) + `purpose_note`, `is_current_student`, snapshot (`class_id`, `section_id`, `group_id`, `roll_no`, `session_year`, `batch_session_year`, `student_name`, `father_name`), `content` (json: `bn` / `en` → `title`, `body` HTML - যা ছাপা হয়), `status`, `issued_by`, `cancelled_*` |
+| `student_certificates` | `student_id`, `type` (`StudentCertificateType`), `certificate_no` (`SC-` / `TM-{year}-0001`), `verification_code` (১২ অক্ষর), `issue_date`, `purpose` (`CertificatePurpose`) + `purpose_note`, `is_current_student`, testimonial-এর `passing_year`, `exam_name`, `gpa`, `conduct`, `board_exam` (`BoardExam`), `board` (`EducationBoard`), `board_roll`, `board_registration_no`, snapshot (`class_id`, `section_id`, `group_id`, `roll_no`, `session_year`, `batch_session_year`, `student_name`, `father_name`), `content` (json: `bn` / `en` → `title`, `body` HTML - যা ছাপা হয়), `status`, `issued_by`, `cancelled_*` |
 | `school_settings` | document settings ও ID card layout key |
 
 ## ৭.৩ Permission
@@ -136,7 +136,7 @@
 - Admin: Document Management → **Transfer Certificates** (`TransferCertificateResource`, শুধু list) - Download, Cancel; create / delete নেই
 - Activity log `transfer_certificate` (`TransferCertificateTest`)
 
-## ৭.৮খ Student certificate (প্রত্যয়নপত্র)
+## ৭.৮খ Student certificate (প্রত্যয়নপত্র ও প্রশংসাপত্র)
 
 TC থেকে আলাদা, কারণ student-এর status / login বদলায় না। দুটোর মিল অংশ শেয়ার করা:
 
@@ -145,10 +145,12 @@ TC থেকে আলাদা, কারণ student-এর status / login ব�
 
 ধাপ:
 
-- `IssueStudentCertificateAction::handle($student, $type, $data, $issuedBy)` - snapshot নেয় ও `CertificateText::contentFor()` দিয়ে দুই ভাষার লেখা `content`-এ রাখে, তাই reprint বদলায় না
-- লেখা: `CertificateWording` enum (`StudentshipCurrent`, `StudentshipFormer`)। `CertificateText::fill()` `{শব্দ}` (বাংলা বা ইংরেজি, `CertificateText::WORDS`) বসায় ও escape করে; `[ … ]` অংশের কোনো শব্দ খালি হলে অংশটা বাদ (nested চলে); অজানা শব্দ যেমন লেখা তেমনই থাকে
-- UI: `HasStudentCertificateActions` (**Issue Certificate**, **Certificates**) - admin ও teacher-এর `ViewStudentProfile`; তালিকা `StudentCertificateResource` (`/admin/certificates`, create / delete নেই)
-- PDF: `BuildStudentCertificatePdfAction`, route `student-certificates.download` (`?lang=en`, `?download=1`); activity log `student_certificate` (`StudentCertificateTest`)
+- `IssueStudentCertificateAction::handle($student, $data, $issuedBy)` - প্রত্যয়নপত্র
+- `IssueTestimonialAction::handle($student, $data, $issuedBy)` - প্রশংসাপত্র; `ResolveTestimonialClassesAction::forStudent()` দেয় `TestimonialClasses::ids()`-এর কোন class-গুলো (history-তে Promoted / Graduated = পাস; বর্তমান class = প্রকাশিত Main exam-এ `StudentMeritRanking::isPassed()`, ফল না থাকলে `passed = null`), সাথে তখনকার section / roll / session / GPA; এক class-এ একটাই বৈধ; `board` দিলে বোর্ডের ফল ছাপে ও fail আটকায় না
+- দুটোই শেষে `CreateStudentCertificateAction` ডাকে - snapshot নেয় ও `CertificateText::contentFor()` দিয়ে দুই ভাষার লেখা `content`-এ রাখে, তাই reprint বদলায় না
+- লেখা: `CertificateWording` enum (`StudentshipCurrent`, `StudentshipFormer`, `Testimonial`, `TestimonialBoard`)। `CertificateText::fill()` `{শব্দ}` (বাংলা বা ইংরেজি, `CertificateText::WORDS`) বসায় ও escape করে; `[ … ]` অংশের কোনো শব্দ খালি হলে অংশটা বাদ (nested চলে); অজানা শব্দ যেমন লেখা তেমনই থাকে
+- UI: `HasStudentCertificateActions` (**Issue Certificate**, **Certificates**) - admin ও teacher-এর `ViewStudentProfile`; testimonial-এর ঘর `Schemas/TestimonialForm`; action-এর `ValidationException` notification হিসেবে দেখায়; তালিকা `StudentCertificateResource` (`/admin/certificates`, create / delete নেই)
+- PDF: `BuildStudentCertificatePdfAction` (প্রত্যয়নপত্র portrait, প্রশংসাপত্র landscape), route `student-certificates.download` (`?lang=en`, `?download=1`); activity log `student_certificate` (`StudentCertificateTest`, `TestimonialTest`)
 
 ## ৭.৯ QR ও public verification
 
@@ -159,7 +161,7 @@ TC থেকে আলাদা, কারণ student-এর status / login ব�
 | `/verify/id-card/{token}` | profile `id_card_token` | role, নাম, ID; active হলে class/roll ইত্যাদি ও "লগইন করুন" বাটন (৭.৭); inactive / trashed নোট |
 | `/verify/receipt/{code}`, `/r/{code}` | fee payment receipt | payment তথ্য; Total Due, Total Paid, Current Due (`FeePayment::slipTotals()`, পুরনো slip-এ due নেই) |
 | `/verify/tc/{code}` | `transfer_certificates.verification_code` | বৈধ / বাতিল, TC নং, নাম, পিতার নাম, ID, শেষ class, roll, session, তারিখ - বকেয়া বা যোগাযোগ নয় |
-| `/verify/certificate/{code}` | `student_certificates.verification_code` | বৈধ / বাতিল, নং, নাম, পিতার নাম, ID, class, roll, session, তারিখ |
+| `/verify/certificate/{code}` | `student_certificates.verification_code` | বৈধ / বাতিল, নং, নাম, পিতার নাম, ID, class, roll, session, তারিখ; testimonial-এ পরীক্ষা, বোর্ড, সাল, GPA |
 | `/verify?code=` | marksheet, receipt, TC বা certificate code | ফর্ম; না পেলে notFound |
 
 সব পেজ `verify-layout` extend করে; layout-এর একদম নিচে (`afterCard` section-এর পরে) `route('home')`-এ "হোম পেজে যান" বাটন (`.home-link` - gradient pill, চকচকে shine ও hover animation, `prefers-reduced-motion`-এ animation বন্ধ) - তাই পাওয়া না গেলে (404) পেজেও থাকে। View `$loginUrl` সেট করলে দুই কলাম (`.actions--two`): বামে হোম, ডানে "লগইন করুন" (`.home-link--login`), `$isLoginIdPrefilled` হলে নিচে "শুধু পাসওয়ার্ড দিন" নোট। Admit card, marksheet, receipt, TC → `StudentProfile::studentLoginUrl()` = student login URL + `?student_id=` (student `Login::mount()` শুধু অঙ্ক হলে বসায়, DB-তে খোঁজে না; `id_card_token` ইচ্ছা করেই দেওয়া হয় না - তা দিয়ে নকল কার্ড বানানো যেত), 404 পেজে ID ছাড়া `getLoginUrl()`; ID card → `idCardLoginUrl()` (৭.৭; null হলে বাটন নেই); `/verify` ও অজানা ID card → শুধু হোম (`VerifyPagesHomeButtonTest`, `IdCardQrTest`, `VerifyAdmitCardTest`)।
@@ -182,7 +184,7 @@ TC থেকে আলাদা, কারণ student-এর status / login ব�
 
 ## ৭.১২ টেস্ট
 
-`AdmitCardBundleTest`, `ExamPdfFileNameTest`, `AdmitCardRoutineTest`, `GenerateAdmitCardPdfJobTest`, `GenerateAdmitCardsForExamActionTest`, `GenerateAdmitCardsForExamTypeActionTest`, `ManageClassAdmitCardsDownloadTest`, `ManageClassAdmitCardsTableTest`, `MoveSimpleAdmitCardsToCompactMigrationTest`, `PdfGenerationProgressTest`, `VerifyAdmitCardTest`, `GenerateMarksheetBundlePdfJobTest`, `GenerateMarksheetPdfJobTest`, `GenerateMarksheetsForExamActionTest`, `GenerateMarksheetsForExamTypeActionTest`, `ManageClassMarksheetsDownloadTest`, `ManageClassMarksheetsTableTest`, `MarksheetColumnsAndConversionTest`, `MarksheetFilamentPagesSmokeTest`, `MarksheetHeaderAndPhotoTest`, `VerifyMarksheetTest`, `StudentMarksheetDownloadTest`, `DocumentSignatoryTest`, `BuildCombinedClassAdmitCardsPdfActionTest`, `BuildCombinedClassMarksheetPdfActionTest`, `BuildClassSeatPlanPdfActionTest`, `BuildClassStudentIdCardsPdfActionTest`, `StudentIdCardBundleTest`, `IdCardQrTest`, `AdmitCardCompactTest`, `StaffIdCardTest`, `TeacherIdCardTest`, `PdfImageTest`, `ActivityLogAdmitCardGenerationTest`, `ActivityLogMarksheetGenerationTest`, `TransferCertificateTest`, `StudentCertificateTest`, `VerifyPagesHomeButtonTest`।
+`AdmitCardBundleTest`, `ExamPdfFileNameTest`, `AdmitCardRoutineTest`, `GenerateAdmitCardPdfJobTest`, `GenerateAdmitCardsForExamActionTest`, `GenerateAdmitCardsForExamTypeActionTest`, `ManageClassAdmitCardsDownloadTest`, `ManageClassAdmitCardsTableTest`, `MoveSimpleAdmitCardsToCompactMigrationTest`, `PdfGenerationProgressTest`, `VerifyAdmitCardTest`, `GenerateMarksheetBundlePdfJobTest`, `GenerateMarksheetPdfJobTest`, `GenerateMarksheetsForExamActionTest`, `GenerateMarksheetsForExamTypeActionTest`, `ManageClassMarksheetsDownloadTest`, `ManageClassMarksheetsTableTest`, `MarksheetColumnsAndConversionTest`, `MarksheetFilamentPagesSmokeTest`, `MarksheetHeaderAndPhotoTest`, `VerifyMarksheetTest`, `StudentMarksheetDownloadTest`, `DocumentSignatoryTest`, `BuildCombinedClassAdmitCardsPdfActionTest`, `BuildCombinedClassMarksheetPdfActionTest`, `BuildClassSeatPlanPdfActionTest`, `BuildClassStudentIdCardsPdfActionTest`, `StudentIdCardBundleTest`, `IdCardQrTest`, `AdmitCardCompactTest`, `StaffIdCardTest`, `TeacherIdCardTest`, `PdfImageTest`, `ActivityLogAdmitCardGenerationTest`, `ActivityLogMarksheetGenerationTest`, `TransferCertificateTest`, `StudentCertificateTest`, `TestimonialTest`, `VerifyPagesHomeButtonTest`।
 
 ## ৭.১৩ জানা সমস্যা ও সতর্কতা
 

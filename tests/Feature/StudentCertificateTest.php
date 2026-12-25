@@ -50,7 +50,7 @@ beforeEach(function () {
  */
 function issueStudentship(StudentProfile $student, User $by, array $data = []): StudentCertificate
 {
-    return app(IssueStudentCertificateAction::class)->handle($student, StudentCertificateType::Studentship, ['issue_date' => '2026-12-20', ...$data], $by);
+    return app(IssueStudentCertificateAction::class)->handle($student, ['issue_date' => '2026-12-20', ...$data], $by);
 }
 
 it('issues a studentship certificate as often as needed without touching the student', function () {

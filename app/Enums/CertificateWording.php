@@ -13,11 +13,14 @@ enum CertificateWording: string
 {
     case StudentshipCurrent = 'studentship_current';
     case StudentshipFormer = 'studentship_former';
+    case Testimonial = 'testimonial';
+    case TestimonialBoard = 'testimonial_board';
 
     public static function forCertificate(StudentCertificate $certificate): self
     {
         return match ($certificate->type) {
             StudentCertificateType::Studentship => $certificate->is_current_student ? self::StudentshipCurrent : self::StudentshipFormer,
+            StudentCertificateType::Testimonial => $certificate->board_exam !== null ? self::TestimonialBoard : self::Testimonial,
         };
     }
 
@@ -43,6 +46,16 @@ enum CertificateWording: string
 
                 আমি তার উত্তরোত্তর সাফল্য কামনা করি।
                 TEXT,
+            self::Testimonial => <<<'TEXT'
+                এই মর্মে প্রত্যয়ন করা যাচ্ছে যে, {নাম}[, পিতা: {পিতা}][, মাতা: {মাতা}][, জন্ম তারিখ: {জন্মতারিখ}], স্টুডেন্ট আইডি: {আইডি}, এই প্রতিষ্ঠান থেকে {সাল} সালে {শ্রেণি} সফলভাবে উত্তীর্ণ হয়েছে।[ তার রোল নং ছিল {রোল}[, শাখা: {শাখা}][, গ্রুপ: {গ্রুপ}]।][ সে {পরীক্ষা} পরীক্ষায় জিপিএ {জিপিএ} অর্জন করেছে।]
+
+                অধ্যয়নকালে সে কোনো রাষ্ট্রবিরোধী বা শৃঙ্খলাবিরোধী কার্যকলাপে জড়িত ছিল না। তার আচরণ ও চরিত্র {আচরণ}। আমি তার উত্তরোত্তর সাফল্য কামনা করি।
+                TEXT,
+            self::TestimonialBoard => <<<'TEXT'
+                এই মর্মে প্রত্যয়ন করা যাচ্ছে যে, {নাম}[, পিতা: {পিতা}][, মাতা: {মাতা}][, জন্ম তারিখ: {জন্মতারিখ}], স্টুডেন্ট আইডি: {আইডি}, এই প্রতিষ্ঠানের শিক্ষার্থী হিসেবে {সাল} সালে {বোর্ড}-এর অধীনে অনুষ্ঠিত {পরীক্ষা} পরীক্ষায়[ {গ্রুপ} গ্রুপ থেকে] জিপিএ {জিপিএ} পেয়ে উত্তীর্ণ হয়েছে।[ বোর্ড রোল নং: {বোর্ডরোল}।][ রেজিস্ট্রেশন নং: {রেজিস্ট্রেশন}।][ সেশন: {সেশন}।]
+
+                অধ্যয়নকালে সে কোনো রাষ্ট্রবিরোধী বা শৃঙ্খলাবিরোধী কার্যকলাপে জড়িত ছিল না। তার আচরণ ও চরিত্র {আচরণ}। আমি তার উত্তরোত্তর সাফল্য কামনা করি।
+                TEXT,
         };
     }
 
@@ -62,6 +75,16 @@ enum CertificateWording: string
                 To the best of my knowledge, the student was not involved in any anti-state or undisciplined activity while studying here.[ This certificate is issued for the purpose of {purpose}.]
 
                 I wish the student every success in life.
+                TEXT,
+            self::Testimonial => <<<'TEXT'
+                This is to certify that {name}[, {relation} of {father}[ and {mother}]][, date of birth {birth_date}], Student ID {student_id}, successfully passed {class} from this institution in {year}.[ The student's Roll No. was {roll}[, Section {section}][, {group} group].][ The student obtained GPA {gpa} in the {exam} examination.]
+
+                While studying here, the student was not involved in any anti-state or undisciplined activity. The student's conduct and character were {conduct}. I wish the student every success in life.
+                TEXT,
+            self::TestimonialBoard => <<<'TEXT'
+                This is to certify that {name}[, {relation} of {father}[ and {mother}]][, date of birth {birth_date}], Student ID {student_id}, passed the {exam} examination of {year} under the {board}[ from the {group} group] as a student of this institution, obtaining GPA {gpa}.[ Board Roll No. {board_roll}.][ Registration No. {registration_no}.][ Session {session}.]
+
+                While studying here, the student was not involved in any anti-state or undisciplined activity. The student's conduct and character were {conduct}. I wish the student every success in life.
                 TEXT,
         };
     }

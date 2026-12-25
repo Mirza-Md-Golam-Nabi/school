@@ -12,11 +12,13 @@ use Filament\Support\Contracts\HasLabel;
 enum StudentCertificateType: string implements HasColor, HasLabel
 {
     case Studentship = 'studentship'; // প্রত্যয়নপত্র - এই প্রতিষ্ঠানে পড়ে বা পড়ত
+    case Testimonial = 'testimonial'; // প্রশংসাপত্র - একটি শ্রেণি পাস করেছে
 
     public function getLabel(): string
     {
         return match ($this) {
             self::Studentship => 'প্রত্যয়নপত্র (Studentship)',
+            self::Testimonial => 'প্রশংসাপত্র (Testimonial)',
         };
     }
 
@@ -24,16 +26,18 @@ enum StudentCertificateType: string implements HasColor, HasLabel
     {
         return match ($this) {
             self::Studentship => 'info',
+            self::Testimonial => 'success',
         };
     }
 
     /**
-     * What the certificate number starts with: SC-2026-0001.
+     * What the certificate number starts with: SC-2026-0001, TM-2026-0001.
      */
     public function numberPrefix(): string
     {
         return match ($this) {
             self::Studentship => 'SC',
+            self::Testimonial => 'TM',
         };
     }
 
@@ -44,6 +48,7 @@ enum StudentCertificateType: string implements HasColor, HasLabel
     {
         return match ($this) {
             self::Studentship => $language === 'en' ? 'STUDENTSHIP CERTIFICATE' : 'প্রত্যয়নপত্র',
+            self::Testimonial => $language === 'en' ? 'TESTIMONIAL' : 'প্রশংসাপত্র',
         };
     }
 
@@ -54,6 +59,7 @@ enum StudentCertificateType: string implements HasColor, HasLabel
     {
         return match ($this) {
             self::Studentship => 'P',
+            self::Testimonial => 'L',
         };
     }
 }

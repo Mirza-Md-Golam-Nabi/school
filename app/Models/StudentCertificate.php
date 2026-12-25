@@ -2,9 +2,12 @@
 
 namespace App\Models;
 
+use App\Enums\BoardExam;
 use App\Enums\CertificatePurpose;
 use App\Enums\CertificateStatus;
+use App\Enums\EducationBoard;
 use App\Enums\StudentCertificateType;
+use App\Enums\StudentConduct;
 use App\Traits\IsVerifiableCertificate;
 use Database\Factories\StudentCertificateFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -45,6 +48,14 @@ class StudentCertificate extends Model
         'roll_no',
         'session_year',
         'batch_session_year',
+        'passing_year',
+        'exam_name',
+        'gpa',
+        'conduct',
+        'board_exam',
+        'board',
+        'board_roll',
+        'board_registration_no',
         'student_name',
         'father_name',
         'content',
@@ -66,6 +77,11 @@ class StudentCertificate extends Model
         'roll_no' => 'integer',
         'session_year' => 'integer',
         'batch_session_year' => 'integer',
+        'passing_year' => 'integer',
+        'gpa' => 'decimal:2',
+        'conduct' => StudentConduct::class,
+        'board_exam' => BoardExam::class,
+        'board' => EducationBoard::class,
     ];
 
     public static function numberColumn(): string
@@ -99,6 +115,10 @@ class StudentCertificate extends Model
             ['শ্রেণি', $this->class?->name],
             ['রোল নং', $this->roll_no],
             ['সেশন', $this->session_label],
+            ['পরীক্ষা', $this->board_exam?->labelFor('en') ?? $this->exam_name],
+            ['বোর্ড', $this->board?->labelFor('en')],
+            ['পাসের সাল', $this->passing_year],
+            ['জিপিএ', (float) $this->gpa > 0 ? $this->gpa : null],
             ['দেওয়ার তারিখ', $this->issue_date?->format('d/m/Y')],
         ];
     }
@@ -106,7 +126,7 @@ class StudentCertificate extends Model
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()
-            ->logOnly(['type', 'certificate_no', 'issue_date', 'purpose', 'purpose_note', 'status', 'cancel_reason'])
+            ->logOnly(['type', 'certificate_no', 'issue_date', 'purpose', 'purpose_note', 'gpa', 'status', 'cancel_reason'])
             ->logOnlyDirty()
             ->dontSubmitEmptyLogs()
             ->useLogName('student_certificate')

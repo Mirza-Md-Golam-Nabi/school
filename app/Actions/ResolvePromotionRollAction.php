@@ -3,7 +3,6 @@
 namespace App\Actions;
 
 use App\Enums\BookedRollAction;
-use App\Enums\ExamConfigType;
 use App\Enums\PromotionRollScope;
 use App\Enums\PromotionStatus;
 use App\Models\Classes;
@@ -308,7 +307,7 @@ class ResolvePromotionRollAction
         return $this->results[$key] = StudentMeritRanking::where('exam_id', $examId)
             ->get(['student_id', 'gpa', 'class_rank', 'section_rank', 'section_id'])
             ->mapWithKeys(fn (StudentMeritRanking $ranking): array => [(int) $ranking->student_id => [
-                'passed' => $ranking->class_rank !== null && (float) $ranking->gpa > 0,
+                'passed' => $ranking->isPassed(),
                 'gpa' => (float) $ranking->gpa,
                 'class_rank' => $ranking->class_rank !== null ? (int) $ranking->class_rank : null,
                 'section_rank' => $ranking->section_rank !== null ? (int) $ranking->section_rank : null,
@@ -338,12 +337,7 @@ class ResolvePromotionRollAction
 
     private function mainExam(?int $classId, int $sessionYear): ?Exam
     {
-        return $classId
-            ? Exam::where('class_id', $classId)
-                ->where('session_year', $sessionYear)
-                ->whereHas('examType.examTypeConfig', fn ($query) => $query->where('type', ExamConfigType::Main))
-                ->first()
-            : null;
+        return $classId ? Exam::query()->mainOf($classId, $sessionYear)->first() : null;
     }
 
     private function classById(?int $classId): ?Classes

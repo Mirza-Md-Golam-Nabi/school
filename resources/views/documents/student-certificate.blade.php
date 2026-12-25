@@ -2,7 +2,7 @@
     use App\Support\BengaliNumber;
 
     /**
-     * A studentship certificate in the current app locale: 'en' or বাংলা.
+     * A studentship certificate (portrait) or testimonial (landscape) in the current app locale: 'en' or বাংলা.
      * The heading and text were filled in and escaped when it was issued.
      *
      * @var \App\Models\StudentCertificate $certificate
@@ -10,6 +10,7 @@
     $lang = app()->getLocale() === 'en' ? 'en' : 'bn';
     $t = fn (string $bengali, string $english): string => $lang === 'en' ? $english : $bengali;
     $content = $certificate->content[$lang];
+    $isLandscape = $certificate->type->orientation() === 'L';
     $issueDate = $lang === 'en'
         ? $certificate->issue_date->format('d F Y')
         : BengaliNumber::convert($certificate->issue_date->format('d/m/Y'));
@@ -29,17 +30,21 @@
             footer: html_certificateFooter;
         }
         body { font-family: 'SolaimanLipi', sans-serif; font-size: 16px; color: #1a1a1a; }
-        .page-border { position: absolute; top: 7mm; left: 7mm; width: 196mm; height: 283mm; border: 3px double #1a1a1a; }
+        .page-border { position: absolute; top: 7mm; left: 7mm; width: {{ $isLandscape ? 283 : 196 }}mm; height: {{ $isLandscape ? 196 : 283 }}mm; border: 3px double #1a1a1a; }
+        .page-border-inner { position: absolute; top: 9.5mm; left: 9.5mm; width: 278mm; height: 191mm; border: 1px solid #b08d3c; }
         @include('documents.partials.certificate-styles')
         .meta { width: 100%; margin: 14px 0 0; font-size: 13px; }
         .meta td { padding: 0; }
-        .title { text-align: center; margin: 34px 0 30px; font-size: 24px; font-weight: bold; text-decoration: underline; }
-        .statement { line-height: 2; text-align: justify; }
+        .title { text-align: center; margin: {{ $isLandscape ? '14px 0 14px' : '34px 0 30px' }}; font-size: {{ $isLandscape ? 28 : 24 }}px; font-weight: bold; text-decoration: underline; }
+        .statement { font-size: {{ $isLandscape ? 19 : 16 }}px; line-height: 2; text-align: justify; }
     </style>
 </head>
 
 <body>
     <div class="page-border"></div>
+    @if ($isLandscape)
+        <div class="page-border-inner"></div>
+    @endif
 
     @include('documents.partials.certificate-footer')
 

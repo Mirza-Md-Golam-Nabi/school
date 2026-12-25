@@ -5,6 +5,7 @@ namespace App\Support;
 use App\Enums\CertificateWording;
 use App\Enums\Gender;
 use App\Models\StudentCertificate;
+use Illuminate\Support\Str;
 
 /**
  * Fills in a certificate's wording with the student's details. Every {word}
@@ -30,6 +31,13 @@ class CertificateText
         'roll' => 'রোল',
         'session' => 'সেশন',
         'purpose' => 'উদ্দেশ্য',
+        'year' => 'সাল',
+        'exam' => 'পরীক্ষা',
+        'gpa' => 'জিপিএ',
+        'conduct' => 'আচরণ',
+        'board' => 'বোর্ড',
+        'board_roll' => 'বোর্ডরোল',
+        'registration_no' => 'রেজিস্ট্রেশন',
     ];
 
     /**
@@ -119,7 +127,8 @@ class CertificateText
     private static function valuesFor(StudentCertificate $certificate): array
     {
         $student = $certificate->student;
-        $isEnglish = app()->getLocale() === 'en';
+        $language = app()->getLocale();
+        $isEnglish = $language === 'en';
         $className = $certificate->class?->display_name;
 
         // "পঞ্চম" is how a class is named here; in a sentence it needs "শ্রেণি".
@@ -146,7 +155,15 @@ class CertificateText
             'group' => $certificate->group?->display_name,
             'roll' => BengaliNumber::localize((string) $certificate->roll_no),
             'session' => BengaliNumber::localize((string) $certificate->session_label),
-            'purpose' => $certificate->purpose_note ?? $certificate->purpose?->labelFor(app()->getLocale()),
+            'purpose' => $certificate->purpose_note ?? $certificate->purpose?->labelFor($language),
+            'year' => BengaliNumber::localize((string) $certificate->passing_year),
+            'exam' => $certificate->board_exam?->labelFor($language) ?? $certificate->exam_name,
+            'gpa' => (float) $certificate->gpa > 0 ? BengaliNumber::localize(number_format((float) $certificate->gpa, 2)) : null,
+            // "were excellent" - inside a sentence, not a table cell.
+            'conduct' => Str::lower((string) $certificate->conduct?->labelFor($language)),
+            'board' => $certificate->board?->labelFor($language),
+            'board_roll' => BengaliNumber::localize((string) $certificate->board_roll),
+            'registration_no' => BengaliNumber::localize((string) $certificate->board_registration_no),
         ];
     }
 

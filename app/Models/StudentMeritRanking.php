@@ -30,6 +30,14 @@ class StudentMeritRanking extends Model
         'gpa' => 'float',
     ];
 
+    /**
+     * Whether the student passed the exam: a failed one has no rank or GPA 0.
+     */
+    public function isPassed(): bool
+    {
+        return $this->class_rank !== null && (float) $this->gpa > 0;
+    }
+
     public function exam(): BelongsTo
     {
         return $this->belongsTo(Exam::class);

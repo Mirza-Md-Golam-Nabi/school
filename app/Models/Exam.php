@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\ClassLevel;
+use App\Enums\ExamConfigType;
 use App\Enums\ExamNotificationChannel;
 use App\Enums\ExamNotificationKind;
 use App\Enums\SubjectType;
@@ -136,6 +137,16 @@ class Exam extends Model
                     ->orWhere(fn (Builder $query) => $query
                         ->whereNotIn('class_id', $collegeClassIds)
                         ->where('end_date', '>=', $schoolSessionStart)))));
+    }
+
+    /**
+     * The Main exam (Academic History, Promotion) of a class in a session.
+     */
+    public function scopeMainOf(Builder $query, int $classId, int $sessionYear): void
+    {
+        $query->where('class_id', $classId)
+            ->where('session_year', $sessionYear)
+            ->whereHas('examType.examTypeConfig', fn (Builder $query) => $query->where('type', ExamConfigType::Main));
     }
 
     /**

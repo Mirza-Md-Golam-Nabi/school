@@ -286,8 +286,8 @@ class AdminFeatureKeywords
                 'description' => 'শিক্ষার্থীর ছাড়পত্র (TC) তৈরি',
             ],
             StudentCertificateResource::class => [
-                'keywords' => ['প্রত্যয়নপত্র', 'সনদ', 'সার্টিফিকেট', 'certificate', 'studentship certificate', 'পড়ে তার প্রমাণ'],
-                'description' => 'শিক্ষার্থীকে দেওয়া প্রত্যয়নপত্রের তালিকা, আবার প্রিন্ট ও বাতিল',
+                'keywords' => ['প্রত্যয়নপত্র', 'প্রশংসাপত্র', 'testimonial', 'পাসের সনদ', 'সনদ', 'সার্টিফিকেট', 'certificate', 'studentship certificate', 'পড়ে তার প্রমাণ'],
+                'description' => 'শিক্ষার্থীকে দেওয়া প্রত্যয়নপত্র ও প্রশংসাপত্রের তালিকা, আবার প্রিন্ট ও বাতিল',
             ],
 
             LeaveTypeResource::class => [
