@@ -410,11 +410,15 @@ it('lets an admin replace a teacher\'s photo, resetting its position only when i
         ->and($teacher->refresh()->id_card_photo_position)->toBeNull();
 });
 
-it('keeps an existing teacher\'s photo when it is left blank on the create form', function () {
+it('keeps an existing teacher\'s phone, photo and signature when they are left blank on the create form', function () {
     Storage::fake('public');
     Role::findOrCreate('teacher');
     $photo = UploadedFile::fake()->image('old.jpg')->store('teachers', 'public');
-    $teacher = makeIdCardTestTeacher([], ['email' => 'old.teacher@example.com', 'avatar' => $photo]);
+    $signature = UploadedFile::fake()->image('sign.png')->store('teacher-profiles/signatures', 'public');
+    $teacher = makeIdCardTestTeacher(
+        ['signature' => $signature],
+        ['email' => 'old.teacher@example.com', 'phone' => '01700000000', 'avatar' => $photo],
+    );
     $this->actingAs(makeIdCardTestAdmin());
 
     Livewire::test(CreateTeacherProfile::class)
@@ -427,5 +431,25 @@ it('keeps an existing teacher\'s photo when it is left blank on the create form'
         ->call('create')
         ->assertHasNoFormErrors();
 
-    expect($teacher->user->refresh()->avatar)->toBe($photo);
+    expect($teacher->user->refresh())
+        ->phone->toBe('01700000000')
+        ->avatar->toBe($photo)
+        ->and($teacher->refresh()->signature)->toBe($signature);
+});
+
+it('still clears a teacher\'s phone and signature when an admin empties them on the edit form', function () {
+    Storage::fake('public');
+    $signature = UploadedFile::fake()->image('sign.png')->store('teacher-profiles/signatures', 'public');
+    $teacher = makeIdCardTestTeacher(['signature' => $signature], ['phone' => '01700000000']);
+    $teacher->addresses()->create(['type' => AddressType::Present, 'address' => 'Dhaka', 'is_same' => true]);
+    $this->actingAs(makeIdCardTestAdmin());
+
+    Livewire::test(EditTeacherProfile::class, ['record' => $teacher->getRouteKey()])
+        ->fillForm(['phone' => ''])
+        ->set('data.signature', [])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    expect($teacher->user->refresh()->phone)->toBeNull()
+        ->and($teacher->refresh()->signature)->toBeNull();
 });

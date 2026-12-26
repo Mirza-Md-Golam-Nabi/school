@@ -7,15 +7,20 @@ use App\Enums\UserType;
 use App\Models\TeacherProfile;
 use App\Models\User;
 use Illuminate\Auth\Events\Registered;
+use Illuminate\Support\Arr;
 
 class CreateTeacherProfileAction
 {
     public function handle(array $data): TeacherProfile
     {
-        // A blank photo is left out, so an existing account never loses the one it has.
-        if (blank($data['avatar'] ?? null)) {
-            unset($data['avatar']);
+        // Blank ones are left out, so an existing teacher never loses their phone, photo or signature.
+        foreach ([...UpdateTeacherProfileAction::ACCOUNT_FIELDS, 'signature'] as $field) {
+            if (blank($data[$field] ?? null)) {
+                unset($data[$field]);
+            }
         }
+
+        $accountData = Arr::only($data, UpdateTeacherProfileAction::ACCOUNT_FIELDS);
 
         $user = User::where('email', $data['email'])->first();
 
@@ -26,15 +31,7 @@ class CreateTeacherProfileAction
             }
 
             // Case 2: user exists but has no teacher profile → update user + create profile
-            $userUpdate = ['name' => $data['name']];
-
-            if (filled($data['phone'] ?? null)) {
-                $userUpdate['phone'] = $data['phone'];
-            }
-
-            if (isset($data['avatar'])) {
-                $userUpdate['avatar'] = $data['avatar'];
-            }
+            $userUpdate = ['name' => $data['name'], ...$accountData];
 
             if (filled($data['password'] ?? null)) {
                 $userUpdate['password'] = $data['password'];
@@ -54,10 +51,9 @@ class CreateTeacherProfileAction
 
         // Case 3: new email → create user + profile and send verification email
         $user = User::create([
+            ...$accountData,
             'name' => $data['name'],
             'email' => $data['email'],
-            'phone' => filled($data['phone'] ?? null) ? $data['phone'] : null,
-            'avatar' => $data['avatar'] ?? null,
             'password' => $data['password'],
             'user_type' => UserType::Teacher,
             'is_active' => true,

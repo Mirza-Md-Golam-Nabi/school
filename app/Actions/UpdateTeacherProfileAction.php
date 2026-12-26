@@ -4,24 +4,31 @@ namespace App\Actions;
 
 use App\Enums\AddressType;
 use App\Models\TeacherProfile;
+use Illuminate\Support\Arr;
 
 class UpdateTeacherProfileAction
 {
+    /**
+     * Optional details that live on the teacher's user account. One left out
+     * of the data stays as it is; one sent blank is cleared.
+     *
+     * @var array<int, string>
+     */
+    public const ACCOUNT_FIELDS = ['phone', 'avatar'];
+
     public function handle(TeacherProfile $profile, array $data): TeacherProfile
     {
         $userData = [
             'name' => $data['name'],
             'email' => $data['email'],
-            'phone' => filled($data['phone'] ?? null) ? $data['phone'] : null,
         ];
 
         if (filled($data['password'] ?? null)) {
             $userData['password'] = $data['password'];
         }
 
-        // Left out (e.g. by the spreadsheet import), the photo stays as it is.
-        if (array_key_exists('avatar', $data)) {
-            $userData['avatar'] = filled($data['avatar']) ? $data['avatar'] : null;
+        foreach (Arr::only($data, self::ACCOUNT_FIELDS) as $field => $value) {
+            $userData[$field] = filled($value) ? $value : null;
         }
 
         $profile->user->fill($userData);
@@ -39,7 +46,8 @@ class UpdateTeacherProfileAction
             'designation' => $data['designation'] ?? null,
             'department' => $data['department'] ?? null,
             'qualification' => $data['qualification'] ?? null,
-            'signature' => $data['signature'] ?? null,
+            // Left out like the account fields, the signature stays as it is.
+            ...Arr::only($data, ['signature']),
             'joining_date' => $data['joining_date'] ?? null,
             'status' => $data['status'] ?? null,
         ]);
