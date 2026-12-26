@@ -24,6 +24,7 @@ use App\Http\Controllers\MarksheetPdfController;
 use App\Http\Controllers\OwnRoutinePdfController;
 use App\Http\Controllers\PushNotificationDeliveryController;
 use App\Http\Controllers\PushSubscriptionController;
+use App\Http\Controllers\SelectedStudentIdCardsPdfController;
 use App\Http\Controllers\StaffIdCardsPdfController;
 use App\Http\Controllers\StudentCertificatePdfController;
 use App\Http\Controllers\StudentMarksheetDownloadController;
@@ -173,6 +174,14 @@ Route::get('/classes/{class}/seat-plan/download', ClassSeatPlanPdfController::cl
 Route::get('/student-id-cards/all-classes/download', AllStudentIdCardsPdfController::class)
     ->middleware(['auth', 'can:view_student_profiles'])
     ->name('student-id-cards.all.download');
+
+Route::get('/student-id-cards/selected/view', [SelectedStudentIdCardsPdfController::class, 'view'])
+    ->middleware(['auth', 'can:view_student_profiles'])
+    ->name('student-id-cards.selected.view');
+
+Route::get('/student-id-cards/selected/download', [SelectedStudentIdCardsPdfController::class, 'download'])
+    ->middleware(['auth', 'can:view_student_profiles'])
+    ->name('student-id-cards.selected.download');
 
 Route::get('/classes/{class}/student-id-cards/view', [ClassStudentIdCardsPdfController::class, 'view'])
     ->middleware(['auth', 'can:view_student_profiles'])

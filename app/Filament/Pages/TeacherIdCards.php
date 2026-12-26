@@ -8,6 +8,7 @@ use App\Enums\TeacherIdCardField;
 use App\Filament\Concerns\ConfiguresIdCardFields;
 use App\Filament\Concerns\PicksIdCardDesign;
 use App\Filament\Concerns\RequiresPermission;
+use App\Filament\Concerns\SelectsEmployeeIdCards;
 use App\Models\TeacherProfile;
 use App\Support\TeacherIdCardLayout;
 use BackedEnum;
@@ -25,6 +26,7 @@ class TeacherIdCards extends Page
     use ConfiguresIdCardFields;
     use PicksIdCardDesign;
     use RequiresPermission;
+    use SelectsEmployeeIdCards;
 
     protected static function requiredPermission(): BackedEnum
     {
@@ -52,7 +54,7 @@ class TeacherIdCards extends Page
     /**
      * @return Collection<int, TeacherProfile>
      */
-    public function teachers(): Collection
+    public function employees(): Collection
     {
         return TeacherProfile::with('user')
             ->active()
@@ -66,7 +68,7 @@ class TeacherIdCards extends Page
     protected function getViewData(): array
     {
         return [
-            'teachers' => $this->teachers(),
+            ...$this->employeeListViewData('teacher-id-cards.view', 'teacher-id-cards.download'),
             ...$this->designPickerViewData(
                 BuildTeacherIdCardsPdfAction::CARD_WIDTH,
                 BuildTeacherIdCardsPdfAction::CARD_HEIGHT,

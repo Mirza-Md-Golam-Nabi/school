@@ -3,11 +3,14 @@
 namespace App\Http\Controllers;
 
 use App\Actions\BuildClassStudentIdCardsPdfAction;
+use App\Http\Controllers\Concerns\RespondsWithIdCardPdf;
 use App\Models\Classes;
 use Illuminate\Http\Response;
 
 class ClassStudentIdCardsPdfController extends Controller
 {
+    use RespondsWithIdCardPdf;
+
     /**
      * Stream the class's ID cards PDF inline so it opens in the browser for viewing/printing.
      */
@@ -30,9 +33,6 @@ class ClassStudentIdCardsPdfController extends Controller
      */
     private function pdfResponse(Classes $class, BuildClassStudentIdCardsPdfAction $action, string $disposition): Response
     {
-        return response($action->handle($class), 200, [
-            'Content-Type' => 'application/pdf',
-            'Content-Disposition' => "{$disposition}; filename=\"student-id-cards-{$class->id}.pdf\"",
-        ]);
+        return $this->idCardPdfResponse($action->handle($class), "student-id-cards-{$class->id}.pdf", $disposition);
     }
 }

@@ -3,65 +3,59 @@
 namespace App\Http\Controllers;
 
 use App\Actions\BuildStaffIdCardsPdfAction;
+use App\Http\Controllers\Concerns\RespondsWithIdCardPdf;
+use App\Http\Requests\PrintIdCardsRequest;
 use App\Models\StaffProfile;
 use App\Models\User;
-use Filament\Facades\Filament;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 class StaffIdCardsPdfController extends Controller
 {
-    /**
-     * Stream every active staff member's ID card inline so it opens in the browser.
-     */
-    public function view(Request $request, BuildStaffIdCardsPdfAction $action): Response
-    {
-        $this->ensureSchoolStaff($request->user());
+    use RespondsWithIdCardPdf;
 
-        return $this->pdfResponse($action->handle(), 'staff-id-cards.pdf', 'inline');
+    /**
+     * Stream the ID cards of the picked staff members, or of every active one when
+     * none are picked, inline so they open in the browser.
+     */
+    public function view(PrintIdCardsRequest $request, BuildStaffIdCardsPdfAction $action): Response
+    {
+        return $this->cardsResponse($request, $action, 'inline');
     }
 
     /**
-     * Download every active staff member's ID card.
+     * Download the ID cards of the picked staff members, or of every active one.
      */
-    public function download(Request $request, BuildStaffIdCardsPdfAction $action): Response
+    public function download(PrintIdCardsRequest $request, BuildStaffIdCardsPdfAction $action): Response
     {
-        $this->ensureSchoolStaff($request->user());
-
-        return $this->pdfResponse($action->handle(), 'staff-id-cards.pdf', 'attachment');
+        return $this->cardsResponse($request, $action, 'attachment');
     }
 
     /**
-     * Stream one staff member's ID card inline - for the school, or for the
-     * staff member checking their own card.
+     * Stream one person's ID card inline - for the school, or for the person
+     * checking their own card.
      */
     public function show(Request $request, StaffProfile $staff, BuildStaffIdCardsPdfAction $action): Response
     {
         /** @var User $user */
         $user = $request->user();
 
-        if ($staff->user_id !== $user->id) {
-            $this->ensureSchoolStaff($user);
-            abort_unless($user->can('view_staff_profiles'), 403);
-        }
+        $this->ensureMayOpenCard($user, $staff, 'view_staff_profiles');
 
-        return $this->pdfResponse($action->handle($staff), "staff-id-card-{$staff->id}.pdf", 'inline');
+        return $this->idCardPdfResponse($action->handle($staff), "staff-id-card-{$staff->id}.pdf", 'inline');
     }
 
     /**
-     * Staff cards carry phone numbers and addresses, so only people who run
-     * the school from the admin panel may print other staff members' cards.
+     * @param  'inline'|'attachment'  $disposition
      */
-    private function ensureSchoolStaff(User $user): void
+    private function cardsResponse(PrintIdCardsRequest $request, BuildStaffIdCardsPdfAction $action, string $disposition): Response
     {
-        abort_unless($user->canAccessPanel(Filament::getPanel('admin')), 403);
-    }
+        $selectedIds = $request->selectedIds();
 
-    private function pdfResponse(string $pdf, string $filename, string $disposition): Response
-    {
-        return response($pdf, 200, [
-            'Content-Type' => 'application/pdf',
-            'Content-Disposition' => "{$disposition}; filename=\"{$filename}\"",
-        ]);
+        return $this->idCardPdfResponse(
+            $action->handle(selectedIds: $selectedIds),
+            $selectedIds === null ? 'staff-id-cards.pdf' : 'staff-id-cards-selected.pdf',
+            $disposition,
+        );
     }
 }

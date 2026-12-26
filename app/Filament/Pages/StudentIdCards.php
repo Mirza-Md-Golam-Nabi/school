@@ -11,12 +11,15 @@ use App\Enums\StudentStatus;
 use App\Filament\Concerns\ConfiguresIdCardFields;
 use App\Filament\Concerns\PicksIdCardDesign;
 use App\Filament\Concerns\RequiresPermission;
+use App\Filament\Concerns\SelectsIdCards;
 use App\Models\Classes;
 use App\Models\StudentIdCardBundle;
+use App\Models\StudentProfile;
 use App\Models\User;
 use App\Support\StudentIdCardLayout;
 use BackedEnum;
 use Filament\Actions\Action;
+use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Radio;
 use Filament\Notifications\Notification;
@@ -32,6 +35,7 @@ class StudentIdCards extends Page
     use ConfiguresIdCardFields;
     use PicksIdCardDesign;
     use RequiresPermission;
+    use SelectsIdCards;
 
     protected static function requiredPermission(): BackedEnum
     {
@@ -81,6 +85,8 @@ class StudentIdCards extends Page
     {
         return [
             'classes' => $this->classes(),
+            'selectedCountsByClass' => $this->selectedCountsByClass(),
+            ...$this->idCardSelectionViewData('student-id-cards.selected.view', 'student-id-cards.selected.download'),
             'allClassesBundle' => StudentIdCardBundle::current(),
             'allClassesCardCount' => app(BuildClassStudentIdCardsPdfAction::class)->allClassesCardCount(),
             ...$this->designPickerViewData(
@@ -88,6 +94,74 @@ class StudentIdCards extends Page
                 BuildClassStudentIdCardsPdfAction::CARD_HEIGHT,
             ),
         ];
+    }
+
+    /**
+     * Pick students of one class; those picked in other classes stay picked.
+     */
+    public function selectStudentsAction(): Action
+    {
+        return Action::make('selectStudents')
+            ->modalHeading(fn (array $arguments): string => 'Select Students - '.Classes::find($arguments['class'] ?? null)?->name)
+            ->modalDescription('যাদের ID card লাগবে তাদের টিক দিন। অন্য ক্লাসে আগে যাদের বেছেছেন তারা থেকে যাবে।')
+            ->modalSubmitActionLabel('Done')
+            ->fillForm(fn (array $arguments): array => [
+                'student_ids' => array_values(array_intersect(
+                    $this->selectedIds,
+                    array_keys($this->studentOptions($arguments)),
+                )),
+            ])
+            ->schema(fn (array $arguments): array => [
+                CheckboxList::make('student_ids')
+                    ->hiddenLabel()
+                    ->options($this->studentOptions($arguments))
+                    ->searchable()
+                    ->searchPrompt('রোল বা নাম দিয়ে খুঁজুন')
+                    ->bulkToggleable()
+                    ->columns(['default' => 1, 'sm' => 2]),
+            ])
+            ->action(fn (array $data, array $arguments) => $this->replaceIdCardSelection(
+                array_keys($this->studentOptions($arguments)),
+                $data['student_ids'] ?? [],
+            ));
+    }
+
+    /**
+     * The class's active students in roll order, labelled for the picker.
+     *
+     * @param  array<string, mixed>  $arguments
+     * @return array<int, string>
+     */
+    private function studentOptions(array $arguments): array
+    {
+        return StudentProfile::with(['user', 'section'])
+            ->active()
+            ->where('current_class_id', $arguments['class'] ?? null)
+            ->orderBy('roll_no')
+            ->get()
+            ->mapWithKeys(fn (StudentProfile $student): array => [
+                $student->id => "Roll {$student->roll_no} - {$student->user?->name}"
+                    .($student->section ? " ({$student->section->name})" : ''),
+            ])
+            ->all();
+    }
+
+    /**
+     * How many students are picked in each class, keyed by class ID.
+     *
+     * @return array<int, int>
+     */
+    private function selectedCountsByClass(): array
+    {
+        if ($this->selectedIds === []) {
+            return [];
+        }
+
+        return StudentProfile::query()
+            ->whereKey($this->selectedIds)
+            ->pluck('current_class_id')
+            ->countBy()
+            ->all();
     }
 
     protected function getHeaderActions(): array

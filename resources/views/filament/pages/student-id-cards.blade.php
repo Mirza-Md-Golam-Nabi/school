@@ -116,6 +116,16 @@
                                     Download
                                 </x-filament::button>
                             </div>
+
+                            <x-filament::button
+                                wire:click="mountAction('selectStudents', { class: {{ $class->id }} })"
+                                icon="heroicon-o-check-circle"
+                                size="xs"
+                                :color="isset($selectedCountsByClass[$class->id]) ? 'success' : 'gray'"
+                                class="mt-2 w-full"
+                            >
+                                Select Students{{ isset($selectedCountsByClass[$class->id]) ? " ({$selectedCountsByClass[$class->id]})" : '' }}
+                            </x-filament::button>
                         @else
                             <p class="text-[11px] text-gray-500 dark:text-gray-400">No students yet</p>
                         @endif
@@ -123,5 +133,7 @@
                 </div>
             @endforeach
         </div>
+
+        @include('filament.pages.partials.id-card-selection-bar')
     @endif
 </x-filament-panels::page>

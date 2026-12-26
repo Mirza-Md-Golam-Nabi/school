@@ -9,6 +9,7 @@ use App\Support\Concerns\BuildsMpdfDocuments;
 use App\Support\Concerns\LaysOutIdCardSheets;
 use App\Support\IdCardPhotoRenderer;
 use App\Support\StudentIdCardLayout;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Mpdf\Mpdf;
 
@@ -27,11 +28,39 @@ class BuildClassStudentIdCardsPdfAction
      */
     public function handle(Classes $class, ?StudentIdCardTemplate $template = null): string
     {
-        $template ??= StudentIdCardLayout::template();
-
         $students = $this->studentsOfClass($class);
 
         abort_if($students->isEmpty(), 404, 'এই ক্লাসে এখনো কোনো active student নেই।');
+
+        return $this->buildPdf($students, $template);
+    }
+
+    /**
+     * Build one PDF for the active students among the given ones, of any
+     * class - in the school's class order, then by roll, with no page breaks
+     * between classes so no paper is wasted.
+     *
+     * @param  array<int, int>  $studentIds
+     */
+    public function handleSelected(array $studentIds, ?StudentIdCardTemplate $template = null): string
+    {
+        $students = $this->activeStudents()
+            ->whereKey($studentIds)
+            ->get()
+            ->sortBy([['class.order', 'asc'], ['current_class_id', 'asc'], ['roll_no', 'asc']])
+            ->values();
+
+        abort_if($students->isEmpty(), 404, 'বেছে নেওয়া student-দের কেউ এখন active নেই।');
+
+        return $this->buildPdf($students, $template);
+    }
+
+    /**
+     * @param  Collection<int, StudentProfile>  $students
+     */
+    private function buildPdf(Collection $students, ?StudentIdCardTemplate $template): string
+    {
+        $template ??= StudentIdCardLayout::template();
 
         $mpdf = $this->makeMpdf('A4', 'L');
 
@@ -96,11 +125,21 @@ class BuildClassStudentIdCardsPdfAction
      */
     private function studentsOfClass(Classes $class): Collection
     {
-        return StudentProfile::with(['user', 'class.classGroupSubjects.subject.parent', 'group', 'section', 'addresses', 'optionalSubjects.subject.parent'])
-            ->active()
+        return $this->activeStudents()
             ->where('current_class_id', $class->id)
             ->orderBy('roll_no')
             ->get();
+    }
+
+    /**
+     * Active students with everything their card prints.
+     *
+     * @return Builder<StudentProfile>
+     */
+    private function activeStudents(): Builder
+    {
+        return StudentProfile::with(['user', 'class.classGroupSubjects.subject.parent', 'group', 'section', 'addresses', 'optionalSubjects.subject.parent'])
+            ->active();
     }
 
     /**

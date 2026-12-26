@@ -397,11 +397,12 @@ Notification (database + webpush): `ExamMarksNotification`, `ExamResultPublished
 | `/class-routines/{routineSet}/pdf/{class,teacher,master}` | ক্লাস রুটিনের PDF (`can:view_class_routines`) |
 | `/my-routine/{routineSet}/pdf`, `/my-class-routine/pdf` | শিক্ষকের নিজের / শিক্ষার্থীর ক্লাসের প্রকাশিত রুটিন (যাচাই controller-এ) |
 | `/classes/{class}/student-id-cards/{view,download}` | শিক্ষার্থী আইডি কার্ড |
+| `/student-id-cards/selected/{view,download}?ids[]=` | বেছে নেওয়া শিক্ষার্থীদের আইডি কার্ড (একাধিক ক্লাস) |
 | `/classes/{class}/student-list/download` | শিক্ষার্থী তালিকা (gate `download-class-students`) |
 | `/students/{student}/profile/download` | একজন শিক্ষার্থীর প্রোফাইল (gate `download-student-profile`) |
 | `/subject-list/download`, `/teacher-list/download` | বিষয় ও শিক্ষক তালিকা |
-| `/teacher-id-cards/{view,download}`, `/teacher-id-cards/{teacher}/view` | শিক্ষক আইডি কার্ড |
-| `/staff-id-cards/{view,download}`, `/staff-id-cards/{staff}/view` | স্টাফ আইডি কার্ড |
+| `/teacher-id-cards/{view,download}`, `/teacher-id-cards/{teacher}/view` | শিক্ষক আইডি কার্ড (`?ids[]=` দিলে শুধু তারা) |
+| `/staff-id-cards/{view,download}`, `/staff-id-cards/{staff}/view` | স্টাফ আইডি কার্ড (`?ids[]=` দিলে শুধু তারা) |
 | `/classes/{class}/attendance-report/{year}/{month}/download` | ক্লাসের মাসিক উপস্থিতি রিপোর্ট |
 | `/attendance-report/employees/{year}/{month}/download` | কর্মীদের মাসিক উপস্থিতি |
 | `/attendance-report/teachers/{year}/{month}/download` | শিক্ষক উপস্থিতি শিট |
