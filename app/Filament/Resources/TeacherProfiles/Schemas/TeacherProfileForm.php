@@ -34,6 +34,10 @@ class TeacherProfileForm
                         Hidden::make('user_found')->default(false)->saved(false),
                         Hidden::make('has_profile')->default(false)->saved(false),
 
+                        static::avatarField('teachers')
+                            ->columnSpanFull()
+                            ->helperText('এই ছবিটাই ID কার্ডে ছাপা হবে। ছবি বদলালে কার্ডের ছবির পজিশন আবার ডিফল্ট হয়ে যাবে।'),
+
                         Grid::make(3)->schema([
                             TextInput::make('email')
                                 ->label('Email')
@@ -130,6 +134,22 @@ class TeacherProfileForm
 
                 static::addressSection(),
             ]);
+    }
+
+    /**
+     * The profile photo of a teacher, staff member or admin, printed on their ID card.
+     */
+    public static function avatarField(string $directory): FileUpload
+    {
+        return FileUpload::make('avatar')
+            ->label('Profile Photo')
+            ->image()
+            ->disk('public')
+            ->directory($directory)
+            ->acceptedFileTypes(['image/jpeg', 'image/png'])
+            ->avatar()
+            ->imageEditor()
+            ->circleCropper();
     }
 
     public static function phoneField(): TextInput

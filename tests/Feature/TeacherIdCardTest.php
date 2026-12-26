@@ -1,6 +1,7 @@
 <?php
 
 use App\Actions\BuildTeacherIdCardsPdfAction;
+use App\Enums\AddressType;
 use App\Enums\BloodGroup;
 use App\Enums\EmploymentStatus;
 use App\Enums\Permissions\ProfilePermission;
@@ -9,6 +10,8 @@ use App\Enums\TeacherIdCardField;
 use App\Enums\UserType;
 use App\Filament\Pages\TeacherIdCardPhoto;
 use App\Filament\Pages\TeacherIdCards;
+use App\Filament\Resources\TeacherProfiles\Pages\CreateTeacherProfile;
+use App\Filament\Resources\TeacherProfiles\Pages\EditTeacherProfile;
 use App\Filament\Teacher\Pages\Auth\EditProfile;
 use App\Filament\Teacher\Pages\MyIdCard;
 use App\Models\TeacherProfile;
@@ -25,6 +28,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Livewire\Livewire;
 use Spatie\Permission\Models\Permission;
+use Spatie\Permission\Models\Role;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 uses(RefreshDatabase::class);
@@ -351,4 +355,77 @@ it('resets the saved photo position when the teacher changes their profile photo
 
     expect($teacher->refresh()->id_card_photo_position)->toBeNull()
         ->and($teacher->user->refresh()->avatar)->toStartWith('teachers/');
+});
+
+it('lets an admin give a new teacher a photo', function () {
+    Storage::fake('public');
+    Role::findOrCreate('teacher');
+    $this->actingAs(makeIdCardTestAdmin());
+
+    Livewire::test(CreateTeacherProfile::class)
+        ->fillForm([
+            'email' => 'new.teacher@example.com',
+            'name' => 'New Teacher',
+            'password' => 'secret123',
+            'avatar' => UploadedFile::fake()->image('photo.jpg', 300, 300),
+            'present_address' => 'Dhaka',
+            'same_address' => true,
+        ])
+        ->call('create')
+        ->assertHasNoFormErrors();
+
+    $avatar = User::where('email', 'new.teacher@example.com')->sole()->avatar;
+
+    expect($avatar)->toStartWith('teachers/');
+    Storage::disk('public')->assertExists($avatar);
+});
+
+it('lets an admin replace a teacher\'s photo, resetting its position only when it changes', function () {
+    Storage::fake('public');
+    $oldPhoto = UploadedFile::fake()->image('old.jpg')->store('teachers', 'public');
+    $position = ['x' => 10, 'y' => 20, 'zoom' => 2];
+    $teacher = makeIdCardTestTeacher(['id_card_photo_position' => $position], ['avatar' => $oldPhoto]);
+    $teacher->addresses()->create(['type' => AddressType::Present, 'address' => 'Dhaka', 'is_same' => true]);
+    $this->actingAs(makeIdCardTestAdmin());
+
+    Livewire::test(EditTeacherProfile::class, ['record' => $teacher->getRouteKey()])
+        ->fillForm(['name' => 'Renamed Teacher'])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    expect($teacher->user->refresh())
+        ->name->toBe('Renamed Teacher')
+        ->avatar->toBe($oldPhoto)
+        ->and($teacher->refresh()->id_card_photo_position)->toBe($position);
+
+    Livewire::test(EditTeacherProfile::class, ['record' => $teacher->getRouteKey()])
+        ->set('data.avatar', [])
+        ->fillForm(['avatar' => UploadedFile::fake()->image('new.jpg', 300, 300)])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    expect($teacher->user->refresh())
+        ->avatar->toStartWith('teachers/')
+        ->avatar->not->toBe($oldPhoto)
+        ->and($teacher->refresh()->id_card_photo_position)->toBeNull();
+});
+
+it('keeps an existing teacher\'s photo when it is left blank on the create form', function () {
+    Storage::fake('public');
+    Role::findOrCreate('teacher');
+    $photo = UploadedFile::fake()->image('old.jpg')->store('teachers', 'public');
+    $teacher = makeIdCardTestTeacher([], ['email' => 'old.teacher@example.com', 'avatar' => $photo]);
+    $this->actingAs(makeIdCardTestAdmin());
+
+    Livewire::test(CreateTeacherProfile::class)
+        ->fillForm([
+            'email' => 'old.teacher@example.com',
+            'name' => 'Old Teacher',
+            'present_address' => 'Dhaka',
+            'same_address' => true,
+        ])
+        ->call('create')
+        ->assertHasNoFormErrors();
+
+    expect($teacher->user->refresh()->avatar)->toBe($photo);
 });

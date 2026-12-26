@@ -6,8 +6,10 @@ use App\Enums\BloodGroup;
 use App\Enums\EmploymentStatus;
 use App\Enums\Gender;
 use App\Enums\Religion;
+use App\Filament\Resources\TeacherProfiles\Schemas\TeacherProfileForm;
 use App\Models\User;
 use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
@@ -32,6 +34,10 @@ class StaffProfileForm
                     ->schema([
                         Hidden::make('user_found')->default(false)->saved(false),
                         Hidden::make('has_profile')->default(false)->saved(false),
+
+                        TeacherProfileForm::avatarField('staff')
+                            ->columnSpanFull()
+                            ->helperText('এই ছবিটাই ID কার্ডে ছাপা হবে। ছবি বদলালে কার্ডের ছবির পজিশন আবার ডিফল্ট হয়ে যাবে।'),
 
                         Grid::make(3)->schema([
                             TextInput::make('email')
@@ -76,6 +82,8 @@ class StaffProfileForm
                                 ->label('Full Name')
                                 ->required(),
 
+                            TeacherProfileForm::phoneField(),
+
                             TextInput::make('password')
                                 ->label('Password')
                                 ->password()
@@ -87,6 +95,8 @@ class StaffProfileForm
                                     default => null,
                                 }),
                         ]),
+
+                        static::signatureField(),
                     ]),
 
                 Section::make('Professional Information')
@@ -167,5 +177,24 @@ class StaffProfileForm
                             ->columnSpanFull(),
                     ]),
             ]);
+    }
+
+    /**
+     * The signature of a staff member or admin, printed on the documents they
+     * sign (e.g. Received By on a fee payment slip).
+     */
+    public static function signatureField(): FileUpload
+    {
+        return FileUpload::make('signature')
+            ->label('Signature')
+            ->image()
+            ->disk('public')
+            ->directory('signatures')
+            ->visibility('public')
+            ->acceptedFileTypes(['image/jpeg', 'image/png'])
+            ->imageEditor()
+            ->maxSize(1024)
+            ->columnSpanFull()
+            ->helperText('সাদা ব্যাকগ্রাউন্ডে স্বাক্ষরের ছবি (PNG/JPG, সর্বোচ্চ 1MB) - পেমেন্ট স্লিপ ইত্যাদি ডকুমেন্টে ব্যবহার হবে।');
     }
 }

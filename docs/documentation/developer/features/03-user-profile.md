@@ -99,7 +99,9 @@ Class teacher student তৈরি / এডিট - `App\Filament\Teacher\Resour
 - Teacher signature: `public` disk, `teacher-profiles/signatures`, ≤১ MB
 - Staff user তৈরির সময় `email_verified_at = now()`, `Registered` event নেই - staff কখনো ইমেইল verify করে না (`User::hasVerifiedEmail()` staff-এর জন্য সবসময় true)
 
-Teacher বনাম Staff form পার্থক্য: staff-এ `phone`, `department`, `qualification`, `signature` নেই।
+Teacher বনাম Staff form পার্থক্য: staff-এ `department`, `qualification` নেই।
+
+Staff form-এর `phone`, `avatar`, `signature` সেভ হয় `users`-এ (`UpdateStaffProfileAction::ACCOUNT_FIELDS`): edit-এ খালি দিলে মুছে যায়, data-তে key না থাকলে আগেরটা থাকে; create-এ বিদ্যমান account-এর ক্ষেত্রে খালি ঘর আগের মান মোছে না। ছবি বদলালে `id_card_photo_position` = `null`। Teacher form-এর `avatar`-ও একই নিয়মে `users.avatar`-এ যায় (`UpdateTeacherProfileAction`)। ছবির ঘর `TeacherProfileForm::avatarField($directory)` - teacher ও staff form আর দুই প্যানেলের `EditProfile` সবাই এটাই ব্যবহার করে; admin / staff-এর signature-এর ঘর `StaffProfileForm::signatureField()`। টেস্ট: `StaffAccountSelfServiceTest`, `TeacherIdCardTest`।
 
 ### Staff self-service ও password reset
 

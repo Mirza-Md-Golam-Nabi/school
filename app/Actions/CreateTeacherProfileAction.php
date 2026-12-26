@@ -12,6 +12,11 @@ class CreateTeacherProfileAction
 {
     public function handle(array $data): TeacherProfile
     {
+        // A blank photo is left out, so an existing account never loses the one it has.
+        if (blank($data['avatar'] ?? null)) {
+            unset($data['avatar']);
+        }
+
         $user = User::where('email', $data['email'])->first();
 
         if ($user) {
@@ -25,6 +30,10 @@ class CreateTeacherProfileAction
 
             if (filled($data['phone'] ?? null)) {
                 $userUpdate['phone'] = $data['phone'];
+            }
+
+            if (isset($data['avatar'])) {
+                $userUpdate['avatar'] = $data['avatar'];
             }
 
             if (filled($data['password'] ?? null)) {
@@ -48,6 +57,7 @@ class CreateTeacherProfileAction
             'name' => $data['name'],
             'email' => $data['email'],
             'phone' => filled($data['phone'] ?? null) ? $data['phone'] : null,
+            'avatar' => $data['avatar'] ?? null,
             'password' => $data['password'],
             'user_type' => UserType::Teacher,
             'is_active' => true,

@@ -19,9 +19,18 @@ class UpdateTeacherProfileAction
             $userData['password'] = $data['password'];
         }
 
-        $profile->user->update($userData);
+        // Left out (e.g. by the spreadsheet import), the photo stays as it is.
+        if (array_key_exists('avatar', $data)) {
+            $userData['avatar'] = filled($data['avatar']) ? $data['avatar'] : null;
+        }
+
+        $profile->user->fill($userData);
+        $photoChanged = $profile->user->isDirty('avatar');
+        $profile->user->save();
 
         $profile->update([
+            // A new photo has a different shape, so the old placement no longer fits it.
+            ...($photoChanged ? ['id_card_photo_position' => null] : []),
             'gender' => $data['gender'] ?? null,
             'date_of_birth' => $data['date_of_birth'] ?? null,
             'blood_group' => $data['blood_group'] ?? null,

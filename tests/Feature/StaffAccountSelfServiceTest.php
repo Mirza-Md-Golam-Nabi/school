@@ -229,3 +229,107 @@ it('still sends a forgot-password link to an admin', function () {
 
     Notification::assertSentTo($admin, ResetPassword::class);
 });
+
+/**
+ * @param  array<string, mixed>  $overrides
+ * @return array<string, mixed>
+ */
+function staffFormData(array $overrides = []): array
+{
+    return [
+        'email' => 'new.staff@example.com',
+        'name' => 'New Staff',
+        'password' => 'secret123',
+        'status' => EmploymentStatus::Active->value,
+        'gender' => Gender::Male->value,
+        'nationality' => 'Bangladeshi',
+        'present_address' => 'Dhaka',
+        'same_address' => true,
+        ...$overrides,
+    ];
+}
+
+it('lets an admin give a new staff member a phone, photo, signature and salary account', function () {
+    Storage::fake('public');
+    $account = SchoolAccount::create(['name' => 'Main Fund', 'current_balance' => 0]);
+    $this->actingAs(grantSuperAdmin(User::factory()->create()));
+
+    Livewire::test(CreateStaffProfile::class)
+        ->fillForm(staffFormData([
+            'phone' => '01712345678',
+            'avatar' => UploadedFile::fake()->image('photo.jpg', 300, 300),
+            'signature' => UploadedFile::fake()->image('signature.png', 300, 100),
+            'default_school_account_id' => $account->id,
+        ]))
+        ->call('create')
+        ->assertHasNoFormErrors();
+
+    $user = User::where('email', 'new.staff@example.com')->sole();
+
+    expect($user->phone)->toBe('01712345678')
+        ->and($user->avatar)->toStartWith('staff/')
+        ->and($user->signature)->toStartWith('signatures/')
+        ->and($user->staffProfile->default_school_account_id)->toBe($account->id);
+    Storage::disk('public')->assertExists([$user->avatar, $user->signature]);
+});
+
+it('lets an admin change or clear a staff member\'s phone, photo and signature', function () {
+    Storage::fake('public');
+    $oldPhoto = UploadedFile::fake()->image('old.jpg')->store('staff', 'public');
+    $oldSignature = UploadedFile::fake()->image('old.png')->store('signatures', 'public');
+    $user = makeStaffUser(['phone' => '01700000000', 'avatar' => $oldPhoto, 'signature' => $oldSignature]);
+    $position = ['x' => 10, 'y' => 20, 'zoom' => 2];
+    $profile = StaffProfile::factory()->create(['user_id' => $user->id, 'id_card_photo_position' => $position]);
+    $profile->addresses()->create(['type' => AddressType::Present, 'address' => 'Dhaka', 'is_same' => true]);
+
+    $this->actingAs(grantSuperAdmin(User::factory()->create()));
+
+    // Another detail changes: the untouched photo, its position and the signature stay.
+    Livewire::test(EditStaffProfile::class, ['record' => $profile->getRouteKey()])
+        ->assertSchemaStateSet(['phone' => '01700000000'])
+        ->fillForm(['phone' => '01811111111'])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    expect($user->refresh())
+        ->phone->toBe('01811111111')
+        ->avatar->toBe($oldPhoto)
+        ->signature->toBe($oldSignature)
+        ->and($profile->refresh()->id_card_photo_position)->toBe($position);
+
+    Livewire::test(EditStaffProfile::class, ['record' => $profile->getRouteKey()])
+        ->fillForm(['phone' => ''])
+        ->set('data.signature', [])
+        ->set('data.avatar', [])
+        ->fillForm(['avatar' => UploadedFile::fake()->image('new.jpg', 300, 300)])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    expect($user->refresh())
+        ->phone->toBeNull()
+        ->signature->toBeNull()
+        ->avatar->toStartWith('staff/')
+        ->avatar->not->toBe($oldPhoto)
+        ->and($profile->refresh()->id_card_photo_position)->toBeNull();
+});
+
+it('keeps the phone and photo of an existing account when they are left blank on the create form', function (bool $hasProfile) {
+    Storage::fake('public');
+    $photo = UploadedFile::fake()->image('old.jpg')->store('staff', 'public');
+    $user = makeStaffUser(['email' => 'new.staff@example.com', 'phone' => '01700000000', 'avatar' => $photo]);
+
+    if ($hasProfile) {
+        StaffProfile::factory()->create(['user_id' => $user->id]);
+    }
+
+    $this->actingAs(grantSuperAdmin(User::factory()->create()));
+
+    Livewire::test(CreateStaffProfile::class)
+        ->fillForm(staffFormData(['password' => null, 'user_found' => true]))
+        ->call('create')
+        ->assertHasNoFormErrors();
+
+    expect($user->refresh())
+        ->phone->toBe('01700000000')
+        ->avatar->toBe($photo);
+})->with(['with a staff profile' => true, 'without a staff profile' => false]);

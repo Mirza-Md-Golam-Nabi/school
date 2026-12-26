@@ -4,9 +4,18 @@ namespace App\Actions;
 
 use App\Enums\AddressType;
 use App\Models\StaffProfile;
+use Illuminate\Support\Arr;
 
 class UpdateStaffProfileAction
 {
+    /**
+     * Optional details that live on the staff member's user account. One left
+     * out of the data stays as it is; one sent blank is cleared.
+     *
+     * @var array<int, string>
+     */
+    public const ACCOUNT_FIELDS = ['phone', 'avatar', 'signature'];
+
     public function handle(StaffProfile $profile, array $data): StaffProfile
     {
         $userData = [
@@ -18,9 +27,17 @@ class UpdateStaffProfileAction
             $userData['password'] = $data['password'];
         }
 
-        $profile->user->update($userData);
+        foreach (Arr::only($data, self::ACCOUNT_FIELDS) as $field => $value) {
+            $userData[$field] = filled($value) ? $value : null;
+        }
+
+        $profile->user->fill($userData);
+        $photoChanged = $profile->user->isDirty('avatar');
+        $profile->user->save();
 
         $profile->update([
+            // A new photo has a different shape, so the old placement no longer fits it.
+            ...($photoChanged ? ['id_card_photo_position' => null] : []),
             'gender' => $data['gender'] ?? null,
             'date_of_birth' => $data['date_of_birth'] ?? null,
             'blood_group' => $data['blood_group'] ?? null,

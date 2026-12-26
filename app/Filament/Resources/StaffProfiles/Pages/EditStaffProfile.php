@@ -76,6 +76,9 @@ class EditStaffProfile extends EditRecord
 
         $data['name'] = $profile->user?->name;
         $data['email'] = $profile->user?->email;
+        $data['phone'] = $profile->user?->phone;
+        $data['avatar'] = $profile->user?->avatar;
+        $data['signature'] = $profile->user?->signature;
 
         $present = $profile->addresses->firstWhere('type', 'present');
         $permanent = $profile->addresses->firstWhere('type', 'permanent');

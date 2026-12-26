@@ -6,21 +6,28 @@ use App\Enums\AddressType;
 use App\Enums\UserType;
 use App\Models\StaffProfile;
 use App\Models\User;
+use Illuminate\Support\Arr;
 
 class CreateStaffProfileAction
 {
     public function handle(array $data): StaffProfile
     {
+        // Blank ones are left out, so an existing account never loses its phone, photo or signature.
+        $accountData = array_filter(Arr::only($data, UpdateStaffProfileAction::ACCOUNT_FIELDS), filled(...));
+
         $user = User::where('email', $data['email'])->first();
 
         if ($user) {
             // Case 1: user has an existing staff profile → delegate to UpdateStaffProfileAction
             if ($user->staffProfile) {
-                return app(UpdateStaffProfileAction::class)->handle($user->staffProfile, $data);
+                return app(UpdateStaffProfileAction::class)->handle($user->staffProfile, [
+                    ...Arr::except($data, UpdateStaffProfileAction::ACCOUNT_FIELDS),
+                    ...$accountData,
+                ]);
             }
 
             // Case 2: user exists but has no staff profile → update user + create profile
-            $userUpdate = ['name' => $data['name']];
+            $userUpdate = ['name' => $data['name'], ...$accountData];
 
             if (filled($data['password'] ?? null)) {
                 $userUpdate['password'] = $data['password'];
@@ -40,6 +47,7 @@ class CreateStaffProfileAction
 
         // Case 3: new email → create user + profile (staff never verify their email)
         $user = User::create([
+            ...$accountData,
             'name' => $data['name'],
             'email' => $data['email'],
             'password' => $data['password'],

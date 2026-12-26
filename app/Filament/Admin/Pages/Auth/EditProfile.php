@@ -3,6 +3,7 @@
 namespace App\Filament\Admin\Pages\Auth;
 
 use App\Actions\UpdateOwnStaffProfileAction;
+use App\Filament\Resources\StaffProfiles\Schemas\StaffProfileForm;
 use App\Filament\Resources\TeacherProfiles\Schemas\TeacherProfileForm;
 use App\Models\StaffProfile;
 use App\Models\User;
@@ -30,7 +31,7 @@ class EditProfile extends BaseEditProfile
         if ($this->staffProfile() === null) {
             return $schema->components([
                 $this->getAvatarFormComponent('admin'),
-                $this->getSignatureFormComponent(),
+                StaffProfileForm::signatureField(),
                 $this->getNameFormComponent(),
                 $this->getEmailFormComponent(),
                 $this->getPasswordFormComponent(),
@@ -46,7 +47,7 @@ class EditProfile extends BaseEditProfile
                     $this->getAvatarFormComponent('staff')
                         ->helperText('এই ছবিটাই আপনার ID কার্ডে ছাপা হবে।'),
 
-                    $this->getSignatureFormComponent(),
+                    StaffProfileForm::signatureField(),
 
                     Grid::make(['default' => 1, 'md' => 3])
                         ->columnSpanFull()
@@ -93,38 +94,11 @@ class EditProfile extends BaseEditProfile
 
     private function getAvatarFormComponent(string $directory): FileUpload
     {
-        return FileUpload::make('avatar')
-            ->label('Profile Photo')
-            ->image()
-            ->disk('public')
-            ->directory($directory)
-            ->acceptedFileTypes(['image/jpeg', 'image/png'])
-            ->avatar()
-            ->imageEditor()
-            ->circleCropper()
+        return TeacherProfileForm::avatarField($directory)
             ->columnSpanFull()
             ->getUploadedFileNameForStorageUsing(function ($file, $livewire) {
                 return auth()->id().'_'.time().'.'.$file->getClientOriginalExtension();
             });
-    }
-
-    /**
-     * The admin's or staff member's own signature, printed on the documents
-     * they sign (e.g. Received By on a fee payment slip).
-     */
-    private function getSignatureFormComponent(): FileUpload
-    {
-        return FileUpload::make('signature')
-            ->label('Signature')
-            ->image()
-            ->disk('public')
-            ->directory('signatures')
-            ->visibility('public')
-            ->acceptedFileTypes(['image/jpeg', 'image/png'])
-            ->imageEditor()
-            ->maxSize(1024)
-            ->columnSpanFull()
-            ->helperText('সাদা ব্যাকগ্রাউন্ডে স্বাক্ষরের ছবি (PNG/JPG, সর্বোচ্চ 1MB) - পেমেন্ট স্লিপ ইত্যাদি ডকুমেন্টে ব্যবহার হবে।');
     }
 
     /**

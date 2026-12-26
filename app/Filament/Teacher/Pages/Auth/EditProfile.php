@@ -35,16 +35,8 @@ class EditProfile extends BaseEditProfile
                     Grid::make(['default' => 1, 'md' => 2])
                         ->columnSpanFull()
                         ->schema([
-                            FileUpload::make('avatar')
-                                ->label('Profile Photo')
+                            TeacherProfileForm::avatarField('teachers')
                                 ->helperText('এই ছবিটাই আপনার ID কার্ডে ছাপা হবে। ছবি বদলালে কার্ডের ছবির পজিশন আবার ডিফল্ট হয়ে যাবে - "My ID Card" পেজ থেকে ঠিক করে নিন।')
-                                ->image()
-                                ->disk('public')
-                                ->directory('teachers')
-                                ->acceptedFileTypes(['image/jpeg', 'image/png'])
-                                ->avatar()
-                                ->imageEditor()
-                                ->circleCropper()
                                 ->getUploadedFileNameForStorageUsing(function ($file, $livewire) {
                                     return auth()->id().'_'.time().'.'.$file->getClientOriginalExtension();
                                 }),
