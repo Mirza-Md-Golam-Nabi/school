@@ -6,8 +6,8 @@ use App\Enums\BloodGroup;
 use App\Enums\EmploymentStatus;
 use App\Enums\Gender;
 use App\Enums\Religion;
+use App\Filament\Resources\StaffProfiles\StaffProfileResource;
 use App\Filament\Resources\TeacherProfiles\Schemas\TeacherProfileForm;
-use App\Models\User;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Hidden;
@@ -18,9 +18,7 @@ use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
-use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
-use Illuminate\Validation\Rule;
 
 class StaffProfileForm
 {
@@ -33,50 +31,13 @@ class StaffProfileForm
                     ->columnSpanFull()
                     ->schema([
                         Hidden::make('user_found')->default(false)->saved(false),
-                        Hidden::make('has_profile')->default(false)->saved(false),
 
                         TeacherProfileForm::avatarField('staff')
                             ->columnSpanFull()
                             ->helperText('এই ছবিটাই ID কার্ডে ছাপা হবে। ছবি বদলালে কার্ডের ছবির পজিশন আবার ডিফল্ট হয়ে যাবে।'),
 
                         Grid::make(3)->schema([
-                            TextInput::make('email')
-                                ->label('Email')
-                                ->email()
-                                ->required()
-                                ->live(onBlur: true)
-                                ->afterStateUpdated(function (Set $set, Get $get, ?string $state) {
-                                    if (blank($state)) {
-                                        $set('user_found', false);
-                                        $set('has_profile', false);
-
-                                        return;
-                                    }
-
-                                    $user = User::where('email', $state)->first();
-
-                                    if ($user) {
-                                        $set('user_found', true);
-                                        $set('has_profile', $user->staffProfile !== null);
-
-                                        if (blank($get('name'))) {
-                                            $set('name', $user->name);
-                                        }
-                                    } else {
-                                        $set('user_found', false);
-                                        $set('has_profile', false);
-                                    }
-                                })
-                                ->rules(fn (string $operation, $record): array => $operation === 'edit'
-                                    ? [Rule::unique('users', 'email')->ignore($record?->user?->id)]
-                                    : []
-                                )
-                                ->helperText(fn (string $operation, Get $get): ?string => match (true) {
-                                    $operation !== 'create' => null,
-                                    (bool) $get('has_profile') => '⚠️ এই ইমেইলে ইতিমধ্যে staff profile আছে - সেটি আপডেট হবে',
-                                    (bool) $get('user_found') => 'ℹ️ এই ইমেইলে account আছে - profile তৈরি হবে',
-                                    default => null,
-                                }),
+                            TeacherProfileForm::accountEmailField('staffProfile', StaffProfileResource::class, 'staff'),
 
                             TextInput::make('name')
                                 ->label('Full Name')

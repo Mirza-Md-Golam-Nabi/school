@@ -313,14 +313,10 @@ it('lets an admin change or clear a staff member\'s phone, photo and signature',
         ->and($profile->refresh()->id_card_photo_position)->toBeNull();
 });
 
-it('keeps the phone and photo of an existing account when they are left blank on the create form', function (bool $hasProfile) {
+it('keeps the phone and photo of an account without a staff profile when they are left blank on the create form', function () {
     Storage::fake('public');
     $photo = UploadedFile::fake()->image('old.jpg')->store('staff', 'public');
     $user = makeStaffUser(['email' => 'new.staff@example.com', 'phone' => '01700000000', 'avatar' => $photo]);
-
-    if ($hasProfile) {
-        StaffProfile::factory()->create(['user_id' => $user->id]);
-    }
 
     $this->actingAs(grantSuperAdmin(User::factory()->create()));
 
@@ -331,5 +327,6 @@ it('keeps the phone and photo of an existing account when they are left blank on
 
     expect($user->refresh())
         ->phone->toBe('01700000000')
-        ->avatar->toBe($photo);
-})->with(['with a staff profile' => true, 'without a staff profile' => false]);
+        ->avatar->toBe($photo)
+        ->staffProfile->not->toBeNull();
+});

@@ -8,27 +8,24 @@ use App\Models\TeacherProfile;
 use App\Models\User;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Support\Arr;
+use LogicException;
 
 class CreateTeacherProfileAction
 {
     public function handle(array $data): TeacherProfile
     {
-        // Blank ones are left out, so an existing teacher never loses their phone, photo or signature.
-        foreach ([...UpdateTeacherProfileAction::ACCOUNT_FIELDS, 'signature'] as $field) {
-            if (blank($data[$field] ?? null)) {
-                unset($data[$field]);
-            }
-        }
-
-        $accountData = Arr::only($data, UpdateTeacherProfileAction::ACCOUNT_FIELDS);
+        // Blank ones are left out, so an existing account never loses its phone or photo.
+        $accountData = array_filter(Arr::only($data, UpdateTeacherProfileAction::ACCOUNT_FIELDS), filled(...));
 
         $user = User::where('email', $data['email'])->first();
 
         if ($user) {
-            // Case 1: user has an existing teacher profile → delegate to UpdateTeacherProfileAction
-            if ($user->teacherProfile) {
-                return app(UpdateTeacherProfileAction::class)->handle($user->teacherProfile, $data);
-            }
+            // Case 1: the forms and the import refuse such an email, so a second profile is never made
+            throw_if(
+                $user->teacherProfile()->withTrashed()->exists(),
+                LogicException::class,
+                "User #{$user->id} already has a teacher profile.",
+            );
 
             // Case 2: user exists but has no teacher profile → update user + create profile
             $userUpdate = ['name' => $data['name'], ...$accountData];

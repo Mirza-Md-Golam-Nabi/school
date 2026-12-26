@@ -6,7 +6,12 @@ use App\Enums\BloodGroup;
 use App\Enums\EmploymentStatus;
 use App\Enums\Gender;
 use App\Enums\Religion;
+use App\Filament\Resources\StaffProfiles\StaffProfileResource;
+use App\Filament\Resources\TeacherProfiles\TeacherProfileResource;
+use App\Models\StaffProfile;
+use App\Models\TeacherProfile;
 use App\Models\User;
+use Closure;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Hidden;
@@ -19,6 +24,7 @@ use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
+use Illuminate\Support\HtmlString;
 use Illuminate\Validation\Rule;
 
 class TeacherProfileForm
@@ -32,50 +38,13 @@ class TeacherProfileForm
                     ->columnSpanFull()
                     ->schema([
                         Hidden::make('user_found')->default(false)->saved(false),
-                        Hidden::make('has_profile')->default(false)->saved(false),
 
                         static::avatarField('teachers')
                             ->columnSpanFull()
                             ->helperText('এই ছবিটাই ID কার্ডে ছাপা হবে। ছবি বদলালে কার্ডের ছবির পজিশন আবার ডিফল্ট হয়ে যাবে।'),
 
                         Grid::make(3)->schema([
-                            TextInput::make('email')
-                                ->label('Email')
-                                ->email()
-                                ->required()
-                                ->live(onBlur: true)
-                                ->afterStateUpdated(function (Set $set, Get $get, ?string $state) {
-                                    if (blank($state)) {
-                                        $set('user_found', false);
-                                        $set('has_profile', false);
-
-                                        return;
-                                    }
-
-                                    $user = User::where('email', $state)->first();
-
-                                    if ($user) {
-                                        $set('user_found', true);
-                                        $set('has_profile', $user->teacherProfile !== null);
-
-                                        if (blank($get('name'))) {
-                                            $set('name', $user->name);
-                                        }
-                                    } else {
-                                        $set('user_found', false);
-                                        $set('has_profile', false);
-                                    }
-                                })
-                                ->rules(fn (string $operation, $record): array => $operation === 'edit'
-                                    ? [Rule::unique('users', 'email')->ignore($record?->user?->id)]
-                                    : []
-                                )
-                                ->helperText(fn (string $operation, Get $get): ?string => match (true) {
-                                    $operation !== 'create' => null,
-                                    (bool) $get('has_profile') => '⚠️ এই ইমেইলে ইতিমধ্যে teacher profile আছে - সেটি আপডেট হবে',
-                                    (bool) $get('user_found') => 'ℹ️ এই ইমেইলে account আছে - profile তৈরি হবে',
-                                    default => null,
-                                }),
+                            static::accountEmailField('teacherProfile', TeacherProfileResource::class, 'teacher'),
 
                             TextInput::make('name')
                                 ->label('Full Name')
@@ -134,6 +103,79 @@ class TeacherProfileForm
 
                 static::addressSection(),
             ]);
+    }
+
+    /**
+     * The login email of the teacher and staff forms. On the create form an
+     * email that already has this kind of profile - deleted ones included - is
+     * refused with a link to its edit page, so nobody's details are overwritten.
+     *
+     * @param  'teacherProfile'|'staffProfile'  $relation
+     * @param  class-string<TeacherProfileResource|StaffProfileResource>  $resource
+     */
+    public static function accountEmailField(string $relation, string $resource, string $kind): TextInput
+    {
+        return TextInput::make('email')
+            ->label('Email')
+            ->email()
+            ->required()
+            ->live(onBlur: true)
+            ->afterStateUpdated(function (Set $set, Get $get, ?string $state) use ($relation): void {
+                $user = filled($state) ? User::where('email', $state)->first() : null;
+
+                $set('user_found', $user !== null);
+
+                if ($user !== null && blank($get('name')) && static::existingProfile($state, $relation) === null) {
+                    $set('name', $user->name);
+                }
+            })
+            ->rules(fn (string $operation, $record): array => $operation === 'edit'
+                ? [Rule::unique('users', 'email')->ignore($record?->user?->id)]
+                : [function (string $attribute, mixed $value, Closure $fail) use ($relation, $kind): void {
+                    if (static::existingProfile($value, $relation) !== null) {
+                        $fail("এই ইমেইলে আগে থেকেই {$kind} profile আছে - নতুন করে তৈরি করা যাবে না।");
+                    }
+                }]
+            )
+            ->helperText(function (string $operation, Get $get, ?string $state) use ($relation, $resource, $kind): HtmlString|string|null {
+                if ($operation !== 'create') {
+                    return null;
+                }
+
+                $profile = static::existingProfile($state, $relation);
+
+                return match (true) {
+                    $profile !== null => static::existingProfileNotice($profile, $resource, $kind),
+                    (bool) $get('user_found') => 'ℹ️ এই ইমেইলে account আছে - profile তৈরি হবে',
+                    default => null,
+                };
+            });
+    }
+
+    private static function existingProfile(?string $email, string $relation): TeacherProfile|StaffProfile|null
+    {
+        $user = filled($email) ? User::where('email', $email)->first() : null;
+
+        return $user?->{$relation} ?? $user?->{$relation}()->onlyTrashed()->first();
+    }
+
+    /**
+     * @param  class-string<TeacherProfileResource|StaffProfileResource>  $resource
+     */
+    private static function existingProfileNotice(TeacherProfile|StaffProfile $profile, string $resource, string $kind): HtmlString
+    {
+        $name = e($profile->user?->name);
+
+        $notice = $profile->trashed()
+            ? "⚠️ এই ইমেইলে {$name}-এর মুছে ফেলা {$kind} profile আছে - নতুন না বানিয়ে সেটা Restore করুন।"
+            : "⚠️ এই ইমেইলে {$name}-এর {$kind} profile আছে - তথ্য বদলাতে তার Edit পেজে যান।";
+
+        if ($resource::canEdit($profile)) {
+            $url = e($resource::getUrl('edit', ['record' => $profile]));
+            $notice .= " <a href=\"{$url}\" class=\"font-medium text-primary-600 underline dark:text-primary-400\">Edit পেজ খুলুন</a>";
+        }
+
+        return new HtmlString($notice);
     }
 
     /**

@@ -95,13 +95,13 @@ Class teacher student তৈরি / এডিট - `App\Filament\Teacher\Resour
 
 - email দিয়ে বিদ্যমান user খোঁজে - থাকলে নতুন user নয়, শুধু profile (password দেওয়া থাকলেই বদলায়), role assign
 - না থাকলে user তৈরি (`password` form থেকে, ডিফল্ট `password`), role `teacher` / `staff`
-- Form-এ hidden `user_found`, `has_profile` (saved false) - helper text-এর জন্য
+- ইমেইলের ঘর `TeacherProfileForm::accountEmailField($relation, $resource, $kind)` - দুই form-ই ব্যবহার করে। Create-এ সেই ইমেইলে একই ধরনের profile (soft delete সহ) থাকলে validation error, helper text-এ Edit পেজের লিংক (`canEdit()` হলে); action-ও `LogicException` দেয়। Hidden `user_found` (saved false) - password-এর required ও helper text-এর জন্য। টেস্ট: `ExistingProfileEmailTest`
 - Teacher signature: `public` disk, `teacher-profiles/signatures`, ≤১ MB
 - Staff user তৈরির সময় `email_verified_at = now()`, `Registered` event নেই - staff কখনো ইমেইল verify করে না (`User::hasVerifiedEmail()` staff-এর জন্য সবসময় true)
 
 Teacher বনাম Staff form পার্থক্য: staff-এ `department`, `qualification` নেই।
 
-Staff form-এর `phone`, `avatar`, `signature` সেভ হয় `users`-এ (`UpdateStaffProfileAction::ACCOUNT_FIELDS`): edit-এ খালি দিলে মুছে যায়, data-তে key না থাকলে আগেরটা থাকে; create-এ বিদ্যমান account-এর ক্ষেত্রে খালি ঘর আগের মান মোছে না। ছবি বদলালে `id_card_photo_position` = `null`। Teacher form-এর `phone`, `avatar` (`UpdateTeacherProfileAction::ACCOUNT_FIELDS`, `users`-এ) ও `signature` (`teacher_profiles`-এ) একই নিয়ম মানে। ছবির ঘর `TeacherProfileForm::avatarField($directory)` - teacher ও staff form আর দুই প্যানেলের `EditProfile` সবাই এটাই ব্যবহার করে; admin / staff-এর signature-এর ঘর `StaffProfileForm::signatureField()`। টেস্ট: `StaffAccountSelfServiceTest`, `TeacherIdCardTest`।
+Staff form-এর `phone`, `avatar`, `signature` সেভ হয় `users`-এ (`UpdateStaffProfileAction::ACCOUNT_FIELDS`): edit-এ খালি দিলে মুছে যায়, data-তে key না থাকলে আগেরটা থাকে; create-এ profile ছাড়া বিদ্যমান account-এর ক্ষেত্রে খালি ঘর আগের মান মোছে না। ছবি বদলালে `id_card_photo_position` = `null`। Teacher form-এর `phone`, `avatar` (`UpdateTeacherProfileAction::ACCOUNT_FIELDS`, `users`-এ) ও `signature` (`teacher_profiles`-এ) একই নিয়ম মানে। ছবির ঘর `TeacherProfileForm::avatarField($directory)` - teacher ও staff form আর দুই প্যানেলের `EditProfile` সবাই এটাই ব্যবহার করে; admin / staff-এর signature-এর ঘর `StaffProfileForm::signatureField()`। টেস্ট: `StaffAccountSelfServiceTest`, `TeacherIdCardTest`।
 
 ### Staff self-service ও password reset
 

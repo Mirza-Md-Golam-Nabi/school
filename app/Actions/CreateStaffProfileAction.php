@@ -7,6 +7,7 @@ use App\Enums\UserType;
 use App\Models\StaffProfile;
 use App\Models\User;
 use Illuminate\Support\Arr;
+use LogicException;
 
 class CreateStaffProfileAction
 {
@@ -18,13 +19,12 @@ class CreateStaffProfileAction
         $user = User::where('email', $data['email'])->first();
 
         if ($user) {
-            // Case 1: user has an existing staff profile → delegate to UpdateStaffProfileAction
-            if ($user->staffProfile) {
-                return app(UpdateStaffProfileAction::class)->handle($user->staffProfile, [
-                    ...Arr::except($data, UpdateStaffProfileAction::ACCOUNT_FIELDS),
-                    ...$accountData,
-                ]);
-            }
+            // Case 1: the forms and the import refuse such an email, so a second profile is never made
+            throw_if(
+                $user->staffProfile()->withTrashed()->exists(),
+                LogicException::class,
+                "User #{$user->id} already has a staff profile.",
+            );
 
             // Case 2: user exists but has no staff profile → update user + create profile
             $userUpdate = ['name' => $data['name'], ...$accountData];
