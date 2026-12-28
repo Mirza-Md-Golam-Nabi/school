@@ -21,7 +21,7 @@ class BuildTeacherListPdfAction
      */
     public function handle(array $columns = [], string $orientation = 'P'): string
     {
-        $teachers = TeacherProfile::with(['user', 'addresses'])
+        $teachers = TeacherProfile::with(['user', 'addresses', 'rfidCard'])
             ->orderedByUserName()
             ->get();
 
@@ -85,6 +85,7 @@ class BuildTeacherListPdfAction
             TeacherListColumn::Status => $teacher->status?->getLabel() ?? '-',
             TeacherListColumn::PresentAddress => $this->addressOfType($teacher, AddressType::Present),
             TeacherListColumn::PermanentAddress => $this->addressOfType($teacher, AddressType::Permanent),
+            TeacherListColumn::CardNumber => $teacher->cardNumber() ?? '-',
         };
     }
 

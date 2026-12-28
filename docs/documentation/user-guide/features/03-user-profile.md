@@ -92,6 +92,7 @@
 | Group | ক্লাসে গ্রুপ থাকলে | |
 | Main Optional Subjects | গ্রুপে main বিষয় থাকলে | প্রধান ঐচ্ছিক বিষয় (GPA-তে পুরো গোনা হয়)। একাধিক বাছাই করা যায় - কয়টা নিতে হবে তা গ্রুপ অনুযায়ী ঠিক করা থাকে (যেমন HSC মানবিক ৩টা, বিজ্ঞান ১টা)। |
 | Extra Optional Subject | গ্রুপে ৪র্থ বিষয় থাকলে | ৪র্থ বিষয় (একটাই)। Main Optional-এর কোনোটার সাথে একই হতে পারবে না। |
+| Card Number | না | হাজিরার RFID কার্ডের গায়ের নম্বর ([Attendance ২.১৩](02-attendance.md#২১৩-ফিঙ্গারপ্রিন্ট--কার্ড-মেশিন-attendance-devices)) |
 | Admission Date | না | ভর্তির তারিখ |
 | Status | হ্যাঁ | ডিফল্ট Active |
 
@@ -290,7 +291,7 @@ Edit পেজের উপরের বাটনগুলো:
 
 **ধাপ ২:** বেছে নিন:
 
-- **Columns** - Student ID, Section, Group, Registration No, Birth Certificate No, Gender, Date of Birth, Blood Group, Religion, বাবা-মা-অভিভাবকের তথ্য, Guardian Phone, Main Subject, Additional Subject
+- **Columns** - Student ID, Section, Group, Registration No, Birth Certificate No, Gender, Date of Birth, Blood Group, Religion, বাবা-মা-অভিভাবকের তথ্য, Guardian Phone, Main Subject, Additional Subject, Card Number
 - **Name** - English, Bangla অথবা দুটোই
 - **Orientation** - খাড়া অথবা আড়াআড়ি - উপরে ছোট পাতার ছবি দেখায় কোনটা কেমন।
 
@@ -334,6 +335,7 @@ Edit পেজের উপরের বাটনগুলো:
 | Department | বিভাগ |
 | Qualification | শিক্ষাগত যোগ্যতা |
 | Joining Date | যোগদানের তারিখ |
+| Card Number | হাজিরার RFID কার্ডের গায়ের নম্বর ([Attendance ২.১৩](02-attendance.md#২১৩-ফিঙ্গারপ্রিন্ট--কার্ড-মেশিন-attendance-devices)) |
 | Status | Active / Resigned / Terminated / Retired |
 | Default Salary Account | বেতন দেওয়ার সময় যে অ্যাকাউন্ট নিজে থেকে বসবে |
 | Signature | সাদা ব্যাকগ্রাউন্ডে স্বাক্ষরের ছবি (PNG/JPG, সর্বোচ্চ ১ MB) - মার্কশিট ইত্যাদিতে ছাপা হয় |
@@ -365,7 +367,7 @@ Teachers পেজে **Import (Excel)** → **Download Demo File** → পূ�
 
 ### শিক্ষকের তালিকা PDF
 
-**Teacher List (PDF)** চাপুন, কলাম (Designation, Department, Qualification, Phone, Email, Joining Date, Gender, Date of Birth, Blood Group, Religion, Nationality, Status, ঠিকানা) ও কাগজের দিক বেছে **Download** চাপুন।
+**Teacher List (PDF)** চাপুন, কলাম (Designation, Department, Qualification, Phone, Email, Joining Date, Gender, Date of Birth, Blood Group, Religion, Nationality, Status, ঠিকানা, Card Number) ও কাগজের দিক বেছে **Download** চাপুন।
 
 ### শিক্ষকের স্ট্যাটাস
 
@@ -387,6 +389,7 @@ Active ছাড়া অন্য স্ট্যাটাসে উপস্�
 - Department ও Qualification ঘর নেই।
 - **Account Information** অংশে **Profile Photo**, **Phone** (সর্বোচ্চ ১৫ সংখ্যা) ও **Signature** (PNG/JPG, সর্বোচ্চ ১ MB) অ্যাডমিন নিজেই দিতে বা বদলাতে পারেন। তিনটাই ঐচ্ছিক। ছবিটা স্টাফের ID কার্ডে, আর স্বাক্ষর পেমেন্ট স্লিপে ছাপা হয়।
 - ছবি বদলালে ID কার্ডে ছবির পজিশন ডিফল্ট হয়ে যায়।
+- **Professional Information** অংশে **Card Number** ঘরে হাজিরার RFID কার্ডের নম্বর দেওয়া যায়।
 - স্টাফ `/admin` প্যানেলে লগইন করেন। কোন মেনু দেখবেন তা "staff" রোলের অনুমতির উপর নির্ভর করে ([User Management](11-user-management.md))।
 - স্টাফের ইমেইল যাচাই করতে হয় না - প্রোফাইল তৈরি হলেই লগইন করা যায়।
 - স্টাফ নিজের প্রোফাইল পেজ (উপরে ডানে নিজের নাম) থেকে ছবি, নাম, ফোন, পদবি, যোগদানের তারিখ, ব্যক্তিগত তথ্য, ঠিকানা, স্বাক্ষর ও পাসওয়ার্ড বদলাতে পারেন। ইমেইল, স্ট্যাটাস ও বেতনের অ্যাকাউন্ট শুধু অ্যাডমিন বদলান।

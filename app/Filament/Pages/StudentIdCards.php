@@ -134,16 +134,7 @@ class StudentIdCards extends Page
      */
     private function studentOptions(array $arguments): array
     {
-        return StudentProfile::with(['user', 'section'])
-            ->active()
-            ->where('current_class_id', $arguments['class'] ?? null)
-            ->orderBy('roll_no')
-            ->get()
-            ->mapWithKeys(fn (StudentProfile $student): array => [
-                $student->id => "Roll {$student->roll_no} - {$student->user?->name}"
-                    .($student->section ? " ({$student->section->name})" : ''),
-            ])
-            ->all();
+        return StudentProfile::dropdownOptionsByClass((int) ($arguments['class'] ?? 0))->all();
     }
 
     /**

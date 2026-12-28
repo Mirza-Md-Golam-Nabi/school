@@ -29,8 +29,8 @@
 | Pages | `app/Filament/Pages/` - `StudentAttendance` (class card), `MarkStudentAttendance` (`?classId=&date=`), `StudentAttendanceDetail` (`?studentId=&from=&to=`), `StudentAttendanceHistory` (`?classId=&from=&to=`), `TeacherAttendance`, `TeacherAttendanceDetail`, `TeacherAttendanceHistory`, `StaffAttendance`, `StaffAttendanceHistory`, `StudentAttendanceRanking`, `ClassAttendanceRanking` (`?classId=`), `ExamAttendanceTotals` (`?examId=`), `LateArrivalsReport`, `ManageAttendanceSettings`, `AttendanceModificationDetails` (`?batch=`) |
 | Views | `resources/views/filament/pages/{student-attendance,mark-student-attendance,teacher-attendance,staff-attendance,...}.blade.php`, `filament/shared/exam-attendance-totals.blade.php` |
 | Concerns | `HasAttendancePagePermission`, `ManagesClassAttendance` (admin ও teacher marking শেয়ার করে), `ManagesExamAttendanceTotals` |
-| Device resource | `app/Filament/Resources/AttendanceDevices/` - `AttendanceDeviceForm`, `AttendanceDevicesTable`, `CreateAttendanceDevice` (token), `RelationManagers/DeviceUsersRelationManager` |
-| Actions (`app/Actions/Attendance/`) | `SaveClassAttendanceAction`, `IngestDevicePunchesAction`, `ProcessAttendancePunchesAction`, `MarkAbsentForDateAction`, `EnrollPersonOnDevicesAction`, `AssignDeviceEnrollIdsAction`, `ApplyProfileStatusToEnrollmentsAction`, `BuildDeviceSyncPlanAction`, `ApplyDeviceSyncReportAction`, `ResolveStudentAttendanceTotals`, `SaveExamAttendanceSummariesAction` |
+| Device resource | `app/Filament/Resources/AttendanceDevices/` - `AttendanceDeviceForm`, `AttendanceDevicesTable`, `CreateAttendanceDevice` (token), `RelationManagers/DeviceUsersRelationManager`, `Actions/CardNumberActions` (কার্ড Excel মেনু ও PDF বাটন - List পেজ ও `DeviceUsersRelationManager` দুটোতেই) |
+| Actions (`app/Actions/Attendance/`) | `SaveClassAttendanceAction`, `IngestDevicePunchesAction`, `ProcessAttendancePunchesAction`, `MarkAbsentForDateAction`, `EnrollPersonOnDevicesAction`, `AssignDeviceEnrollIdsAction`, `SaveCardNumbersAction`, `BuildCardRosterAction`, `BuildCardNumberSpreadsheetAction`, `ImportCardNumbersAction`, `BuildCardListPdfAction`, `ApplyProfileStatusToEnrollmentsAction`, `BuildDeviceSyncPlanAction`, `ApplyDeviceSyncReportAction`, `ResolveStudentAttendanceTotals`, `SaveExamAttendanceSummariesAction` |
 | Report actions | `BuildClassAttendanceReportRows`, `BuildClassAttendanceReportPdfAction`, `BuildEmployeeAttendanceReportData`, `BuildEmployeeAttendanceReportPdfAction`, `BuildTeacherAttendanceSheetRows`, `BuildTeacherAttendanceSheetPdfAction` |
 | Controllers | `DevicePunchController`, `DeviceSyncPlanController`, `DeviceSyncReportController`, `ClassAttendanceReportPdfController`, `EmployeeAttendanceReportPdfController`, `TeacherAttendanceSheetPdfController` |
 | Middleware | `AuthenticateAttendanceDevice` (`auth.device`) |
@@ -50,7 +50,8 @@
 | `attendance_settings` | single row (`AttendanceSetting::current()`): `attendance_mode`, `late_threshold_minutes` (default ১৫), `entry_time`, `exit_time`, `teacher_late_after`, `count_late_students/teachers/staff`, `teachers_may_self_mark_absence` |
 | `attendance_status_changes` | backdated পরিবর্তনের log - `batch_id`, `old_status`, `new_status` (AttendanceModificationDetails পেজ) |
 | `attendance_devices` | `name`, `serial_number`, `driver`, `is_active`, `api_token_hash`, capacity কলাম, `log_retention_days`, `last_synced_at`, শেষ report |
-| `device_users` | `attendance_device_id`, polymorphic `enrollable`, `enroll_id`, `card_number`, `fingerprint_count`, `removal_status`, `removal_due_at`, `removed_at`, `last_seen_on_device_at` |
+| `device_users` | `attendance_device_id`, polymorphic `enrollable`, `enroll_id`, `card_number` (device যা report করেছে), `fingerprint_count`, `removal_status`, `removal_due_at`, `removed_at`, `last_seen_on_device_at` |
+| `rfid_cards` | polymorphic `holder` (Student/Teacher/StaffProfile, unique), `card_number` (unique, সামনের শূন্য ছাড়া; null = ইচ্ছা করে মোছা) - নম্বরের চূড়ান্ত উৎস (২.৯ক) |
 | `attendance_punches` | raw punch - device, `enroll_id`, `punched_at`, `verify_type`, `state`, processed flag; duplicate-এর জন্য unique index |
 | `student_attendance_summaries` | exam অনুযায়ী হাতে লেখা মোট উপস্থিতি ও working days |
 | `student_attendance_marks` | Result Rule-এর হাতে লেখা উপস্থিতির নম্বর ([Academic](01-academic-structure.md)) |
@@ -168,6 +169,19 @@ Capacity limit admin form-এ দেয় (pyzk `read_sizes()` নির্ভ�
 
 বড় bulk import-এর আগে `ATTENDANCE_AUTO_ENROLL=false`, পরে device-এ "Auto-Assign Enroll IDs" (`AssignDeviceEnrollIdsAction`)।
 
+## ২.৯ক RFID কার্ড নম্বর
+
+- `App\Models\RfidCard` + `App\Traits\HasRfidCard` (তিন profile-এ): `rfidCard()`, `cardNumber()`; force delete-এ row মুছে যায়।
+- `App\Support\CardNumber::normalize()` - একমাত্র রূপান্তর: বাংলা সংখ্যা, স্পেস, সামনের শূন্য, `0` → null। সর্বোচ্চ ২০ সংখ্যা।
+- `SaveCardNumbersAction` - সব যাচাই ও সেভের একমাত্র জায়গা; `errors()` ও `handle()` একাধিক `[person, card_number]` নেয় (form = এক জনের তালিকা)। সব অথবা কিছুই না; একই তালিকার মধ্যে কার্ড অদলবদল চলে; চলে যাওয়া ব্যক্তির কার্ড ছাড়া হয় `RfidCard::isReleasable()` হলে (active নয় ও কোনো device-এ নেই)। নম্বর পেলে `EnrollPersonOnDevicesAction` চলে, `enrollOnOtherDevices: false` দিলে নয়।
+- `App\Filament\Resources\Concerns\CardNumberField::make()` - নিজেই load, validate ও save করে (relationship hook, `dehydrated(false)`)। তিন profile form, Link Enroll ID ও device-এর Edit-এ একই ঘর। Create-এ খালি ঘর আগের নম্বর মোছে না।
+- Sync plan-এর `card_number` = `DeviceUser::expectedCardNumber()`: সফটওয়্যারের নম্বর, কোনো row না থাকলে device-এর report করা নম্বর (সেটা অন্য কারও নামে সেভ থাকলে null)। Sync program-এর key বদলায়নি।
+- Sync report: `device_users.card_number`-এ device-এর নম্বর থাকে; `rfid_cards` row নেই এমন active ব্যক্তির নম্বর সফটওয়্যারে নেওয়া হয়, অন্যের সাথে মিললে বাদ।
+- `DeviceUser::isCardWaitingForSync()` - তালিকার "Waiting for sync"।
+- `BuildCardRosterAction` - Excel, PDF ও মোট সংখ্যার একই উৎস; audience key `all` / `teacher` / `staff` / `class-{id}`। `App\Enums\CardListFilter`: `WithoutCard` / `WithCard` (শুধু PDF-এর মডালে) / `Everyone`। `App\Enums\CardListOrder` (`SectionWise` default / `GroupWise`) দিয়ে এক শিটের ভিতরে সাজানো হয়: (group, `inSecondaryGroupOrder`) → section নাম (natural) → roll; section / group ছাড়া শিক্ষার্থী শেষে। Excel-এর সারি চেনা যায় `ID` কলামে (`student-12`)। PDF view `documents.card-list`; Group কলাম শুধু গ্রুপ থাকলে।
+- Device-ভিত্তিক: `CardNumberActions::excel($device)` / `downloadPdf($device)`; roster, spreadsheet, PDF ও import সবই `?AttendanceDevice $device` নেয়। তখন শুধু ওই device-এর active enrollment, Excel-এ `Enroll ID` কলাম, ফাইলের নামে device। Import-এ device-এর বাইরের কারও নম্বর থাকলে error, আর অন্য device-এ enroll করে না।
+- Permission: `manage_attendance_devices`; profile-এর ঘর সেই profile-এর edit permission-এ।
+
 ## ২.১০ Auto absent
 
 `MarkAbsentForDateAction` (command `MarkAbsentAttendance`, hourly, `withoutOverlapping`) - নিচের সবগুলো সত্য না হলে 0 ফেরত দেয়:
@@ -226,7 +240,7 @@ Agent-এর config-এ device API token লাগে।
 
 ## ২.১৪ টেস্ট
 
-`AttendanceDevicePunchApiTest`, `AttendanceDeviceResourceTest`, `AttendanceModificationNotifiesAdminTest`, `DeviceEnrollmentLifecycleTest`, `DeviceSyncApiTest`, `DeviceUserRemovalActionsTest`, `ProcessAttendancePunchesActionTest`, `MarkAbsentForDateActionTest`, `SaveClassAttendanceActionTest`, `StudentAttendanceNotificationTest`, `ClassTeacherAttendanceNotificationTest`, `ClassAttendanceRankingTest`, `StudentAttendanceRankingTest`, `ExamAttendanceTotalsTest`, `ExamAttendanceSpreadsheetTest`, `LateArrivalsReportTest`, `CountLateArrivalsTest`, `TeacherLateTimeSettingTest`, `StaffAttendanceTest`, `TeacherStaffAttendanceNoSpuriousUpdateTest`, `CollegeSessionAttendanceTest`, `ActivityLogAttendanceTest`, `ActivityLogAttendanceSettingTest`, `BuildClassAttendanceReportRowsTest`, `BuildClassAttendanceReportPdfActionTest`, `EmployeeAttendanceReportTest`, `TeacherAttendanceSheetTest`।
+`AttendanceDevicePunchApiTest`, `AttendanceDeviceResourceTest`, `AttendanceModificationNotifiesAdminTest`, `DeviceEnrollmentLifecycleTest`, `DeviceSyncApiTest`, `DeviceUserRemovalActionsTest`, `RfidCardNumberTest`, `ProcessAttendancePunchesActionTest`, `MarkAbsentForDateActionTest`, `SaveClassAttendanceActionTest`, `StudentAttendanceNotificationTest`, `ClassTeacherAttendanceNotificationTest`, `ClassAttendanceRankingTest`, `StudentAttendanceRankingTest`, `ExamAttendanceTotalsTest`, `ExamAttendanceSpreadsheetTest`, `LateArrivalsReportTest`, `CountLateArrivalsTest`, `TeacherLateTimeSettingTest`, `StaffAttendanceTest`, `TeacherStaffAttendanceNoSpuriousUpdateTest`, `CollegeSessionAttendanceTest`, `ActivityLogAttendanceTest`, `ActivityLogAttendanceSettingTest`, `BuildClassAttendanceReportRowsTest`, `BuildClassAttendanceReportPdfActionTest`, `EmployeeAttendanceReportTest`, `TeacherAttendanceSheetTest`।
 
 ## ২.১৫ জানা সমস্যা ও সতর্কতা
 

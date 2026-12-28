@@ -158,8 +158,8 @@ class AdminFeatureKeywords
                 'description' => 'কে কবে দেরিতে এসেছে তার রিপোর্ট',
             ],
             AttendanceDeviceResource::class => [
-                'keywords' => ['ডিভাইস', 'মেশিন', 'device', 'fingerprint', 'ফিঙ্গারপ্রিন্ট', 'zkteco', 'biometric', 'বায়োমেট্রিক', 'punch'],
-                'description' => 'হাজিরার ফিঙ্গারপ্রিন্ট / কার্ড মেশিন যুক্ত করা',
+                'keywords' => ['ডিভাইস', 'মেশিন', 'device', 'fingerprint', 'ফিঙ্গারপ্রিন্ট', 'zkteco', 'biometric', 'বায়োমেট্রিক', 'punch', 'rfid', 'card number', 'কার্ড নম্বর'],
+                'description' => 'হাজিরার ফিঙ্গারপ্রিন্ট / কার্ড মেশিন যুক্ত করা, কার্ড নম্বর Excel দিয়ে তোলা',
             ],
             ManageAttendanceSettings::class => [
                 'keywords' => ['উপস্থিতির সেটিংস', 'attendance settings', 'সময়', 'office time', 'late penalty', 'দেরির জরিমানা', 'ছুটির দিন', 'weekend'],

@@ -26,6 +26,7 @@ class BuildClassStudentListPdfAction
             'user',
             'section',
             'group',
+            'rfidCard',
             'optionalSubjects' => fn ($query) => $query->where('class_id', $class->id)->with('subject'),
         ])
             ->where('current_class_id', $class->id)
@@ -106,6 +107,7 @@ class BuildClassStudentListPdfAction
                 ->implode(', ') ?: '-',
             StudentListColumn::AdditionalSubject => $student->optionalSubjects
                 ->firstWhere('role', OptionalSubjectRole::ExtraOptional)?->subject?->display_name ?? '-',
+            StudentListColumn::CardNumber => $student->cardNumber() ?? '-',
         };
     }
 }

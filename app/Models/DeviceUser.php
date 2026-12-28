@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\DeviceUserRemovalStatus;
 use App\Enums\EmploymentStatus;
 use App\Enums\StudentStatus;
+use App\Support\CardNumber;
 use Database\Factories\DeviceUserFactory;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
@@ -81,6 +82,8 @@ class DeviceUser extends Model
      */
     public static function describePerson(Model $person): string
     {
+        $person->loadMissing($person instanceof StudentProfile ? ['user', 'class'] : ['user']);
+
         $name = $person->user?->name ?? "#{$person->getKey()}";
 
         if ($person instanceof StudentProfile) {
@@ -143,6 +146,25 @@ class DeviceUser extends Model
         }
 
         return $this->last_seen_on_device_at === null ? 'Not on device yet' : 'On device';
+    }
+
+    /**
+     * The card this person should have on the device: the number saved in the
+     * software, or - while the software never had one - the one the device reported.
+     */
+    public function expectedCardNumber(): ?string
+    {
+        $card = $this->isRemoved() ? null : $this->enrollable?->rfidCard;
+
+        return $card ? $card->card_number : $this->card_number;
+    }
+
+    /**
+     * Whether the device still has to receive the expected card number.
+     */
+    public function isCardWaitingForSync(): bool
+    {
+        return CardNumber::normalize($this->expectedCardNumber()) !== CardNumber::normalize($this->card_number);
     }
 
     public function isRemoved(): bool
@@ -224,8 +246,8 @@ class DeviceUser extends Model
 
     /**
      * Puts a removed person back on the roster under the same enroll ID. The sync
-     * client re-creates them on the device, where they must re-register their card
-     * or fingerprint.
+     * client re-creates them on the device with the card number saved in the software;
+     * fingerprints must be registered again.
      */
     public function restoreToRoster(): void
     {

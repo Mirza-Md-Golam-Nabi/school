@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Collection;
 use Spatie\Activitylog\LogOptions;
 use Spatie\Activitylog\Traits\LogsActivity;
 
@@ -59,6 +60,19 @@ class Group extends Model
         return $this->belongsToMany(Classes::class, 'class_groups', 'group_id', 'class_id')
             ->using(ClassGroup::class)
             ->withTimestamps();
+    }
+
+    /**
+     * The groups a class has, for a dropdown (id => name).
+     *
+     * @return Collection<int, string>
+     */
+    public static function dropdownOptionsByClass(int $classId): Collection
+    {
+        return static::query()
+            ->whereHas('classes', fn (Builder $class) => $class->whereKey($classId))
+            ->orderBy('name')
+            ->pluck('name', 'id');
     }
 
     public function getActivitylogOptions(): LogOptions

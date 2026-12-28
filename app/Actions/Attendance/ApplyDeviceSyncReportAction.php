@@ -5,9 +5,13 @@ namespace App\Actions\Attendance;
 use App\Enums\DeviceUserRemovalStatus;
 use App\Models\AttendanceDevice;
 use App\Models\DeviceUser;
+use App\Support\CardNumber;
+use Illuminate\Database\Eloquent\Collection;
 
 class ApplyDeviceSyncReportAction
 {
+    public function __construct(private SaveCardNumbersAction $saveCardNumbers) {}
+
     /**
      * Records what the sync client found on the device: card numbers and fingerprint
      * counts of known people, deletions it carried out, the device's capacity, and any
@@ -31,14 +35,14 @@ class ApplyDeviceSyncReportAction
                 $unknown[] = [
                     'enroll_id' => (string) $reported['enroll_id'],
                     'name' => $reported['name'] ?? null,
-                    'card_number' => $this->normalizeCard($reported['card_number'] ?? null),
+                    'card_number' => CardNumber::normalize($reported['card_number'] ?? null),
                 ];
 
                 continue;
             }
 
             $enrollment->forceFill([
-                'card_number' => $this->normalizeCard($reported['card_number'] ?? null),
+                'card_number' => CardNumber::normalize($reported['card_number'] ?? null),
                 'fingerprint_count' => (int) ($reported['fingerprint_count'] ?? 0),
             ]);
 
@@ -57,6 +61,8 @@ class ApplyDeviceSyncReportAction
         foreach (array_chunk($unchangedIds, 500) as $ids) {
             DeviceUser::query()->whereKey($ids)->update(['last_seen_on_device_at' => now()]);
         }
+
+        $this->adoptDeviceCards($roster->filter(fn (DeviceUser $enrollment): bool => $enrollment->card_number !== null));
 
         $removed = 0;
 
@@ -96,18 +102,31 @@ class ApplyDeviceSyncReportAction
         return [
             'users' => $onDevice->count(),
             'fingers' => (int) $onDevice->sum(fn (array $user): int => (int) ($user['fingerprint_count'] ?? 0)),
-            'cards' => $onDevice->filter(fn (array $user): bool => $this->normalizeCard($user['card_number'] ?? null) !== null)->count(),
+            'cards' => $onDevice->filter(fn (array $user): bool => CardNumber::normalize($user['card_number'] ?? null) !== null)->count(),
             'records' => $report['sizes']['records'] ?? ($device->reported_sizes['records'] ?? null),
         ];
     }
 
     /**
-     * Devices report "0" for a user with no card.
+     * Card numbers registered on the device itself are taken over for active people
+     * who never had a number in this software. Once someone has (or had) one here,
+     * the software's number is the final one. A number that belongs to someone else
+     * is left alone.
+     *
+     * @param  Collection<int, DeviceUser>  $enrollments
      */
-    private function normalizeCard(mixed $card): ?string
+    private function adoptDeviceCards(Collection $enrollments): void
     {
-        $card = trim((string) $card);
+        $entries = $enrollments
+            ->loadMissing('enrollable.rfidCard')
+            ->filter(fn (DeviceUser $enrollment): bool => $enrollment->enrollable
+                && $enrollment->enrollable->rfidCard === null
+                && DeviceUser::isActivePerson($enrollment->enrollable))
+            ->map(fn (DeviceUser $enrollment): array => ['person' => $enrollment->enrollable, 'card_number' => $enrollment->card_number])
+            ->all();
 
-        return $card === '' || $card === '0' ? null : $card;
+        if ($entries !== []) {
+            $this->saveCardNumbers->handle(array_diff_key($entries, $this->saveCardNumbers->errors($entries)));
+        }
     }
 }

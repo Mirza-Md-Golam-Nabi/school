@@ -27,6 +27,7 @@ use Filament\Actions\CreateAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
+use Filament\Forms\Components\Select;
 use Filament\Notifications\Livewire\Notifications;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
@@ -181,23 +182,18 @@ it('links an enroll id to a student and processes punches that were waiting', fu
 });
 
 it('only lists students of the chosen class in the Link Enroll ID person dropdown', function () {
+    $device = AttendanceDevice::factory()->create();
     $classFive = Classes::create(['name' => 'Class 5', 'order' => 5, 'is_active' => true]);
     $classSix = Classes::create(['name' => 'Class 6', 'order' => 6, 'is_active' => true]);
     $fiveStudent = deviceUiStudent($classFive, 1);
-    $sixStudent = deviceUiStudent($classSix, 1);
+    deviceUiStudent($classSix, 1);
 
-    // searchPeople() is a private method backing the person_id select's
-    // getSearchResultsUsing(); it doesn't touch component/mount state, so it's
-    // reachable directly by reflection without a full Livewire mount.
-    $manager = new DeviceUsersRelationManager;
-    $search = new ReflectionMethod($manager, 'searchPeople');
-
-    expect($search->invoke($manager, StudentProfile::class, ''))->toBe([]);
-
-    $filtered = $search->invoke($manager, StudentProfile::class, '', $classFive->id);
-
-    expect($filtered)->toHaveKey((string) $fiveStudent->id)
-        ->not->toHaveKey((string) $sixStudent->id);
+    deviceUiRelationManager($device)
+        ->mountTableAction('create')
+        ->set('mountedActions.0.data.person_type', StudentProfile::class)
+        ->assertFormFieldIsDisabled('person_id')
+        ->set('mountedActions.0.data.class_id', $classFive->id)
+        ->assertFormFieldExists('person_id', fn (Select $field): bool => array_keys($field->getOptions()) === [$fiveStudent->id]);
 });
 
 it('leaves the class field hidden and the person field enabled for teachers and staff', function () {

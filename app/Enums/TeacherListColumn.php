@@ -23,6 +23,7 @@ enum TeacherListColumn: string implements HasLabel
     case Status = 'status';
     case PresentAddress = 'present_address';
     case PermanentAddress = 'permanent_address';
+    case CardNumber = 'card_number';
 
     public function getLabel(): string
     {
@@ -41,6 +42,7 @@ enum TeacherListColumn: string implements HasLabel
             self::Status => 'Status',
             self::PresentAddress => 'Present Address',
             self::PermanentAddress => 'Permanent Address',
+            self::CardNumber => 'Card Number',
         };
     }
 

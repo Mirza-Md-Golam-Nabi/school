@@ -6,6 +6,7 @@ use App\Enums\BloodGroup;
 use App\Enums\EmploymentStatus;
 use App\Enums\Gender;
 use App\Enums\Religion;
+use App\Filament\Resources\Concerns\CardNumberField;
 use App\Filament\Resources\StaffProfiles\StaffProfileResource;
 use App\Filament\Resources\TeacherProfiles\TeacherProfileResource;
 use App\Models\StaffProfile;
@@ -72,6 +73,8 @@ class TeacherProfileForm
                     ->schema([
                         Grid::make(3)->schema([
                             ...static::professionalDetailFields(),
+
+                            CardNumberField::make(),
 
                             Select::make('status')
                                 ->label('Status')

@@ -6,9 +6,11 @@ use App\Enums\BloodGroup;
 use App\Enums\Gender;
 use App\Enums\Religion;
 use App\Enums\StudentStatus;
+use App\Filament\Resources\Concerns\CardNumberField;
 use App\Models\Classes;
 use App\Models\ClassGroup;
 use App\Models\ClassGroupSubject;
+use App\Models\Group;
 use App\Models\Section as SectionModel;
 use App\Models\StudentProfile;
 use App\Support\AcademicSession;
@@ -133,18 +135,7 @@ class StudentProfileForm
 
                             Select::make('current_group_id')
                                 ->label('Group')
-                                ->options(function (Get $get) {
-                                    $classId = $get('current_class_id');
-                                    if (! $classId) {
-                                        return [];
-                                    }
-
-                                    return Classes::find($classId)
-                                        ?->groups()
-                                        ->orderBy('groups.name')
-                                        ->pluck('groups.name', 'groups.id')
-                                        ->toArray() ?? [];
-                                })
+                                ->options(fn (Get $get): array => Group::dropdownOptionsByClass((int) $get('current_class_id'))->all())
                                 ->searchable()
                                 ->placeholder('No group')
                                 ->live()
@@ -179,6 +170,8 @@ class StudentProfileForm
                                 ->validationMessages([
                                     'not_in' => 'Extra optional subject must be different from the main optional subjects.',
                                 ]),
+
+                            CardNumberField::make(),
 
                             DatePicker::make('admission_date')
                                 ->label('Admission Date'),

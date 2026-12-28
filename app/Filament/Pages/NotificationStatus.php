@@ -161,7 +161,7 @@ class NotificationStatus extends Page implements HasTable
 
                 SelectFilter::make('class_id')
                     ->label('Class')
-                    ->options(fn (): array => Classes::query()->orderBy('order')->get()->pluck('display_name', 'id')->all())
+                    ->options(fn (): array => Classes::dropdownOptions()->all())
                     ->query(fn (Builder $query, array $data): Builder => $query->when(
                         $data['value'] ?? null,
                         fn (Builder $query, string $classId): Builder => $query->whereHas(

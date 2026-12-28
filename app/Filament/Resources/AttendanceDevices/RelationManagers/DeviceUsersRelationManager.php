@@ -5,8 +5,12 @@ namespace App\Filament\Resources\AttendanceDevices\RelationManagers;
 use App\Actions\Attendance\AssignDeviceEnrollIdsAction;
 use App\Actions\Attendance\ProcessAttendancePunchesAction;
 use App\Enums\DeviceUserRemovalStatus;
+use App\Filament\Resources\AttendanceDevices\Actions\CardNumberActions;
+use App\Filament\Resources\Concerns\CardNumberField;
 use App\Models\Classes;
 use App\Models\DeviceUser;
+use App\Models\Group;
+use App\Models\Section;
 use App\Models\StaffProfile;
 use App\Models\StudentProfile;
 use App\Models\TeacherProfile;
@@ -45,9 +49,9 @@ class DeviceUsersRelationManager extends RelationManager
             ->recordTitleAttribute('enroll_id')
             ->modifyQueryUsing(fn (Builder $query) => $query->with([
                 'enrollable' => fn (MorphTo $morph) => $morph->morphWith([
-                    StudentProfile::class => ['user', 'class'],
-                    TeacherProfile::class => ['user'],
-                    StaffProfile::class => ['user'],
+                    StudentProfile::class => ['user', 'class', 'rfidCard'],
+                    TeacherProfile::class => ['user', 'rfidCard'],
+                    StaffProfile::class => ['user', 'rfidCard'],
                 ]),
             ]))
             ->defaultSort('id')
@@ -80,7 +84,9 @@ class DeviceUsersRelationManager extends RelationManager
                     )),
 
                 TextColumn::make('card_number')
-                    ->label('Card')
+                    ->label('Card Number')
+                    ->state(fn (DeviceUser $record): ?string => $record->expectedCardNumber() ?? ($record->isCardWaitingForSync() ? 'No card' : null))
+                    ->description(fn (DeviceUser $record): ?string => $record->isCardWaitingForSync() ? 'Waiting for sync' : null)
                     ->placeholder('-')
                     ->toggleable(),
 
@@ -130,7 +136,7 @@ class DeviceUsersRelationManager extends RelationManager
 
                 SelectFilter::make('class_id')
                     ->label('Class')
-                    ->options(fn (): array => Classes::query()->orderBy('order')->get()->pluck('display_name', 'id')->all())
+                    ->options(fn (): array => Classes::dropdownOptions()->all())
                     ->query(fn (Builder $query, array $data): Builder => filled($data['value'] ?? null)
                         ? $query->whereHasMorph(
                             'enrollable',
@@ -140,6 +146,10 @@ class DeviceUsersRelationManager extends RelationManager
                         : $query),
             ])
             ->headerActions([
+                CardNumberActions::excel($this->getOwnerRecord()),
+
+                CardNumberActions::downloadPdf($this->getOwnerRecord()),
+
                 Action::make('assignEnrollIds')
                     ->label('Auto-Assign Enroll IDs')
                     ->icon(Heroicon::OutlinedUserPlus)
@@ -178,7 +188,7 @@ class DeviceUsersRelationManager extends RelationManager
                     ->iconButton()
                     ->modalWidth('md')
                     ->visible(fn (DeviceUser $record): bool => ! $record->isRemoved())
-                    ->schema([$this->enrollIdInput()])
+                    ->schema([$this->enrollIdInput(), CardNumberField::make()])
                     ->after(fn () => $this->processPendingPunches()),
 
                 Action::make('approveRemoval')
@@ -217,7 +227,7 @@ class DeviceUsersRelationManager extends RelationManager
                     ->iconButton()
                     ->visible(fn (DeviceUser $record): bool => $record->isRemoved())
                     ->requiresConfirmation()
-                    ->modalDescription('Puts the person back on the device under the same enroll ID. They must register their card or fingerprint again.')
+                    ->modalDescription('Puts the person back on the device under the same enroll ID. Their saved card number is sent again; fingerprints must be registered again.')
                     ->action(fn (DeviceUser $record) => $record->restoreToRoster()),
             ])
             ->toolbarActions([
@@ -247,28 +257,30 @@ class DeviceUsersRelationManager extends RelationManager
                 ->options(DeviceUser::personTypes())
                 ->required()
                 ->live()
-                ->afterStateUpdated(function (Set $set): void {
-                    $set('class_id', null);
-                    $set('person_id', null);
-                }),
+                ->afterStateUpdated(fn (Set $set) => $this->resetFields($set, ['class_id', 'section_id', 'group_id', 'person_id', 'card_number'])),
 
             Select::make('class_id')
                 ->label('Class')
-                ->options(fn (): array => Classes::query()->orderBy('order')->get()->pluck('display_name', 'id')->all())
+                ->options(fn (): array => Classes::dropdownOptions()->all())
                 ->visible(fn (Get $get): bool => $get('person_type') === StudentProfile::class)
                 ->required(fn (Get $get): bool => $get('person_type') === StudentProfile::class)
                 ->live()
                 ->dehydrated(false)
-                ->afterStateUpdated(fn (Set $set) => $set('person_id', null)),
+                ->afterStateUpdated(fn (Set $set) => $this->resetFields($set, ['section_id', 'group_id', 'person_id', 'card_number'])),
+
+            $this->classPartSelect('section_id', 'Section', 'All sections', fn (int $classId): array => Section::dropdownOptionsByClass($classId)->all()),
+
+            $this->classPartSelect('group_id', 'Group', 'All groups', fn (int $classId): array => Group::dropdownOptionsByClass($classId)->all()),
 
             Select::make('person_id')
                 ->label('Person')
                 ->required()
                 ->searchable()
-                ->preload()
+                ->options(fn (Get $get): array => $this->peopleOptions($get))
+                ->helperText('যারা এই ডিভাইসের তালিকায় আগে থেকেই আছেন তারা এখানে আসবেন না।')
                 ->disabled(fn (Get $get): bool => blank($get('person_type')) || ($get('person_type') === StudentProfile::class && blank($get('class_id'))))
-                ->getSearchResultsUsing(fn (string $search, Get $get): array => $this->searchPeople($get('person_type'), $search, $get('class_id')))
-                ->getOptionLabelUsing(fn (mixed $value, Get $get): ?string => $this->describePersonById($get('person_type'), $value))
+                ->live()
+                ->afterStateUpdated(fn (Set $set, Get $get) => $set('card_number', $this->chosenPerson($get)?->cardNumber()))
                 ->rules([
                     fn (Get $get): Closure => function (string $attribute, mixed $value, Closure $fail) use ($get): void {
                         $existing = $this->getOwnerRecord()->deviceUsers()
@@ -286,6 +298,8 @@ class DeviceUsersRelationManager extends RelationManager
 
             $this->enrollIdInput()
                 ->default(fn (): string => (string) $this->getOwnerRecord()->nextFreeEnrollId()),
+
+            CardNumberField::make(fn (Get $get): ?Model => $this->chosenPerson($get)),
         ];
     }
 
@@ -305,38 +319,78 @@ class DeviceUsersRelationManager extends RelationManager
     }
 
     /**
-     * @return array<int|string, string>
+     * An optional filter on a class's students, shown only when the class is
+     * divided that way.
+     *
+     * @param  Closure(int): array<int, string>  $optionsUsing
      */
-    private function searchPeople(?string $type, string $search, mixed $classId = null): array
+    private function classPartSelect(string $name, string $label, string $placeholder, Closure $optionsUsing): Select
     {
+        $options = fn (Get $get): array => filled($get('class_id')) ? $optionsUsing((int) $get('class_id')) : [];
+
+        return Select::make($name)
+            ->label($label)
+            ->placeholder($placeholder)
+            ->options($options)
+            ->visible(fn (Get $get): bool => $options($get) !== [])
+            ->live()
+            ->dehydrated(false)
+            ->afterStateUpdated(fn (Set $set) => $this->resetFields($set, ['person_id', 'card_number']));
+    }
+
+    /**
+     * @param  array<int, string>  $fields
+     */
+    private function resetFields(Set $set, array $fields): void
+    {
+        foreach ($fields as $field) {
+            $set($field, null);
+        }
+    }
+
+    /**
+     * Everyone of the chosen type who is not on this device yet: a class's students
+     * in roll order, teachers and staff by name.
+     *
+     * @return array<int, string>
+     */
+    private function peopleOptions(Get $get): array
+    {
+        $type = $get('person_type');
+
         if (! $this->isPersonType($type)) {
             return [];
         }
 
-        if ($type === StudentProfile::class && blank($classId)) {
-            return [];
+        $notOnDevice = fn (Builder $query): Builder => $query->whereDoesntHave(
+            'deviceEnrollments',
+            fn (Builder $enrollments) => $enrollments->where('attendance_device_id', $this->getOwnerRecord()->getKey()),
+        );
+
+        if ($type === StudentProfile::class) {
+            return StudentProfile::dropdownOptionsByClass(
+                (int) $get('class_id'),
+                (int) $get('section_id') ?: null,
+                (int) $get('group_id') ?: null,
+                $notOnDevice,
+            )->all();
         }
 
         return $type::query()
             ->active()
-            ->with($type === StudentProfile::class ? ['user', 'class'] : ['user'])
-            ->when($type === StudentProfile::class, fn (Builder $query) => $query->where('current_class_id', $classId))
-            ->when(filled($search), fn (Builder $query) => $query->whereHas('user', fn (Builder $user) => $user->where('name', 'like', "%{$search}%")))
-            ->limit(50)
+            ->with('user')
+            ->tap($notOnDevice)
+            ->orderedByUserName()
             ->get()
             ->mapWithKeys(fn (Model $person): array => [$person->getKey() => DeviceUser::describePerson($person)])
             ->all();
     }
 
-    private function describePersonById(?string $type, mixed $id): ?string
+    private function chosenPerson(Get $get): ?Model
     {
-        if (! $this->isPersonType($type) || blank($id)) {
-            return null;
-        }
+        $type = $get('person_type');
 
-        $person = $type::query()->with($type === StudentProfile::class ? ['user', 'class'] : ['user'])->find($id);
-
-        return $person ? DeviceUser::describePerson($person) : null;
+        return $this->isPersonType($type) && filled($get('person_id')) ? $type::query()->find($get('person_id')) : null;
     }
 
     private function isPersonType(?string $type): bool

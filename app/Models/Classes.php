@@ -23,6 +23,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Collection as SupportCollection;
 use Spatie\Activitylog\LogOptions;
 use Spatie\Activitylog\Traits\LogsActivity;
 
@@ -205,6 +206,16 @@ class Classes extends Model
     public function sections(): HasMany
     {
         return $this->hasMany(Section::class, 'class_id');
+    }
+
+    /**
+     * Every class for a dropdown (id => name), in class order.
+     *
+     * @return SupportCollection<int, string>
+     */
+    public static function dropdownOptions(): SupportCollection
+    {
+        return static::query()->orderBy('order')->get()->toBase()->pluck('display_name', 'id');
     }
 
     public function groups(): BelongsToMany

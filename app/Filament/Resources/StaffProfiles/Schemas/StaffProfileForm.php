@@ -6,6 +6,7 @@ use App\Enums\BloodGroup;
 use App\Enums\EmploymentStatus;
 use App\Enums\Gender;
 use App\Enums\Religion;
+use App\Filament\Resources\Concerns\CardNumberField;
 use App\Filament\Resources\StaffProfiles\StaffProfileResource;
 use App\Filament\Resources\TeacherProfiles\Schemas\TeacherProfileForm;
 use Filament\Forms\Components\DatePicker;
@@ -70,6 +71,8 @@ class StaffProfileForm
 
                             DatePicker::make('joining_date')
                                 ->label('Joining Date'),
+
+                            CardNumberField::make(),
 
                             Select::make('status')
                                 ->label('Status')

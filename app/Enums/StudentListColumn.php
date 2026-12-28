@@ -25,6 +25,7 @@ enum StudentListColumn: string implements HasLabel
     case GuardianPhone = 'guardian_phone';
     case MainSubject = 'main_subject';
     case AdditionalSubject = 'additional_subject';
+    case CardNumber = 'card_number';
 
     public function getLabel(): string
     {
@@ -48,6 +49,7 @@ enum StudentListColumn: string implements HasLabel
             self::GuardianPhone => "Guardian's Phone",
             self::MainSubject => 'Main Subject',
             self::AdditionalSubject => 'Additional Subject',
+            self::CardNumber => 'Card Number',
         };
     }
 

@@ -30,13 +30,13 @@
 | Teacher resource | `app/Filament/Resources/TeacherProfiles/` - `TeacherProfileForm`, `TeacherProfilesTable`, `ListTeacherProfiles` (import, PDF list), Create/Edit |
 | Staff resource | `app/Filament/Resources/StaffProfiles/` - একই কাঠামো; `EditStaffProfile`-এ Reset Password header action |
 | নিজের প্রোফাইল (Admin প্যানেল) | `app/Filament/Admin/Pages/Auth/EditProfile` - admin: avatar, নাম, ইমেইল, signature, password; staff: পুরো self-service form (৩.৫) |
-| Shared | `app/Filament/Resources/Concerns/ResponsiveText` (address field প্রতিটা form-এ inline; `same_address` toggle) |
+| Shared | `app/Filament/Resources/Concerns/CardNumberField` (তিন form-এর Card Number ঘর), `app/Filament/Resources/Concerns/ResponsiveText` (address field প্রতিটা form-এ inline; `same_address` toggle) |
 | Promotion pages | `app/Filament/Pages/PromoteStudents` (landing, `?year=`), `PromoteStudentsForClass` (`?classId=&year=`, row action + fee collection), `BulkPromoteStudentsForClass` |
 | Actions | `CreateStudentProfileAction`, `UpdateStudentProfileAction`, `CreateTeacherProfileAction`, `CreateStaffProfileAction`, `UpdateOwnStaffProfileAction`, `ResetStudentPasswordAction`, `ResetStaffPasswordAction`, `ImportStudentsFromSpreadsheetAction`, `ExportStudentsForUpdateAction`, `UpdateStudentsFromSpreadsheetAction`, `SaveStudentOptionalSubjectsAction`, `ImportTeachersFromSpreadsheetAction`, `BuildStudentImportTemplateAction`, `BuildTeacherImportTemplateAction`, `PromoteStudentsAction`, `UndoStudentPromotionAction`, `CollectPromotionFeesAction`, `ResolveDefaultPromotionOptionalSubjects`, `FindDuplicateRollsAction`, `BuildStudentSubjectListAction`, `BuildStudentFeeSummaryAction`, `BuildClassStudentListPdfAction`, `BuildStudentProfilePdfAction`, `BuildTeacherListPdfAction` |
 | Controllers | `ClassStudentListPdfController`, `StudentProfilePdfController`, `TeacherListPdfController` |
 | Models | `StudentProfile`, `TeacherProfile`, `StaffProfile`, `Address`, `StudentOptionalSubject`, `StudentClassHistory` |
 | Enums | `StudentStatus`, `EmploymentStatus`, `PromotionStatus`, `Gender`, `BloodGroup`, `Religion`, `AddressType`, `StudentListColumn`, `StudentListNameLanguage`, `TeacherListColumn` |
-| Traits | `HasUserType`, `HasIdCardToken`, `OrdersByUserName`, `OrdersByStudentRoll` |
+| Traits | `HasUserType`, `HasIdCardToken`, `HasRfidCard` (হাজিরার কার্ড নম্বর - [Attendance ২.৯ক](02-attendance.md)), `OrdersByUserName`, `OrdersByStudentRoll` |
 
 ## ৩.২ Database টেবিল
 

@@ -9,7 +9,9 @@ use App\Enums\StudentStatus;
 use App\Support\AcademicSession;
 use App\Traits\HasAcademicSession;
 use App\Traits\HasIdCardToken;
+use App\Traits\HasRfidCard;
 use App\Traits\LogsRelationLabels;
+use Closure;
 use Filament\Facades\Filament;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
@@ -18,6 +20,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
 use Spatie\Activitylog\LogOptions;
 use Spatie\Activitylog\Traits\LogsActivity;
@@ -26,6 +29,7 @@ class StudentProfile extends Model
 {
     use HasAcademicSession;
     use HasIdCardToken;
+    use HasRfidCard;
     use LogsActivity;
     use LogsRelationLabels;
     use SoftDeletes;
@@ -178,6 +182,37 @@ class StudentProfile extends Model
     public function attendances(): MorphMany
     {
         return $this->morphMany(Attendance::class, 'attendable');
+    }
+
+    /**
+     * How a student is listed inside their own class, e.g. "Roll 1 - Rahim (A)".
+     */
+    public function rollLabel(): string
+    {
+        return "Roll {$this->roll_no} - {$this->user?->name}".($this->section ? " ({$this->section->name})" : '');
+    }
+
+    /**
+     * A class's active students for a picker (id => roll label), in roll order with
+     * the sections mixed - narrowed to a section or group when one is given.
+     *
+     * @param  Closure(Builder): mixed|null  $modifyQueryUsing
+     * @return Collection<int, string>
+     */
+    public static function dropdownOptionsByClass(int $classId, ?int $sectionId = null, ?int $groupId = null, ?Closure $modifyQueryUsing = null): Collection
+    {
+        return static::query()
+            ->active()
+            ->with(['user', 'section'])
+            ->where('current_class_id', $classId)
+            ->when($sectionId, fn (Builder $query) => $query->where('current_section_id', $sectionId))
+            ->when($groupId, fn (Builder $query) => $query->where('current_group_id', $groupId))
+            ->tap($modifyQueryUsing ?? fn () => null)
+            ->orderBy('roll_no')
+            ->orderBy('current_section_id')
+            ->get()
+            ->toBase()
+            ->mapWithKeys(fn (self $student): array => [$student->id => $student->rollLabel()]);
     }
 
     /**

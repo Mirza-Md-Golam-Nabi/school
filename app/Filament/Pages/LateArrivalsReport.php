@@ -123,7 +123,7 @@ class LateArrivalsReport extends Page implements HasTable
 
                 SelectFilter::make('class_id')
                     ->label('Class')
-                    ->options(fn (): array => Classes::query()->orderBy('order')->get()->pluck('display_name', 'id')->all()),
+                    ->options(fn (): array => Classes::dropdownOptions()->all()),
             ], layout: FiltersLayout::AboveContent)
             ->emptyStateHeading('No late arrivals')
             ->emptyStateDescription('Nobody arrived after the grace period in the selected range.');

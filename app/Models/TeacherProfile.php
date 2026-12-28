@@ -8,6 +8,7 @@ use App\Enums\Gender;
 use App\Enums\Religion;
 use App\Support\IdCardPhotoPosition;
 use App\Traits\HasIdCardToken;
+use App\Traits\HasRfidCard;
 use App\Traits\LogsRelationLabels;
 use App\Traits\OrdersByUserName;
 use Illuminate\Database\Eloquent\Attributes\Scope;
@@ -26,6 +27,7 @@ class TeacherProfile extends Model
 {
     use HasFactory;
     use HasIdCardToken;
+    use HasRfidCard;
     use LogsActivity;
     use LogsRelationLabels;
     use OrdersByUserName;
