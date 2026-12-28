@@ -3,9 +3,14 @@
 namespace App\Filament\Pages\InstituteSettings;
 
 use App\Models\SchoolSetting;
+use Filament\Actions\Action;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Section;
+use Filament\Support\Icons\Heroicon;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * The logo, seal and head signatory printed on the institute's documents.
@@ -70,7 +75,35 @@ class BrandingSettings extends InstituteSettingsPage
             ->disk('public')
             ->directory('school-settings/documents')
             ->visibility('public')
-            ->imageEditor();
+            ->imageEditor()
+            ->hintAction(self::downloadAction($name, $label));
+    }
+
+    /**
+     * Downloads the saved image under a readable name. The path comes from the
+     * setting, never from the form, so a changed request cannot ask for another file.
+     */
+    private static function downloadAction(string $name, string $label): Action
+    {
+        return Action::make('download')
+            ->label('Download')
+            ->icon(Heroicon::OutlinedArrowDownTray)
+            ->visible(fn (): bool => self::savedImagePath($name) !== null)
+            ->action(function () use ($name, $label): ?StreamedResponse {
+                $path = self::savedImagePath($name);
+
+                return $path === null ? null : Storage::disk('public')->download(
+                    $path,
+                    Str::slug($label).'.'.pathinfo($path, PATHINFO_EXTENSION),
+                );
+            });
+    }
+
+    private static function savedImagePath(string $name): ?string
+    {
+        $path = SchoolSetting::get($name);
+
+        return filled($path) && Storage::disk('public')->exists($path) ? $path : null;
     }
 
     protected function saveSettings(array $data): void

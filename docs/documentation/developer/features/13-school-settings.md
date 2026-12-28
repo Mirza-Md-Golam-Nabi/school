@@ -52,6 +52,8 @@
 | Question Bank | url, code, secret (encrypted), connected flag | `QuestionBankConnection` |
 | Certificate Settings | `testimonial_class_ids` (JSON), `testimonial_show_gpa` (ডিফল্ট `1`), `certificate_block_on_dues` (ডিফল্ট `0`), `certificate_title_{type}_{bn,en}`, `certificate_orientation_{type}`, `certificate_wording_{wording}_{bn,en}` | `App\Support\CertificateSettings`; লেখা ডিফল্টের সমান হলে খালি সেভ হয়, খালি = enum-এর ডিফল্ট (০৭ §৭.৮খ, `ClassTestimonialsTest`) |
 
+`BrandingSettings::documentImage()`-এর তিনটা `FileUpload`-এ `download` hint action (`downloadAction()`) - path form state থেকে নয়, সেভ করা `school_settings` থেকে (`savedImagePath()`), তাই request বদলে অন্য ফাইল নামানো যায় না; ফাইল disk-এ না থাকলে লুকানো; নাম label-এর slug (`institute-logo.png`)। `view_school_settings` থাকলেই চলে, edit লাগে না।
+
 Document setting বদলালে আগে generate করা PDF বদলায় না।
 
 ফর্মের লেবেল প্রতিষ্ঠান-নিরপেক্ষ (Institute Name, Institute Code, Institute Logo, Institute Seal / Stamp, Institute Address, Show Institute Logo), কিন্তু key আগের মতোই `school_*` - বিদ্যমান ডেটা ও কোড অপরিবর্তিত।
@@ -73,7 +75,7 @@ Document setting বদলালে আগে generate করা PDF বদল�
 
 ## ১৩.৬ টেস্ট
 
-`SchoolSettingsTest` (sub-menu URL ও redirect, sidebar-এ parent-এর নিচে সাতটা child, parent `<li>`-এ তীরের class - অন্য পেজে বন্ধ, sub-menu পেজে `fi-sidebar-item-has-active-child-items`, এক পেজ save করলে অন্য পেজের key অপরিবর্তিত, প্রতিটা পেজ খোলে), `SheetLogoTest`, `CommonAttendanceStepsTest`, `GradeScaleSettingsTest`, `GradeScaleTest`, `QuestionBankConnectionTest`, `QuestionBankClassListApiTest`, `QuestionBankResultsApiTest`, `QuestionBankSchoolQuestionsTest`, `CollegeSessionDefaultsTest`।
+`SchoolSettingsTest` (sub-menu URL ও redirect, sidebar-এ parent-এর নিচে সাতটা child, parent `<li>`-এ তীরের class - অন্য পেজে বন্ধ, sub-menu পেজে `fi-sidebar-item-has-active-child-items`, এক পেজ save করলে অন্য পেজের key অপরিবর্তিত, প্রতিটা পেজ খোলে, logo / seal / signature ডাউনলোড), `SheetLogoTest`, `CommonAttendanceStepsTest`, `GradeScaleSettingsTest`, `GradeScaleTest`, `QuestionBankConnectionTest`, `QuestionBankClassListApiTest`, `QuestionBankResultsApiTest`, `QuestionBankSchoolQuestionsTest`, `CollegeSessionDefaultsTest`।
 
 ## ১৩.৭ জানা সমস্যা ও সতর্কতা
 

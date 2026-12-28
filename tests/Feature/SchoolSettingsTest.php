@@ -17,12 +17,23 @@ use App\Models\SchoolSetting;
 use App\Models\User;
 use App\Support\AcademicSession;
 use App\Support\DocumentLocale;
+use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
 use Filament\Navigation\NavigationItem;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
+use Spatie\Permission\Models\Permission;
 
 uses(RefreshDatabase::class);
+
+function settingsViewer(): User
+{
+    Permission::findOrCreate('view_school_settings', 'web');
+
+    return User::factory()->create(['user_type' => UserType::Admin, 'is_active' => true])
+        ->givePermissionTo('view_school_settings');
+}
 
 it('serves the settings sub-menus at institute-neutral URLs and sends old links to the first one', function () {
     expect(InstituteProfileSettings::getUrl())->toEndWith('/admin/institute-settings/profile');
@@ -354,3 +365,27 @@ it('shows the result publish date by default and lets the school turn it off', f
 
     expect(Exam::showsResultPublishedDate())->toBeFalse();
 });
+
+it('downloads the saved logo, seal and signature, even with view permission only', function (string $setting, string $fileName) {
+    Storage::fake('public');
+    Storage::disk('public')->put('school-settings/documents/01abc.png', 'saved-image');
+    SchoolSetting::set($setting, 'school-settings/documents/01abc.png');
+    test()->actingAs(settingsViewer());
+
+    Livewire::test(BrandingSettings::class)
+        ->callAction(TestAction::make('download')->schemaComponent($setting))
+        ->assertFileDownloaded($fileName, 'saved-image');
+})->with([
+    ['school_logo', 'institute-logo.png'],
+    ['school_seal', 'institute-seal-stamp.png'],
+    ['principal_signature', 'head-signatorys-signature.png'],
+]);
+
+it('hides the download button when no image is saved or its file is missing', function (string $path) {
+    Storage::fake('public');
+    SchoolSetting::set('school_logo', $path);
+    test()->actingAs(settingsViewer());
+
+    Livewire::test(BrandingSettings::class)
+        ->assertActionDoesNotExist(TestAction::make('download')->schemaComponent('school_logo'));
+})->with(['', 'school-settings/documents/missing.png']);
