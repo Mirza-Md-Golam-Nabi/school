@@ -24,7 +24,4 @@
     {{-- Footer --}}
     <path d="M0,770 C200,806 380,740 540,786 V856 H0 Z" fill="url(#gold)" />
     <path d="M0,784 C200,820 380,754 540,800 V856 H0 Z" fill="url(#brand)" />
-
-    {{-- Cut guide --}}
-    <rect x="1" y="1" width="538" height="854" fill="none" stroke="#cbd5e1" stroke-width="2" />
 </svg>

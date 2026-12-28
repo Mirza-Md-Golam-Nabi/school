@@ -29,7 +29,4 @@
     {{-- Footer --}}
     <polygon points="0,788 210,764 540,800 540,856 0,856" fill="url(#lime)" />
     <polygon points="0,802 210,778 540,814 540,856 0,856" fill="url(#brand)" />
-
-    {{-- Cut guide --}}
-    <rect x="1" y="1" width="538" height="854" fill="none" stroke="#cbd5e1" stroke-width="2" />
 </svg>

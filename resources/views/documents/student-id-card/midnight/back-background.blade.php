@@ -25,7 +25,4 @@
 
     {{-- Footer --}}
     <polygon points="0,822 540,822 540,856 0,856" fill="url(#gold)" />
-
-    {{-- Cut guide --}}
-    <rect x="1" y="1" width="538" height="854" fill="none" stroke="#cbd5e1" stroke-width="2" />
 </svg>

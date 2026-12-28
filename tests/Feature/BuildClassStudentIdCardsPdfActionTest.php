@@ -580,6 +580,13 @@ it('gives every design its own artwork for both sides and its own palette', func
         ->and(array_unique($themes))->toHaveCount(5);
 });
 
+it('draws no border around either side of any design, so no line shows at the fold', function (StudentIdCardTemplate $template, string $side) {
+    $artwork = view($template->backgroundView($side), ['width' => 54.0, 'height' => 85.6])->render();
+
+    expect($artwork)->not->toContain('#cbd5e1')
+        ->not->toContain('<rect x="1" y="1"');
+})->with(StudentIdCardTemplate::cases())->with(['front', 'back']);
+
 it('shows all five designs and saves the clicked one only when it is submitted', function () {
     $this->actingAs(grantSuperAdmin(User::factory()->create(['user_type' => UserType::Admin, 'is_active' => true])));
 

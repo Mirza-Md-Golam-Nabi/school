@@ -30,7 +30,4 @@
     {{-- Footer: the same dome rising from below --}}
     <circle cx="270" cy="1250" r="486" fill="url(#amber)" />
     <circle cx="270" cy="1250" r="472" fill="url(#brand)" />
-
-    {{-- Cut guide --}}
-    <rect x="1" y="1" width="538" height="854" fill="none" stroke="#cbd5e1" stroke-width="2" />
 </svg>

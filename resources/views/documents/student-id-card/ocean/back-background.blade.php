@@ -33,7 +33,4 @@
     <rect x="0" y="792" width="540" height="64" fill="url(#brand)" />
     <polygon points="430,792 470,792 440,856 400,856" fill="#ffffff" fill-opacity="0.07" />
     <polygon points="490,792 516,792 486,856 460,856" fill="#ffffff" fill-opacity="0.07" />
-
-    {{-- Cut guide --}}
-    <rect x="1" y="1" width="538" height="854" fill="none" stroke="#cbd5e1" stroke-width="2" />
 </svg>

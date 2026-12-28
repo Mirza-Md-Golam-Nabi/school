@@ -111,7 +111,7 @@
 
 ## ৭.৭ ID card
 
-- Design: `StudentIdCardTemplate` - Royal, Emerald, Sunset, Ocean, Midnight; logo recolour (`#RRGGBB` regex); `PicksIdCardDesign` - preview draft, Submit-এ save; submit না করলে class card দেখায় না
+- Design: `StudentIdCardTemplate` - Royal, Emerald, Sunset, Ocean, Midnight; logo recolour (`#RRGGBB` regex); `PicksIdCardDesign` - preview draft, Submit-এ save; submit না করলে class card দেখায় না। Student, teacher ও staff তিন কার্ডেরই ব্যাকগ্রাউন্ড এক জায়গায় - `documents/student-id-card/{design}/{front,back}-background.blade.php`; এতে কোনো বর্ডার বা কাটার দাগ নেই, কারণ সামনে-পেছনের জোড়ায় সেটা দাগ হয়ে দেখা যায়
 - Fields: `ConfiguresIdCardFields` - front / back CheckboxList + order Repeater; `*IdCardLayout::MAX_FIELDS_PER_SIDE`; validity (`issue_date` / `session_end`), issue date, QR toggle
 - সবসময় থাকে: photo, নাম, স্কুল তথ্য, ID, স্বাক্ষর; খালি field বাদ
 - Student কার্ডের `Subjects` field (`StudentIdCardField::Subjects`, পেছনের দিকের default তালিকায়) - `BuildStudentIdCardSubjectsAction`: group-এর compulsory subject, তারপর student-এর main optional, শেষে 4th subject `(+)` চিহ্নসহ, কমা দিয়ে এক লাইনে; paper-এর বদলে মূল subject একবার। Group না থাকলে field ছাপা হয় না।

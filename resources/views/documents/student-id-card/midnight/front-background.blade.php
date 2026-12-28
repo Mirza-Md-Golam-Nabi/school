@@ -31,7 +31,4 @@
     {{-- Footer: a solid gold band carrying dark text --}}
     <polygon points="0,790 540,790 540,856 0,856" fill="url(#gold)" />
     <polygon points="0,790 540,790 540,796 0,796" fill="#fffbeb" fill-opacity="0.55" />
-
-    {{-- Cut guide --}}
-    <rect x="1" y="1" width="538" height="854" fill="none" stroke="#cbd5e1" stroke-width="2" />
 </svg>
