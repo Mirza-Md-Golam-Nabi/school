@@ -142,7 +142,7 @@ Device-agnostic রাখা হয়েছে, যাতে ভবিষ্য
 | Method | Path | Request | কাজ |
 |---|---|---|---|
 | POST | `/api/device/punches` | `punches[]` (১–১০০০): `enroll_id` (string ≤৫০), `punched_at` (date), `verify_type`, `state` (int ০–৬৫৫৩৫, nullable) | ingest + process |
-| GET | `/api/device/sync-plan` | - | `users` (device-এ যারা থাকবে, grace/approval-এর অপেক্ষায় থাকারাও; প্রত্যেকের `enroll_id`, `name`, `card_number`, `card_is_final`), `remove` (স্পষ্ট তালিকা - "যারা নেই" নয়), `log_retention_days`। নাম ASCII-তে transliterate (K40 বাংলা দেখায় না), সর্বোচ্চ দৈর্ঘ্যে কাটা |
+| GET | `/api/device/sync-plan` | - | `users` (device-এ যারা থাকবে, grace/approval-এর অপেক্ষায় থাকারাও; প্রত্যেকের `enroll_id`, `name`, `card_number`, `card_is_final`), `remove` (স্পষ্ট তালিকা - "যারা নেই" নয়), `log_retention_days`, `server_time` (app timezone-এ `Y-m-d H:i:s` - agent এটা দিয়ে device-এর ঘড়ি আর log-এর বয়স মাপে)। নাম ASCII-তে transliterate (K40 বাংলা দেখায় না), সর্বোচ্চ দৈর্ঘ্যে কাটা |
 | POST | `/api/device/sync-report` | user list (card, fingerprint), সম্পন্ন deletion, record count, log cleared | `ApplyDeviceSyncReportAction` - card/fingerprint আপডেট, শুধু নির্ধারিত deletion মানে, unknown user রেকর্ড (touch করে না), capacity "used" server-side গণনা |
 | POST | `/api/device/heartbeat` | `device_reachable` (bool, required), `agent_version` (≤২০), `error` (≤২৫৫) | `RecordDeviceHeartbeatAction` - `agent_seen_at`, `agent_version`, `device_reachable`, `device_error`; reachable হলে `last_synced_at = now` (program শুধু সব নতুন punch পাঠানো cycle-এর পরে reachable পাঠায়)। উত্তর `{"ok": true}` |
 
@@ -229,7 +229,7 @@ SMS শুধু `SmsSetting`-এ event চালু থাকলে যায�
 
 ## ২.১৩ Laptop sync agent
 
-Repo-র **বাইরে** আলাদা Python প্রজেক্ট (`sync_agent.py`, pyzk, stdlib urllib; নিজের টেস্ট `test_sync_agent.py`, `python -m unittest`)। ভার্সন `AGENT_VERSION` (এখন 1.1.0) - User-Agent ও heartbeat-এ যায়। কমান্ড: `check`, `sync [--dry-run] [--full]`, `run` (live capture + interval-এ sync)। Windows Task Scheduler দিয়ে চলে (`run_agent.bat` → `sync_agent.py run`)। ইনস্টল, `config.json`-এর সব key ও ডিফল্ট, K40-এর নেটওয়ার্ক সেটিং, Task Scheduler সেটআপ, আপডেট, exit code ও লগ-বার্তার মানে - সব agent-এর নিজের `README.md`-তে (বাংলায়)। User guide ২.১৩-এ শুধু সংক্ষিপ্ত ধাপ। গুরুত্বপূর্ণ আচরণ:
+Repo-র **বাইরে** আলাদা Python প্রজেক্ট (`sync_agent.py`, pyzk, stdlib urllib; নিজের টেস্ট `test_sync_agent.py`, `python -m unittest`)। ভার্সন `AGENT_VERSION` (এখন 1.2.0) - User-Agent ও heartbeat-এ যায়। কমান্ড: `check`, `sync [--dry-run] [--full]`, `run` (live capture + interval-এ sync)। Windows Task Scheduler দিয়ে চলে (`run_agent.bat` → `sync_agent.py run`)। ইনস্টল, `config.json`-এর সব key ও ডিফল্ট, K40-এর নেটওয়ার্ক সেটিং, Task Scheduler সেটআপ, আপডেট, exit code ও লগ-বার্তার মানে - সব agent-এর নিজের `README.md`-তে (বাংলায়)। User guide ২.১৩-এ শুধু সংক্ষিপ্ত ধাপ। গুরুত্বপূর্ণ আচরণ:
 
 - deletion-এর আগে punch upload
 - কোন punch পাঠানো হয়েছে তা সময় নয়, device log-এ অবস্থান দিয়ে রাখা হয় (`state.json`-এ `uploaded_count` + `last_key`) - ঘড়ি ভুল হলেও কোনো punch বাদ পড়ে না, একই punch বারবার যায় না; server batch গ্রহণ করলেই অবস্থান এগোয়। শেষ record আর আগের জায়গায় না থাকলে (log মোছা হয়েছে) শুরু থেকে আবার পাঠায়। পুরনো `cursor`-ওয়ালা state থেকে প্রথমবার পুরো log একবার পাঠায় (server duplicate বাদ দেয়)। Live capture-এ পাঠানো punch পরের cycle-এ আর যায় না।
@@ -238,7 +238,9 @@ Repo-র **বাইরে** আলাদা Python প্রজেক্ট (`s
 - go-live guard `punch_start_date`
 - OS file lock - দুবার চালু হয় না
 - `max_removals_per_run` guard
-- device clock auto-sync (ল্যাপটপের ঘড়ি থেকে)
+- device clock auto-sync: `ServerClock` প্রতি `sync-plan`-এর `server_time` থেকে ল্যাপটপের ঘড়ির পার্থক্য শেখে (round trip-এর অর্ধেক + ০.৫ সেকেন্ড যোগ করে); plan আনার পরে `max_clock_drift_seconds`-এর বেশি পার্থক্য হলে device-এর ঘড়ি server-এর সময়ে বসায়। log মোছার বয়সও এই সময়ে। ল্যাপটপের ঘড়ি ১২০ সেকেন্ডের বেশি ভুল হলে ঘণ্টায় একবার warning। `server_time` না এলে (পুরনো server) ল্যাপটপের ঘড়ি।
+- fingerprint গোনা: সব template নামানো হয় শুধু device-এর মোট fingerprint (`read_sizes`) আগেরবারের চেয়ে বদলালে, বা ২৪ ঘণ্টা পর (`FINGERPRINT_REFRESH_HOURS`); বাকি সময় `state.json`-এর `fingerprint_counts` report-এ যায়।
+- retry: সমস্যার ধরন অনুযায়ী আলাদা `Trouble` - device ৫→৬০ সেকেন্ড, server ৩০→৩০০, token ৬০০; অপেক্ষা আবার শুরু থেকে হয় শুধু পুরো cycle সফল হলে (device-এ সংযোগ পেলেই নয়)। log-এ সমস্যা শুরু, কারণ বদল, প্রতি ৩০ মিনিটে মনে করানো আর সমাধান - প্রতি retry-তে নয়। device unreachable heartbeat কারণ বদলালে বা ৫ মিনিটে একবার। একটা live punch না গেলে ওই window-এর বাকিগুলো cycle-এ যায়।
 - K40: TCP port 4370; card punch state 4, fingerprint state 1
 
 Agent-এর config-এ device API token লাগে। Server-এর নতুন key / endpoint-এর সাথে পুরনো agent আর পুরনো server-এর সাথে নতুন agent - দুই দিকেই চলে।
@@ -254,4 +256,4 @@ Agent-এর config-এ device API token লাগে। Server-এর নতু
 3. ADMS driver enum আছে, endpoint নেই।
 4. Card number হাতে দেওয়ার স্ক্রিন (USB reader) এখনো নেই - card number device থেকে sync report-এ আসে।
 5. Teacher / Staff marking logic `SaveClassAttendanceAction`-এ নয়, page-এ inline এবং প্রায় একই কোড দুবার - পরিবর্তন করলে দুই জায়গায় করতে হবে।
-6. Sync agent (২.১৩)-এ বাকি: device-এর ঘড়ি ল্যাপটপের ঘড়ি দেখে ঠিক করে, server-এর সময় নয়; প্রতি reconcile-এ (১০ মিনিট) সব fingerprint template নামায় শুধু গোনার জন্য; server error-এ device সংযোগ সফল হলেই backoff ৫ সেকেন্ডে ফেরে, তাই দ্রুত বারবার চেষ্টা করে; device বন্ধ থাকলে প্রতি ~১০০ সেকেন্ডে একই warning log-এ লেখে।
+6. ~~Sync agent (২.১৩): device-এর ঘড়ি ল্যাপটপের ঘড়ি দেখে ঠিক করে; প্রতি reconcile-এ সব fingerprint template নামায়; server error-এ দ্রুত বারবার চেষ্টা; device বন্ধ থাকলে log ভরে যায়~~ - ঠিক করা হয়েছে (agent 1.2.0)।

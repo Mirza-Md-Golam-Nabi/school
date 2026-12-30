@@ -257,6 +257,13 @@ it('tells the sync client after how many days to clear the device log', function
     expect(syncApiPlan()->json('log_retention_days'))->toBe(30);
 });
 
+it('tells the sync client the server time in the school timezone to set the device clock', function () {
+    syncApiDevice();
+    $this->travelTo(now('Asia/Dhaka')->setDate(2026, 12, 31)->setTime(8, 5, 9));
+
+    expect(syncApiPlan()->assertSuccessful()->json('server_time'))->toBe('2026-12-31 08:05:09');
+});
+
 it('records when the sync client cleared the device log', function () {
     $this->travelTo('2026-12-01 10:00:00');
     $device = syncApiDevice();

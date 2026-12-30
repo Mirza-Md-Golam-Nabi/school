@@ -33,8 +33,10 @@ class BuildDeviceSyncPlanAction
      *  - "log_retention_days": once the oldest punch record on the device is older than
      *    this, the client uploads everything and clears the device's attendance log (the
      *    device can only clear all of it). Null means the log is never cleared.
+     *  - "server_time": the server's current wall-clock time in the school's timezone, so
+     *    the client sets the device clock from it rather than from the laptop's clock.
      *
-     * @return array{users: array<int, array{enroll_id: string, name: string, card_number: string|null, card_is_final: bool}>, remove: array<int, string>, log_retention_days: int|null}
+     * @return array{users: array<int, array{enroll_id: string, name: string, card_number: string|null, card_is_final: bool}>, remove: array<int, string>, log_retention_days: int|null, server_time: string}
      */
     public function handle(AttendanceDevice $device): array
     {
@@ -70,6 +72,7 @@ class BuildDeviceSyncPlanAction
                 ->all(),
             'remove' => $removeIds->values()->all(),
             'log_retention_days' => $device->log_retention_days,
+            'server_time' => now()->format('Y-m-d H:i:s'),
         ];
     }
 
