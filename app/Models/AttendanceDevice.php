@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\AttendanceDeviceDriver;
+use App\Enums\DeviceAgentStatus;
 use Database\Factories\AttendanceDeviceFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -34,6 +35,10 @@ class AttendanceDevice extends Model
         'sizes_reported_at',
         'log_cleared_at',
         'unknown_device_users',
+        'agent_seen_at',
+        'agent_version',
+        'device_reachable',
+        'device_error',
     ];
 
     protected $hidden = ['api_token_hash'];
@@ -51,7 +56,15 @@ class AttendanceDevice extends Model
         'sizes_reported_at' => 'datetime',
         'log_cleared_at' => 'datetime',
         'unknown_device_users' => 'array',
+        'agent_seen_at' => 'datetime',
+        'device_reachable' => 'boolean',
     ];
+
+    /**
+     * A device or sync program that hasn't reported for this long is likely
+     * offline (laptop off, program stopped, no internet).
+     */
+    public const STALE_AFTER_MINUTES = 30;
 
     /**
      * Enroll IDs are numeric and only ever count up - removed enrollments still count,
@@ -131,6 +144,20 @@ class AttendanceDevice extends Model
         }
 
         return $parts->implode(' · ').' - reported '.$this->sizes_reported_at?->diffForHumans();
+    }
+
+    /**
+     * The sync program's state from its last heartbeat: offline when it has gone
+     * quiet, otherwise whether it could reach the device.
+     */
+    public function agentStatus(): DeviceAgentStatus
+    {
+        return match (true) {
+            $this->agent_seen_at === null => DeviceAgentStatus::NeverReported,
+            $this->agent_seen_at->lt(now()->subMinutes(self::STALE_AFTER_MINUTES)) => DeviceAgentStatus::AgentOffline,
+            $this->device_reachable === false => DeviceAgentStatus::DeviceUnreachable,
+            default => DeviceAgentStatus::Online,
+        };
     }
 
     public function deviceUsers(): HasMany

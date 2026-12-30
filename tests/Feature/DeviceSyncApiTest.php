@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\DeviceAgentStatus;
 use App\Enums\DeviceUserRemovalStatus;
 use App\Enums\Gender;
 use App\Enums\StudentStatus;
@@ -56,6 +57,7 @@ it('requires a valid active device token for both sync endpoints', function () {
 
     $this->getJson(route('api.device.sync-plan'))->assertUnauthorized();
     $this->postJson(route('api.device.sync-report'), ['users' => []])->assertUnauthorized();
+    $this->postJson(route('api.device.heartbeat'), ['device_reachable' => true])->assertUnauthorized();
     $this->withToken('inactive-token')->getJson(route('api.device.sync-plan'))->assertUnauthorized();
     $this->withToken('nope')->postJson(route('api.device.sync-report'), ['users' => []])->assertUnauthorized();
 });
@@ -71,10 +73,32 @@ it('lists everyone on the roster with device-friendly names', function () {
     $users = collect(syncApiPlan()->assertSuccessful()->json('users'))->keyBy('enroll_id');
 
     expect($users->pluck('enroll_id')->all())->toBe(['1', '2', '3'])
-        ->and($users['1'])->toBe(['enroll_id' => '1', 'name' => 'Rahim Uddin', 'card_number' => '778899'])
+        ->and($users['1'])->toBe(['enroll_id' => '1', 'name' => 'Rahim Uddin', 'card_number' => '778899', 'card_is_final' => false])
         ->and($users['2']['name'])->toMatch('/^[A-Za-z0-9 .\-]+$/')
         ->and(mb_strlen($users['3']['name']))->toBeLessThanOrEqual(24)
         ->and($users['3']['name'])->toStartWith('Mohammad Abdullah');
+});
+
+it('tells the client which card numbers are the software\'s final word', function () {
+    $device = syncApiDevice();
+    $saved = syncApiEnrolled($device, '1', state: ['card_number' => '111']);
+    $saved->enrollable->rfidCard()->create(['card_number' => '5555']);
+    $cleared = syncApiEnrolled($device, '2', state: ['card_number' => '777']);
+    $cleared->enrollable->rfidCard()->create(['card_number' => null]);
+    syncApiEnrolled($device, '3', state: ['card_number' => '5555']);
+    syncApiEnrolled($device, '4', state: ['card_number' => '999']);
+    syncApiEnrolled($device, '5');
+
+    $cards = collect(syncApiPlan()->assertSuccessful()->json('users'))
+        ->mapWithKeys(fn (array $user): array => [$user['enroll_id'] => [$user['card_number'], $user['card_is_final']]]);
+
+    expect($cards->all())->toBe([
+        '1' => ['5555', true],
+        '2' => [null, true],
+        '3' => [null, true],
+        '4' => ['999', false],
+        '5' => [null, false],
+    ]);
 });
 
 it('falls back to the enroll id when a person has no usable name', function () {
@@ -259,4 +283,67 @@ it('validates the sync report', function (array $payload, string $invalidKey) {
     'too many fingerprints' => [['users' => [['enroll_id' => '1', 'fingerprint_count' => 11]]], 'users.0.fingerprint_count'],
     'negative record count' => [['users' => [], 'sizes' => ['records' => -1]], 'sizes.records'],
     'log cleared not a boolean' => [['users' => [], 'log_cleared' => 'yes'], 'log_cleared'],
+]);
+
+function syncApiHeartbeat(array $payload): TestResponse
+{
+    return test()->withToken('sync-token')->postJson(route('api.device.heartbeat'), $payload);
+}
+
+it('records a heartbeat from a program that reached the device as a completed sync', function () {
+    $this->travelTo('2026-12-01 10:00:00');
+    $device = syncApiDevice();
+    $device->forceFill(['device_reachable' => false, 'device_error' => 'timed out'])->save();
+
+    syncApiHeartbeat(['agent_version' => '1.1.0', 'device_reachable' => true])
+        ->assertSuccessful()
+        ->assertJson(['ok' => true]);
+
+    $device->refresh();
+
+    expect($device->agent_seen_at->toDateTimeString())->toBe('2026-12-01 10:00:00')
+        ->and($device->last_synced_at->toDateTimeString())->toBe('2026-12-01 10:00:00')
+        ->and($device->agent_version)->toBe('1.1.0')
+        ->and($device->device_reachable)->toBeTrue()
+        ->and($device->device_error)->toBeNull()
+        ->and($device->agentStatus())->toBe(DeviceAgentStatus::Online);
+});
+
+it('keeps the last sync time when the program cannot reach the device', function () {
+    $this->travelTo('2026-12-01 10:00:00');
+    $device = syncApiDevice();
+    $device->forceFill(['last_synced_at' => now()->subDay(), 'agent_version' => '1.1.0'])->save();
+
+    syncApiHeartbeat(['device_reachable' => false, 'error' => 'timed out'])->assertSuccessful();
+
+    $device->refresh();
+
+    expect($device->last_synced_at->toDateTimeString())->toBe('2026-11-30 10:00:00')
+        ->and($device->agent_seen_at->toDateTimeString())->toBe('2026-12-01 10:00:00')
+        ->and($device->agent_version)->toBe('1.1.0')
+        ->and($device->device_error)->toBe('timed out')
+        ->and($device->agentStatus())->toBe(DeviceAgentStatus::DeviceUnreachable);
+});
+
+it('shows the program as offline once its heartbeats stop', function () {
+    $this->travelTo('2026-12-01 10:00:00');
+    $device = syncApiDevice();
+
+    expect($device->agentStatus())->toBe(DeviceAgentStatus::NeverReported);
+
+    syncApiHeartbeat(['device_reachable' => false])->assertSuccessful();
+    $this->travel(AttendanceDevice::STALE_AFTER_MINUTES + 1)->minutes();
+
+    expect($device->fresh()->agentStatus())->toBe(DeviceAgentStatus::AgentOffline);
+});
+
+it('validates the heartbeat', function (array $payload, string $invalidKey) {
+    syncApiDevice();
+
+    syncApiHeartbeat($payload)->assertUnprocessable()->assertJsonValidationErrors($invalidKey);
+})->with([
+    'reachable missing' => [[], 'device_reachable'],
+    'reachable not a boolean' => [['device_reachable' => 'maybe'], 'device_reachable'],
+    'version too long' => [['device_reachable' => true, 'agent_version' => str_repeat('1', 21)], 'agent_version'],
+    'error too long' => [['device_reachable' => false, 'error' => str_repeat('x', 256)], 'error'],
 ]);

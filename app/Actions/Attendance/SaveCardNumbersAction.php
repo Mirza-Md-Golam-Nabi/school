@@ -87,7 +87,7 @@ class SaveCardNumbersAction
             }
 
             if (! CardNumber::isValid($number)) {
-                $errors[$key] = "কার্ড নম্বর \"{$number}\" ঠিক নেই - শুধু সংখ্যা হবে, সর্বোচ্চ ".CardNumber::MAX_DIGITS.' ঘর।';
+                $errors[$key] = "কার্ড নম্বর \"{$number}\" ঠিক নেই - শুধু সংখ্যা হবে, সর্বোচ্চ ".CardNumber::MAX_VALUE.' পর্যন্ত (ডিভাইস এর বড় নম্বর রাখতে পারে না)।';
 
                 continue;
             }

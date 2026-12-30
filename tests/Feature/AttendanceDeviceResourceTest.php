@@ -3,6 +3,7 @@
 use App\Actions\Attendance\AssignDeviceEnrollIdsAction;
 use App\Enums\AttendanceMode;
 use App\Enums\AttendanceStatus;
+use App\Enums\DeviceAgentStatus;
 use App\Enums\EmploymentStatus;
 use App\Enums\Gender;
 use App\Enums\StudentStatus;
@@ -427,6 +428,19 @@ it('rejects a device log retention that is not a sensible number of days', funct
     'decimal' => 10.5,
     'too long' => 3651,
 ]);
+
+it('shows whether the sync program is running and can reach the device', function () {
+    $online = AttendanceDevice::factory()->create(['agent_seen_at' => now(), 'device_reachable' => true]);
+    $unreachable = AttendanceDevice::factory()->create(['agent_seen_at' => now(), 'device_reachable' => false, 'device_error' => 'timed out']);
+    $offline = AttendanceDevice::factory()->create(['agent_seen_at' => now()->subHours(2), 'device_reachable' => true]);
+    $never = AttendanceDevice::factory()->create();
+
+    Livewire::test(ListAttendanceDevices::class)
+        ->assertTableColumnStateSet('agent_status', DeviceAgentStatus::Online, $online)
+        ->assertTableColumnStateSet('agent_status', DeviceAgentStatus::DeviceUnreachable, $unreachable)
+        ->assertTableColumnStateSet('agent_status', DeviceAgentStatus::AgentOffline, $offline)
+        ->assertTableColumnStateSet('agent_status', DeviceAgentStatus::NeverReported, $never);
+});
 
 it('shows only the used user count until a capacity is entered', function () {
     $noLimit = AttendanceDevice::factory()->create(['reported_sizes' => ['users' => 40], 'sizes_reported_at' => now()]);

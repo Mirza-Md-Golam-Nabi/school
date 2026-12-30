@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\AttendanceDevices\Tables;
 
 use App\Actions\Attendance\ProcessAttendancePunchesAction;
+use App\Enums\DeviceAgentStatus;
 use App\Enums\DeviceUserRemovalStatus;
 use App\Filament\Concerns\HasCopyToClipboardAction;
 use App\Models\AttendanceDevice;
@@ -18,12 +19,6 @@ use Illuminate\Database\Eloquent\Builder;
 class AttendanceDevicesTable
 {
     use HasCopyToClipboardAction;
-
-    /**
-     * A device that hasn't reported for this long is likely offline (laptop off,
-     * script stopped, no internet), so it is flagged in red.
-     */
-    private const STALE_AFTER_MINUTES = 30;
 
     public static function configure(Table $table): Table
     {
@@ -60,10 +55,16 @@ class AttendanceDevicesTable
                     ->placeholder('Never')
                     ->color(fn (AttendanceDevice $record): string => match (true) {
                         $record->last_synced_at === null => 'gray',
-                        $record->last_synced_at->lt(now()->subMinutes(self::STALE_AFTER_MINUTES)) => 'danger',
+                        $record->last_synced_at->lt(now()->subMinutes(AttendanceDevice::STALE_AFTER_MINUTES)) => 'danger',
                         default => 'success',
                     })
                     ->tooltip(fn (AttendanceDevice $record): ?string => $record->last_synced_at?->format('d M Y, h:i A')),
+
+                TextColumn::make('agent_status')
+                    ->label('Sync Program')
+                    ->badge()
+                    ->state(fn (AttendanceDevice $record): DeviceAgentStatus => $record->agentStatus())
+                    ->tooltip(fn (AttendanceDevice $record): ?string => self::agentTooltip($record)),
 
                 TextColumn::make('device_users_count')
                     ->label('Enrolled')
@@ -147,5 +148,22 @@ class AttendanceDevicesTable
                             ->send();
                     }),
             ]);
+    }
+
+    /**
+     * The device's connection problem (when it was unreachable), the program's
+     * version and when it last reported.
+     */
+    private static function agentTooltip(AttendanceDevice $record): ?string
+    {
+        if ($record->agent_seen_at === null) {
+            return 'The sync program on the laptop has not reported yet (older program versions never do).';
+        }
+
+        return collect([
+            $record->agentStatus() === DeviceAgentStatus::DeviceUnreachable ? 'Problem: '.($record->device_error ?: 'cannot connect to the device') : null,
+            $record->agent_version ? "Version {$record->agent_version}" : null,
+            'Last report '.$record->agent_seen_at->format('d M Y, h:i A'),
+        ])->filter()->implode(' · ');
     }
 }

@@ -427,7 +427,7 @@ Notification (database + webpush): `ExamMarksNotification`, `ExamResultPublished
 
 | Prefix | Middleware | রাউট | কাজ |
 |---|---|---|---|
-| `/api/device` | `throttle:120,1`, `auth.device` | `POST /punches`, `GET /sync-plan`, `POST /sync-report` | ZKTeco bridge থেকে punch ও sync - [Attendance](features/02-attendance.md) |
+| `/api/device` | `throttle:120,1`, `auth.device` | `POST /punches`, `GET /sync-plan`, `POST /sync-report`, `POST /heartbeat` | ZKTeco bridge থেকে punch ও sync - [Attendance](features/02-attendance.md) |
 | `/api/central` | `throttle:30,1`, `auth.central` | `GET /student-report` | Central অ্যাপ active শিক্ষার্থী, শিক্ষক ও স্টাফের সংখ্যা টানে (`total_students`, `total_teachers`, `total_staff`) |
 | `/api/central` | `throttle:30,1` (Form Request signature যাচাই) | `POST /sms-credit`, `/sms-rate`, `/sms-response-codes`, `/sms-vendors`, `/faqs` | SMS ব্যালেন্স রিচার্জ, রেট, response code, vendor sync - [SMS](features/06-sms.md); FAQ sync - [Communication](features/05-communication.md#৫৯ক-faq-central-sync) |
 | `/api/question-bank` | `throttle:60,1`, `auth.question-bank` | `GET /classes`, `GET /classes/{class}/exams`, `GET /exams/{exam}/subjects/{subject}/students`, `POST .../results` | Question Bank অ্যাপের সাথে মার্কস আদান-প্রদান - [Institute Settings](features/13-school-settings.md) |

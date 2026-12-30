@@ -9,7 +9,11 @@ namespace App\Support;
  */
 class CardNumber
 {
-    public const MAX_DIGITS = 20;
+    /**
+     * Devices keep a card number in 4 bytes, so nothing above this fits
+     * (10-digit printed cards always do).
+     */
+    public const MAX_VALUE = 4294967295;
 
     /**
      * The number as devices store it, or null when there is none - devices
@@ -35,6 +39,6 @@ class CardNumber
      */
     public static function isValid(string $number): bool
     {
-        return ctype_digit($number) && strlen($number) <= self::MAX_DIGITS;
+        return ctype_digit($number) && strlen($number) <= strlen((string) self::MAX_VALUE) && (int) $number <= self::MAX_VALUE;
     }
 }

@@ -49,7 +49,7 @@
 | `attendances` | polymorphic `attendable_type` / `attendable_id` (Student/Teacher/StaffProfile), `date`, `class_id` (student-এর জন্য; employee-র null), `subject_id` (ClassWise mode; Daily-তে null), `status`, `source`, `entry_time`, `exit_time`, `marked_by` |
 | `attendance_settings` | single row (`AttendanceSetting::current()`): `attendance_mode`, `late_threshold_minutes` (default ১৫), `entry_time`, `exit_time`, `teacher_late_after`, `count_late_students/teachers/staff`, `teachers_may_self_mark_absence` |
 | `attendance_status_changes` | backdated পরিবর্তনের log - `batch_id`, `old_status`, `new_status` (AttendanceModificationDetails পেজ) |
-| `attendance_devices` | `name`, `serial_number`, `driver`, `is_active`, `api_token_hash`, capacity কলাম, `log_retention_days`, `last_synced_at`, শেষ report |
+| `attendance_devices` | `name`, `serial_number`, `driver`, `is_active`, `api_token_hash`, capacity কলাম, `log_retention_days`, `last_synced_at`, শেষ report, sync program-এর heartbeat (`agent_seen_at`, `agent_version`, `device_reachable`, `device_error`) |
 | `device_users` | `attendance_device_id`, polymorphic `enrollable`, `enroll_id`, `card_number` (device যা report করেছে), `fingerprint_count`, `removal_status`, `removal_due_at`, `removed_at`, `last_seen_on_device_at` |
 | `rfid_cards` | polymorphic `holder` (Student/Teacher/StaffProfile, unique), `card_number` (unique, সামনের শূন্য ছাড়া; null = ইচ্ছা করে মোছা) - নম্বরের চূড়ান্ত উৎস (২.৯ক) |
 | `attendance_punches` | raw punch - device, `enroll_id`, `punched_at`, `verify_type`, `state`, processed flag; duplicate-এর জন্য unique index |
@@ -142,8 +142,11 @@ Device-agnostic রাখা হয়েছে, যাতে ভবিষ্য
 | Method | Path | Request | কাজ |
 |---|---|---|---|
 | POST | `/api/device/punches` | `punches[]` (১–১০০০): `enroll_id` (string ≤৫০), `punched_at` (date), `verify_type`, `state` (int ০–৬৫৫৩৫, nullable) | ingest + process |
-| GET | `/api/device/sync-plan` | - | `users` (device-এ যারা থাকবে, grace/approval-এর অপেক্ষায় থাকারাও), `remove` (স্পষ্ট তালিকা - "যারা নেই" নয়), `log_retention_days`। নাম ASCII-তে transliterate (K40 বাংলা দেখায় না), সর্বোচ্চ দৈর্ঘ্যে কাটা |
+| GET | `/api/device/sync-plan` | - | `users` (device-এ যারা থাকবে, grace/approval-এর অপেক্ষায় থাকারাও; প্রত্যেকের `enroll_id`, `name`, `card_number`, `card_is_final`), `remove` (স্পষ্ট তালিকা - "যারা নেই" নয়), `log_retention_days`। নাম ASCII-তে transliterate (K40 বাংলা দেখায় না), সর্বোচ্চ দৈর্ঘ্যে কাটা |
 | POST | `/api/device/sync-report` | user list (card, fingerprint), সম্পন্ন deletion, record count, log cleared | `ApplyDeviceSyncReportAction` - card/fingerprint আপডেট, শুধু নির্ধারিত deletion মানে, unknown user রেকর্ড (touch করে না), capacity "used" server-side গণনা |
+| POST | `/api/device/heartbeat` | `device_reachable` (bool, required), `agent_version` (≤২০), `error` (≤২৫৫) | `RecordDeviceHeartbeatAction` - `agent_seen_at`, `agent_version`, `device_reachable`, `device_error`; reachable হলে `last_synced_at = now` (program শুধু সব নতুন punch পাঠানো cycle-এর পরে reachable পাঠায়)। উত্তর `{"ok": true}` |
+
+**Sync program-এর অবস্থা:** `AttendanceDevice::agentStatus()` → `App\Enums\DeviceAgentStatus` (`NeverReported` - heartbeat আসেনি; `AgentOffline` - `agent_seen_at` `AttendanceDevice::STALE_AFTER_MINUTES` (৩০)-এর বেশি পুরনো; `DeviceUnreachable`; `Online`)। তালিকার **Sync Program** কলাম (`agent_status`), tooltip-এ সমস্যা, ভার্সন ও সময়। **Last Synced** লাল হওয়ার সীমাও একই constant।
 
 Capacity limit admin form-এ দেয় (pyzk `read_sizes()` নির্ভরযোগ্য নয়), "used" আসে report-এর user list থেকে।
 
@@ -172,10 +175,10 @@ Capacity limit admin form-এ দেয় (pyzk `read_sizes()` নির্ভ�
 ## ২.৯ক RFID কার্ড নম্বর
 
 - `App\Models\RfidCard` + `App\Traits\HasRfidCard` (তিন profile-এ): `rfidCard()`, `cardNumber()`; force delete-এ row মুছে যায়।
-- `App\Support\CardNumber::normalize()` - একমাত্র রূপান্তর: বাংলা সংখ্যা, স্পেস, সামনের শূন্য, `0` → null। সর্বোচ্চ ২০ সংখ্যা।
+- `App\Support\CardNumber::normalize()` - একমাত্র রূপান্তর: বাংলা সংখ্যা, স্পেস, সামনের শূন্য, `0` → null। `isValid()`: শুধু সংখ্যা, সর্বোচ্চ `CardNumber::MAX_VALUE` (4294967295) - device কার্ড নম্বর ৪ বাইটে রাখে (pyzk `pack('<I')`)।
 - `SaveCardNumbersAction` - সব যাচাই ও সেভের একমাত্র জায়গা; `errors()` ও `handle()` একাধিক `[person, card_number]` নেয় (form = এক জনের তালিকা)। সব অথবা কিছুই না; একই তালিকার মধ্যে কার্ড অদলবদল চলে; চলে যাওয়া ব্যক্তির কার্ড ছাড়া হয় `RfidCard::isReleasable()` হলে (active নয় ও কোনো device-এ নেই)। নম্বর পেলে `EnrollPersonOnDevicesAction` চলে, `enrollOnOtherDevices: false` দিলে নয়।
 - `App\Filament\Resources\Concerns\CardNumberField::make()` - নিজেই load, validate ও save করে (relationship hook, `dehydrated(false)`)। তিন profile form, Link Enroll ID ও device-এর Edit-এ একই ঘর। Create-এ খালি ঘর আগের নম্বর মোছে না।
-- Sync plan-এর `card_number` = `DeviceUser::expectedCardNumber()`: সফটওয়্যারের নম্বর, কোনো row না থাকলে device-এর report করা নম্বর (সেটা অন্য কারও নামে সেভ থাকলে null)। Sync program-এর key বদলায়নি।
+- Sync plan-এর `card_number` = `DeviceUser::expectedCardNumber()`: সফটওয়্যারের নম্বর, কোনো row না থাকলে device-এর report করা নম্বর (সেটা অন্য কারও নামে সেভ থাকলে null)। `card_is_final` (`BuildDeviceSyncPlanAction::card()`): `rfid_cards` row থাকলে বা নম্বর অন্যের নামে থাকলে `true` - program device-এ হুবহু এই নম্বর বসায়, null হলে কার্ড মোছে; নইলে `false` - program শুধু ফাঁকা কার্ড পূরণ করে, কখনো মোছে না (সদ্য link করা কারও কার্ড report-এর আগে মুছে না যায়)।
 - Sync report: `device_users.card_number`-এ device-এর নম্বর থাকে; `rfid_cards` row নেই এমন active ব্যক্তির নম্বর সফটওয়্যারে নেওয়া হয়, অন্যের সাথে মিললে বাদ।
 - `DeviceUser::isCardWaitingForSync()` - তালিকার "Waiting for sync"।
 - `BuildCardRosterAction` - Excel, PDF ও মোট সংখ্যার একই উৎস; audience key `all` / `teacher` / `staff` / `class-{id}`। `App\Enums\CardListFilter`: `WithoutCard` / `WithCard` (শুধু PDF-এর মডালে) / `Everyone`। `App\Enums\CardListOrder` (`SectionWise` default / `GroupWise`) দিয়ে এক শিটের ভিতরে সাজানো হয়: (group, `inSecondaryGroupOrder`) → section নাম (natural) → roll; section / group ছাড়া শিক্ষার্থী শেষে। Excel-এর সারি চেনা যায় `ID` কলামে (`student-12`)। PDF view `documents.card-list`; Group কলাম শুধু গ্রুপ থাকলে।
@@ -188,7 +191,7 @@ Capacity limit admin form-এ দেয় (pyzk `read_sizes()` নির্ভ�
 
 1. working day
 2. `now >= exit_time + MINUTES_AFTER_EXIT (60)`
-3. school end-এর পরে কোনো active device report করেছে
+3. school end-এর পরে কোনো active device-এর `last_synced_at` (punch upload, অথবা `device_reachable: true` heartbeat)
 4. সেদিন অন্তত একটা punch আছে
 
 Skip: approved leave, ইতিমধ্যে যেকোনো attendance row আছে, কোনো device-এ enroll নেই। Absent row `source = device` - দেরিতে punch এলে present/late-এ upgrade হয়। ClassWise mode উপেক্ষিত।
@@ -226,17 +229,19 @@ SMS শুধু `SmsSetting`-এ event চালু থাকলে যায�
 
 ## ২.১৩ Laptop sync agent
 
-Repo-র **বাইরে** আলাদা Python প্রজেক্ট (pyzk, stdlib urllib)। কমান্ড: `check`, `sync [--dry-run] [--full]`, `run` (live capture + interval-এ sync)। Windows Task Scheduler দিয়ে চলে। গুরুত্বপূর্ণ আচরণ:
+Repo-র **বাইরে** আলাদা Python প্রজেক্ট (`sync_agent.py`, pyzk, stdlib urllib; নিজের টেস্ট `test_sync_agent.py`, `python -m unittest`)। ভার্সন `AGENT_VERSION` (এখন 1.1.0) - User-Agent ও heartbeat-এ যায়। কমান্ড: `check`, `sync [--dry-run] [--full]`, `run` (live capture + interval-এ sync)। Windows Task Scheduler দিয়ে চলে (`run_agent.bat` → `sync_agent.py run`)। ইনস্টল, `config.json`-এর সব key ও ডিফল্ট, K40-এর নেটওয়ার্ক সেটিং, Task Scheduler সেটআপ, আপডেট, exit code ও লগ-বার্তার মানে - সব agent-এর নিজের `README.md`-তে (বাংলায়)। User guide ২.১৩-এ শুধু সংক্ষিপ্ত ধাপ। গুরুত্বপূর্ণ আচরণ:
 
 - deletion-এর আগে punch upload
-- server batch গ্রহণ করলেই cursor এগোয়
+- কোন punch পাঠানো হয়েছে তা সময় নয়, device log-এ অবস্থান দিয়ে রাখা হয় (`state.json`-এ `uploaded_count` + `last_key`) - ঘড়ি ভুল হলেও কোনো punch বাদ পড়ে না, একই punch বারবার যায় না; server batch গ্রহণ করলেই অবস্থান এগোয়। শেষ record আর আগের জায়গায় না থাকলে (log মোছা হয়েছে) শুরু থেকে আবার পাঠায়। পুরনো `cursor`-ওয়ালা state থেকে প্রথমবার পুরো log একবার পাঠায় (server duplicate বাদ দেয়)। Live capture-এ পাঠানো punch পরের cycle-এ আর যায় না।
+- কার্ড: plan-এর `card_is_final` হলে device-এর নম্বর হুবহু মেলায় (বদল / মোছা = 0), নইলে শুধু ফাঁকা কার্ড পূরণ; 4294967295-এর বড় বা অসংখ্য নম্বর লেখে না, log-এ error
+- প্রতি সফল cycle-এর পরে `heartbeat` (`device_reachable: true`); device-এ সংযোগ না পেলে কারণসহ `false`। পুরনো server-এ endpoint না থাকলে একবার warning, কাজ চলে।
 - go-live guard `punch_start_date`
 - OS file lock - দুবার চালু হয় না
 - `max_removals_per_run` guard
-- device clock auto-sync
+- device clock auto-sync (ল্যাপটপের ঘড়ি থেকে)
 - K40: TCP port 4370; card punch state 4, fingerprint state 1
 
-Agent-এর config-এ device API token লাগে।
+Agent-এর config-এ device API token লাগে। Server-এর নতুন key / endpoint-এর সাথে পুরনো agent আর পুরনো server-এর সাথে নতুন agent - দুই দিকেই চলে।
 
 ## ২.১৪ টেস্ট
 
@@ -249,3 +254,4 @@ Agent-এর config-এ device API token লাগে।
 3. ADMS driver enum আছে, endpoint নেই।
 4. Card number হাতে দেওয়ার স্ক্রিন (USB reader) এখনো নেই - card number device থেকে sync report-এ আসে।
 5. Teacher / Staff marking logic `SaveClassAttendanceAction`-এ নয়, page-এ inline এবং প্রায় একই কোড দুবার - পরিবর্তন করলে দুই জায়গায় করতে হবে।
+6. Sync agent (২.১৩)-এ বাকি: device-এর ঘড়ি ল্যাপটপের ঘড়ি দেখে ঠিক করে, server-এর সময় নয়; প্রতি reconcile-এ (১০ মিনিট) সব fingerprint template নামায় শুধু গোনার জন্য; server error-এ device সংযোগ সফল হলেই backoff ৫ সেকেন্ডে ফেরে, তাই দ্রুত বারবার চেষ্টা করে; device বন্ধ থাকলে প্রতি ~১০০ সেকেন্ডে একই warning log-এ লেখে।

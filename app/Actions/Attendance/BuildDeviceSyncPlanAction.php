@@ -24,14 +24,17 @@ class BuildDeviceSyncPlanAction
      * What the sync client should make the device look like:
      *  - "users": everyone who belongs on the device right now (including people whose
      *    removal is still waiting out its grace period or for approval), with the card
-     *    number saved in this software - the device should be given that number.
+     *    number the device should hold. "card_is_final" says whether that number is
+     *    the software's decision: then the device must hold exactly it, and null means
+     *    "no card" (removed here, or handed to someone else). Otherwise it is only what
+     *    the device last reported, and the client must not take a card away for it.
      *  - "remove": people the client should now delete from the device - an explicit
      *    list, never "whoever is missing from users", so a bad response can't wipe it.
      *  - "log_retention_days": once the oldest punch record on the device is older than
      *    this, the client uploads everything and clears the device's attendance log (the
      *    device can only clear all of it). Null means the log is never cleared.
      *
-     * @return array{users: array<int, array{enroll_id: string, name: string, card_number: string|null}>, remove: array<int, string>, log_retention_days: int|null}
+     * @return array{users: array<int, array{enroll_id: string, name: string, card_number: string|null, card_is_final: bool}>, remove: array<int, string>, log_retention_days: int|null}
      */
     public function handle(AttendanceDevice $device): array
     {
@@ -61,7 +64,7 @@ class BuildDeviceSyncPlanAction
                 ->map(fn (DeviceUser $enrollment): array => [
                     'enroll_id' => $enrollment->enroll_id,
                     'name' => $this->deviceName($enrollment),
-                    'card_number' => $this->cardNumber($enrollment, $savedNumbers),
+                    ...$this->card($enrollment, $savedNumbers),
                 ])
                 ->values()
                 ->all(),
@@ -71,13 +74,25 @@ class BuildDeviceSyncPlanAction
     }
 
     /**
+     * The card the device should hold for this person, and whether that is the
+     * software's final word (see handle()).
+     *
      * @param  Collection<string, int>  $savedNumbers
+     * @return array{card_number: string|null, card_is_final: bool}
      */
-    private function cardNumber(DeviceUser $enrollment, Collection $savedNumbers): ?string
+    private function card(DeviceUser $enrollment, Collection $savedNumbers): array
     {
         $number = $enrollment->expectedCardNumber();
 
-        return $enrollment->enrollable?->rfidCard === null && $savedNumbers->has(CardNumber::normalize($number) ?? '') ? null : $number;
+        if ($enrollment->enrollable?->rfidCard !== null) {
+            return ['card_number' => $number, 'card_is_final' => true];
+        }
+
+        if ($savedNumbers->has(CardNumber::normalize($number) ?? '')) {
+            return ['card_number' => null, 'card_is_final' => true];
+        }
+
+        return ['card_number' => $number, 'card_is_final' => false];
     }
 
     /**

@@ -162,8 +162,10 @@ it('refuses a number someone else has, however it is written, and names the hold
         ->and(giveCard($karim, '1120816')['errors'][0])->toContain('Rahim (Class 6, Roll 1)')
         ->and(giveCard($karim, '12AB')['errors'][0])->toContain('শুধু সংখ্যা')
         ->and(giveCard($karim, str_repeat('9', 21))['errors'])->toHaveCount(1)
+        ->and(giveCard($karim, '4294967296')['errors'][0])->toContain('4294967295')
         ->and(cardOf($karim))->toBeNull()
-        ->and(giveCard($rahim, '1120816')['errors'])->toBe([]);
+        ->and(giveCard($rahim, '1120816')['errors'])->toBe([])
+        ->and(giveCard($karim, '4294967295')['saved'])->toBe(1);
 });
 
 it('lets two people swap cards in one go but saves nothing when any entry is wrong', function () {
