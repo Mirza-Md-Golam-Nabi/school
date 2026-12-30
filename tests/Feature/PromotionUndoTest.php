@@ -128,3 +128,40 @@ it('does not let a class teacher undo a promotion into another class', function 
         ->test(TeacherPromoteStudentsForClass::class)
         ->assertActionHidden(TestAction::make('undoPromotion')->table($this->student));
 });
+
+it('promotes a student who left and was set back to active from the profile, and can still undo it', function (string $oldStatus, string $newStatus) {
+    $data = ['class_id' => null, 'section_id' => null, 'group_id' => null, 'roll_no' => null, 'remarks' => null];
+
+    app(PromoteStudentsAction::class)->handle([$this->student->id => ['status' => $oldStatus, ...$data]], null);
+    $this->student->fresh()->update(['status' => StudentStatus::Active]);
+
+    if ($newStatus === PromotionStatus::Promoted->value) {
+        $data = [...$data, 'class_id' => $this->class9->id, 'roll_no' => 2];
+    }
+
+    app(PromoteStudentsAction::class)->handle([$this->student->id => ['status' => $newStatus, ...$data]], null);
+
+    expect(StudentClassHistory::where('student_id', $this->student->id)->sole()->status->value)->toBe($newStatus);
+
+    app(UndoStudentPromotionAction::class)->handle($this->student->fresh(), null);
+
+    expect($this->student->fresh())
+        ->status->toBe(StudentStatus::Active)
+        ->current_class_id->toBe($this->class8->id)
+        ->session_year->toBe($this->year)
+        ->and(StudentClassHistory::where('student_id', $this->student->id)->exists())->toBeFalse();
+})->with([
+    'graduated, then graduated again' => ['graduated', 'graduated'],
+    'graduated, then promoted' => ['graduated', 'promoted'],
+    'transferred, then promoted' => ['transferred', 'promoted'],
+    'dropped, then promoted' => ['dropped', 'promoted'],
+]);
+
+it('keeps the leaving history of earlier sessions', function () {
+    StudentClassHistory::create(['student_id' => $this->student->id, 'class_id' => $this->class8->id, 'roll_no' => 7, 'session_year' => $this->year - 1, 'status' => PromotionStatus::Dropped]);
+
+    promoteUndoTestStudent($this->student, $this->class9, 2);
+
+    expect(StudentClassHistory::where('student_id', $this->student->id)->orderBy('session_year')->pluck('session_year')->all())
+        ->toBe([$this->year - 1, $this->year]);
+});

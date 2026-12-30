@@ -159,7 +159,7 @@ Student তালিকা ও class পাতায় **Update (Excel)** actio
 
 `PromoteStudentsAction::handle()` (transaction), প্রতি student:
 
-1. `StudentClassHistory::create` - আগের class, section, group, roll, session, `PromotionStatus`, remarks
+1. `StudentClassHistory::create` - আগের class, section, group, roll, session, `PromotionStatus`, remarks। তার আগে `removeStaleLeavingHistory()` - student Active অথচ একই session-এ Graduated / Transferred / Dropped (`PromotionStatus::LEAVING_VALUES`) row থেকে গেলে (profile থেকে হাতে Active করা) সেটা মোছে, কারণ `student_id + session_year` unique
 2. Promoted / Repeated → `current_class_id`, section, group, `roll_no` = নতুন, `session_year + 1`, `batch_session_year` (`batchSessionAfterPromotion()` - নতুন স্তরে নতুন ব্যাচ, নইলে আগেরটা), status active; নতুন class-এর optional subject save (`SaveStudentOptionalSubjectsAction`, একাধিক main)
 3. Graduated / Transferred / Dropped → `StudentStatus` সেই অনুযায়ী (status observer → device enrollment)
 

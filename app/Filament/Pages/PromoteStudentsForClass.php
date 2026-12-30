@@ -66,8 +66,6 @@ class PromoteStudentsForClass extends Page implements HasTable
         return ProfilePermission::PROMOTE_STUDENTS;
     }
 
-    protected const LEAVING_STATUSES = [PromotionStatus::Graduated->value, PromotionStatus::Transferred->value, PromotionStatus::Dropped->value];
-
     protected const ADVANCING_STATUSES = [PromotionStatus::Promoted->value, PromotionStatus::Repeated->value];
 
     protected static bool $shouldRegisterNavigation = false;
@@ -460,7 +458,7 @@ class PromoteStudentsForClass extends Page implements HasTable
                     ->searchable()
                     ->live()
                     ->required(fn (Get $get): bool => in_array($this->statusValue($get), self::ADVANCING_STATUSES, true))
-                    ->disabled(fn (Get $get): bool => in_array($this->statusValue($get), self::LEAVING_STATUSES, true))
+                    ->disabled(fn (Get $get): bool => in_array($this->statusValue($get), PromotionStatus::LEAVING_VALUES, true))
                     ->afterStateUpdated(function (Set $set, Get $get, StudentProfile $record): void {
                         $this->resetTargetClassDependents($set, $record, $get('class_id') ? (int) $get('class_id') : null);
                         $this->refillBookedRoll($set, $get, $record);
@@ -473,7 +471,7 @@ class PromoteStudentsForClass extends Page implements HasTable
                     ->searchable()
                     ->live()
                     ->afterStateUpdated(fn (Set $set, Get $get, StudentProfile $record) => $this->refillBookedRoll($set, $get, $record))
-                    ->visible(fn (Get $get): bool => ! in_array($this->statusValue($get), self::LEAVING_STATUSES, true)
+                    ->visible(fn (Get $get): bool => ! in_array($this->statusValue($get), PromotionStatus::LEAVING_VALUES, true)
                         && $get('class_id')
                         && $this->sectionOptionsFor((int) $get('class_id')) !== []),
 
@@ -496,7 +494,7 @@ class PromoteStudentsForClass extends Page implements HasTable
                     })
                     ->searchable()
                     ->live()
-                    ->visible(fn (Get $get): bool => ! in_array($this->statusValue($get), self::LEAVING_STATUSES, true)
+                    ->visible(fn (Get $get): bool => ! in_array($this->statusValue($get), PromotionStatus::LEAVING_VALUES, true)
                         && $get('class_id')
                         && Classes::find($get('class_id'))?->has_group)
                     ->afterStateUpdated(function (Set $set, Get $get, StudentProfile $record): void {
@@ -566,7 +564,7 @@ class PromoteStudentsForClass extends Page implements HasTable
                     ->numeric()
                     ->minValue(1)
                     ->required(fn (Get $get): bool => in_array($this->statusValue($get), self::ADVANCING_STATUSES, true))
-                    ->disabled(fn (Get $get): bool => in_array($this->statusValue($get), self::LEAVING_STATUSES, true))
+                    ->disabled(fn (Get $get): bool => in_array($this->statusValue($get), PromotionStatus::LEAVING_VALUES, true))
                     ->readOnly(fn (Get $get, StudentProfile $record): bool => $this->isRollLocked($get, $record))
                     ->helperText(fn (Get $get, StudentProfile $record): ?string => $this->isRollLocked($get, $record)
                         ? 'পাস করা ছাত্র - মেধাক্রম অনুযায়ী রোল, বদলানো যাবে না।'
@@ -582,7 +580,7 @@ class PromoteStudentsForClass extends Page implements HasTable
                 TextEntry::make('final_merit_rank')
                     ->label('Final Merit Rank (Main Exam)')
                     ->state(fn (StudentProfile $record): string => (string) ($this->resolveMeritRoll($record) ?? '-'))
-                    ->visible(fn (Get $get, StudentProfile $record): bool => in_array($this->statusValue($get), self::LEAVING_STATUSES, true)
+                    ->visible(fn (Get $get, StudentProfile $record): bool => in_array($this->statusValue($get), PromotionStatus::LEAVING_VALUES, true)
                         && $this->resolveMeritRoll($record) !== null),
 
                 Textarea::make('remarks')

@@ -39,6 +39,8 @@ class PromoteStudentsAction
                     ? $data['status']
                     : PromotionStatus::from($data['status']);
 
+                $this->removeStaleLeavingHistory($student);
+
                 StudentClassHistory::create([
                     'student_id' => $student->id,
                     'class_id' => $student->current_class_id,
@@ -86,6 +88,24 @@ class PromoteStudentsAction
         });
 
         return count($promotions);
+    }
+
+    /**
+     * A student marked graduated, transferred or dropped and then set back to
+     * Active from the profile keeps that history row. It no longer holds true,
+     * and a session can have only one row, so it makes way for the new one.
+     */
+    private function removeStaleLeavingHistory(StudentProfile $student): void
+    {
+        if ($student->status !== StudentStatus::Active) {
+            return;
+        }
+
+        StudentClassHistory::query()
+            ->where('student_id', $student->id)
+            ->where('session_year', $student->session_year)
+            ->whereIn('status', PromotionStatus::LEAVING_VALUES)
+            ->delete();
     }
 
     /**

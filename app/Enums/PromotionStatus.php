@@ -13,6 +13,9 @@ enum PromotionStatus: string implements HasColor, HasLabel
     case Transferred = 'transferred';
     case Dropped = 'dropped';
 
+    /** The statuses that take a student out of the school instead of into a class. */
+    public const LEAVING_VALUES = [self::Graduated->value, self::Transferred->value, self::Dropped->value];
+
     public function getLabel(): string
     {
         return match ($this) {
