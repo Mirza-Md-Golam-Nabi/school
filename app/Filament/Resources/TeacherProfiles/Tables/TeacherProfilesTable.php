@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\TeacherProfiles\Tables;
 
 use App\Enums\EmploymentStatus;
+use App\Filament\Resources\Concerns\CopyButton;
 use App\Models\TeacherProfile;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
@@ -11,6 +12,7 @@ use Filament\Actions\EditAction;
 use Filament\Actions\ForceDeleteBulkAction;
 use Filament\Actions\RestoreAction;
 use Filament\Actions\RestoreBulkAction;
+use Filament\Actions\ViewAction;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TrashedFilter;
@@ -28,22 +30,21 @@ class TeacherProfilesTable
                     ->searchable()
                     ->sortable(),
 
-                TextColumn::make('designation')
-                    ->label('Designation')
-                    ->searchable(),
+                TextColumn::make('user.phone')
+                    ->label('Phone')
+                    ->placeholder('-')
+                    ->searchable()
+                    ->suffix(CopyButton::suffix('Copy phone')),
 
-                TextColumn::make('department')
-                    ->label('Department')
-                    ->searchable(),
+                TextColumn::make('user.email')
+                    ->label('Email')
+                    ->placeholder('-')
+                    ->searchable()
+                    ->suffix(CopyButton::suffix('Copy email')),
 
                 TextColumn::make('qualification')
                     ->label('Qualification')
                     ->toggleable(isToggledHiddenByDefault: true),
-
-                TextColumn::make('joining_date')
-                    ->label('Joining Date')
-                    ->date()
-                    ->sortable(),
 
                 TextColumn::make('status')
                     ->label('Status')
@@ -56,6 +57,7 @@ class TeacherProfilesTable
                 TrashedFilter::make(),
             ])
             ->recordActions([
+                ViewAction::make()->iconButton(),
                 EditAction::make()->iconButton(),
                 DeleteAction::make()
                     ->iconButton()

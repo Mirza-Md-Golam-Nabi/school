@@ -2,12 +2,11 @@
 
 namespace App\Filament\Teacher\Pages;
 
-use App\Models\TeacherSubject;
+use App\Actions\BuildTeacherClassSubjectsAction;
 use App\Support\AcademicSession;
 use BackedEnum;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Computed;
@@ -56,25 +55,9 @@ class MySubjects extends Page
             return collect();
         }
 
-        return TeacherSubject::query()
-            ->where('teacher_id', $teacherId)
-            ->when(
-                $this->sessionYear === self::CURRENT_SESSION,
-                fn (Builder $query) => $query->inCurrentSession(),
-                fn (Builder $query) => $query->where('session_year', $this->sessionYear),
-            )
-            ->with(['subject', 'class', 'section'])
-            ->orderBy('class_id')
-            ->get()
-            ->groupBy('class_id')
-            ->map(fn (Collection $rows) => [
-                'class' => $rows->first()->class,
-                'sessionLabel' => $rows->first()->class?->sessionLabel($rows->first()->session_year) ?? (string) $rows->first()->session_year,
-                'subjects' => $rows->map(fn ($row) => [
-                    'name' => $row->subject?->display_name ?? '-',
-                    'section' => $row->section?->name,
-                ])->values(),
-            ])
-            ->values();
+        return app(BuildTeacherClassSubjectsAction::class)->handle(
+            $teacherId,
+            $this->sessionYear === self::CURRENT_SESSION ? null : $this->sessionYear,
+        );
     }
 }

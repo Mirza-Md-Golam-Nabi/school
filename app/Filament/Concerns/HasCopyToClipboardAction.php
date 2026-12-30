@@ -2,9 +2,9 @@
 
 namespace App\Filament\Concerns;
 
+use App\Filament\Resources\Concerns\CopyButton;
 use Filament\Actions\Action;
 use Filament\Support\Icons\Heroicon;
-use Illuminate\Support\Js;
 
 trait HasCopyToClipboardAction
 {
@@ -19,9 +19,6 @@ trait HasCopyToClipboardAction
             ->icon(Heroicon::OutlinedClipboard)
             ->iconButton()
             ->color('gray')
-            ->alpineClickHandler(
-                'window.navigator.clipboard.writeText('.Js::from($value).');'
-                .'$tooltip('.Js::from('Copied!').', { theme: $store.theme, timeout: 1500 })'
-            );
+            ->alpineClickHandler(CopyButton::script($value));
     }
 }
