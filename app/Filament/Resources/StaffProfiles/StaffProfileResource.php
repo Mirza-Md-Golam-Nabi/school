@@ -2,10 +2,13 @@
 
 namespace App\Filament\Resources\StaffProfiles;
 
+use App\Filament\Resources\Concerns\TitlesRecordByUserName;
 use App\Filament\Resources\StaffProfiles\Pages\CreateStaffProfile;
 use App\Filament\Resources\StaffProfiles\Pages\EditStaffProfile;
 use App\Filament\Resources\StaffProfiles\Pages\ListStaffProfiles;
+use App\Filament\Resources\StaffProfiles\Pages\ViewStaffProfile;
 use App\Filament\Resources\StaffProfiles\Schemas\StaffProfileForm;
+use App\Filament\Resources\StaffProfiles\Schemas\StaffProfileInfolist;
 use App\Filament\Resources\StaffProfiles\Tables\StaffProfilesTable;
 use App\Models\StaffProfile;
 use App\Traits\Permissions\HasEntityPermissions;
@@ -21,6 +24,7 @@ use UnitEnum;
 class StaffProfileResource extends Resource
 {
     use HasEntityPermissions;
+    use TitlesRecordByUserName;
 
     protected static ?string $model = StaffProfile::class;
 
@@ -39,6 +43,11 @@ class StaffProfileResource extends Resource
         return StaffProfileForm::configure($schema);
     }
 
+    public static function infolist(Schema $schema): Schema
+    {
+        return StaffProfileInfolist::configure($schema);
+    }
+
     public static function table(Table $table): Table
     {
         return StaffProfilesTable::configure($table);
@@ -54,6 +63,7 @@ class StaffProfileResource extends Resource
         return [
             'index' => ListStaffProfiles::route('/'),
             'create' => CreateStaffProfile::route('/create'),
+            'view' => ViewStaffProfile::route('/{record}'),
             'edit' => EditStaffProfile::route('/{record}/edit'),
         ];
     }

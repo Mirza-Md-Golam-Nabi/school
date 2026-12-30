@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\TeacherProfiles;
 
+use App\Filament\Resources\Concerns\TitlesRecordByUserName;
 use App\Filament\Resources\TeacherProfiles\Pages\CreateTeacherProfile;
 use App\Filament\Resources\TeacherProfiles\Pages\EditTeacherProfile;
 use App\Filament\Resources\TeacherProfiles\Pages\ListTeacherProfiles;
@@ -16,15 +17,14 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
-use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
 use UnitEnum;
 
 class TeacherProfileResource extends Resource
 {
     use HasEntityPermissions;
+    use TitlesRecordByUserName;
 
     protected static ?string $model = TeacherProfile::class;
 
@@ -37,16 +37,6 @@ class TeacherProfileResource extends Resource
     protected static ?int $navigationSort = 2;
 
     protected static ?string $recordTitleAttribute = 'name';
-
-    /**
-     * Page headings and breadcrumbs ("View ...", "Edit ...") show the teacher's name.
-     */
-    public static function getRecordTitle(?Model $record): string|Htmlable|null
-    {
-        return $record instanceof TeacherProfile && filled($record->user?->name)
-            ? $record->user->name
-            : parent::getRecordTitle($record);
-    }
 
     public static function form(Schema $schema): Schema
     {
