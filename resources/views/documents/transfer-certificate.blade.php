@@ -24,8 +24,8 @@
 
     $rows = collect([
         [$t('শিক্ষার্থীর নাম', 'Name of Student'), $studentName],
-        [$t('পিতার নাম', "Father's Name"), $student?->father_name],
-        [$t('মাতার নাম', "Mother's Name"), $student?->mother_name],
+        [$t('পিতার নাম', "Father's Name"), $student?->fatherNameIn($lang)],
+        [$t('মাতার নাম', "Mother's Name"), $student?->motherNameIn($lang)],
         [$t('জন্ম তারিখ', 'Date of Birth'), $date($student?->date_of_birth)],
         [$t('স্টুডেন্ট আইডি', 'Student ID'), $num($student?->idCardNumber())],
         [$t('ভর্তির তারিখ', 'Date of Admission'), $date($student?->admission_date)],

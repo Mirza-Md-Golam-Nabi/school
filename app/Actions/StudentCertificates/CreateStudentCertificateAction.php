@@ -39,7 +39,7 @@ class CreateStudentCertificateAction
             'issue_date' => Carbon::parse($issueDate ?? today()),
             'is_current_student' => ($student->status ?? StudentStatus::Active) === StudentStatus::Active,
             'student_name' => $student->user?->name ?? $student->name_bn ?? '-',
-            'father_name' => $student->father_name,
+            'father_name' => $student->fatherNameIn('en'),
             'status' => CertificateStatus::Issued,
             'issued_by' => $issuedBy->id,
             ...$attributes,

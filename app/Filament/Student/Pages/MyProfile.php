@@ -3,6 +3,7 @@
 namespace App\Filament\Student\Pages;
 
 use App\Enums\FeeDiscountType;
+use App\Filament\Resources\StudentProfiles\Schemas\StudentProfileInfolist;
 use App\Models\FeeStructure;
 use App\Models\StudentFeeDiscount;
 use App\Models\StudentProfile;
@@ -61,7 +62,7 @@ class MyProfile extends Page
                         Tab::make('Guardian Info')
                             ->icon(Heroicon::OutlinedUsers)
                             ->extraAttributes(['class' => 'text-xs sm:text-sm'])
-                            ->schema($this->guardianInfoSchema()),
+                            ->schema(StudentProfileInfolist::guardianInfoSchema()),
 
                         Tab::make('Fee Info')
                             ->icon(Heroicon::OutlinedBanknotes)
@@ -120,52 +121,6 @@ class MyProfile extends Page
                         ->state($profile->addresses)
                         ->view('filament.student.infolists.address-list'),
                 ]),
-        ];
-    }
-
-    /**
-     * @return array<int, Component>
-     */
-    private function guardianInfoSchema(): array
-    {
-        return [
-            Section::make("Father's Information")
-                ->schema([
-                    ImageEntry::make('father_photo')
-                        ->hiddenLabel()
-                        ->disk('public')
-                        ->circular()
-                        ->imageSize(80),
-                    TextEntry::make('father_name')->label('Name')->placeholder('-'),
-                    TextEntry::make('father_occupation')->label('Occupation')->placeholder('-'),
-                ])
-                ->columns(3),
-
-            Section::make("Mother's Information")
-                ->schema([
-                    ImageEntry::make('mother_photo')
-                        ->hiddenLabel()
-                        ->disk('public')
-                        ->circular()
-                        ->imageSize(80),
-                    TextEntry::make('mother_name')->label('Name')->placeholder('-'),
-                    TextEntry::make('mother_occupation')->label('Occupation')->placeholder('-'),
-                ])
-                ->columns(3),
-
-            Section::make("Guardian's Information")
-                ->schema([
-                    ImageEntry::make('guardian_photo')
-                        ->hiddenLabel()
-                        ->disk('public')
-                        ->circular()
-                        ->imageSize(80),
-                    TextEntry::make('guardian_name')->label('Name')->placeholder('-'),
-                    TextEntry::make('guardian_relation')->label('Relation')->placeholder('-'),
-                    TextEntry::make('guardian_occupation')->label('Occupation')->placeholder('-'),
-                    TextEntry::make('guardian_phone')->label('Phone')->placeholder('-'),
-                ])
-                ->columns(5),
         ];
     }
 

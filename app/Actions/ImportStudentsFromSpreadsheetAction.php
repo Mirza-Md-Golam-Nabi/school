@@ -69,9 +69,11 @@ class ImportStudentsFromSpreadsheetAction
         'blood_group' => ['required' => false, 'note' => 'A+ / A- / B+ / B- / AB+ / AB- / O+ / O-', 'example' => 'B+'],
         'religion' => ['required' => false, 'note' => 'muslim / hindu / christian / buddhist / other', 'example' => 'muslim'],
         'nationality' => ['required' => false, 'note' => 'খালি রাখলে Bangladeshi', 'example' => 'Bangladeshi'],
-        'father_name' => ['required' => false, 'note' => '', 'example' => 'Abdul Karim'],
+        'father_name_bn' => ['required' => false, 'note' => 'বাবার বাংলা নাম', 'example' => 'আব্দুল করিম'],
+        'father_name' => ['required' => false, 'note' => 'বাবার ইংরেজি নাম', 'example' => 'Abdul Karim'],
         'father_occupation' => ['required' => false, 'note' => '', 'example' => 'Business'],
-        'mother_name' => ['required' => false, 'note' => '', 'example' => 'Fatema Begum'],
+        'mother_name_bn' => ['required' => false, 'note' => 'মায়ের বাংলা নাম', 'example' => 'ফাতেমা বেগম'],
+        'mother_name' => ['required' => false, 'note' => 'মায়ের ইংরেজি নাম', 'example' => 'Fatema Begum'],
         'mother_occupation' => ['required' => false, 'note' => '', 'example' => 'Housewife'],
         'guardian_name' => ['required' => false, 'note' => '', 'example' => 'Abdul Karim'],
         'guardian_relation' => ['required' => false, 'note' => '', 'example' => 'Father'],
@@ -345,11 +347,13 @@ class ImportStudentsFromSpreadsheetAction
      */
     public function resolveStudentData(array $row, ?int $defaultClassId, array &$errors, array &$warnings = []): array
     {
+        $parentNames = [...$this->parentNames($row, 'father_name'), ...$this->parentNames($row, 'mother_name')];
         $row += array_fill_keys(array_keys(self::COLUMNS), null);
 
         $validator = Validator::make($row, [
             'name_bn' => ['required', 'string', 'max:255'],
             'name' => ['nullable', 'string', 'max:255'],
+            ...array_fill_keys(['father_name_bn', 'father_name', 'mother_name_bn', 'mother_name'], ['nullable', 'string', 'max:255']),
             'roll_no' => ['required', 'integer', 'min:1'],
             'session_year' => ['nullable', 'integer', 'between:2000,2100'],
             'gender' => ['required'],
@@ -450,9 +454,8 @@ class ImportStudentsFromSpreadsheetAction
             'blood_group' => $this->resolveEnum(BloodGroup::class, $row['blood_group'], 'blood_group', $errors),
             'religion' => $this->resolveEnum(Religion::class, $row['religion'], 'religion', $errors),
             'nationality' => $row['nationality'] ?? 'Bangladeshi',
-            'father_name' => $row['father_name'],
+            ...$parentNames,
             'father_occupation' => $row['father_occupation'],
-            'mother_name' => $row['mother_name'],
             'mother_occupation' => $row['mother_occupation'],
             'guardian_name' => $row['guardian_name'],
             'guardian_relation' => $row['guardian_relation'],
@@ -466,6 +469,28 @@ class ImportStudentsFromSpreadsheetAction
             'main_optional_subject_ids' => $mainOptionalSubjectIds,
             'extra_optional_subject_id' => $extraOptionalSubjectId,
         ];
+    }
+
+    /**
+     * A parent's English and Bangla names. A file made before the Bangla
+     * column existed has one column holding either language: a name in Bangla
+     * letters there is the Bangla name, and the name the file does not give is
+     * left out so an update keeps the recorded one.
+     *
+     * @param  array<string, ?string>  $row
+     * @return array<string, ?string>
+     */
+    private function parentNames(array $row, string $column): array
+    {
+        $name = $row[$column] ?? null;
+
+        if (array_key_exists("{$column}_bn", $row)) {
+            return ["{$column}_bn" => $row["{$column}_bn"], $column => $name];
+        }
+
+        return preg_match('/\p{Bengali}/u', (string) $name)
+            ? ["{$column}_bn" => $name]
+            : [$column => $name];
     }
 
     /**

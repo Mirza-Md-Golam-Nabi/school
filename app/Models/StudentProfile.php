@@ -51,9 +51,11 @@ class StudentProfile extends Model
         'blood_group',
         'religion',
         'nationality',
+        'father_name_bn',
         'father_name',
         'father_occupation',
         'father_photo',
+        'mother_name_bn',
         'mother_name',
         'mother_occupation',
         'mother_photo',
@@ -172,6 +174,28 @@ class StudentProfile extends Model
     public function group(): BelongsTo
     {
         return $this->belongsTo(Group::class, 'current_group_id');
+    }
+
+    /**
+     * The father's name for a paper in English ('en') or বাংলা (anything
+     * else). When only one language is recorded, that name is used for both.
+     */
+    public function fatherNameIn(string $language): ?string
+    {
+        return $this->nameIn($language, $this->father_name, $this->father_name_bn);
+    }
+
+    /**
+     * The mother's name, chosen the same way as fatherNameIn().
+     */
+    public function motherNameIn(string $language): ?string
+    {
+        return $this->nameIn($language, $this->mother_name, $this->mother_name_bn);
+    }
+
+    private function nameIn(string $language, ?string $english, ?string $bangla): ?string
+    {
+        return ($language === 'en' ? ($english ?: $bangla) : ($bangla ?: $english)) ?: null;
     }
 
     public function addresses(): MorphMany

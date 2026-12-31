@@ -43,7 +43,7 @@
 | টেবিল | নোট |
 |---|---|
 | `users` | `user_type`, `is_active`, `must_change_password` (এখন আর কিছু আটকায় না - ০.৬ দেখুন), `pin` (hashed), `signature` (admin/staff-এর স্বাক্ষর, `public` disk) |
-| `student_profiles` | `user_id`, `student_id_no` (৮ ডিজিট), `name_bn`, `photo`, `roll_no`, `registration_no` (unsigned bigint - বোর্ডের ১০ ডিজিটের নম্বরও চলে; form ও import-এ `max_digits:15`), `session_year` (শিক্ষাবর্ষ), `batch_session_year` (Class 9-12-এর ব্যাচ সেশন, promotion-এ বদলায় না - [Academic ১.৬](01-academic-structure.md)), `current_class_id`, `current_section_id`, `current_group_id`, `admission_date`, `status`, ব্যক্তিগত তথ্য, `birth_certificate_no` (unique), বাবা/মা/অভিভাবকের তথ্য ও ছবি, `guardian_phone`, `id_card_token`, soft delete |
+| `student_profiles` | `user_id`, `student_id_no` (৮ ডিজিট), `name_bn`, `photo`, `roll_no`, `registration_no` (unsigned bigint - বোর্ডের ১০ ডিজিটের নম্বরও চলে; form ও import-এ `max_digits:15`), `session_year` (শিক্ষাবর্ষ), `batch_session_year` (Class 9-12-এর ব্যাচ সেশন, promotion-এ বদলায় না - [Academic ১.৬](01-academic-structure.md)), `current_class_id`, `current_section_id`, `current_group_id`, `admission_date`, `status`, ব্যক্তিগত তথ্য, `birth_certificate_no` (unique), `father_name_bn` / `mother_name_bn` (বাংলা) ও `father_name` / `mother_name` (ইংরেজি) - সব nullable, বাবা/মা/অভিভাবকের বাকি তথ্য ও ছবি, `guardian_phone`, `id_card_token`, soft delete |
 | `teacher_profiles` | `user_id`, `phone`, `designation`, `department`, `qualification`, `joining_date`, `status`, `default_school_account_id`, `signature`, `id_card_photo_position`, `id_card_token`, ব্যক্তিগত তথ্য, soft delete |
 | `staff_profiles` | `user_id`, `designation`, `joining_date`, `status`, `default_school_account_id`, `id_card_photo_position`, `id_card_token`, ব্যক্তিগত তথ্য, soft delete |
 | `addresses` | polymorphic `addressable` (`AddressType` present / permanent) |
@@ -70,6 +70,8 @@
 6. `generated_student_id` / `generated_password` attribute সেট - Create page credentials modal দেখায় (Create → class list-এ session flash; Create & create another → একই পাতায় `mountAction`)
 
 Form-এ `birth_certificate_no` live: create-এ মিললে disabled `student_id_no` field-এ পুরনো ID দেখায়। Edit-এ অন্য profile-এর সাথে duplicate হলে `Rule::unique` error; create-এ unique rule নেই (ইচ্ছাকৃত)।
+
+বাবা-মায়ের নাম: কাগজে ছাপতে সরাসরি কলাম নয়, `StudentProfile::fatherNameIn('en'|'bn')` / `motherNameIn()` - সেই ভাষার নাম, না থাকলে অন্যটা। Certificate locale অনুযায়ী, ID card ও verify পেজ `'en'`। Form-এর ঘর `StudentProfileForm::parentFields()`; Guardian Info tab `StudentProfileInfolist::guardianInfoSchema()` - student-এর `MyProfile`-ও এটাই ব্যবহার করে। Create, edit ও Excel update তিনটাই `CreateStudentProfileAction::profileData()` দিয়ে কলাম বানায়; `$data`-তে বাবা-মায়ের নামের key না থাকলে আগের নাম থাকে। Migration `move_bangla_parent_names_on_student_profiles` আগের বাংলা অক্ষরের নাম `_bn` কলামে সরায়।
 
 Photo: `public` disk, `student-profiles/photos`, `visibility('public')`, ৬০০×৬০০ contain resize। Photo না থাকলে PDF-এ gender অনুযায়ী placeholder।
 
@@ -131,6 +133,8 @@ Staff form-এর `phone`, `avatar`, `signature` সেভ হয় `users`-এ
 সব import all-or-nothing: যেকোনো row-এ error হলে কিছুই save হয় না, প্রথম ১৫টা error notification-এ। Template-এ `Instructions` শিট, boolean কলামে yes/no dropdown validation, text কলাম (phone, birth cert) Text ফরম্যাটে। Staff import নেই।
 
 **Student-এর main optional কলাম:** `main_optional_subject_1` … `_N` (`MAIN_OPTIONAL_COLUMN_PREFIX`), N = সব class + group-এর সবচেয়ে বড় `main_optional_count` (update ফাইলে কোনো student-এর বর্তমান main subject সংখ্যার চেয়ে কম নয়)। প্রতিটা ঘর row-এর class + group অনুযায়ী dependent dropdown (OFFSET/MATCH - Excel ও LibreOffice-এ চলে, Google Sheets-এ নয়)। এক ঘরে কমা দিয়ে একাধিক subject → error। পুরনো এক-কলামের `main_optional_subject` header থাকলে পুরো ফাইল বাতিল (`LEGACY_MAIN_OPTIONAL_COLUMN`)। সংখ্যা না মিললে শুধু সতর্কতা।
+
+**বাবা-মায়ের নাম:** `father_name_bn` / `mother_name_bn` কলাম ফাইলে না থাকলে (পুরনো ফাইল) `ImportStudentsFromSpreadsheetAction::parentNames()` `father_name` / `mother_name`-এর বাংলা অক্ষরের নামকে বাংলা নাম ধরে; অন্য ভাষার নাম data-তে থাকে না, তাই update-এ সেটা মোছে না। কলাম থাকলে খালি ঘর মানে মুছে ফেলা।
 
 ### Student bulk update (Excel)
 
@@ -217,7 +221,7 @@ Teacher pages (`app/Filament/Teacher/Pages/`): `PromoteIntoMyClass` (landing, Ac
 
 | PDF | Route | Option |
 |---|---|---|
-| Student list | `student-list.class.download` | `StudentListColumn` কলাম, `StudentListNameLanguage` (en / bn / both), orientation। Gate `download-class-students` |
+| Student list | `student-list.class.download` | `StudentListColumn` কলাম, `StudentListNameLanguage` (en / bn / both; বাবা-মায়ের নাম `inOneCell()`), orientation। Gate `download-class-students` |
 | Student profile | `student-profile.download` | নেই - `BuildStudentProfilePdfAction` (`viewData()` + view `documents.student-profile`): ছবি, নাম (en + bn), Academic, Personal, Father/Mother/Guardian, Address, Subjects (`BuildStudentSubjectListAction`); fee নয়। Gate `download-student-profile` |
 
 Student list ও profile PDF-এর school header shared partial: `documents/partials/school-header` + `school-header-styles`।
@@ -227,7 +231,7 @@ Student list ও profile PDF-এর school header shared partial: `documents/par
 
 ## ৩.১১ টেস্ট
 
-`StudentIdLoginTest`, `StudentPasswordRecoveryTest`, `StudentEditProfileTest`, `StudentMyProfileTest`, `StudentBanglaNameTest`, `StudentOfficialPhotoTest`, `StudentOptionalSubjectSelectionTest`, `StudentProfileCreateClassPrefillTest`, `StudentProfilePromoteRowActionTest`, `StudentProfilesTableClassGroupFilterTest`, `StudentSpreadsheetImportTest`, `StudentSpreadsheetUpdateTest`, `MultipleMainOptionalSubjectsTest`, `ClassTeacherResetStudentPasswordTest`, `ClassTeacherManageStudentsTest`, `StaffAccountSelfServiceTest`, `StudentStatusInactiveTest`, `StudentsByClassCurrentSessionOnlyTest`, `ListStudentProfilesCurrentSessionCountTest`, `ViewStudentProfileTest`, `StudentProfileRecordTitleTest`, `ViewStudentProfileSubjectsTabTest`, `GroupStudentCountsWidgetTest`, `TeacherSpreadsheetImportTest`, `TeacherProfilePhoneAndSelfEditTest`, `TeacherProfilesTableSortTest`, `TeacherSignatureUploadTest`, `TeacherMyProfileTest`, `ViewTeacherProfileTest`, `ViewStaffProfileTest`, `PromoteStudentsActionTest`, `PromoteStudentsForClassTest`, `BulkPromoteStudentsForClassTest`, `PromoteStudentsLandingPageTest`, `PromoteStudentsFeeCollectionTest`, `PromotionRollPolicyTest`, `PromotionRollBookingTest`, `PromotionUndoTest`, `ClassTeacherPromotionTest`, `StudentAdmissionFeeTest`, `ActivityLogProfilesTest`, `BuildClassStudentListPdfActionTest`, `BuildTeacherListPdfActionTest`, `ClassTeacherStudentDataDownloadTest`।
+`StudentIdLoginTest`, `StudentPasswordRecoveryTest`, `StudentEditProfileTest`, `StudentMyProfileTest`, `StudentBanglaNameTest`, `StudentParentNamesTest`, `StudentOfficialPhotoTest`, `StudentOptionalSubjectSelectionTest`, `StudentProfileCreateClassPrefillTest`, `StudentProfilePromoteRowActionTest`, `StudentProfilesTableClassGroupFilterTest`, `StudentSpreadsheetImportTest`, `StudentSpreadsheetUpdateTest`, `MultipleMainOptionalSubjectsTest`, `ClassTeacherResetStudentPasswordTest`, `ClassTeacherManageStudentsTest`, `StaffAccountSelfServiceTest`, `StudentStatusInactiveTest`, `StudentsByClassCurrentSessionOnlyTest`, `ListStudentProfilesCurrentSessionCountTest`, `ViewStudentProfileTest`, `StudentProfileRecordTitleTest`, `ViewStudentProfileSubjectsTabTest`, `GroupStudentCountsWidgetTest`, `TeacherSpreadsheetImportTest`, `TeacherProfilePhoneAndSelfEditTest`, `TeacherProfilesTableSortTest`, `TeacherSignatureUploadTest`, `TeacherMyProfileTest`, `ViewTeacherProfileTest`, `ViewStaffProfileTest`, `PromoteStudentsActionTest`, `PromoteStudentsForClassTest`, `BulkPromoteStudentsForClassTest`, `PromoteStudentsLandingPageTest`, `PromoteStudentsFeeCollectionTest`, `PromotionRollPolicyTest`, `PromotionRollBookingTest`, `PromotionUndoTest`, `ClassTeacherPromotionTest`, `StudentAdmissionFeeTest`, `ActivityLogProfilesTest`, `BuildClassStudentListPdfActionTest`, `BuildTeacherListPdfActionTest`, `ClassTeacherStudentDataDownloadTest`।
 
 ## ৩.১২ জানা সমস্যা ও সতর্কতা
 

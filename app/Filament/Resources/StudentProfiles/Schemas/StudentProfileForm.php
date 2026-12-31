@@ -242,35 +242,10 @@ class StudentProfileForm
                     ->icon('heroicon-o-users')
                     ->columnSpanFull()
                     ->schema([
+                        self::parentFields('father', "Father's"),
+                        self::parentFields('mother', "Mother's"),
+
                         Grid::make(3)->schema([
-                            TextInput::make('father_name')
-                                ->label('Father\'s Name'),
-
-                            TextInput::make('father_occupation')
-                                ->label('Father\'s Occupation'),
-
-                            FileUpload::make('father_photo')
-                                ->label('Father\'s Photo')
-                                ->image()
-                                ->disk('public')
-                                ->directory('student-profiles/parents')
-                                ->visibility('public')
-                                ->imageEditor(),
-
-                            TextInput::make('mother_name')
-                                ->label('Mother\'s Name'),
-
-                            TextInput::make('mother_occupation')
-                                ->label('Mother\'s Occupation'),
-
-                            FileUpload::make('mother_photo')
-                                ->label('Mother\'s Photo')
-                                ->image()
-                                ->disk('public')
-                                ->directory('student-profiles/parents')
-                                ->visibility('public')
-                                ->imageEditor(),
-
                             TextInput::make('guardian_name')
                                 ->label('Guardian\'s Name'),
 
@@ -354,5 +329,32 @@ class StudentProfileForm
     private static function extraOptionalSubjectOptions(Get $get): Collection
     {
         return ClassGroupSubject::extraOptionalSubjectOptions($get('current_class_id'), $get('current_group_id'));
+    }
+
+    /**
+     * One parent's names (Bangla and English, both optional), occupation and photo.
+     */
+    private static function parentFields(string $parent, string $label): Grid
+    {
+        return Grid::make(['default' => 1, 'md' => 2, 'xl' => 4])->schema([
+            TextInput::make("{$parent}_name_bn")
+                ->label("{$label} Name (Bangla)")
+                ->maxLength(255),
+
+            TextInput::make("{$parent}_name")
+                ->label("{$label} Name (English)")
+                ->maxLength(255),
+
+            TextInput::make("{$parent}_occupation")
+                ->label("{$label} Occupation"),
+
+            FileUpload::make("{$parent}_photo")
+                ->label("{$label} Photo")
+                ->image()
+                ->disk('public')
+                ->directory('student-profiles/parents')
+                ->visibility('public')
+                ->imageEditor(),
+        ]);
     }
 }

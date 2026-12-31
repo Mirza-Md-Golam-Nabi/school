@@ -113,6 +113,15 @@
 
 বাবা, মা ও অভিভাবকের নাম, পেশা ও ছবি। অভিভাবকের ক্ষেত্রে সম্পর্ক ও **Guardian's Phone** (সর্বোচ্চ ১৫ সংখ্যা)।
 
+বাবা ও মায়ের নাম দুই ভাষায় আলাদা ঘরে লেখা যায়। চারটি ঘরই ঐচ্ছিক:
+
+| ঘর | কোথায় ছাপা হয় |
+|---|---|
+| Father's Name (Bangla), Mother's Name (Bangla) | বাংলা TC, প্রত্যয়নপত্র ও প্রশংসাপত্রে |
+| Father's Name (English), Mother's Name (English) | English TC, প্রত্যয়নপত্র ও প্রশংসাপত্রে, আইডি কার্ডে ও QR যাচাই পেজে |
+
+**মনে রাখুন:** এক ভাষার নাম দিলে অন্য ভাষার কাগজেও সেই নামটিই ছাপা হয়। আগে একটাই নামের ঘর ছিল - সেখানে বাংলায় লেখা নাম এখন Bangla ঘরে, আর ইংরেজিতে লেখা নাম English ঘরে আছে।
+
 **সতর্কতা:** **Guardian's Phone** অবশ্যই সঠিকভাবে দিন। উপস্থিতি, ফি ও রেজাল্টের সব SMS এই নম্বরে যায়।
 
 ### Address
@@ -195,7 +204,9 @@
 | blood_group | না | A+ / A- / B+ / B- / AB+ / AB- / O+ / O- |
 | religion | না | muslim / hindu / christian / buddhist / other |
 | nationality | না | খালি রাখলে Bangladeshi |
-| father_name, father_occupation, mother_name, mother_occupation | না | |
+| father_name_bn, mother_name_bn | না | বাবা ও মায়ের বাংলা নাম |
+| father_name, mother_name | না | বাবা ও মায়ের ইংরেজি নাম। আগের ফাইলে (যেখানে `_bn` কলাম দুটি নেই) বাংলায় লেখা নাম নিজে থেকেই বাংলা নাম হিসেবে সেভ হয়। |
+| father_occupation, mother_occupation | না | |
 | guardian_name, guardian_relation, guardian_occupation | না | |
 | guardian_phone | না | সর্বোচ্চ ১৫ সংখ্যা। Text ফরম্যাটে রাখুন, নইলে শুরুর ০ হারিয়ে যায়। |
 | present_address, permanent_address | না | স্থায়ী ঠিকানা খালি রাখলে শুধু বর্তমান ঠিকানা সেভ হবে |
@@ -245,7 +256,7 @@
 | ট্যাব | কী থাকে |
 |---|---|
 | Basic Info | Student ID, রোল, রেজিস্ট্রেশন, শিক্ষাবর্ষ, ক্লাস, সেকশন, গ্রুপ, ভর্তির তারিখ, স্ট্যাটাস, ব্যক্তিগত তথ্য |
-| Guardian Info | বাবা, মা ও অভিভাবকের তথ্য ও ছবি |
+| Guardian Info | বাবা, মা (বাংলা ও ইংরেজি নাম) ও অভিভাবকের তথ্য ও ছবি |
 | Address | বর্তমান ও স্থায়ী ঠিকানা |
 | Fee Summary | ফি-এর সারসংক্ষেপ - মোট, পরিশোধিত, বকেয়া |
 | Subjects | শিক্ষার্থী কোন কোন বিষয় পড়ে (বাধ্যতামূলক, ঐচ্ছিক, ৪র্থ)। কলেজের ক্লাসে (Class 11-12) যে বিষয়ের পত্র আছে সেটা পত্রের নামে দেখায় (যেমন Biology 1st Paper, Biology 2nd Paper); পত্র না থাকলে বিষয়ের নিজের নাম। স্কুলের ক্লাসে (যেমন Class 9-10) সবসময় শুধু মূল নাম দেখায় (Physics, Chemistry, Biology) |
@@ -292,7 +303,7 @@ Edit পেজের উপরের বাটনগুলো:
 **ধাপ ২:** বেছে নিন:
 
 - **Columns** - Student ID, Section, Group, Registration No, Birth Certificate No, Gender, Date of Birth, Blood Group, Religion, বাবা-মা-অভিভাবকের তথ্য, Guardian Phone, Main Subject, Additional Subject, Card Number
-- **Name** - English, Bangla অথবা দুটোই
+- **Name** - English, Bangla অথবা দুটোই। বাবা ও মায়ের নামও এই ভাষায় আসে; দুটোই বাছলে এক ঘরে *Abdul Karim / আব্দুল করিম*
 - **Orientation** - খাড়া অথবা আড়াআড়ি - উপরে ছোট পাতার ছবি দেখায় কোনটা কেমন।
 
 **ধাপ ৩:** **Download** চাপুন।

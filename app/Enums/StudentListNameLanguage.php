@@ -53,4 +53,20 @@ enum StudentListNameLanguage: string implements HasLabel
             self::Both => [$englishName, $banglaName],
         };
     }
+
+    /**
+     * বাবা বা মায়ের নাম এক ঘরে - দুই ভাষা বাছলে "Abdul Karim / আব্দুল করিম"। নাম না থাকলে "-"।
+     *
+     * @param  callable(string): ?string  $nameIn  ভাষা ('en' / 'bn') দিলে সেই ভাষার নাম
+     */
+    public function inOneCell(callable $nameIn): string
+    {
+        $languages = $this === self::Both ? [self::English->value, self::Bangla->value] : [$this->value];
+
+        return collect($languages)
+            ->map(fn (string $language): ?string => $nameIn($language))
+            ->filter()
+            ->unique()
+            ->implode(' / ') ?: '-';
+    }
 }

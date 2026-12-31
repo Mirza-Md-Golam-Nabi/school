@@ -94,7 +94,7 @@ class TransferCertificate extends Model
         return [
             ['TC নং', $this->tc_no],
             ['শিক্ষার্থীর নাম', $this->student?->user?->name],
-            ['পিতার নাম', $this->student?->father_name],
+            ['পিতার নাম', $this->student?->fatherNameIn('en')],
             ['স্টুডেন্ট আইডি', $this->student?->idCardNumber()],
             ['সর্বশেষ শ্রেণি', $this->class?->name],
             ['রোল নং', $this->roll_no],

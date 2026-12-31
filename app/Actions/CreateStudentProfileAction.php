@@ -49,7 +49,7 @@ class CreateStudentProfileAction
             $user->assignRole('student');
             event(new Registered($user));
 
-            $profile = $user->studentProfile()->create($this->profileData($data));
+            $profile = $user->studentProfile()->create(self::profileData($data));
 
             $user->update(['email' => sprintf('std%05d@school.com', $profile->id)]);
 
@@ -79,7 +79,7 @@ class CreateStudentProfileAction
             'must_change_password' => true,
             'pin' => null,
         ]);
-        $existingProfile->update($this->profileData($data));
+        $existingProfile->update(self::profileData($data));
 
         $this->saveAddresses($existingProfile, $data);
         $this->saveOptionalSubjects($existingProfile, $data);
@@ -102,7 +102,7 @@ class CreateStudentProfileAction
         return DB::transaction(function () use ($profile, $data): StudentProfile {
             $profile->user?->update(['name' => self::displayName($data)]);
 
-            $profile->update(Arr::except($this->profileData($data), [
+            $profile->update(Arr::except(self::profileData($data), [
                 'photo', 'father_photo', 'mother_photo', 'guardian_photo', 'status',
                 'roll_no', 'current_class_id', 'current_section_id', 'session_year', 'batch_session_year',
             ]));
@@ -179,10 +179,14 @@ class CreateStudentProfileAction
     }
 
     /**
+     * The student_profiles columns from form or spreadsheet data. A parent's
+     * name missing from $data is left out rather than cleared, so an Excel
+     * file made before the Bangla name columns existed never wipes those names.
+     *
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>
      */
-    private function profileData(array $data): array
+    public static function profileData(array $data): array
     {
         return [
             'name_bn' => $data['name_bn'] ?? null,
@@ -200,10 +204,9 @@ class CreateStudentProfileAction
             'blood_group' => $data['blood_group'] ?? null,
             'religion' => $data['religion'] ?? null,
             'nationality' => $data['nationality'] ?? 'Bangladeshi',
-            'father_name' => $data['father_name'] ?? null,
+            ...Arr::only($data, ['father_name_bn', 'father_name', 'mother_name_bn', 'mother_name']),
             'father_occupation' => $data['father_occupation'] ?? null,
             'father_photo' => $data['father_photo'] ?? null,
-            'mother_name' => $data['mother_name'] ?? null,
             'mother_occupation' => $data['mother_occupation'] ?? null,
             'mother_photo' => $data['mother_photo'] ?? null,
             'guardian_name' => $data['guardian_name'] ?? null,

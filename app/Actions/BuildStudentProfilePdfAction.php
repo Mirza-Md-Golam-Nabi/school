@@ -78,11 +78,13 @@ class BuildStudentProfilePdfAction
                 'Birth Certificate No' => $student->birth_certificate_no ?: '-',
             ],
             'Father' => [
-                'Name' => $student->father_name ?: '-',
+                'Name (Bangla)' => $student->father_name_bn ?: '-',
+                'Name (English)' => $student->father_name ?: '-',
                 'Occupation' => $student->father_occupation ?: '-',
             ],
             'Mother' => [
-                'Name' => $student->mother_name ?: '-',
+                'Name (Bangla)' => $student->mother_name_bn ?: '-',
+                'Name (English)' => $student->mother_name ?: '-',
                 'Occupation' => $student->mother_occupation ?: '-',
             ],
             'Guardian' => [

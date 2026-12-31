@@ -91,35 +91,32 @@ class StudentProfileInfolist
         ];
     }
 
+    private static function parentInfoSection(string $parent, string $heading): Section
+    {
+        return Section::make($heading)
+            ->schema([
+                ImageEntry::make("{$parent}_photo")
+                    ->hiddenLabel()
+                    ->disk('public')
+                    ->circular()
+                    ->imageSize(80),
+                TextEntry::make("{$parent}_name_bn")->label('Name (Bangla)')->placeholder('-'),
+                TextEntry::make("{$parent}_name")->label('Name (English)')->placeholder('-'),
+                TextEntry::make("{$parent}_occupation")->label('Occupation')->placeholder('-'),
+            ])
+            ->columns(['default' => 1, 'sm' => 2, 'lg' => 4]);
+    }
+
     /**
+     * The parents' and guardian's details, also shown on the student's own My Profile page.
+     *
      * @return array<int, Section>
      */
-    private static function guardianInfoSchema(): array
+    public static function guardianInfoSchema(): array
     {
         return [
-            Section::make("Father's Information")
-                ->schema([
-                    ImageEntry::make('father_photo')
-                        ->hiddenLabel()
-                        ->disk('public')
-                        ->circular()
-                        ->imageSize(80),
-                    TextEntry::make('father_name')->label('Name')->placeholder('-'),
-                    TextEntry::make('father_occupation')->label('Occupation')->placeholder('-'),
-                ])
-                ->columns(['default' => 1, 'sm' => 3]),
-
-            Section::make("Mother's Information")
-                ->schema([
-                    ImageEntry::make('mother_photo')
-                        ->hiddenLabel()
-                        ->disk('public')
-                        ->circular()
-                        ->imageSize(80),
-                    TextEntry::make('mother_name')->label('Name')->placeholder('-'),
-                    TextEntry::make('mother_occupation')->label('Occupation')->placeholder('-'),
-                ])
-                ->columns(['default' => 1, 'sm' => 3]),
+            self::parentInfoSection('father', "Father's Information"),
+            self::parentInfoSection('mother', "Mother's Information"),
 
             Section::make("Guardian's Information")
                 ->schema([

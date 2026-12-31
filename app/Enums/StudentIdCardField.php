@@ -102,8 +102,8 @@ enum StudentIdCardField: string implements HasLabel
             self::Nationality => $student->nationality,
             self::BirthCertificateNo => $student->birth_certificate_no,
             self::AdmissionDate => $student->admission_date?->format('d M Y'),
-            self::FatherName => $student->father_name,
-            self::MotherName => $student->mother_name,
+            self::FatherName => $student->fatherNameIn('en'),
+            self::MotherName => $student->motherNameIn('en'),
             self::GuardianName => $student->guardian_name,
             self::EmergencyContact => $student->guardian_phone ?: $student->user?->phone,
             self::Address => ($student->addresses->firstWhere('type', AddressType::Present)

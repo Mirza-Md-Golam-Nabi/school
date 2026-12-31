@@ -16,7 +16,8 @@ class BuildClassStudentListPdfAction
 
     /**
      * Build a PDF listing every student in this class for the given session -
-     * roll and name always (in the chosen language), plus whichever optional columns were selected.
+     * roll and name always, plus whichever optional columns were selected.
+     * The student's and the parents' names are in the chosen language.
      *
      * @param  array<int, string>  $columns
      */
@@ -42,7 +43,7 @@ class BuildClassStudentListPdfAction
             'roll' => sprintf('%02d', $student->roll_no),
             'names' => $nameLanguage->names($student),
             'values' => $selectedColumns
-                ->map(fn (StudentListColumn $column) => $this->resolveColumnValue($student, $column))
+                ->map(fn (StudentListColumn $column) => $this->resolveColumnValue($student, $column, $nameLanguage))
                 ->all(),
         ]);
 
@@ -80,7 +81,7 @@ class BuildClassStudentListPdfAction
         return $selected;
     }
 
-    private function resolveColumnValue(StudentProfile $student, StudentListColumn $column): string
+    private function resolveColumnValue(StudentProfile $student, StudentListColumn $column, StudentListNameLanguage $nameLanguage): string
     {
         return match ($column) {
             StudentListColumn::StudentId => $student->idCardNumber(),
@@ -92,9 +93,9 @@ class BuildClassStudentListPdfAction
             StudentListColumn::DateOfBirth => $student->date_of_birth?->format('d/m/Y') ?? '-',
             StudentListColumn::BloodGroup => $student->blood_group?->getLabel() ?? '-',
             StudentListColumn::Religion => $student->religion?->getLabel() ?? '-',
-            StudentListColumn::FatherName => $student->father_name ?? '-',
+            StudentListColumn::FatherName => $nameLanguage->inOneCell($student->fatherNameIn(...)),
             StudentListColumn::FatherOccupation => $student->father_occupation ?? '-',
-            StudentListColumn::MotherName => $student->mother_name ?? '-',
+            StudentListColumn::MotherName => $nameLanguage->inOneCell($student->motherNameIn(...)),
             StudentListColumn::MotherOccupation => $student->mother_occupation ?? '-',
             StudentListColumn::GuardianName => $student->guardian_name ?? '-',
             StudentListColumn::GuardianRelation => $student->guardian_relation ?? '-',
