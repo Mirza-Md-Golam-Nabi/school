@@ -3,8 +3,8 @@
 namespace App\Filament\Pages;
 
 use App\Enums\Permissions\AttendancePermission;
+use App\Filament\Concerns\DownloadsClassAttendanceReports;
 use App\Filament\Concerns\RequiresPermission;
-use App\Models\Classes;
 use App\Models\StaffProfile;
 use App\Models\TeacherProfile;
 use BackedEnum;
@@ -19,12 +19,12 @@ use Filament\Support\Icons\Heroicon;
 use UnitEnum;
 
 /**
- * @property-read Schema $form
  * @property-read Schema $employeeForm
  * @property-read Schema $teacherSheetForm
  */
 class StudentAttendanceReport extends Page
 {
+    use DownloadsClassAttendanceReports;
     use RequiresPermission;
 
     protected static function requiredPermission(): BackedEnum
@@ -32,10 +32,7 @@ class StudentAttendanceReport extends Page
         return AttendancePermission::VIEW_ATTENDANCE;
     }
 
-    protected string $view = 'filament.pages.student-attendance-report';
-
-    /** @var array<string, mixed>|null */
-    public ?array $data = [];
+    protected string $view = 'filament.shared.attendance-report-downloads';
 
     /** @var array<string, mixed>|null */
     public ?array $employeeData = [];
@@ -53,10 +50,7 @@ class StudentAttendanceReport extends Page
 
     public function mount(): void
     {
-        $this->form->fill([
-            'session_year' => now()->year,
-            'month' => now()->month,
-        ]);
+        $this->fillClassReportForm();
 
         $this->employeeForm->fill([
             'year' => now()->year,
@@ -69,34 +63,9 @@ class StudentAttendanceReport extends Page
         ]);
     }
 
-    public function form(Schema $schema): Schema
+    public function moreReportForms(): array
     {
-        return $schema
-            ->components([
-                Select::make('class_ids')
-                    ->label('Classes')
-                    ->options(fn () => Classes::query()->active()->orderBy('order')->pluck('name', 'id'))
-                    ->multiple()
-                    ->searchable()
-                    ->native(false)
-                    ->required(),
-                Select::make('month')
-                    ->label('Month')
-                    ->options(self::monthOptions())
-                    ->native(false)
-                    ->required(),
-                TextInput::make('session_year')
-                    ->label('Year')
-                    ->numeric()
-                    ->minValue(2000)
-                    ->maxValue((int) now()->format('Y') + 1)
-                    ->required(),
-            ])
-            ->columns([
-                'default' => 1,
-                'sm' => 3,
-            ])
-            ->statePath('data');
+        return [$this->teacherSheetForm, $this->employeeForm];
     }
 
     public function employeeForm(Schema $schema): Schema
@@ -201,49 +170,6 @@ class StudentAttendanceReport extends Page
                 'people' => array_values($data['people']),
             ]),
         ]);
-    }
-
-    protected function getHeaderActions(): array
-    {
-        return [
-            Action::make('download')
-                ->label(__('Download Student Reports (PDF)'))
-                ->icon(Heroicon::OutlinedArrowDownTray)
-                ->action(function () {
-                    $data = $this->form->getState();
-
-                    $urls = collect($data['class_ids'])
-                        ->map(fn ($classId) => route('attendance-report.class.download', [
-                            'class' => $classId,
-                            'year' => $data['session_year'],
-                            'month' => $data['month'],
-                        ]))
-                        ->all();
-
-                    $this->dispatch('download-attendance-reports', urls: $urls);
-                }),
-        ];
-    }
-
-    /**
-     * @return array<int, string>
-     */
-    private static function monthOptions(): array
-    {
-        return [
-            1 => 'January',
-            2 => 'February',
-            3 => 'March',
-            4 => 'April',
-            5 => 'May',
-            6 => 'June',
-            7 => 'July',
-            8 => 'August',
-            9 => 'September',
-            10 => 'October',
-            11 => 'November',
-            12 => 'December',
-        ];
     }
 
     /**

@@ -108,7 +108,6 @@ class StaffIdCards extends Page
                         ->label('Issue Date')
                         ->helperText(fn (): string => 'এই তারিখটাই কার্ডে ছাপা হবে, যেমন 01 JAN '.now()->year)
                         ->native(false)
-                        ->displayFormat('d M Y')
                         ->required(),
                     $this->cardQrCodeToggle(),
                     Toggle::make('show_login_button')

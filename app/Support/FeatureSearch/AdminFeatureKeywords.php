@@ -154,8 +154,8 @@ class AdminFeatureKeywords
                 'description' => 'পরীক্ষার জন্য প্রতিটা শিক্ষার্থীর মোট উপস্থিতি',
             ],
             LateArrivalsReport::class => [
-                'keywords' => ['দেরি', 'দেরিতে আসা', 'late', 'late arrival', 'লেট'],
-                'description' => 'কে কবে দেরিতে এসেছে তার রিপোর্ট',
+                'keywords' => ['দেরি', 'দেরিতে আসা', 'late', 'late arrival', 'লেট', 'কতদিন দেরি', 'late student'],
+                'description' => 'কে কবে দেরিতে এসেছে, কোন শিক্ষার্থী কতদিন দেরি করেছে',
             ],
             AttendanceDeviceResource::class => [
                 'keywords' => ['ডিভাইস', 'মেশিন', 'device', 'fingerprint', 'ফিঙ্গারপ্রিন্ট', 'zkteco', 'biometric', 'বায়োমেট্রিক', 'punch', 'rfid', 'card number', 'কার্ড নম্বর'],

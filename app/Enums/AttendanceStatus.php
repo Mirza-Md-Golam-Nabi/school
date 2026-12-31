@@ -34,6 +34,19 @@ enum AttendanceStatus: string implements HasColor, HasIcon, HasLabel
         return [self::Present, self::Absent, self::Leave];
     }
 
+    /**
+     * The status a tick on a marking page stands for: ticked = came, unticked =
+     * absent. A late arrival is ticked too, and stays Late when the list is saved.
+     */
+    public static function fromTick(bool $isTicked, ?self $current): self
+    {
+        return match (true) {
+            ! $isTicked => self::Absent,
+            $current === self::Late => self::Late,
+            default => self::Present,
+        };
+    }
+
     public function getColor(): string
     {
         return match ($this) {

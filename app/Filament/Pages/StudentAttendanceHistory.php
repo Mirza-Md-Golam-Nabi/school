@@ -5,6 +5,7 @@ namespace App\Filament\Pages;
 use App\Enums\AttendanceStatus;
 use App\Enums\Permissions\AttendancePermission;
 use App\Filament\Concerns\HasAttendancePagePermission;
+use App\Filament\Concerns\PicksPageDates;
 use App\Models\Attendance;
 use App\Models\AttendanceSetting;
 use App\Models\Classes;
@@ -19,7 +20,7 @@ use UnitEnum;
 
 class StudentAttendanceHistory extends Page
 {
-    use HasAttendancePagePermission;
+    use HasAttendancePagePermission, PicksPageDates;
 
     protected string $view = 'filament.pages.student-attendance-history';
 
@@ -38,10 +39,10 @@ class StudentAttendanceHistory extends Page
     public int $classId = 0;
 
     #[Url(as: 'from')]
-    public string $fromDate = '';
+    public ?string $fromDate = '';
 
     #[Url(as: 'to')]
-    public string $toDate = '';
+    public ?string $toDate = '';
 
     public function mount(): void
     {

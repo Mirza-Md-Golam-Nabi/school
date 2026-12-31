@@ -3,12 +3,14 @@
 namespace App\Support;
 
 use App\Enums\Permissions\AcademicPermission;
+use App\Enums\Permissions\AttendancePermission;
 use App\Enums\Permissions\DocumentPermission;
 use App\Models\Classes;
 use App\Models\Exam;
 use App\Models\StudentProfile;
 use App\Models\TeacherSubject;
 use App\Models\User;
+use Filament\Facades\Filament;
 
 /**
  * The one place that answers "which classes is this user class teacher of?"
@@ -51,6 +53,18 @@ class ClassTeacherAccess
     public static function canSeeStudentsOf(User $user, ?int $classId): bool
     {
         return $user->can('view_student_profiles') || static::isClassTeacherOf($user, $classId);
+    }
+
+    /**
+     * Whether the user may download the class's monthly attendance report. The
+     * attendance permission opens every class only to admin-panel users: a
+     * teacher can hold it for marking attendance, and still gets the report
+     * of nobody's class but their own.
+     */
+    public static function canDownloadAttendanceReportOf(User $user, int $classId): bool
+    {
+        return static::isClassTeacherOf($user, $classId)
+            || ($user->can(AttendancePermission::VIEW_ATTENDANCE->value) && $user->canAccessPanel(Filament::getPanel('admin')));
     }
 
     /**

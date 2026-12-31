@@ -4,6 +4,7 @@ namespace App\Filament\Pages;
 
 use App\Enums\Permissions\AttendancePermission;
 use App\Filament\Concerns\HasAttendancePagePermission;
+use App\Filament\Concerns\LinksAttendancePages;
 use App\Filament\Concerns\ManagesClassAttendance;
 use BackedEnum;
 use Filament\Pages\Page;
@@ -13,7 +14,7 @@ use UnitEnum;
 
 class MarkStudentAttendance extends Page
 {
-    use HasAttendancePagePermission, ManagesClassAttendance;
+    use HasAttendancePagePermission, LinksAttendancePages, ManagesClassAttendance;
 
     protected string $view = 'filament.pages.mark-student-attendance';
 
@@ -36,7 +37,7 @@ class MarkStudentAttendance extends Page
     public function getBreadcrumbs(): array
     {
         return [
-            route('filament.admin.pages.student-attendance') => 'Student Attendance',
+            static::attendancePageUrl('student-attendance') => 'Student Attendance',
             '' => $this->resolveClass()?->name ?? 'Class',
         ];
     }

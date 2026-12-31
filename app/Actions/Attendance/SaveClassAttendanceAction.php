@@ -8,7 +8,6 @@ use App\Enums\AttendanceStatus;
 use App\Enums\SmsEvent;
 use App\Filament\Pages\AttendanceModificationDetails;
 use App\Models\Attendance;
-use App\Models\AttendanceSetting;
 use App\Models\AttendanceStatusChange;
 use App\Models\Classes;
 use App\Models\StudentProfile;
@@ -42,8 +41,6 @@ class SaveClassAttendanceAction
         $changes = collect();
         $smsItems = [];
 
-        $countsLate = AttendanceSetting::current()->countsLateFor(StudentProfile::class);
-
         $existingByStudent = Attendance::query()
             ->where('attendable_type', StudentProfile::class)
             ->whereIn('attendable_id', $students->pluck('id'))
@@ -55,7 +52,6 @@ class SaveClassAttendanceAction
 
         foreach ($students as $student) {
             $isPresent = in_array((string) $student->id, $presentIds);
-            $newStatus = $isPresent ? AttendanceStatus::Present : AttendanceStatus::Absent;
 
             $keys = [
                 'attendable_type' => StudentProfile::class,
@@ -66,12 +62,7 @@ class SaveClassAttendanceAction
             ];
 
             $existing = $existingByStudent->get($student->id);
-
-            // While late arrivals are counted they show as ticked, so resaving the
-            // list must leave them Late instead of turning them into a plain Present.
-            if ($isPresent && $countsLate && $existing?->status === AttendanceStatus::Late) {
-                $newStatus = AttendanceStatus::Late;
-            }
+            $newStatus = AttendanceStatus::fromTick($isPresent, $existing?->status);
 
             $oldStatus = $existing?->status;
             $statusChanged = $existing && $oldStatus !== $newStatus;

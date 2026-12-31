@@ -56,6 +56,16 @@ class Attendance extends Model
     }
 
     /**
+     * Rows of people who came that day, on time or late - whether or not the
+     * settings count their late arrivals. These are the ticks of a marking page.
+     */
+    #[Scope]
+    protected function arrived(Builder $query): void
+    {
+        $query->whereIn('status', [AttendanceStatus::Present, AttendanceStatus::Late]);
+    }
+
+    /**
      * Rows dated within session $year of their own class: Jan–Dec for school
      * classes, Jul–Jun (the configured start month) for college classes.
      * Written as a date range (instead of whereYear()) so the indexes on

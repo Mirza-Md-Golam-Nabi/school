@@ -18,6 +18,7 @@ use App\Observers\AttendanceObserver;
 use App\Observers\DeviceEnrollmentObserver;
 use App\Support\ActivityLogLabelCache;
 use App\Support\ClassTeacherAccess;
+use App\Support\DateInput;
 use App\Support\SchoolSettingStore;
 use Filament\Auth\Http\Responses\Contracts\LogoutResponse as LogoutResponseContract;
 use Illuminate\Database\Eloquent\Model;
@@ -37,6 +38,8 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        DateInput::configure();
+
         // Acting admins are intentionally NOT bypassed here - they get panel
         // access via the super_admin_acting role (see User::canAccessPanel())
         // and their actual permissions come from that role's synced
@@ -53,6 +56,10 @@ class AppServiceProvider extends ServiceProvider
         // class teacher of that class.
         Gate::define('download-class-students', fn (User $user, Classes $class): bool => ClassTeacherAccess::canSeeStudentsOf($user, $class->id));
         Gate::define('download-student-profile', fn (User $user, StudentProfile $student): bool => ClassTeacherAccess::canSeeStudentsOf($user, $student->current_class_id));
+
+        // A class's monthly student attendance PDF: the admin-panel permission,
+        // or the class teacher of that class.
+        Gate::define('download-class-attendance-report', fn (User $user, Classes $class): bool => ClassTeacherAccess::canDownloadAttendanceReportOf($user, $class->id));
 
         // An exam's Schedule PDF: the admin-panel academic permission, or the
         // class teacher of its class.

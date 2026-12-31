@@ -6,16 +6,8 @@
             <div class="flex items-center gap-2 px-3 py-2">
 
                 {{-- Date + View History --}}
-                <div class="ml-auto flex items-center gap-2">
-                    <div class="flex items-center gap-x-1.5 rounded-lg bg-gray-50 px-2.5 py-1.5 ring-1 ring-gray-200 dark:bg-gray-800 dark:ring-gray-700">
-                        <x-heroicon-o-calendar-days class="h-4 w-4 shrink-0 text-primary-500" />
-                        <label class="shrink-0 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Date</label>
-                        <input
-                            type="date"
-                            wire:model.live="date"
-                            class="w-[7.5rem] border-0 bg-transparent py-0 text-sm font-medium text-gray-900 focus:ring-0 dark:text-white"
-                        >
-                    </div>
+                <div class="ml-auto flex flex-wrap items-center justify-end gap-2">
+                    @include('filament.shared.page-date')
 
                     <a href="{{ route('filament.admin.pages.teacher-attendance-history') }}">
                         <x-filament::button color="gray" icon="heroicon-o-calendar-days" size="sm">

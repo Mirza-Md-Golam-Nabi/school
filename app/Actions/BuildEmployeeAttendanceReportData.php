@@ -39,7 +39,6 @@ class BuildEmployeeAttendanceReportData
         $monthStart = Carbon::create($year, $month, 1)->startOfDay();
         $monthEnd = $monthStart->copy()->endOfMonth()->startOfDay();
         $setting = AttendanceSetting::current();
-        $scheduledEntry = $setting->lateMeasuredFromFor($person::class);
 
         $records = Attendance::query()
             ->where('attendable_type', $person->getMorphClass())
@@ -61,7 +60,7 @@ class BuildEmployeeAttendanceReportData
                 'entry' => $this->formatTime($record?->entry_time),
                 'exit' => $this->formatTime($record?->exit_time),
                 'late_minutes' => $record?->status === AttendanceStatus::Late
-                    ? $this->minutesLate($record->entry_time, $scheduledEntry)
+                    ? $setting->minutesLate($person::class, $record->entry_time)
                     : null,
             ];
         }
@@ -86,18 +85,5 @@ class BuildEmployeeAttendanceReportData
     private function formatTime(?string $time): ?string
     {
         return $time ? Carbon::parse($time)->format('h:i A') : null;
-    }
-
-    /**
-     * Minutes after the time lateness is measured from (school start, or the
-     * teachers' own late cut-off), the same way the Late Arrivals page counts them.
-     */
-    private function minutesLate(?string $entryTime, string $scheduledEntry): ?int
-    {
-        if ($entryTime === null) {
-            return null;
-        }
-
-        return max((int) Carbon::parse($scheduledEntry)->diffInMinutes(Carbon::parse($entryTime), false), 0);
     }
 }

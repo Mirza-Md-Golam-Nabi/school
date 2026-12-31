@@ -5,6 +5,8 @@ namespace App\Filament\Pages;
 use App\Enums\AttendanceStatus;
 use App\Enums\Permissions\AttendancePermission;
 use App\Filament\Concerns\HasAttendancePagePermission;
+use App\Filament\Concerns\LinksAttendancePages;
+use App\Filament\Concerns\PicksPageDates;
 use App\Models\Attendance;
 use App\Models\AttendanceSetting;
 use App\Models\StudentProfile;
@@ -18,7 +20,7 @@ use UnitEnum;
 
 class StudentAttendanceDetail extends Page
 {
-    use HasAttendancePagePermission;
+    use HasAttendancePagePermission, LinksAttendancePages, PicksPageDates;
 
     protected string $view = 'filament.pages.student-attendance-detail';
 
@@ -37,10 +39,10 @@ class StudentAttendanceDetail extends Page
     public int $studentId = 0;
 
     #[Url(as: 'from')]
-    public string $fromDate = '';
+    public ?string $fromDate = '';
 
     #[Url(as: 'to')]
-    public string $toDate = '';
+    public ?string $toDate = '';
 
     public function mount(): void
     {
@@ -65,8 +67,8 @@ class StudentAttendanceDetail extends Page
         $classId = $student?->current_class_id;
 
         return [
-            route('filament.admin.pages.student-attendance') => 'Student Attendance',
-            ($classId ? route('filament.admin.pages.mark-student-attendance').'?classId='.$classId : '#') => $student?->class?->name ?? 'Class',
+            static::attendancePageUrl('student-attendance') => 'Student Attendance',
+            ($classId ? static::attendancePageUrl('mark-student-attendance', ['classId' => $classId]) : '#') => $student?->class?->name ?? 'Class',
             '' => 'History',
         ];
     }
@@ -76,8 +78,12 @@ class StudentAttendanceDetail extends Page
         $student = $this->resolveStudent();
         $records = $this->getAttendanceRecords();
 
-        $presentCount = $records->whereIn('status', AttendanceSetting::current()->presentStatusesFor(StudentProfile::class))->count();
+        $setting = AttendanceSetting::current();
+
+        $presentCount = $records->whereIn('status', $setting->presentStatusesFor(StudentProfile::class))->count();
         $absentCount = $records->where('status', AttendanceStatus::Absent)->count();
+        $lateCount = $records->where('status', AttendanceStatus::Late)->count();
+        $lateIsCountedPresent = $setting->countsLateFor(StudentProfile::class);
 
         $allTimeCounts = Attendance::query()
             ->where('attendable_type', StudentProfile::class)
@@ -87,10 +93,10 @@ class StudentAttendanceDetail extends Page
             ->groupBy('status')
             ->pluck('total', 'status');
 
-        $allTimePresent = (int) $allTimeCounts->only(AttendanceSetting::current()->presentStatusValuesFor(StudentProfile::class))->sum();
+        $allTimePresent = (int) $allTimeCounts->only($setting->presentStatusValuesFor(StudentProfile::class))->sum();
         $allTimeAbsent = (int) ($allTimeCounts[AttendanceStatus::Absent->value] ?? 0);
 
-        return compact('student', 'records', 'presentCount', 'absentCount', 'allTimePresent', 'allTimeAbsent');
+        return compact('student', 'records', 'setting', 'presentCount', 'absentCount', 'lateCount', 'lateIsCountedPresent', 'allTimePresent', 'allTimeAbsent');
     }
 
     public function getAttendanceRecords(): Collection

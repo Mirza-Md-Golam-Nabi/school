@@ -29,7 +29,7 @@
         @endif
 
         {{-- Summary Cards --}}
-        <div class="grid grid-cols-2 gap-3">
+        <div class="grid grid-cols-2 gap-3 md:grid-cols-3">
 
             {{-- Present --}}
             <div class="flex items-center gap-x-3 rounded-xl bg-white p-4 shadow-sm ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10">
@@ -52,6 +52,22 @@
                     <p class="text-xs text-gray-500 dark:text-gray-400">Absent</p>
                 </div>
             </div>
+
+            {{-- Late --}}
+            <div class="flex items-center gap-x-3 rounded-xl bg-white p-4 shadow-sm ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10">
+                <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-warning-50 dark:bg-warning-950">
+                    <x-heroicon-o-clock class="h-5 w-5 text-warning-600 dark:text-warning-400" />
+                </div>
+                <div>
+                    <p class="text-2xl font-bold tracking-tight text-warning-600 dark:text-warning-400">{{ $lateCount }}</p>
+                    <p class="text-xs text-gray-500 dark:text-gray-400">
+                        Late Present
+                        @if ($lateCount > 0 && $lateIsCountedPresent)
+                            (included in Present)
+                        @endif
+                    </p>
+                </div>
+            </div>
         </div>
 
         {{-- Filter Card --}}
@@ -67,31 +83,7 @@
                 </div>
             </div>
 
-            <div class="flex flex-col gap-2 px-3 py-2 sm:flex-row sm:items-center">
-                <div class="flex flex-1 items-center gap-2">
-                    <span class="shrink-0 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">From</span>
-                    <input
-                        type="date"
-                        wire:model="fromDate"
-                        class="min-w-0 flex-1 rounded-lg border-gray-300 px-2 py-1.5 text-sm shadow-sm focus:border-primary-500 focus:ring-primary-500 dark:border-gray-600 dark:bg-gray-800 dark:text-white"
-                    >
-                    <x-heroicon-o-arrow-right class="h-3.5 w-3.5 shrink-0 text-gray-400" />
-                    <span class="shrink-0 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">To</span>
-                    <input
-                        type="date"
-                        wire:model="toDate"
-                        class="min-w-0 flex-1 rounded-lg border-gray-300 px-2 py-1.5 text-sm shadow-sm focus:border-primary-500 focus:ring-primary-500 dark:border-gray-600 dark:bg-gray-800 dark:text-white"
-                    >
-                </div>
-                <div class="flex gap-2">
-                    <x-filament::button icon="heroicon-o-magnifying-glass" size="sm" wire:click="$refresh" class="flex-1 sm:flex-none">
-                        Search
-                    </x-filament::button>
-                    <x-filament::button color="gray" icon="heroicon-o-arrow-path" size="sm" wire:click="resetDateRange" class="flex-1 sm:flex-none">
-                        Last 30 Days
-                    </x-filament::button>
-                </div>
-            </div>
+            @include('filament.shared.page-date-range')
         </div>
 
         {{-- Attendance Records --}}
@@ -127,6 +119,13 @@
                         >
                             {{ $record->status->getLabel() }}
                         </x-filament::badge>
+
+                        @if ($record->status === \App\Enums\AttendanceStatus::Late && $record->entry_time)
+                            <p class="text-xs text-gray-500 dark:text-gray-400">
+                                {{ \Carbon\Carbon::parse($record->entry_time)->format('h:i A') }}
+                                ({{ $setting->minutesLate($record->attendable_type, $record->entry_time) }} min late)
+                            </p>
+                        @endif
                     </div>
                 @endforeach
             </div>

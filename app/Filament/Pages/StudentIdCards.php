@@ -188,7 +188,6 @@ class StudentIdCards extends Page
                         ->label('Issue Date')
                         ->helperText(fn (): string => 'এই তারিখটাই কার্ডে ছাপা হবে, যেমন 01 JAN '.now()->year)
                         ->native(false)
-                        ->displayFormat('d M Y')
                         ->visible(fn (Get $get): bool => $get('validity') === StudentIdCardValidity::IssueDate->value)
                         ->required(),
                     $this->cardQrCodeToggle(),

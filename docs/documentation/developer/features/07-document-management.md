@@ -127,7 +127,7 @@
 ## ৭.৮ Seat plan ও attendance report
 
 - Seat plan: class card, language toggle, `seat-plan.class.download?language=`
-- Attendance report: (ক) class(es) + month + year → `attendance-report.class.download`; (খ) teachers & staff নির্বাচিত + month + year → `attendance-report.employees.download` (`DownloadEmployeeAttendanceReportRequest`); (গ) সব শিক্ষক sheet → `attendance-report.teachers.download`
+- Attendance report: (ক) class(es) + month + year → `attendance-report.class.download` (form ও action `DownloadsClassAttendanceReports` trait-এ, class teacher-এর `Teacher\Pages\AttendanceReport`-ও এটাই ব্যবহার করে; gate: [Attendance ২.৫](02-attendance.md)); (খ) teachers & staff নির্বাচিত + month + year → `attendance-report.employees.download` (`DownloadEmployeeAttendanceReportRequest`); (গ) সব শিক্ষক sheet → `attendance-report.teachers.download`
 
 ## ৭.৮ক Transfer Certificate (TC)
 

@@ -91,6 +91,8 @@ admin ও teacher প্যানেলে (একই plugin, controller, action
 | `StudentAttendanceDetail`, `StudentAttendanceHistory` | লুকানো | `view_attendance` |
 | `MyAttendance` | Attendance / 2 | - |
 | `ExamAttendanceTotals` | Attendance / 3 | attendance permission **এবং** কোনো class-এর class teacher; লেখা শুধু নিজের class (`canManageClass`) |
+| `LateArrivals` | Attendance / 4 | কোনো class-এর class teacher (`ForClassTeachersOnly`), attendance permission লাগে না; `LateStudents` (লুকানো) এর ট্যাব |
+| `AttendanceReport` | Attendance / 5 | কোনো class-এর class teacher; শুধু নিজের class-এর PDF |
 | `MyLeave` | Leave / 4 | - |
 | `LeaveApplications` | Leave / 5 | - (Apply for Leave action) |
 | `MySalary` | Salary / 5 | - |
@@ -154,7 +156,10 @@ Exam view-এ admin-এর `SubjectConfigsRelationManager` ব্যবহার
 | Marks entry view | `filament.shared.enter-student-marks` (admin + teacher) |
 | Exam attendance totals | `ManagesExamAttendanceTotals` + `filament.shared.exam-attendance-totals` |
 | Subject exemptions | `ManagesSubjectExemptions` (`exemptionsTable()`) + `filament.shared.subject-exemptions` - admin `Pages\SubjectExemptions` ও `Teacher\Pages\SubjectExemptions` |
-| Class attendance marking | `ManagesClassAttendance` + `SaveClassAttendanceAction` |
+| Class attendance marking | `ManagesClassAttendance` + `SaveClassAttendanceAction`; teacher `MarkStudentAttendance` ও `StudentAttendanceDetail` admin page extend করে, একই view |
+| পেজের তারিখ ঘর | `PicksPageDates` + `filament.shared.page-date`, `filament.shared.page-date-range` |
+| Late Arrivals | `ListsLateArrivals`; teacher page admin page extend করে (`ListsOwnClassLateArrivals`) |
+| ক্লাসের উপস্থিতি রিপোর্ট | `DownloadsClassAttendanceReports` + `filament.shared.attendance-report-downloads` |
 | Fee form + scanner | `ScansStudentIdCard`; teacher form admin form-এর কপি |
 | My ID Card | `PreviewsIdCard` + `filament.pages.id-card-preview` - teacher panel-এর `Teacher\Pages\MyIdCard` ও admin panel-এ staff-এর `Pages\MyIdCard`; admin-এর `TeacherIdCardPhoto` / `StaffIdCardPhoto` একই trait ও view (`EditsIdCardPhotoForProfile`) |
 | Notices | `Teacher/Concerns/InteractsWithNotices`, `Student/Concerns/InteractsWithNotices` |
@@ -162,7 +167,7 @@ Exam view-এ admin-এর `SubjectConfigsRelationManager` ব্যবহার
 
 ## ১৪.৫ টেস্ট
 
-`AdminDashboardWidgetsTest`, `StudentAttendanceOverviewWidgetTest`, `TeacherAttendanceOverviewWidgetTest`, `StaffAttendanceOverviewWidgetTest`, `IncomeExpenseOverviewWidgetTest`, `TeacherDashboardWidgetsTest`, `TeacherSubjectsOverviewTest`, `TeacherSalaryOverviewTest`, `TeacherAttendanceOverviewTest`, `TeacherExamClassListTest`, `TeacherExamClassTeacherTabsTest`, `TeacherEnterMarksRestrictionTest`, `TeacherFeeCollectionTest`, `TeacherFeeInvoiceCrudTest`, `ClassTeacherFeeManagementTest`, `ClassTeacherPromotionTest`, `TeacherMyProfileTest`, `ClassTeacherResetStudentPasswordTest`, `ClassTeacherManageStudentsTest`, `TeacherNoticesTest`, `MySalaryPageTest`, `StudentDashboardWidgetsTest`, `StudentAttendanceDashboardTest`, `StudentMyAttendanceRankingTest`, `StudentMyProfileTest`, `StudentNoticesTest`, `AcademicHistoryTest`, `ViewExamResultMarksDetailTest`, `StudentMarksheetDownloadTest`, `PanelLogoutRedirectTest`, `PwaInstallTest`, `FaqPagesTest`, `AdminFeatureSearchTest` (মেনু, place, how-to, synonym, guide পেজ, শিক্ষার্থী, miss log, permission), `TeacherFeatureSearchTest` (teacher মেনুর keyword, teacher URL, teacher guide-এর how-to ও পেজ, class teacher-এর শিক্ষার্থী, প্যানেল-ভিত্তিক miss log, spinner)।
+`AdminDashboardWidgetsTest`, `StudentAttendanceOverviewWidgetTest`, `TeacherAttendanceOverviewWidgetTest`, `StaffAttendanceOverviewWidgetTest`, `IncomeExpenseOverviewWidgetTest`, `TeacherDashboardWidgetsTest`, `TeacherSubjectsOverviewTest`, `TeacherSalaryOverviewTest`, `TeacherAttendanceOverviewTest`, `TeacherLateArrivalsAndReportTest`, `TeacherExamClassListTest`, `TeacherExamClassTeacherTabsTest`, `TeacherEnterMarksRestrictionTest`, `TeacherFeeCollectionTest`, `TeacherFeeInvoiceCrudTest`, `ClassTeacherFeeManagementTest`, `ClassTeacherPromotionTest`, `TeacherMyProfileTest`, `ClassTeacherResetStudentPasswordTest`, `ClassTeacherManageStudentsTest`, `TeacherNoticesTest`, `MySalaryPageTest`, `StudentDashboardWidgetsTest`, `StudentAttendanceDashboardTest`, `StudentMyAttendanceRankingTest`, `StudentMyProfileTest`, `StudentNoticesTest`, `AcademicHistoryTest`, `ViewExamResultMarksDetailTest`, `StudentMarksheetDownloadTest`, `PanelLogoutRedirectTest`, `PwaInstallTest`, `FaqPagesTest`, `AdminFeatureSearchTest` (মেনু, place, how-to, synonym, guide পেজ, শিক্ষার্থী, miss log, permission), `TeacherFeatureSearchTest` (teacher মেনুর keyword, teacher URL, teacher guide-এর how-to ও পেজ, class teacher-এর শিক্ষার্থী, প্যানেল-ভিত্তিক miss log, spinner)।
 
 ## ১৪.৬ জানা সমস্যা ও সতর্কতা
 

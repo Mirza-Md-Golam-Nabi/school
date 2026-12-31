@@ -192,10 +192,14 @@ it('shows a late present as ticked on the marking page and keeps it late present
         ->and(Attendance::where('attendable_id', $absent->id)->sole()->status)->toBe(AttendanceStatus::Absent);
 });
 
-it('leaves an uncounted late present unticked on the marking page', function () {
+it('ticks a late present on the marking page and keeps it even while late arrivals are not counted', function () {
     AttendanceSetting::current()->update(['count_late_staff' => false]);
     $late = countLateStaff();
     countLateRow($late, AttendanceStatus::Late);
 
-    Livewire::test(StaffAttendance::class)->assertSet('presentIds', []);
+    Livewire::test(StaffAttendance::class)
+        ->assertSet('presentIds', [(string) $late->id])
+        ->call('save');
+
+    expect(Attendance::where('attendable_id', $late->id)->sole()->status)->toBe(AttendanceStatus::Late);
 });

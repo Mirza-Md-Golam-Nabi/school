@@ -10,16 +10,19 @@ use App\Models\Classes;
 use App\Models\StudentProfile;
 use Carbon\Carbon;
 use Filament\Notifications\Notification;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Livewire\Attributes\Url;
 
 trait ManagesClassAttendance
 {
+    use PicksPageDates;
+
     #[Url(as: 'classId')]
     public int $classId = 0;
 
     #[Url(as: 'date')]
-    public string $date = '';
+    public ?string $date = '';
 
     /** @var array<string> */
     public array $presentIds = [];
@@ -105,28 +108,39 @@ trait ManagesClassAttendance
 
     public function getYesterdayAttendance(): Collection
     {
-        $yesterday = Carbon::parse($this->date)->subDay()->toDateString();
-        $studentIds = $this->getStudents()->pluck('id');
+        return $this->studentAttendanceOn(Carbon::parse($this->date)->subDay()->toDateString())
+            ->pluck('status', 'attendable_id');
+    }
 
+    /**
+     * Arrival times ("h:i A") of the students a device recorded as late on the
+     * selected date, shown next to their names.
+     *
+     * @return Collection<int, string>
+     */
+    public function getLateArrivalTimes(): Collection
+    {
+        return $this->studentAttendanceOn($this->date)
+            ->where('status', AttendanceStatus::Late)
+            ->pluck('entry_time', 'attendable_id')
+            ->map(fn (?string $time): string => $time ? Carbon::parse($time)->format('h:i A') : '');
+    }
+
+    /** @return Builder<Attendance> */
+    private function studentAttendanceOn(string $date): Builder
+    {
         return Attendance::query()
             ->where('attendable_type', StudentProfile::class)
-            ->whereIn('attendable_id', $studentIds)
-            ->where('date', $yesterday)
+            ->whereIn('attendable_id', $this->getStudents()->pluck('id'))
+            ->where('date', $date)
             ->where('class_id', $this->classId)
-            ->whereNull('subject_id')
-            ->pluck('status', 'attendable_id');
+            ->whereNull('subject_id');
     }
 
     private function loadExistingAttendance(): void
     {
-        $studentIds = $this->getStudents()->pluck('id')->toArray();
-
-        $this->presentIds = Attendance::query()
-            ->where('attendable_type', StudentProfile::class)
-            ->whereIn('attendable_id', $studentIds)
-            ->where('date', $this->date)
-            ->where('class_id', $this->classId)
-            ->countedPresent(StudentProfile::class)
+        $this->presentIds = $this->studentAttendanceOn($this->date)
+            ->arrived()
             ->pluck('attendable_id')
             ->map(fn ($id) => (string) $id)
             ->toArray();

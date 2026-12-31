@@ -7,8 +7,8 @@ use App\Enums\AttendanceStatus;
 use App\Enums\EmploymentStatus;
 use App\Enums\Permissions\AttendancePermission;
 use App\Filament\Concerns\HasAttendancePagePermission;
+use App\Filament\Concerns\PicksPageDates;
 use App\Models\Attendance;
-use App\Models\AttendanceSetting;
 use App\Models\StaffProfile;
 use App\Models\User;
 use BackedEnum;
@@ -21,7 +21,7 @@ use UnitEnum;
 
 class StaffAttendance extends Page
 {
-    use HasAttendancePagePermission;
+    use HasAttendancePagePermission, PicksPageDates;
 
     protected string $view = 'filament.pages.staff-attendance';
 
@@ -39,7 +39,7 @@ class StaffAttendance extends Page
     protected static ?int $navigationSort = 3;
 
     #[Url(as: 'date')]
-    public string $date = '';
+    public ?string $date = '';
 
     /** @var array<string> */
     public array $presentIds = [];
@@ -65,7 +65,7 @@ class StaffAttendance extends Page
             ->where('attendable_type', StaffProfile::class)
             ->whereIn('attendable_id', $staffIds)
             ->where('date', $this->date)
-            ->countedPresent(StaffProfile::class)
+            ->arrived()
             ->pluck('attendable_id')
             ->map(fn ($id) => (string) $id)
             ->toArray();
@@ -89,8 +89,6 @@ class StaffAttendance extends Page
         $markedBy = auth()->id();
         $staff = $this->getStaff();
 
-        $countsLate = AttendanceSetting::current()->countsLateFor(StaffProfile::class);
-
         $existingByPerson = Attendance::query()
             ->where('attendable_type', StaffProfile::class)
             ->whereIn('attendable_id', $staff->pluck('id'))
@@ -102,7 +100,6 @@ class StaffAttendance extends Page
 
         foreach ($staff as $member) {
             $isPresent = in_array((string) $member->id, $this->presentIds);
-            $newStatus = $isPresent ? AttendanceStatus::Present : AttendanceStatus::Absent;
 
             $keys = [
                 'attendable_type' => StaffProfile::class,
@@ -113,12 +110,7 @@ class StaffAttendance extends Page
             ];
 
             $existing = $existingByPerson->get($member->id);
-
-            // While late arrivals are counted they show as ticked, so resaving the
-            // list must leave them Late instead of turning them into a plain Present.
-            if ($isPresent && $countsLate && $existing?->status === AttendanceStatus::Late) {
-                $newStatus = AttendanceStatus::Late;
-            }
+            $newStatus = AttendanceStatus::fromTick($isPresent, $existing?->status);
 
             $statusChanged = $existing && $existing->status !== $newStatus;
 

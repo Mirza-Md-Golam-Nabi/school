@@ -101,6 +101,21 @@ class AttendanceSetting extends Model
     }
 
     /**
+     * How many minutes after lateMeasuredFromFor() this kind of person arrived;
+     * null when no entry time was recorded.
+     *
+     * @param  class-string  $attendableType
+     */
+    public function minutesLate(string $attendableType, ?string $entryTime): ?int
+    {
+        if ($entryTime === null) {
+            return null;
+        }
+
+        return max((int) Carbon::parse($this->lateMeasuredFromFor($attendableType))->diffInMinutes(Carbon::parse($entryTime), false), 0);
+    }
+
+    /**
      * Whether a late arrival of this kind of person (student, teacher or staff
      * profile class) is counted as attendance.
      *

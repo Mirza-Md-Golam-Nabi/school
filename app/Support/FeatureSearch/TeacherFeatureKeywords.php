@@ -2,9 +2,11 @@
 
 namespace App\Support\FeatureSearch;
 
+use App\Filament\Teacher\Pages\AttendanceReport;
 use App\Filament\Teacher\Pages\Dashboard;
 use App\Filament\Teacher\Pages\ExamAttendanceTotals;
 use App\Filament\Teacher\Pages\Faqs;
+use App\Filament\Teacher\Pages\LateArrivals;
 use App\Filament\Teacher\Pages\LeaveApplications;
 use App\Filament\Teacher\Pages\MyAttendance;
 use App\Filament\Teacher\Pages\MyClassStudents;
@@ -80,6 +82,14 @@ class TeacherFeatureKeywords
             ExamAttendanceTotals::class => [
                 'keywords' => ['মোট উপস্থিতি', 'কর্মদিবস', 'working days', 'attendance total', 'উপস্থিতির নম্বর'],
                 'description' => 'পরীক্ষার জন্য প্রতিটা শিক্ষার্থীর মোট উপস্থিতি (শ্রেণি শিক্ষক)',
+            ],
+            LateArrivals::class => [
+                'keywords' => ['দেরি', 'দেরিতে আসা', 'late', 'late arrival', 'লেট', 'কতদিন দেরি', 'late student'],
+                'description' => 'নিজের ক্লাসের কোন শিক্ষার্থী কবে, কতদিন দেরিতে এসেছে (শ্রেণি শিক্ষক)',
+            ],
+            AttendanceReport::class => [
+                'keywords' => ['উপস্থিতি রিপোর্ট', 'হাজিরা রিপোর্ট', 'attendance report', 'মাসিক রিপোর্ট', 'monthly report', 'pdf'],
+                'description' => 'নিজের ক্লাসের মাসিক উপস্থিতি রিপোর্ট PDF (শ্রেণি শিক্ষক)',
             ],
             StudentFeeInvoiceResource::class => [
                 'keywords' => ['ইনভয়েস', 'invoice', 'বকেয়া', 'due', 'বিল', 'bill'],

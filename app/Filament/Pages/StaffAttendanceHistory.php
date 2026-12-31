@@ -5,6 +5,7 @@ namespace App\Filament\Pages;
 use App\Enums\AttendanceStatus;
 use App\Enums\Permissions\AttendancePermission;
 use App\Filament\Concerns\HasAttendancePagePermission;
+use App\Filament\Concerns\PicksPageDates;
 use App\Models\Attendance;
 use App\Models\AttendanceSetting;
 use App\Models\StaffProfile;
@@ -18,7 +19,7 @@ use UnitEnum;
 
 class StaffAttendanceHistory extends Page
 {
-    use HasAttendancePagePermission;
+    use HasAttendancePagePermission, PicksPageDates;
 
     protected string $view = 'filament.pages.staff-attendance-history';
 
@@ -34,10 +35,10 @@ class StaffAttendanceHistory extends Page
     protected static bool $shouldRegisterNavigation = false;
 
     #[Url(as: 'from')]
-    public string $fromDate = '';
+    public ?string $fromDate = '';
 
     #[Url(as: 'to')]
-    public string $toDate = '';
+    public ?string $toDate = '';
 
     public function mount(): void
     {

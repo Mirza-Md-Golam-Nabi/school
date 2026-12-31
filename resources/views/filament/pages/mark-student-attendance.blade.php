@@ -6,23 +6,15 @@
             <div class="flex items-center gap-2 px-3 py-2">
 
                 {{-- Back --}}
-                <a href="{{ route('filament.admin.pages.student-attendance') }}">
+                <a href="{{ $this->attendancePageUrl('student-attendance') }}">
                     <x-filament::icon-button icon="heroicon-o-arrow-left" color="gray" size="sm" label="Back" />
                 </a>
 
                 {{-- Date + View History (always side by side, pushed to the right) --}}
-                <div class="ml-auto flex items-center gap-2">
-                    <div class="flex items-center gap-x-1.5 rounded-lg bg-gray-50 px-2.5 py-1.5 ring-1 ring-gray-200 dark:bg-gray-800 dark:ring-gray-700">
-                        <x-heroicon-o-calendar-days class="h-4 w-4 shrink-0 text-primary-500" />
-                        <label class="shrink-0 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Date</label>
-                        <input
-                            type="date"
-                            wire:model.live="date"
-                            class="w-[7.5rem] border-0 bg-transparent py-0 text-sm font-medium text-gray-900 focus:ring-0 dark:text-white"
-                        >
-                    </div>
+                <div class="ml-auto flex flex-wrap items-center justify-end gap-2">
+                    @include('filament.shared.page-date')
 
-                    <a href="{{ route('filament.admin.pages.student-attendance-history') }}?classId={{ $classId }}">
+                    <a href="{{ $this->attendancePageUrl('student-attendance-history', ['classId' => $classId]) }}">
                         <x-filament::button color="gray" icon="heroicon-o-calendar-days" size="sm">
                             View History
                         </x-filament::button>
@@ -41,7 +33,11 @@
         </div>
 
         {{-- Student List --}}
-        @php $students = $this->getStudents(); @endphp
+        @php
+            $students = $this->getStudents();
+            $yesterdayAttendance = $this->getYesterdayAttendance();
+            $lateTimes = $this->getLateArrivalTimes();
+        @endphp
 
         @if ($students->isEmpty())
             <x-filament::empty-state icon="heroicon-o-users">
@@ -65,7 +61,6 @@
                 </div>
 
                 {{-- Student Checkboxes: 2 cols on mobile, 3 on tablet, 4 on lg --}}
-                @php $yesterdayAttendance = $this->getYesterdayAttendance(); @endphp
                 <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
                     @foreach ($students as $student)
                         @php $yesterdayStatus = $yesterdayAttendance->get($student->id); @endphp
@@ -83,9 +78,14 @@
                             </div>
 
                             <div class="flex items-center justify-between pl-6">
-                                <span class="text-xs text-gray-500 dark:text-gray-400">
+                                <span class="flex flex-wrap items-center gap-1.5 text-xs text-gray-500 dark:text-gray-400">
                                     @if ($student->roll_no)
                                         Roll: {{ $student->roll_no }}
+                                    @endif
+                                    @if ($lateTimes->has($student->id))
+                                        <x-filament::badge color="warning" size="sm" icon="heroicon-o-clock" title="Late Present">
+                                            {{ trim('LP '.$lateTimes->get($student->id)) }}
+                                        </x-filament::badge>
                                     @endif
                                 </span>
 
@@ -95,10 +95,12 @@
                                         <x-heroicon-o-check-circle class="h-4 w-4 shrink-0 text-success-500" title="Present yesterday" />
                                     @elseif ($yesterdayStatus?->value === 'absent')
                                         <x-heroicon-o-x-circle class="h-4 w-4 shrink-0 text-danger-500" title="Absent yesterday" />
+                                    @elseif ($yesterdayStatus?->value === 'late')
+                                        <x-heroicon-o-clock class="h-4 w-4 shrink-0 text-warning-500" title="Late yesterday" />
                                     @endif
 
                                     <a
-                                        href="{{ route('filament.admin.pages.student-attendance-detail') }}?studentId={{ $student->id }}"
+                                        href="{{ $this->attendancePageUrl('student-attendance-detail', ['studentId' => $student->id]) }}"
                                         @click.stop
                                         class="shrink-0 text-gray-900 transition-colors hover:text-primary-500 dark:text-gray-600 dark:hover:text-primary-400"
                                         title="View Attendance History"
@@ -121,6 +123,11 @@
                     <x-filament::badge color="danger" icon="heroicon-o-x-circle">
                         Absent: {{ $students->count() - count($presentIds) }}
                     </x-filament::badge>
+                    @if ($lateTimes->isNotEmpty())
+                        <x-filament::badge color="warning" icon="heroicon-o-clock">
+                            Late: {{ $lateTimes->count() }}
+                        </x-filament::badge>
+                    @endif
                 </div>
                 <x-filament::button
                     wire:click="save"

@@ -232,7 +232,7 @@ Route::get('/staff-id-cards/{staff}/view', [StaffIdCardsPdfController::class, 's
     ->name('staff-id-cards.staff.view');
 
 Route::get('/classes/{class}/attendance-report/{year}/{month}/download', ClassAttendanceReportPdfController::class)
-    ->middleware(['auth', 'can:view_attendance'])
+    ->middleware(['auth', 'can:download-class-attendance-report,class'])
     ->whereNumber(['year', 'month'])
     ->name('attendance-report.class.download');
 

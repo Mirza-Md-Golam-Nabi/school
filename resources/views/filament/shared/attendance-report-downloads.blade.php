@@ -15,18 +15,16 @@
         "
     >
         <div class="mb-4 text-sm text-gray-600 dark:text-gray-400">
-            এক বা একাধিক ক্লাস ও একটা মাস নির্বাচন করে "Download Reports (PDF)" চাপুন - প্রতিটা নির্বাচিত ক্লাসের জন্য
+            এক বা একাধিক ক্লাস ও একটা মাস নির্বাচন করে "Download Student Reports (PDF)" চাপুন - প্রতিটা নির্বাচিত ক্লাসের জন্য
             সিলেক্ট করা মাসের প্রতিটা দিনের Present (P) / Late Present (LP) / Absent (A) দেখানো আলাদা আলাদা PDF ডাউনলোড হবে।
         </div>
 
         {{ $this->form }}
 
-        <div class="mt-6">
-            {{ $this->teacherSheetForm }}
-        </div>
-
-        <div class="mt-6">
-            {{ $this->employeeForm }}
-        </div>
+        @foreach ($this->moreReportForms() as $reportForm)
+            <div class="mt-6">
+                {{ $reportForm }}
+            </div>
+        @endforeach
     </div>
 </x-filament-panels::page>

@@ -403,9 +403,9 @@ Notification (database + webpush): `ExamMarksNotification`, `ExamResultPublished
 | `/subject-list/download`, `/teacher-list/download` | বিষয় ও শিক্ষক তালিকা |
 | `/teacher-id-cards/{view,download}`, `/teacher-id-cards/{teacher}/view` | শিক্ষক আইডি কার্ড (`?ids[]=` দিলে শুধু তারা) |
 | `/staff-id-cards/{view,download}`, `/staff-id-cards/{staff}/view` | স্টাফ আইডি কার্ড (`?ids[]=` দিলে শুধু তারা) |
-| `/classes/{class}/attendance-report/{year}/{month}/download` | ক্লাসের মাসিক উপস্থিতি রিপোর্ট |
-| `/attendance-report/employees/{year}/{month}/download` | কর্মীদের মাসিক উপস্থিতি |
-| `/attendance-report/teachers/{year}/{month}/download` | শিক্ষক উপস্থিতি শিট |
+| `/classes/{class}/attendance-report/{year}/{month}/download` | ক্লাসের মাসিক উপস্থিতি রিপোর্ট (`can:download-class-attendance-report,class` - class teacher বা admin প্যানেলের `view_attendance`) |
+| `/attendance-report/employees/{year}/{month}/download` | কর্মীদের মাসিক উপস্থিতি (`view_attendance` **এবং** admin প্যানেলে ঢোকার অধিকার - Form Request-এর `authorize()`) |
+| `/attendance-report/teachers/{year}/{month}/download` | শিক্ষক উপস্থিতি শিট (একই নিয়ম) |
 | `/exams/{exam}/schedule/download` | পরীক্ষার রুটিন (gate `download-exam-documents`) |
 | `/exams/{exam}/tabulation-sheet/download` | ট্যাবুলেশন শিট (gate `download-exam-results`) |
 | `/exams/{exam}/result-report/download` | রেজাল্ট রিপোর্ট (gate `download-exam-results`) |
@@ -476,6 +476,9 @@ API ও JSON রিকোয়েস্টের exception সবসময় J
 - সব UI responsive, মোবাইলে `text-xs`
 - Full-width widget: `columnSpan(['default' => 'full'])` - string `'full'` মোবাইলে ভাঙে
 - Filament 5: `Forms\Placeholder` deprecated → `Infolists\TextEntry->state()`
+- তারিখ ইনপুট: `App\Support\DateInput::configure()` (`AppServiceProvider`) সব `DatePicker` / `DateTimePicker`-এ `d/m/Y`, লেবেলের পাশে `(DMY)` ও Filament-এর ক্যালেন্ডার (`native(false)`) বসায়; `TimePicker` বাদ। আলাদা করে `displayFormat()` বা `type="date"` লেখা যাবে না (`DateInputFormatTest` ধরে)। সেভ হয় আগের মতো `Y-m-d`
+- ফর্ম ছাড়া পেজে (`$date`, `$fromDate`, `$toDate`) `PicksPageDates` trait + `filament.shared.page-date` / `page-date-range`
+- ক্যালেন্ডার raw state পাঠায় `Y-m-d 00:00:00`; table filter-এর `$data` raw, তাই query-তে `Carbon::parse()` লাগে, নইলে SQLite-এ শুরুর দিনটা বাদ পড়ে
 - Header/footer TableWidget দ্রুত রেন্ডার করতে `$isLazy = false`
 
 ## ০.১৭ টেস্ট

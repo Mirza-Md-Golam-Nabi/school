@@ -29,31 +29,7 @@
             </div>
 
             {{-- Inputs row --}}
-            <div class="flex flex-col gap-2 px-3 py-2 sm:flex-row sm:items-center">
-                <div class="flex flex-1 items-center gap-2">
-                    <span class="shrink-0 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">From</span>
-                    <input
-                        type="date"
-                        wire:model="fromDate"
-                        class="min-w-0 flex-1 rounded-lg border-gray-300 px-2 py-1.5 text-sm shadow-sm focus:border-primary-500 focus:ring-primary-500 dark:border-gray-600 dark:bg-gray-800 dark:text-white"
-                    >
-                    <x-heroicon-o-arrow-right class="h-3.5 w-3.5 shrink-0 text-gray-400" />
-                    <span class="shrink-0 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">To</span>
-                    <input
-                        type="date"
-                        wire:model="toDate"
-                        class="min-w-0 flex-1 rounded-lg border-gray-300 px-2 py-1.5 text-sm shadow-sm focus:border-primary-500 focus:ring-primary-500 dark:border-gray-600 dark:bg-gray-800 dark:text-white"
-                    >
-                </div>
-                <div class="flex gap-2">
-                    <x-filament::button icon="heroicon-o-magnifying-glass" size="sm" wire:click="$refresh" class="flex-1 sm:flex-none">
-                        Search
-                    </x-filament::button>
-                    <x-filament::button color="gray" icon="heroicon-o-arrow-path" size="sm" wire:click="resetDateRange" class="flex-1 sm:flex-none">
-                        Last 30 Days
-                    </x-filament::button>
-                </div>
-            </div>
+            @include('filament.shared.page-date-range')
         </div>
 
         {{-- Date Cards --}}

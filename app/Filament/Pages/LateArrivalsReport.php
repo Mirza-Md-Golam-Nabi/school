@@ -2,36 +2,33 @@
 
 namespace App\Filament\Pages;
 
-use App\Enums\AttendanceStatus;
 use App\Enums\Permissions\AttendancePermission;
 use App\Filament\Concerns\HasAttendancePagePermission;
+use App\Filament\Concerns\ListsLateArrivals;
 use App\Models\Attendance;
 use App\Models\AttendanceSetting;
-use App\Models\Classes;
 use App\Models\DeviceUser;
 use App\Models\StaffProfile;
 use App\Models\StudentProfile;
 use App\Models\TeacherProfile;
 use BackedEnum;
-use Filament\Forms\Components\DatePicker;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Enums\FiltersLayout;
-use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
-use Illuminate\Support\Carbon;
 use UnitEnum;
 
 class LateArrivalsReport extends Page implements HasTable
 {
     use HasAttendancePagePermission;
     use InteractsWithTable;
+    use ListsLateArrivals;
 
     protected string $view = 'filament.pages.late-arrivals-report';
 
@@ -56,8 +53,7 @@ class LateArrivalsReport extends Page implements HasTable
 
         return $table
             ->query(
-                Attendance::query()
-                    ->where('status', AttendanceStatus::Late)
+                $this->lateRows()
                     ->with([
                         'attendable' => fn (MorphTo $morph) => $morph->morphWith([
                             StudentProfile::class => ['user', 'class'],
@@ -80,7 +76,8 @@ class LateArrivalsReport extends Page implements HasTable
                         'Student' => 'info',
                         'Teacher' => 'success',
                         default => 'warning',
-                    }),
+                    })
+                    ->visible(static::lateClassIds() === null),
 
                 TextColumn::make('person')
                     ->label('Person')
@@ -93,50 +90,26 @@ class LateArrivalsReport extends Page implements HasTable
 
                 TextColumn::make('entry_time')
                     ->label('Arrived')
-                    ->formatStateUsing(fn (?string $state): string => $state ? Carbon::parse($state)->format('h:i A') : '-')
+                    ->formatStateUsing(fn (?string $state): string => $this->formatArrival($state))
                     ->sortable(),
 
                 TextColumn::make('minutes_late')
                     ->label('Late By')
-                    ->state(fn (Attendance $record): string => $this->formatLateBy($record->entry_time, $setting->lateMeasuredFromFor($record->attendable_type)))
+                    ->state(fn (Attendance $record): string => $this->formatLateBy($record, $setting))
                     ->badge()
                     ->color('warning'),
             ])
             ->filters([
-                Filter::make('date_range')
-                    ->schema([
-                        DatePicker::make('from')
-                            ->label('From')
-                            ->default(now()->startOfMonth()),
-                        DatePicker::make('until')
-                            ->label('Until')
-                            ->default(now()),
-                    ])
-                    ->columns(2)
-                    ->query(fn (Builder $query, array $data): Builder => $query
-                        ->when($data['from'] ?? null, fn (Builder $q, string $from) => $q->where('date', '>=', $from))
-                        ->when($data['until'] ?? null, fn (Builder $q, string $until) => $q->where('date', '<=', $until))),
+                $this->lateDateRangeFilter(),
 
                 SelectFilter::make('attendable_type')
                     ->label('Type')
-                    ->options(DeviceUser::personTypes()),
+                    ->options(DeviceUser::personTypes())
+                    ->visible(static::lateClassIds() === null),
 
-                SelectFilter::make('class_id')
-                    ->label('Class')
-                    ->options(fn (): array => Classes::dropdownOptions()->all()),
+                $this->lateClassFilter(),
             ], layout: FiltersLayout::AboveContent)
             ->emptyStateHeading('No late arrivals')
             ->emptyStateDescription('Nobody arrived after the grace period in the selected range.');
-    }
-
-    private function formatLateBy(?string $entryTime, string $scheduledEntry): string
-    {
-        if ($entryTime === null) {
-            return '-';
-        }
-
-        $minutes = (int) Carbon::parse($scheduledEntry)->diffInMinutes(Carbon::parse($entryTime), false);
-
-        return max($minutes, 0).' min';
     }
 }

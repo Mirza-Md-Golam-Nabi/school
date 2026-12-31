@@ -28,7 +28,7 @@
 |---|---|
 | Pages | `app/Filament/Pages/` - `StudentAttendance` (class card), `MarkStudentAttendance` (`?classId=&date=`), `StudentAttendanceDetail` (`?studentId=&from=&to=`), `StudentAttendanceHistory` (`?classId=&from=&to=`), `TeacherAttendance`, `TeacherAttendanceDetail`, `TeacherAttendanceHistory`, `StaffAttendance`, `StaffAttendanceHistory`, `StudentAttendanceRanking`, `ClassAttendanceRanking` (`?classId=`), `ExamAttendanceTotals` (`?examId=`), `LateArrivalsReport`, `ManageAttendanceSettings`, `AttendanceModificationDetails` (`?batch=`) |
 | Views | `resources/views/filament/pages/{student-attendance,mark-student-attendance,teacher-attendance,staff-attendance,...}.blade.php`, `filament/shared/exam-attendance-totals.blade.php` |
-| Concerns | `HasAttendancePagePermission`, `ManagesClassAttendance` (admin ও teacher marking শেয়ার করে), `ManagesExamAttendanceTotals` |
+| Concerns | `HasAttendancePagePermission`, `ManagesClassAttendance` (admin ও teacher marking শেয়ার করে), `LinksAttendancePages` (`attendancePageUrl()`, teacher page শুধু `attendancePanelId()` বদলায়), `ListsLateArrivals`, `DownloadsClassAttendanceReports`, `ManagesExamAttendanceTotals`; teacher প্যানেলে `Teacher/Concerns/ForClassTeachersOnly`, `ListsOwnClassLateArrivals` |
 | Device resource | `app/Filament/Resources/AttendanceDevices/` - `AttendanceDeviceForm`, `AttendanceDevicesTable`, `CreateAttendanceDevice` (token), `RelationManagers/DeviceUsersRelationManager`, `Actions/CardNumberActions` (কার্ড Excel মেনু ও PDF বাটন - List পেজ ও `DeviceUsersRelationManager` দুটোতেই) |
 | Actions (`app/Actions/Attendance/`) | `SaveClassAttendanceAction`, `IngestDevicePunchesAction`, `ProcessAttendancePunchesAction`, `MarkAbsentForDateAction`, `EnrollPersonOnDevicesAction`, `AssignDeviceEnrollIdsAction`, `SaveCardNumbersAction`, `BuildCardRosterAction`, `BuildCardNumberSpreadsheetAction`, `ImportCardNumbersAction`, `BuildCardListPdfAction`, `ApplyProfileStatusToEnrollmentsAction`, `BuildDeviceSyncPlanAction`, `ApplyDeviceSyncReportAction`, `ResolveStudentAttendanceTotals`, `SaveExamAttendanceSummariesAction` |
 | Report actions | `BuildClassAttendanceReportRows`, `BuildClassAttendanceReportPdfAction`, `BuildEmployeeAttendanceReportData`, `BuildEmployeeAttendanceReportPdfAction`, `BuildTeacherAttendanceSheetRows`, `BuildTeacherAttendanceSheetPdfAction` |
@@ -63,7 +63,7 @@
 
 | Page / Resource | Permission |
 |---|---|
-| `StudentAttendance`, `StudentAttendanceRanking`, `ClassAttendanceRanking`, `LateArrivalsReport`, সব `*Detail` / `*History`, `AttendanceModificationDetails` | `view_attendance` |
+| `StudentAttendance`, `StudentAttendanceRanking`, `ClassAttendanceRanking`, `LateArrivalsReport`, `LateStudentsSummary`, সব `*Detail` / `*History`, `AttendanceModificationDetails` | `view_attendance` |
 | `MarkStudentAttendance`, `TeacherAttendance`, `StaffAttendance`, `ExamAttendanceTotals` | `mark_attendance` |
 | `ManageAttendanceSettings` | `manage_attendance_settings` |
 | `AttendanceDeviceResource` | `manage_attendance_devices` (সব action) |
@@ -77,7 +77,7 @@
 `SaveClassAttendanceAction::handle($classId, $class, $date, $students, $presentIds, $markedBy, $markedByName)`:
 
 - একটা query-তে existing row (`attendable`, `date`, `class_id`, `subject_id = null`)
-- tick → `Present`, না → `Absent`; `countsLateFor()` চালু এবং আগে `Late` থাকলে tick থাকা অবস্থায়ও `Late` রাখে
+- tick → `Present`, না → `Absent`, আগে `Late` থাকলে tick থাকা অবস্থায় `Late`-ই থাকে - সব `AttendanceStatus::fromTick()`-এ (teacher ও staff page-ও এটাই ডাকে)। পেজ টিক বসায় `Attendance::arrived()` scope (Present + Late) দিয়ে, `count_late_*` setting যাই হোক - নইলে গোনা বন্ধ থাকলে সেভ করলেই LP Absent হয়ে যেত
 - `entry_time` শুধু নতুন বা status বদলালে নতুন stamp - unchanged row touch হয় না (activity log noise এড়াতে)
 - `!$existing || isDirty()` হলেই save
 - নতুন বা status বদলালে → `StudentAttendanceMarkedNotification`
@@ -102,7 +102,19 @@ lateAfterFor(others)                = entry_time + late_threshold_minutes
 
 `countsLateFor($type)` - `count_late_*` চালু থাকলে Late `countedPresent()` scope-এ present হিসেবে গোনা হয়। `presentStatusesFor($type)` card/summary-তে ব্যবহার হয়।
 
-Late শুধু report - কোনো leave বা penalty-র সাথে যুক্ত নয়।
+Late শুধু report - কোনো leave বা penalty-র সাথে যুক্ত নয়। কত মিনিট দেরি: `AttendanceSetting::minutesLate($type, $entryTime)`।
+
+### Late Arrivals পেজ
+
+| Page | কাজ |
+|---|---|
+| `LateArrivalsReport` | দিন ধরে তালিকা (শিক্ষার্থী, শিক্ষক, স্টাফ) |
+| `LateStudentsSummary` (মেনুতে নেই, ট্যাব থেকে) | student-প্রতি `late_days`, `average_entry_minutes`, `last_late_date` - filter করা late row-এর `joinSub`; `lateDates` row action modal-এ তারিখের তালিকা (`filament.shared.late-dates`) |
+| `Teacher\Pages\LateArrivals`, `Teacher\Pages\LateStudents` | ওপরের দুটো extend করে, `lateClassIds()` = নিজের class (`attendances.class_id`); permission লাগে না, `ClassTeacherAccess::classIds()` খালি না হলেই চলে |
+
+### ক্লাসের মাসিক রিপোর্ট কে পায়
+
+`attendance-report.class.download` → gate `download-class-attendance-report` (`ClassTeacherAccess::canDownloadAttendanceReportOf()`): সেই class-এর class teacher, অথবা `view_attendance` আছে **এবং** admin প্যানেলে ঢুকতে পারেন এমন user। Teacher role-এ `view_attendance` থাকলেও অন্য class-এর রিপোর্ট পান না। Teacher-এর পেজ: `Teacher\Pages\AttendanceReport`।
 
 ## ২.৬ Working days
 
@@ -247,7 +259,7 @@ Agent-এর config-এ device API token লাগে। Server-এর নতু
 
 ## ২.১৪ টেস্ট
 
-`AttendanceDevicePunchApiTest`, `AttendanceDeviceResourceTest`, `AttendanceModificationNotifiesAdminTest`, `DeviceEnrollmentLifecycleTest`, `DeviceSyncApiTest`, `DeviceUserRemovalActionsTest`, `RfidCardNumberTest`, `ProcessAttendancePunchesActionTest`, `MarkAbsentForDateActionTest`, `SaveClassAttendanceActionTest`, `StudentAttendanceNotificationTest`, `ClassTeacherAttendanceNotificationTest`, `ClassAttendanceRankingTest`, `StudentAttendanceRankingTest`, `ExamAttendanceTotalsTest`, `ExamAttendanceSpreadsheetTest`, `LateArrivalsReportTest`, `CountLateArrivalsTest`, `TeacherLateTimeSettingTest`, `StaffAttendanceTest`, `TeacherStaffAttendanceNoSpuriousUpdateTest`, `CollegeSessionAttendanceTest`, `ActivityLogAttendanceTest`, `ActivityLogAttendanceSettingTest`, `BuildClassAttendanceReportRowsTest`, `BuildClassAttendanceReportPdfActionTest`, `EmployeeAttendanceReportTest`, `TeacherAttendanceSheetTest`।
+`AttendanceDevicePunchApiTest`, `AttendanceDeviceResourceTest`, `AttendanceModificationNotifiesAdminTest`, `DeviceEnrollmentLifecycleTest`, `DeviceSyncApiTest`, `DeviceUserRemovalActionsTest`, `RfidCardNumberTest`, `ProcessAttendancePunchesActionTest`, `MarkAbsentForDateActionTest`, `SaveClassAttendanceActionTest`, `CountLateArrivalsTest`, `LateArrivalsReportTest`, `TeacherLateArrivalsAndReportTest`, `StudentAttendanceNotificationTest`, `ClassTeacherAttendanceNotificationTest`, `ClassAttendanceRankingTest`, `StudentAttendanceRankingTest`, `ExamAttendanceTotalsTest`, `ExamAttendanceSpreadsheetTest`, `LateArrivalsReportTest`, `CountLateArrivalsTest`, `TeacherLateTimeSettingTest`, `StaffAttendanceTest`, `TeacherStaffAttendanceNoSpuriousUpdateTest`, `CollegeSessionAttendanceTest`, `ActivityLogAttendanceTest`, `ActivityLogAttendanceSettingTest`, `BuildClassAttendanceReportRowsTest`, `BuildClassAttendanceReportPdfActionTest`, `EmployeeAttendanceReportTest`, `TeacherAttendanceSheetTest`।
 
 ## ২.১৫ জানা সমস্যা ও সতর্কতা
 
