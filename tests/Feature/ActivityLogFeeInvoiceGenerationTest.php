@@ -15,6 +15,9 @@ use Spatie\Activitylog\Models\Activity;
 
 uses(RefreshDatabase::class);
 
+// The fee structures and expected labels below are for session 2026.
+beforeEach(fn () => $this->travelTo('2026-06-15 10:00:00'));
+
 function makeInvoiceGenerationTestStudent(int $classId): StudentProfile
 {
     $user = User::factory()->create(['user_type' => UserType::Student, 'is_active' => true]);

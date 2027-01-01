@@ -18,6 +18,9 @@ use Illuminate\Support\Facades\DB;
 
 uses(RefreshDatabase::class);
 
+// Mid-year: only this year's notices are shown, so "a few days ago" must not fall in last year.
+beforeEach(fn () => $this->travelTo('2026-06-15 10:00:00'));
+
 function createTeacherNoticeTestNotice(NoticeTargetType $targetType, ?Carbon $publishedAt = null): Notice
 {
     $admin = User::factory()->create(['user_type' => UserType::Admin, 'is_active' => true]);

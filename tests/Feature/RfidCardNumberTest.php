@@ -49,6 +49,9 @@ use Spatie\Permission\Models\Role;
 uses(RefreshDatabase::class);
 
 beforeEach(function () {
+    // The students and dates below are for session 2026.
+    $this->travelTo('2026-06-15 10:00:00');
+
     config(['attendance.auto_enroll' => false]);
 
     Filament::setCurrentPanel('admin');

@@ -26,6 +26,9 @@ use Livewire\Livewire;
 uses(RefreshDatabase::class);
 
 beforeEach(function () {
+    // The students and dates below are for session 2026.
+    $this->travelTo('2026-06-15 10:00:00');
+
     $this->admin = grantSuperAdmin(User::factory()->create(['user_type' => UserType::Admin, 'is_active' => true]));
     $this->actingAs($this->admin);
 
