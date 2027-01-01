@@ -4,11 +4,11 @@ namespace App\Filament\Teacher\Resources\FeePayments\Pages;
 
 use App\Actions\CollectFeeCounterPackageAction;
 use App\Actions\ProcessFeePaymentAction;
+use App\Filament\Resources\FeePayments\Actions\FeePaymentSlipActions;
 use App\Filament\Teacher\Concerns\ScopesToClassTeacherStudents;
 use App\Filament\Teacher\Resources\FeePayments\FeePaymentResource;
 use App\Models\FeePayment;
 use App\Models\StudentProfile;
-use Filament\Actions\Action;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\CreateRecord;
 use Filament\Support\Exceptions\Halt;
@@ -71,11 +71,7 @@ class CreateFeePayment extends CreateRecord
             ->success()
             ->title('Payment recorded successfully')
             ->actions([
-                Action::make('downloadSlip')
-                    ->label('Download Payment Slip')
-                    ->url(route('fee-payments.slip.download', $record->payment_batch_id))
-                    ->openUrlInNewTab()
-                    ->button(),
+                FeePaymentSlipActions::notification($record),
             ]);
     }
 }

@@ -138,7 +138,7 @@
 | Total Payable, Discount, Amount Received | মোট দেয়, ঐচ্ছিক ছাড় ও কত টাকা পেলেন। ০ বা খালি রাখলে শুধু ইনভয়েস তৈরি হয়, টাকা পরে Collect Fee থেকে নেওয়া যায়। |
 | Payment Method, Receipt No., Payment Date, Transaction / Cheque No. | পেমেন্টের তথ্য |
 
-**ধাপ ৪:** **Create** চাপুন। শিক্ষার্থী, ইনভয়েস আর পেমেন্ট একসাথে তৈরি হয়। টাকা নিলে *"Admission fee recorded"* আসে, সাথে **Download Payment Slip** বাটন।
+**ধাপ ৪:** **Create** চাপুন। শিক্ষার্থী, ইনভয়েস আর পেমেন্ট একসাথে তৈরি হয়। টাকা নিলে *"Admission fee recorded"* আসে, সাথে **Payment Slip** বাটন।
 
 **মনে রাখুন:**
 
@@ -493,7 +493,7 @@ Active ছাড়া অন্য স্ট্যাটাসে উপস্�
 | Discount Reason | কোনো Discount দিলে দেখায় - কেন ছাড় দেওয়া হলো (ঐচ্ছিক) |
 | Payment Method, Receipt No., Payment Date, Transaction / Cheque No. | পেমেন্টের তথ্য - টাকা নিলে বা Discount দিলে লাগে |
 
-**সাবমিট** করুন। ফি নেওয়া হলে (বা শুধু Discount দিলে) *"Fee payment recorded"* আসবে, সাথে **Download Payment Slip** বাটন।
+**সাবমিট** করুন। ফি নেওয়া হলে (বা শুধু Discount দিলে) *"Fee payment recorded"* আসবে, সাথে **Payment Slip** বাটন।
 
 **মনে রাখুন:** পুরো ফি ছাড় দিলে টাকা ০ রেখেও promote করা যায় - সেই ইনভয়েস **Waived** হয়, আর রসিদে শুধু ছাড় দেখায়। ছাড়ের বাকি নিয়ম Collect Fee-র মতোই ([Fee & Finance ৪.১২ক](04-fee-and-finance.md#৪১২ক-টাকা-নেওয়ার-সময়-ছাড়-discount))।
 

@@ -537,7 +537,7 @@ TC-তে থাকে: TC নম্বর, নাম, পিতা-মাতা
 | শিক্ষার্থীর তালিকা | User Profile → Students → ক্লাস → Student List (PDF) |
 | একজন শিক্ষার্থীর প্রোফাইল | User Profile → Students → শিক্ষার্থীর View → Profile (PDF) |
 | শিক্ষকের তালিকা | User Profile → Teachers → Teacher List (PDF) |
-| ফি পেমেন্ট স্লিপ | Fee Payments → Download Payment Slip |
+| ফি পেমেন্ট স্লিপ | Fee Payments → Print Slip (প্রিন্টারের আইকন) |
 
 ## ৭.১১ QR কোড দিয়ে যাচাই
 

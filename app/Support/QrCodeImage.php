@@ -6,7 +6,7 @@ use Mpdf\QrCode\Output\Svg;
 use Mpdf\QrCode\QrCode;
 
 /**
- * Draws a QR code as an inline SVG image for on-screen card previews. PDFs
+ * Draws a QR code as an inline SVG image for on-screen cards and slips. PDFs
  * draw theirs with mPDF's own <barcode type="QR"> tag instead.
  */
 class QrCodeImage

@@ -16,6 +16,7 @@ use App\Filament\Concerns\CollectsFeePackages;
 use App\Filament\Concerns\CollectsFeePaymentWaivers;
 use App\Filament\Concerns\DescribesPromotionSession;
 use App\Filament\Concerns\RequiresPermission;
+use App\Filament\Resources\FeePayments\Actions\FeePaymentSlipActions;
 use App\Filament\Resources\FeeStructures\FeeStructureResource;
 use App\Filament\Resources\StudentFeeInvoices\Actions\FeeDefaultActions;
 use App\Models\Classes;
@@ -665,11 +666,7 @@ class PromoteStudentsForClass extends Page implements HasTable
                         ->success()
                         ->title('Fee payment recorded')
                         ->actions([
-                            Action::make('downloadSlip')
-                                ->label('Download Payment Slip')
-                                ->url(route('fee-payments.slip.download', $payment->payment_batch_id))
-                                ->openUrlInNewTab()
-                                ->button(),
+                            FeePaymentSlipActions::notification($payment),
                         ])
                         ->send();
                 }

@@ -6,6 +6,11 @@ use App\Enums\InvoiceStatus;
 use App\Enums\PaymentMethod;
 use App\Enums\StudentStatus;
 use App\Enums\UserType;
+use App\Filament\Pages\InstituteSettings\PrintDocumentSettings;
+use App\Filament\Plugins\FeePaymentSlipPlugin;
+use App\Filament\Resources\FeePayments\Pages\ManageClassFeePayments;
+use App\Filament\Student\Resources\FeeInvoices\Pages\ListFeeInvoices;
+use App\Models\Classes;
 use App\Models\FeePayment;
 use App\Models\FeeType;
 use App\Models\SchoolSetting;
@@ -13,9 +18,11 @@ use App\Models\StudentFeeInvoice;
 use App\Models\StudentProfile;
 use App\Models\TeacherProfile;
 use App\Models\User;
+use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Livewire\Livewire;
 use Symfony\Component\HttpFoundation\Response;
 
 uses(RefreshDatabase::class);
@@ -341,4 +348,128 @@ it("uses a teacher receiver's profile signature, and an admin's or staff member'
     expect($teacherUser->documentSignaturePath())->toBe('teacher-profiles/signatures/t.png')
         ->and($staffUser->documentSignaturePath())->toBe('signatures/s.png')
         ->and($unsignedUser->documentSignaturePath())->toBeNull();
+});
+
+/**
+ * A paid slip of the student's own, in one batch.
+ */
+function paySlipTestInvoice(StudentProfile $student, string $receiptNo): FeePayment
+{
+    return app(ProcessFeePaymentAction::class)->handle([
+        'invoice_ids' => [createSlipTestInvoice($student, 300, month: 1)->id],
+        'amount_paid' => 300,
+        'receipt_no' => $receiptNo,
+        'student_id' => $student->id,
+        'payment_method' => PaymentMethod::Cash,
+        'payment_date' => now()->toDateString(),
+    ]);
+}
+
+it('opens the slip page with print, share and download buttons in the admin panel', function () {
+    Storage::fake('public');
+    Storage::disk('public')->put('school/logo.png', UploadedFile::fake()->image('logo.png', 300, 100)->getContent());
+    SchoolSetting::set('school_logo', 'school/logo.png');
+
+    $admin = grantSuperAdmin(User::factory()->create(['user_type' => UserType::Admin, 'is_active' => true]));
+    $payment = paySlipTestInvoice(createSlipTestStudent(), 'RCP-PAGE');
+
+    $response = $this->actingAs($admin)->get(route('filament.admin.fee-payments.slip', $payment->payment_batch_id));
+
+    $response->assertOk()
+        ->assertSee('id="slip-print"', false)
+        ->assertSee('id="slip-share"', false)
+        ->assertSee(route('fee-payments.slip.download', ['batchId' => $payment->payment_batch_id, 'download' => 1]), false)
+        ->assertSee('RCP-PAGE')
+        ->assertSee('Three Hundred Taka Only')
+        ->assertSee('src="data:image/png;base64,', false)
+        ->assertSee('src="data:image/svg+xml;base64,', false)
+        ->assertDontSee('<barcode', false)
+        ->assertDontSee('htmlpagefooter', false);
+});
+
+it('404s on the slip page of an unknown batch', function () {
+    $admin = grantSuperAdmin(User::factory()->create(['user_type' => UserType::Admin, 'is_active' => true]));
+
+    $this->actingAs($admin)->get(route('filament.admin.fee-payments.slip', 'non-existent-batch'))->assertNotFound();
+});
+
+it('sends a guest from the slip page to the panel login', function () {
+    $this->get(route('filament.student.fee-payments.slip', 'any-batch'))
+        ->assertRedirect(Filament::getPanel('student')->getLoginUrl());
+});
+
+it('saves the slip pdf to the device only when a download is asked for', function () {
+    $admin = grantSuperAdmin(User::factory()->create(['user_type' => UserType::Admin, 'is_active' => true]));
+    $batchId = paySlipTestInvoice(createSlipTestStudent(), 'RCP-DL')->payment_batch_id;
+
+    expect($this->actingAs($admin)->get(route('fee-payments.slip.download', $batchId))->headers->get('Content-Disposition'))->toStartWith('inline;')
+        ->and($this->get(route('fee-payments.slip.download', ['batchId' => $batchId, 'download' => 1]))->headers->get('Content-Disposition'))->toStartWith('attachment;');
+});
+
+it('opens the slip page of the panel being used from the payment list', function (string $panelId) {
+    Filament::setCurrentPanel(Filament::getPanel($panelId));
+    $payment = paySlipTestInvoice(createSlipTestStudent(), 'RCP-URL');
+
+    expect(FeePaymentSlipPlugin::url($payment))
+        ->toBe(route("filament.{$panelId}.fee-payments.slip", $payment->payment_batch_id))
+        ->toContain("/{$panelId}/");
+})->with(['admin', 'teacher', 'student']);
+
+it('links the print button of the admin payment list to the slip page', function () {
+    $this->actingAs(grantSuperAdmin(User::factory()->create(['user_type' => UserType::Admin, 'is_active' => true])));
+    $class = Classes::create(['name' => 'Class 6', 'numeric_name' => 6, 'order' => 6, 'is_active' => true]);
+    $student = createSlipTestStudent();
+    $student->update(['current_class_id' => $class->id]);
+    $payment = paySlipTestInvoice($student, 'RCP-LIST');
+
+    Livewire::withQueryParams(['class' => $class->id])
+        ->test(ManageClassFeePayments::class)
+        ->assertTableActionHasUrl('printSlip', FeePaymentSlipPlugin::url($payment), $payment);
+});
+
+it("lets a student open and download their own slip but never another student's", function () {
+    $student = createSlipTestStudent();
+    $ownBatch = paySlipTestInvoice($student, 'RCP-OWN')->payment_batch_id;
+    $otherBatch = paySlipTestInvoice(createSlipTestStudent(), 'RCP-OTHER')->payment_batch_id;
+
+    $this->actingAs($student->user);
+
+    $this->get(route('filament.student.fee-payments.slip', $ownBatch))->assertOk()->assertSee('RCP-OWN');
+    $this->get(route('fee-payments.slip.download', $ownBatch))->assertOk();
+    $this->get(route('filament.student.fee-payments.slip', $otherBatch))->assertForbidden();
+    $this->get(route('fee-payments.slip.download', $otherBatch))->assertForbidden();
+});
+
+it('shows the slip button in the student invoice details until the school switches it off', function () {
+    $student = createSlipTestStudent();
+    $payment = paySlipTestInvoice($student, 'RCP-BTN');
+
+    $this->actingAs($student->user);
+    Filament::setCurrentPanel(Filament::getPanel('student'));
+    $slipUrl = FeePaymentSlipPlugin::url($payment);
+
+    Livewire::test(ListFeeInvoices::class)
+        ->mountTableAction('view', $payment->invoice)
+        ->assertMountedActionModalSeeHtml($slipUrl);
+
+    SchoolSetting::set(FeePayment::STUDENT_VIEW_SETTING, '0');
+
+    Livewire::test(ListFeeInvoices::class)
+        ->mountTableAction('view', $payment->invoice)
+        ->assertMountedActionModalSee('RCP-BTN')
+        ->assertMountedActionModalDontSeeHtml($slipUrl);
+
+    $this->get($slipUrl)->assertForbidden();
+});
+
+it('saves whether students can view their slips from the print documents settings', function () {
+    $this->actingAs(grantSuperAdmin(User::factory()->create(['user_type' => UserType::Admin, 'is_active' => true])));
+
+    Livewire::test(PrintDocumentSettings::class)
+        ->assertSchemaStateSet([FeePayment::STUDENT_VIEW_SETTING => true])
+        ->fillForm([FeePayment::STUDENT_VIEW_SETTING => false])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    expect(FeePayment::studentsCanViewSlips())->toBeFalse();
 });

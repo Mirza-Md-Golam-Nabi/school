@@ -22,6 +22,8 @@ class FeePayment extends Model
 
     public const SHOW_QR_SETTING = 'fee_slip_show_qr';
 
+    public const STUDENT_VIEW_SETTING = 'fee_slip_student_view';
+
     protected $fillable = [
         'receipt_no',
         'payment_batch_id',
@@ -199,6 +201,28 @@ class FeePayment extends Model
     public static function showsQrCode(): bool
     {
         return (bool) SchoolSetting::get(self::SHOW_QR_SETTING, '1');
+    }
+
+    /**
+     * Whether students may open their own payment slips in the student
+     * panel. On unless the school switches it off.
+     */
+    public static function studentsCanViewSlips(): bool
+    {
+        return (bool) SchoolSetting::get(self::STUDENT_VIEW_SETTING, '1');
+    }
+
+    /**
+     * Whether the batch's slip is this student's own and the school lets
+     * students open their slips.
+     */
+    public static function isOwnSlipOf(User $user, string $batchId): bool
+    {
+        return self::studentsCanViewSlips()
+            && static::query()
+                ->where('payment_batch_id', $batchId)
+                ->whereRelation('student', 'user_id', $user->id)
+                ->exists();
     }
 
     public function student(): BelongsTo

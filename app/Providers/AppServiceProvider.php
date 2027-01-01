@@ -7,6 +7,7 @@ use App\Models\ActingAdmin;
 use App\Models\Attendance;
 use App\Models\Classes;
 use App\Models\Exam;
+use App\Models\FeePayment;
 use App\Models\Marksheet;
 use App\Models\StaffProfile;
 use App\Models\StudentCertificate;
@@ -77,6 +78,10 @@ class AppServiceProvider extends ServiceProvider
         // One student certificate's PDF: the admin-panel permission, or the
         // student's class teacher who may issue certificates.
         Gate::define('view-student-certificate-pdf', fn (User $user, StudentCertificate $certificate): bool => $certificate->student !== null && ClassTeacherAccess::canSeeCertificatesOf($user, $certificate->student));
+
+        // One payment slip (every payment of one batch): the fee payment
+        // permission, or the student whose slip it is.
+        Gate::define('view-fee-payment-slip', fn (User $user, string $batchId): bool => $user->can('view_fee_payments') || FeePayment::isOwnSlipOf($user, $batchId));
 
         // A lazy-loaded relation inside a loop is an N+1 query. Outside
         // production it throws, so it is caught in development and tests.

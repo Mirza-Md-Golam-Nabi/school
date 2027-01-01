@@ -8,6 +8,7 @@ use App\Filament\Admin\Pages\Auth\RequestPasswordReset;
 use App\Filament\Admin\Pages\Dashboard;
 use App\Filament\Pages\InstituteSettings\InstituteSettingsPage;
 use App\Filament\Plugins\FeatureSearchPlugin;
+use App\Filament\Plugins\FeePaymentSlipPlugin;
 use App\Filament\Plugins\PushNotificationPlugin;
 use App\Filament\Plugins\PwaInstallPlugin;
 use App\Http\Middleware\SetLocale;
@@ -57,6 +58,7 @@ class AdminPanelProvider extends PanelProvider
                 fn (): string => '<link rel="manifest" href="/manifest/admin.json">',
             )
             ->plugin(PwaInstallPlugin::make())
+            ->plugin(FeePaymentSlipPlugin::make())
             ->plugin(PushNotificationPlugin::make())
             ->plugin(FeatureSearchPlugin::make())
             ->renderHook(

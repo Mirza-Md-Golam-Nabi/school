@@ -1,8 +1,18 @@
+{{--
+    The fee payment slip. One template for both the PDF and the slip page of
+    the panels ($forBrowser), so what is printed from either is the same.
+
+    @var \Illuminate\Database\Eloquent\Collection<int, \App\Models\FeePayment> $payments
+    @var bool|null $forBrowser  the slip page: needs $pdfUrl, $fileName and $backUrl too
+--}}
 @php
     use App\Models\FeePayment;
     use App\Models\SchoolSetting;
     use App\Support\PdfImage;
     use Carbon\Carbon;
+
+    $forBrowser ??= false;
+    $imageSrc = $forBrowser ? PdfImage::dataUri(...) : PdfImage::path(...);
 
     $firstPayment = $payments->first();
     $student = $firstPayment->student;
@@ -55,16 +65,22 @@
         $schoolEstablishedYear ? "Established: {$schoolEstablishedYear}" : null,
     ])->filter()->implode(' | ');
 
-    $logoSrc = PdfImage::path(SchoolSetting::get('school_logo'));
-    $headSignatureSrc = PdfImage::path(SchoolSetting::get('principal_signature'));
-    $receiverSignatureSrc = PdfImage::path($firstPayment->receivedBy?->documentSignaturePath());
+    $logoSrc = $imageSrc(SchoolSetting::get('school_logo'));
+    $headSignatureSrc = $imageSrc(SchoolSetting::get('principal_signature'));
+    $receiverSignatureSrc = $imageSrc($firstPayment->receivedBy?->documentSignaturePath());
 @endphp
 <!DOCTYPE html>
 <html>
 
 <head>
     <meta charset="utf-8">
+    @if ($forBrowser)
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="robots" content="noindex, nofollow">
+        <title>{{ basename($fileName, '.pdf') }}</title>
+    @endif
     <style>
+        @unless ($forBrowser)
         /* The signatures live in the page footer, pinned to the bottom of the
            page; margin-bottom leaves room for it inside the page border. */
         @page {
@@ -75,6 +91,7 @@
             margin-footer: 8mm;
             footer: html_feeSlipFooter;
         }
+        @endunless
 
         body {
             font-family: 'SolaimanLipi', sans-serif;
@@ -82,6 +99,7 @@
             color: #1a1a1a;
         }
 
+        @unless ($forBrowser)
         /* Absolute blocks are placed against the whole A5 page (148 x 210mm),
            so the border always reaches the bottom of the page. */
         .page-border {
@@ -92,6 +110,7 @@
             height: 200mm;
             border: 2px solid #1a1a1a;
         }
+        @endunless
 
         .header {
             text-align: center;
@@ -239,12 +258,18 @@
             color: #444;
         }
     </style>
+    @includeWhen($forBrowser, 'documents.partials.fee-slip-page-styles')
 </head>
 
 <body>
-    <div class="page-border"></div>
-
-    <htmlpagefooter name="feeSlipFooter">
+    @if ($forBrowser)
+        @include('documents.partials.fee-slip-toolbar')
+        <div class="paper"><div class="slip">
+        <div class="slip-footer">
+    @else
+        <div class="page-border"></div>
+        <htmlpagefooter name="feeSlipFooter">
+    @endif
         <table class="signatures">
             <tr>
                 <td>
@@ -284,7 +309,7 @@
             </tr>
         </table>
         <div class="powered-by">Powered by: {{ config('central.platform_name') }}</div>
-    </htmlpagefooter>
+    {!! $forBrowser ? '</div>' : '</htmlpagefooter>' !!}
 
     <div class="header">
         @if ($logoSrc)
@@ -358,6 +383,10 @@
     </table>
 
     <div class="words">Paid Amount In Words: {{ $amountToWords($totalPaid) }}</div>
+
+    @if ($forBrowser)
+        </div></div>
+    @endif
 </body>
 
 </html>

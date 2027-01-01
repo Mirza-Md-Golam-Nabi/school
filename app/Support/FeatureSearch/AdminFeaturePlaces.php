@@ -152,9 +152,9 @@ class AdminFeaturePlaces
             [
                 'page' => PrintDocumentSettings::class,
                 'target' => 'Fee Payment Slip',
-                'title' => 'ফি রশিদের QR কোড',
-                'keywords' => ['রশিদ', 'receipt', 'slip', 'ফি রশিদ', 'qr'],
-                'description' => 'ফি জমার রশিদে যাচাইয়ের QR কোড',
+                'title' => 'ফি রশিদের QR কোড ও শিক্ষার্থীর দেখা',
+                'keywords' => ['রশিদ', 'receipt', 'slip', 'ফি রশিদ', 'qr', 'শিক্ষার্থীর রশিদ'],
+                'description' => 'ফি জমার রশিদে যাচাইয়ের QR কোড, আর শিক্ষার্থী নিজের রশিদ দেখতে পারবে কি না',
             ],
         ];
 

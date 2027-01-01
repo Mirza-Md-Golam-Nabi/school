@@ -16,7 +16,7 @@ use Filament\Schemas\Components\Utilities\Get;
 
 /**
  * The other printed papers: the admit card, the tabulation sheet and exam
- * report logos, and the fee payment slip's QR code.
+ * report logos, and the fee payment slip's QR code and student access.
  */
 class PrintDocumentSettings extends InstituteSettingsPage
 {
@@ -38,6 +38,7 @@ class PrintDocumentSettings extends InstituteSettingsPage
                 $sheet->positionSetting() => $sheet->logoPosition()->value,
             ])->all(),
             FeePayment::SHOW_QR_SETTING => FeePayment::showsQrCode(),
+            FeePayment::STUDENT_VIEW_SETTING => FeePayment::studentsCanViewSlips(),
         ];
     }
 
@@ -60,6 +61,9 @@ class PrintDocumentSettings extends InstituteSettingsPage
                     Toggle::make(FeePayment::SHOW_QR_SETTING)
                         ->label('Show Verification QR Code')
                         ->helperText('স্ক্যান করলে বা কোড দিয়ে প্রতিষ্ঠানের হিসাবে থাকা আসল পেমেন্ট দেখা যায় - জাল বা ঘষামাজা করা রসিদ ধরা পড়ে।'),
+                    Toggle::make(FeePayment::STUDENT_VIEW_SETTING)
+                        ->label('Students Can View Their Slips')
+                        ->helperText('চালু থাকলে শিক্ষার্থী নিজের প্যানেলের Fee Invoices থেকে নিজের পেমেন্ট স্লিপ দেখতে, প্রিন্ট করতে ও নামাতে পারে।'),
                 ]),
         ];
     }
@@ -100,5 +104,6 @@ class PrintDocumentSettings extends InstituteSettingsPage
         }
 
         SchoolSetting::set(FeePayment::SHOW_QR_SETTING, ($data[FeePayment::SHOW_QR_SETTING] ?? false) ? '1' : '0');
+        SchoolSetting::set(FeePayment::STUDENT_VIEW_SETTING, ($data[FeePayment::STUDENT_VIEW_SETTING] ?? false) ? '1' : '0');
     }
 }

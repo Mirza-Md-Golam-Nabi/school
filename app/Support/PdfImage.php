@@ -91,6 +91,19 @@ class PdfImage
     }
 
     /**
+     * The same image as a data URI, for a document shown in the browser,
+     * which cannot read local file paths.
+     */
+    public static function dataUri(?string $path, string $disk = 'public', int $maxEdge = self::DEFAULT_MAX_EDGE): ?string
+    {
+        $file = self::path($path, $disk, $maxEdge);
+
+        return $file === null
+            ? null
+            : 'data:'.(mime_content_type($file) ?: 'image/png').';base64,'.base64_encode((string) file_get_contents($file));
+    }
+
+    /**
      * Downscale the image so its longest edge is at most $maxEdge. Returns null
      * when it already fits or GD cannot decode it. Images that may carry
      * transparency become PNG; everything else becomes JPEG.

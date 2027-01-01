@@ -272,7 +272,7 @@ Route::get('/classes/{class}/testimonials/{sessionYear}/download', ClassTestimon
     ->name('class-testimonials.download');
 
 Route::get('/fee-payments/{batchId}/slip', FeePaymentSlipPdfController::class)
-    ->middleware(['auth', 'can:view_fee_payments'])
+    ->middleware(['auth', 'can:view-fee-payment-slip,batchId'])
     ->name('fee-payments.slip.download');
 
 // No 'auth' middleware here - this app has no generic named 'login' route (Filament panels

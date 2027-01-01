@@ -27,6 +27,21 @@
                         </x-filament::badge>
                     </div>
                 </div>
+
+                @if (filled($payment->payment_batch_id) && \App\Models\FeePayment::studentsCanViewSlips())
+                    <div class="col-span-2">
+                        <x-filament::button
+                            tag="a"
+                            size="sm"
+                            color="gray"
+                            icon="heroicon-o-printer"
+                            target="_blank"
+                            :href="\App\Filament\Plugins\FeePaymentSlipPlugin::url($payment)"
+                        >
+                            Payment Slip
+                        </x-filament::button>
+                    </div>
+                @endif
             </div>
         @endforeach
     @endif

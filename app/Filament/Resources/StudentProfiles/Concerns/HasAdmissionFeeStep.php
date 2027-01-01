@@ -6,12 +6,12 @@ use App\Actions\CollectPromotionFeesAction;
 use App\Enums\Permissions\FeePermission;
 use App\Filament\Concerns\CollectsFeePackages;
 use App\Filament\Concerns\CollectsFeePaymentWaivers;
+use App\Filament\Resources\FeePayments\Actions\FeePaymentSlipActions;
 use App\Models\Classes;
 use App\Models\FeePackage;
 use App\Models\FeePayment;
 use App\Models\StudentProfile;
 use App\Support\AcademicSession;
-use Filament\Actions\Action;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Notifications\Notification;
 use Filament\Schemas\Components\Component;
@@ -221,11 +221,7 @@ trait HasAdmissionFeeStep
             ->success()
             ->title('Admission fee recorded')
             ->actions([
-                Action::make('downloadSlip')
-                    ->label('Download Payment Slip')
-                    ->url(route('fee-payments.slip.download', $this->admissionPayment->payment_batch_id))
-                    ->openUrlInNewTab()
-                    ->button(),
+                FeePaymentSlipActions::notification($this->admissionPayment),
             ])
             ->persistent()
             ->send();

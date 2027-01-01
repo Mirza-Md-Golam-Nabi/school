@@ -3,6 +3,7 @@
 namespace App\Providers\Filament;
 
 use App\Filament\Plugins\FeatureSearchPlugin;
+use App\Filament\Plugins\FeePaymentSlipPlugin;
 use App\Filament\Plugins\PushNotificationPlugin;
 use App\Filament\Plugins\PwaInstallPlugin;
 use App\Filament\Teacher\Pages\Auth\EditProfile;
@@ -52,6 +53,7 @@ class TeacherPanelProvider extends PanelProvider
                 fn (): string => '<link rel="manifest" href="/manifest/teacher.json">',
             )
             ->plugin(PwaInstallPlugin::make())
+            ->plugin(FeePaymentSlipPlugin::make())
             ->plugin(PushNotificationPlugin::make()->popup())
             ->plugin(FeatureSearchPlugin::make())
             ->renderHook(

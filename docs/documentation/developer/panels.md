@@ -135,7 +135,7 @@ Exam view-এ admin-এর `SubjectConfigsRelationManager` ব্যবহার
 | `Dashboard` | - | |
 | `Notices` | - / 0 | `InteractsWithNotices` (read tracking) |
 | `Resources/ExamResults` | Results → Exam Results | শুধু student-এর class-এর `is_published = true` exam; `ViewExamResult` - পুরো class-এর merit list (rank, section rank, roll, name, section, marks, GPA) + নিজের marks detail। `mount()` `StudentResultAccess::canViewExam()` না মিললে 404 - published এবং student-এর বর্তমান class + session অথবা নিজের `student_class_history`-র class + session (Academic History-র link); অন্য class-এর exam ID দিলে খোলে না। তালিকা ও view-এ **Download Marksheet** (নিজের generated marksheet, শুধু বর্তমান class - [07 ৭.৫](features/07-document-management.md#৭৫-marksheet)) |
-| `Resources/FeeInvoices` | Fees → Fee Invoices | নিজের invoice; view modal (amount breakdown, payments); `AcademicHistoryFees` page |
+| `Resources/FeeInvoices` | Fees → Fee Invoices | নিজের invoice; view modal (amount breakdown, payments, প্রতি payment-এ **Payment Slip** - [04 ৪.১১](features/04-fee-and-finance.md#৪১১-receipt-slip-ও-verification)); `AcademicHistoryFees` page |
 | `AcademicHistory` | History | `student_class_history` card; `AcademicHistoryClass` (লুকানো) - সেই বছরের attendance, fee paid, Main exam result |
 | `MyAttendanceRanking` | লুকানো | class-এর attendance ranking |
 | `ClassRoutine` ("Class Routine") | - / 2 | নিজের class-এর প্রকাশিত রুটিন (নিজের section ও group), PDF `class-routines.student.pdf` - দেখুন [14](features/14-class-routine.md#১৪৫খ-শিক্ষক-ও-শিক্ষার্থীর-নিজের-রুটিন) |

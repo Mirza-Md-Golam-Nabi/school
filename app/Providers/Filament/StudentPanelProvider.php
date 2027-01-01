@@ -2,6 +2,7 @@
 
 namespace App\Providers\Filament;
 
+use App\Filament\Plugins\FeePaymentSlipPlugin;
 use App\Filament\Plugins\PushNotificationPlugin;
 use App\Filament\Plugins\PwaInstallPlugin;
 use App\Filament\Student\Pages\Auth\EditProfile;
@@ -51,6 +52,7 @@ class StudentPanelProvider extends PanelProvider
                 fn (): string => '<link rel="manifest" href="/manifest/student.json">',
             )
             ->plugin(PwaInstallPlugin::make())
+            ->plugin(FeePaymentSlipPlugin::make())
             ->plugin(PushNotificationPlugin::make()->popup())
             ->renderHook(
                 PanelsRenderHook::USER_MENU_PROFILE_AFTER,

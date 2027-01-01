@@ -106,7 +106,7 @@ composer run dev            # serve + queue:listen + vite একসাথে
 | `app/Filament/Student/` | Student প্যানেল - একই কাঠামো |
 | `app/Filament/Widgets/` | Admin ড্যাশবোর্ড widget |
 | `app/Filament/Concerns/`, `app/Filament/Resources/Concerns/` | একাধিক Resource-এ শেয়ার করা trait |
-| `app/Filament/Plugins/` | `PwaInstallPlugin`, `PushNotificationPlugin`, `FeatureSearchPlugin` (admin ও teacher - [panels ১৪.১ক](panels.md#১৪১ক-admin-feature-search-ctrl--k)) |
+| `app/Filament/Plugins/` | `PwaInstallPlugin`, `PushNotificationPlugin`, `FeePaymentSlipPlugin` (তিন প্যানেলের fee slip page), `FeatureSearchPlugin` (admin ও teacher - [panels ১৪.১ক](panels.md#১৪১ক-admin-feature-search-ctrl--k)) |
 | `app/Actions/` | Business logic (Create*, Generate*, Build*Pdf*, Calculate*, Process* ...) |
 | `app/Models/` | ৭৯টা Eloquent model |
 | `app/Enums/` | Status, type ও permission enum |
@@ -142,6 +142,7 @@ composer run dev            # serve + queue:listen + vite একসাথে
 - `primary` রং `Color::Amber`, theme `resources/css/filament/theme.css`
 - `databaseNotifications()`
 - `PwaInstallPlugin`
+- `FeePaymentSlipPlugin` - fee slip page-এর route
 - `BODY_END` render hook-এ `filament.shared.webpush-subscribe` (লগইন থাকলে)
 - `USER_MENU_PROFILE_AFTER` render hook-এ `filament.shared.locale-switcher`
 - `SetLocale` middleware
@@ -238,6 +239,8 @@ Acting admin-রা ইচ্ছাকৃতভাবে bypass পায় ন
 `download-exam-results` (`Exam`) - `view_academic` permission, অথবা `ClassTeacherAccess::canSeeResultsOf($user, $exam)` (class teacher সবসময়; exam `is_published` হলে class-এ subject পড়ানো যেকোনো teacher)। ট্যাবুলেশন শিট ও রেজাল্ট রিপোর্টের PDF route-এ বসানো (`can:download-exam-results,exam`)।
 
 `view-marksheet-pdf` (`Marksheet`) - `view_marksheets` permission, অথবা marksheet-এর exam-এ `ClassTeacherAccess::canSeeResultsOf()`। `/marksheets/{marksheet}/view` route-এ বসানো (`can:view-marksheet-pdf,marksheet`), যাতে teacher panel-এর exam **Marksheets** ট্যাব থেকে **View PDF** খোলে।
+
+`view-fee-payment-slip` (`string $batchId`) - `view_fee_payments` permission, অথবা student-এর নিজের slip (`FeePayment::isOwnSlipOf()`)। স্লিপের PDF route ও তিন প্যানেলের slip page-এ বসানো (`can:view-fee-payment-slip,batchId`)।
 
 ### Permission তালিকা
 
@@ -409,7 +412,8 @@ Notification (database + webpush): `ExamMarksNotification`, `ExamResultPublished
 | `/exams/{exam}/schedule/download` | পরীক্ষার রুটিন (gate `download-exam-documents`) |
 | `/exams/{exam}/tabulation-sheet/download` | ট্যাবুলেশন শিট (gate `download-exam-results`) |
 | `/exams/{exam}/result-report/download` | রেজাল্ট রিপোর্ট (gate `download-exam-results`) |
-| `/fee-payments/{batchId}/slip` | ফি পেমেন্ট স্লিপ |
+| `/fee-payments/{batchId}/slip` | ফি পেমেন্ট স্লিপ PDF (gate `view-fee-payment-slip`; `?download=1` দিলে attachment) |
+| `/{admin,teacher,student}/fee-payments/{batchId}/slip` | স্লিপের পেজ - Print / Share / Download (একই gate) |
 
 ### Controller নিজেই auth চেক করে (named `login` route না থাকায়)
 
