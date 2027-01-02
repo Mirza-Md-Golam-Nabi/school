@@ -48,17 +48,33 @@ class SyncRoutineInchargesAction
             ->pluck('user_id')
             ->map(fn (mixed $id): int => (int) $id);
 
-        $permissionNames = array_map(fn (RoutinePermission $permission): string => $permission->value, self::PERMISSIONS);
-
         foreach ($this->current() as $teacher) {
             if (! $chosenUserIds->contains((int) $teacher->user_id)) {
-                $teacher->user?->revokePermissionTo($permissionNames);
+                $teacher->user?->revokePermissionTo($this->permissionNames());
             }
         }
 
         User::query()->whereIn('id', $chosenUserIds)->with('permissions')->get()
-            ->each(fn (User $user) => $user->givePermissionTo($permissionNames));
+            ->each(fn (User $user) => $user->givePermissionTo($this->permissionNames()));
 
         app(PermissionRegistrar::class)->forgetCachedPermissions();
+    }
+
+    /**
+     * Take the in-charge permissions back from one teacher, leaving the others.
+     */
+    public function remove(int $teacherProfileId): void
+    {
+        $this->current()->find($teacherProfileId)?->user?->revokePermissionTo($this->permissionNames());
+
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function permissionNames(): array
+    {
+        return array_map(fn (RoutinePermission $permission): string => $permission->value, self::PERMISSIONS);
     }
 }

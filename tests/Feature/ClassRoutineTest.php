@@ -443,6 +443,55 @@ it('makes chosen teachers routine in-charges and takes it back from the others',
         ->and(User::find($rahim->user_id)->can(RoutinePermission::MANAGE_CLASS_ROUTINES->value))->toBeFalse();
 });
 
+it('shows the routine in-charges as badges on the list page to those who assign them', function () {
+    $this->actingAs(routineAdmin());
+    $rahim = routineTestTeacher('Rahim');
+    $karim = routineTestTeacher('Karim');
+
+    $page = Livewire::test(ListRoutineSets::class)
+        ->assertSeeInOrder(['Routine In-charges:', 'None assigned yet'])
+        ->callAction('routineIncharges', ['teacher_ids' => [(string) $rahim->id, (string) $karim->id]])
+        ->assertDontSee('None assigned yet');
+
+    $subheading = $page->instance()->getSubheading()->toHtml();
+
+    expect(strip_tags($subheading))->toMatch('/Routine In-charges:\s+Karim\s+Remove Karim\s+Rahim\s+Remove Rahim/')
+        ->and(substr_count($subheading, 'fi-badge '))->toBe(2);
+
+    $viewer = User::factory()->create();
+    $viewer->givePermissionTo(Permission::findOrCreate(RoutinePermission::VIEW_CLASS_ROUTINES->value, 'web'));
+    $this->actingAs($viewer);
+
+    Livewire::test(ListRoutineSets::class)
+        ->assertOk()
+        ->assertDontSee('Routine In-charges:');
+});
+
+it('removes one routine in-charge with the cross on the badge', function () {
+    $this->actingAs(routineAdmin());
+    $karim = routineTestTeacher('Karim');
+    $rahim = routineTestTeacher('Rahim');
+    app(SyncRoutineInchargesAction::class)->handle([$karim->id, $rahim->id]);
+
+    Livewire::test(ListRoutineSets::class)
+        ->assertSeeHtml("mountAction('removeRoutineIncharge', { teacherId: {$karim->id} })")
+        ->callAction('removeRoutineIncharge', arguments: ['teacherId' => $karim->id])
+        ->assertNotified('Routine in-charge removed')
+        ->assertDontSeeHtml("mountAction('removeRoutineIncharge', { teacherId: {$karim->id} })");
+
+    expect(app(SyncRoutineInchargesAction::class)->current()->pluck('id')->all())->toBe([$rahim->id])
+        ->and(User::find($karim->user_id)->can(RoutinePermission::VIEW_CLASS_ROUTINES->value))->toBeFalse();
+});
+
+it('does not let a teacher without the assign permission remove an in-charge', function () {
+    $karim = routineTestTeacher('Karim');
+    app(SyncRoutineInchargesAction::class)->handle([$karim->id]);
+    $this->actingAs(User::find($karim->user_id));
+
+    Livewire::test(ListRoutineSets::class)
+        ->assertActionHidden('removeRoutineIncharge');
+});
+
 it('shows class routines in the teacher panel only to routine in-charges', function () {
     Filament::setCurrentPanel('teacher');
     $karim = routineTestTeacher('Karim');
